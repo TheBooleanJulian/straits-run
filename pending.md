@@ -14,7 +14,7 @@
 ## Next for the code
 
 - [ ] Extract the shared folders into a versioned package once handling and phone results are settled.
-- [ ] Map: exits that need surface roads (importer reads `data/source/osm-streets.json` if present); real surrounding buildings; real sign wording.
+- [ ] Map: exits that need junctions with traffic lights (`npm run import:osm` lists them); real surrounding buildings; real sign wording.
 - [ ] Car damage: parts that dent, come loose and affect driving.
 - [ ] Engine sound per vehicle type.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.

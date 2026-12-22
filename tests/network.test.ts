@@ -59,6 +59,15 @@ test('ramps meet their roads and crossing levels have headroom', () => {
   assert.deepEqual([...bad], []);
 });
 
+test('no road crosses or faces another on the level', () => {
+  const bad = new Set<string>();
+  for (const st of net.strips) for (let i = 0; i < st.n; i += 2) for (const hit of net.index.at(st.x[i], st.z[i])) {
+    if (hit.strip === st || Math.abs(hit.y - st.y[i]) > 0.35) continue;
+    if (st.tx[i] * hit.strip.tx[hit.i] + st.tz[i] * hit.strip.tz[hit.i] < 0.8) bad.add(`${st.id} meets ${hit.strip.id} near s=${Math.round(st.s[i] / 40) * 40}`);
+  }
+  assert.deepEqual([...bad], []);
+});
+
 test('every strip leads somewhere', () => {
   for (const st of net.strips) {
     const e = st.n - 1, next = net.index.at(st.x[e] + st.tx[e] * 3, st.z[e] + st.tz[e] * 3).filter(h => h.strip !== st && Math.abs(h.y - st.y[e]) < 0.4);
