@@ -11,18 +11,21 @@ export const PRESETS = Object.keys(QUALITY) as Preset[];
 
 export type Time = 'day' | 'sunset' | 'night';
 export const TIMES: Time[] = ['day', 'sunset', 'night'];
-export interface Settings { quality: Preset; steer: number; time: Time; volume: number }
+export type Busy = 'off' | 'light' | 'normal';
+export const TRAFFIC: Record<Busy, number> = { off: 0, light: 24, normal: 56 };
+export interface Settings { quality: Preset; steer: number; time: Time; volume: number; traffic: Busy }
 const KEY = 'straits-run.settings.v1';
 export function recommended(): Preset {
   const touch = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4;
   return touch ? (cores >= 6 ? 'medium' : 'low') : cores >= 8 ? 'high' : 'medium';
 }
 export function loadSettings(): Settings {
-  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7 };
+  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal' };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (PRESETS.includes(s.quality)) base.quality = s.quality;
     if (TIMES.includes(s.time)) base.time = s.time;
+    if (Object.hasOwn(TRAFFIC, s.traffic)) base.traffic = s.traffic;
     if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) base.volume = s.volume;
     if (typeof s.steer === 'number' && s.steer >= 0.5 && s.steer <= 1.5) base.steer = s.steer;
   } catch { /* storage blocked or damaged: use the defaults */ }

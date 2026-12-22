@@ -27,8 +27,6 @@ float paint = 0.0, stud = 0.0;
   float slab = floor(s / ${JOINT.toFixed(1)}), patchy = step(0.86, hash21(vec2(slab, floor(lx) + 3.0))) * inLane;
   diffuseColor.rgb *= mix(1.0, 0.80, patchy);                                              // resurfaced sections
   diffuseColor.rgb *= 1.0 - 0.45 * mid * line(mod(s, ${JOINT.toFixed(1)}), ${(JOINT / 2).toFixed(1)}, 0.05);                   // joints
-  float crack = abs(vnoise(vec2(x * 0.7, s * 0.22) + slab) - 0.5);
-  diffuseColor.rgb *= 1.0 - 0.35 * mid * smoothstep(0.012, 0.0, crack) * step(0.8, hash21(vec2(slab, 9.0)));
   diffuseColor.rgb *= 1.0 + 0.10 * (1.0 - inLane);                                         // paler, dustier shoulder
   paint = max(line(x, ${SHOULDER.toFixed(1)}, 0.2), line(x, vRoad.x - ${MARGIN.toFixed(1)}, 0.2));
   float k = floor(lx + 0.5), sf = fwidth(s), d = mod(s, 12.0), at = ${SHOULDER.toFixed(1)} + k * laneW;

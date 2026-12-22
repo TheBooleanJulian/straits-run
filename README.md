@@ -1,7 +1,7 @@
 # Straits Run
 
 Browser driving game on Singapore's expressways. Early prototype: one car, 14 km of the TPE, the northern 3.4 km of the
-KPE and the interchange between them. No races, traffic or garage yet, and not deployed.
+KPE and the interchange between them. Light traffic. No races or garage yet, and not deployed.
 
 ```
 npm install
@@ -13,14 +13,15 @@ npm run build
 
 Drive with WASD or arrows, Space for the handbrake, R to reset, M to mute, Esc to pause, F3 for timings. Gamepads and touch work too.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
-`?time=night` (or `day`, `sunset`; also in the pause menu).
+`?time=night` (or `day`, `sunset`; also in the pause menu),
+`?traffic=off` (or `light`, `normal`).
 
 ## Where things are
 
 | Folder | Contents | Shared with Shin Sekai later? |
 |---|---|---|
 | `tools/`, `data/roads/` | Importer and its output | Importer yes |
-| `src/roads/`, `src/vehicle/`, `src/input/`, `src/core/`, `src/audio/` | Road building, collision, car physics, controls, camera, quality, sky and time of day, sound | Yes, once stable |
+| `src/roads/`, `src/vehicle/`, `src/input/`, `src/core/`, `src/audio/`, `src/traffic/` | Road building, collision, car physics, controls, camera, quality, sky and time of day, sound, traffic | Yes, once stable |
 | `src/game/`, `src/ui/`, `src/main.ts` | This game's map, scenery, HUD and loop | No |
 
 `src/game/` may import from the shared folders, never the other way round.
