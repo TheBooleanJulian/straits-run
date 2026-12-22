@@ -1,0 +1,35 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { buildChunk, chunksOf, edgesOf } from '../src/roads/chunk.ts';
+import { addChunkColliders } from '../src/roads/collision.ts';
+import { frameAt, makeStrip, StripIndex } from '../src/roads/strip.ts';
+import { Car } from '../src/vehicle/car.ts';
+import { TUNER } from '../src/vehicle/spec.ts';
+import { DT, setup, start, strip } from './helpers.ts';
+
+test('sits still when parked', () => {
+  const f = frameAt(strip('TPE-E'), 5000), { world, car } = setup({ ...f, r: 200 }); start(car, strip('TPE-E'), 5000);
+  for (let i = 0; i < 600; i++) { car.update(DT, { steer: 0, throttle: 0, brake: 0, handbrake: false }); world.step(); }
+  const p = car.body.translation();
+  assert.ok(Math.hypot(p.x - f.x, p.z - f.z) < 0.2, 'drifted'); assert.ok(Math.abs(p.y - f.y - TUNER.cgHeight) < 0.06, `ride height ${p.y - f.y}`);
+});
+
+test('accelerates, reaches a plausible top speed and brakes', t => {
+  const pts = Array.from({ length: 1751 }, (_, i) => ({ x: 0, y: 1, z: -4 * i, half: 7 })), st = makeStrip('straight', 'X', 'carriageway', 3, pts), index = new StripIndex([st]);
+  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); world.timestep = DT;
+  for (const ref of chunksOf([st])) addChunkColliders(world, buildChunk(ref, edgesOf(st, index), index));
+  world.step(); const car = new Car(world, TUNER); start(car, st, 5);
+  let to100 = 0, time = 0;
+  while (time < 80 && car.body.translation().z > -6300) {
+    car.update(DT, { steer: 0, throttle: 1, brake: 0, handbrake: false }); world.step(); time += DT;
+    if (!to100 && car.telemetry.speed > 27.78) to100 = time;
+  }
+  const top = car.telemetry.speed * 3.6, drift = Math.abs(car.body.translation().x);
+  start(car, st, 100, 27.78); const z0 = car.body.translation().z;
+  for (let i = 0; i < 2000 && car.telemetry.gear > 0 && (i < 5 || car.telemetry.forward > 0.6); i++) { car.update(DT, { steer: 0, throttle: 0, brake: 1, handbrake: false }); world.step(); }
+  const stop = z0 - car.body.translation().z;
+  t.diagnostic(`0-100 km/h ${to100.toFixed(1)} s, top ${top.toFixed(0)} km/h, 100-0 in ${stop.toFixed(0)} m, drift ${drift.toFixed(2)} m`);
+  assert.ok(to100 > 3.5 && to100 < 8); assert.ok(top > 200 && top < 300); assert.ok(stop > 28 && stop < 55); assert.ok(drift < 0.5);
+});
+
