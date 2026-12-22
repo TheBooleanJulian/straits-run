@@ -79,7 +79,7 @@ export class Fleet {
   update(cars: Vehicle[], back: number) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), s = new THREE.Vector3(), c = new THREE.Color(), on = performance.now() % 760 < 400; let all = 0, lit = 0, blinks = 0;
     for (const o of this.sets) { let n = 0; for (const a of cars) { if (a.kind !== o.kind) continue; e.set(a.pitch, a.yaw, 0); q.setFromEuler(e); const x = a.x - a.vx * back, z = a.z - a.vz * back, fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
-        m.compose(v.set(x, a.y, z), q, one); for (const g of o.meshes) g.setMatrixAt(n, m); o.paint.setColorAt(n, o.tints[Math.floor(a.tint * o.tints.length)]);
+        m.compose(v.set(x, a.y, z), q, one); for (const g of o.meshes) g.setMatrixAt(n, m); o.paint.setColorAt(n, a.racer ? c.setHex(a.racer.paint) : o.tints[Math.floor(a.tint * o.tints.length)]);
         o.tail.setColorAt(n, a.braking ? c.setRGB(1.7, 0.02, 0.03) : c.setRGB(0.22 + this.dark * 0.8, 0.01, 0.015)); n++;
         this.shade.setMatrixAt(all++, m.compose(v.set(x, a.y + 0.03, z), q, s.set(a.width * 1.45, 1, a.length * 1.25)));
         if (on && (a.signal || a.loose)) for (const side of a.loose ? [-1, 1] : [a.signal]) for (const end of [-1, 1]) { const r = side * (a.width / 2 - 0.14), d = end * (a.length / 2 + 0.03), y = a.y + (a.kind.slow ? 0.95 : 0.74); this.blink.setMatrixAt(blinks++, m.compose(v.set(x - fz * r - fx * d, y - Math.sin(a.pitch) * d, z + fx * r - fz * d), q, one)); }

@@ -2,14 +2,14 @@
 
 Browser driving game on Singapore's expressways. Early prototype: one car and all ten expressways (PIE, AYE,
 ECP, CTE, TPE, KPE, SLE, BKE, KJE, MCE), plus Lornie Highway and Braddell Road between the PIE and the CTE. Traffic follows
-the time of day. No races or garage yet.
+the time of day. Five point-to-point races against five rivals. No garage yet.
 Play at [straits-run.thebooleanjulian.dev](https://straits-run.thebooleanjulian.dev).
 
 ```
 npm install
 npm run dev         # http://localhost:8795
 npm run dev:phone   # port 8796, open to other devices on your Wi-Fi
-npm test            # about 45 seconds; drives all 620 km of road, eight cars at a time
+npm test            # about a minute; runs every race and drives all 620 km of road, eight cars at a time
 npm run build
 npx wrangler deploy # builds and deploys to Cloudflare Workers
 ```
@@ -28,6 +28,8 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 ![The full map, opened with M: every expressway on the island and the car's position](docs/screenshots/map.png)
 
 ![Where Braddell Road dives under the CTE, seen from above](docs/screenshots/interchange.jpg)
+
+![A race: position, time, gaps to each rival and the overtake banner](docs/screenshots/race.jpg)
 
 ## Where things are
 

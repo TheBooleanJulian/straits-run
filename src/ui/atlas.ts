@@ -8,6 +8,8 @@ export class Atlas {
   private main = new Path2D(); private slip = new Path2D(); private labels: Label[] = [];
   private box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
   private view = { x: 0, z: 0, k: 1 }; private fit = 1; private me = { x: 0, z: 0, yaw: 0 };
+  /** The race route, if there is one. */
+  route: Path2D | null = null;
   private touches = new Map<number, { x: number; y: number }>();
 
   constructor(canvas: HTMLCanvasElement, net: Network) {
@@ -46,7 +48,7 @@ export class Atlas {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = ink('--bg'); g.fillRect(0, 0, w, h);
     g.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (w / 2 - v.x * v.k), dpr * (h / 2 - v.z * v.k)); g.lineJoin = g.lineCap = 'round';
     g.strokeStyle = ink('--ink-muted'); g.lineWidth = Math.max(8, 1.6 / v.k); g.stroke(this.slip);
-    g.strokeStyle = ink('--ink'); g.lineWidth = Math.max(12, 2.6 / v.k); g.stroke(this.main);
+    g.strokeStyle = ink('--ink'); g.lineWidth = Math.max(12, 2.6 / v.k); g.stroke(this.main); if (this.route) { g.strokeStyle = ink('--cyan'); g.lineWidth = Math.max(16, 4 / v.k); g.stroke(this.route); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textBaseline = 'middle'; g.textAlign = 'center';
     const [mx, my] = at(this.me.x, this.me.z), taken: [number, number, number, number][] = [[mx - 14, my - 14, mx + 14, my + 14]];
     for (const l of this.labels) {
