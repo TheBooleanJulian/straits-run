@@ -63,8 +63,8 @@ export class Car {
     const rpmIn = (g: number) => (Math.abs(forward) / sp.wheelRadius) * ratio(g) * 9.5493;
     this.shiftWait -= dt;
     if (t.gear > 0 && this.shiftWait <= 0) {
-      if (t.gear < sp.gears.length && rpmIn(t.gear) > sp.redline * 0.96) { t.gear++; this.shiftWait = 0.35; }
-      else if (t.gear > 1 && rpmIn(t.gear - 1) < sp.redline * (throttle > 0.8 ? 0.82 : 0.5)) { t.gear--; this.shiftWait = 0.35; }
+      if (t.gear < sp.gears.length && rpmIn(t.gear) > sp.redline * lerp(0.55, 0.96, throttle)) { t.gear++; this.shiftWait = 0.35; }
+      else if (t.gear > 1 && rpmIn(t.gear - 1) < sp.redline * lerp(0.36, 0.82, throttle)) { t.gear--; this.shiftWait = 0.35; }
     }
     const rpm = Math.max(sp.idle, rpmIn(t.gear));
     const shown = Math.max(rpm, t.gear === 1 || t.gear < 0 ? sp.idle + throttle * 2400 : 0);
