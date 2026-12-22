@@ -4,11 +4,10 @@
 
 - [ ] **Drive it on a real mid-range phone.** Run `npm run dev:phone`, then open the "Network" address it prints on a phone
       on the same Wi-Fi. Check that steering feels right and it stays smooth for 10 minutes. Step 1 isn't finished until this passes.
-- [ ] Say how the handling feels on desktop. The tuning in `src/vehicle/spec.ts` is a first guess.
+- [x] Handling on desktop: Julian approved the balance between arcade and simulation on 2026-12-22. Don't retune without asking.
 
 ## Next for the code
 
-- [ ] Tune from the feedback above.
 - [ ] Extract the shared folders into a versioned package once handling and phone results are settled.
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).
-- [ ] Real flyover heights and more ramps along the TPE; proper car model; sound.
+- [ ] Real flyover heights and more ramps along the TPE; sound; traffic. The coded car model could later be replaced by a proper asset.

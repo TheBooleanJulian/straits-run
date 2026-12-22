@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import roads from '../data/roads/network.json';
 import { ChaseCamera } from './core/chase.ts';
-import { loadSettings, QUALITY, saveSettings, type Preset } from './core/quality.ts';
+import { loadSettings, QUALITY, saveSettings, TIMES, type Preset, type Time } from './core/quality.ts';
+import { Sky } from './core/sky.ts';
+import { makeGround } from './game/ground.ts';
+import { Signs } from './game/signs.ts';
 import { buildNetwork, type NetworkFile } from './game/network.ts';
 import { Scenery } from './game/scenery.ts';
 import { RoadWorld } from './game/world.ts';
@@ -16,7 +19,7 @@ import { CarModel } from './vehicle/model.ts';
 import { TUNER } from './vehicle/spec.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const STEP = 1 / 120, SKY = 0xb9d3e6;
+const STEP = 1 / 120;
 const src = (roads as unknown as NetworkFile).source;
 for (const id of ['credit', 'credit2']) {
   const a = Object.assign(document.createElement('a'), { href: src.licenceUrl, textContent: src.licence, target: '_blank', rel: 'noopener' });
@@ -30,13 +33,11 @@ async function boot() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(SKY); const fog = new THREE.Fog(SKY, 200, 2000); scene.fog = fog;
-  const sky = new THREE.HemisphereLight(0xdcecff, 0x8d8f86, 2.1), sun = new THREE.DirectionalLight(0xfff0d8, 3); scene.add(sky, sun, sun.target);
-  const sunFrom = new THREE.Vector3(70, 120, 45), sc = sun.shadow.camera; sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.near = 10; sc.far = 320; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6f8f4f })); ground.receiveShadow = true; scene.add(ground);
+  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky, sc = sun.shadow.camera; sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.near = 10; sc.far = 320; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+  const ground = makeGround(); scene.add(ground);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
-  const world = new RoadWorld(net, physics), scenery = new Scenery(net); scene.add(world.group, scenery.group);
+  const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scene.add(world.group, scenery.group, signs.group);
   const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); scene.add(model.group);
 
   const spawnStrip = net.strips.find(s => s.id === (params.get('road') ?? 'TPE-E')) ?? net.strips[0];
@@ -52,7 +53,7 @@ async function boot() {
   let playing = false, paused = true, debug = params.has('debug');
   const menu = $<HTMLDialogElement>('menu');
   const pause = () => { if (!playing) return; if (menu.open) { menu.close(); return; } paused = true; input.clear(); menu.showModal(); };
-  menu.addEventListener('close', () => { paused = false; input.clear(); });
+  menu.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
   const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(last); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; } });
   $('debug').hidden = !debug;
 
@@ -61,6 +62,7 @@ async function boot() {
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
     fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; input.sensitivity = settings.steer; resize();
   };
+  const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
   addEventListener('resize', resize);
   const touch = (on: boolean) => document.documentElement.classList.toggle('touch', on);
@@ -68,13 +70,15 @@ async function boot() {
   const quality = $<HTMLSelectElement>('quality'), sens = $<HTMLInputElement>('sens'); quality.value = settings.quality; sens.value = String(settings.steer);
   quality.onchange = () => { settings.quality = quality.value as Preset; saveSettings(settings); apply(); };
   sens.oninput = () => { settings.steer = Number(sens.value); saveSettings(settings); apply(); };
+  const time = $<HTMLSelectElement>('time'), asked = params.get('time') as Time; if (TIMES.includes(asked)) settings.time = asked; time.value = settings.time;
+  time.onchange = () => { settings.time = time.value as Time; saveSettings(settings); setTime(settings.time); };
   $('pause').onclick = pause; $('resume').onclick = () => menu.close(); $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(last);
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !menu.open) pause(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
 
-  apply(); putAt(spawn);
+  apply(); setTime(settings.time); putAt(spawn);
   const q0 = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q0.draw, q0.scenery);
-  let light = 1, acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
+  let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
   const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
 
   const frame = (t: number) => {
@@ -103,8 +107,7 @@ async function boot() {
     model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt);
     const tun = here?.strip.tunnel, covered = !!tun && here!.i >= tun[0] && here!.i < tun[1];
     chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3);
-    light += ((covered ? 0.55 : 1) - light) * (1 - Math.exp(-dt * 3)); sky.intensity = 2.1 * light; sun.intensity = 3 * Math.max(0, light * 2.22 - 1.22);
-    sun.position.copy(pos).add(sunFrom); sun.target.position.copy(pos); ground.position.set(pos.x, 0, pos.z);
+    light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(pos, light.now, t / 1000); ground.position.set(pos.x, 0, pos.z);
     scenery.update(pos.x, pos.z, q.draw, q.scenery);
     renderer.render(scene, chase.camera);
 
@@ -121,7 +124,7 @@ async function boot() {
     }
   };
   requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { game: { car, world, net, renderer, frames, putAt, get here() { return here; } } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { car, world, net, renderer, scene, chase, model, frames, putAt, get here() { return here; } } });
 
   const begin = () => { $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   $('status').hidden = true; $('start').hidden = false; $('start').onclick = begin; $('start').focus(); if (auto) begin();

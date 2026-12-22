@@ -12,14 +12,15 @@ npm run build
 ```
 
 Drive with WASD or arrows, Space for the handbrake, R to reset, Esc to pause, F3 for timings. Gamepads and touch work too.
-Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point).
+Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
+`?time=night` (or `day`, `sunset`; also in the pause menu).
 
 ## Where things are
 
 | Folder | Contents | Shared with Shin Sekai later? |
 |---|---|---|
 | `tools/`, `data/roads/` | Importer and its output | Importer yes |
-| `src/roads/`, `src/vehicle/`, `src/input/`, `src/core/` | Road building, collision, car physics, controls, camera, quality | Yes, once stable |
+| `src/roads/`, `src/vehicle/`, `src/input/`, `src/core/` | Road building, collision, car physics, controls, camera, quality, sky and time of day | Yes, once stable |
 | `src/game/`, `src/ui/`, `src/main.ts` | This game's map, scenery, HUD and loop | No |
 
 `src/game/` may import from the shared folders, never the other way round.
@@ -32,9 +33,11 @@ the game). To re-import, download the zip named in `tools/roads.config.json` int
 
 The dataset has one line per road and **no** ramps, lane counts, widths or heights. Those are authored in
 `src/game/network.ts` for play and do not claim to match the real roads. The tunnel, buildings, trees and map-edge
-turnarounds are invented too. The last 100 m of the KPE line is trimmed because the data jogs sharply there.
+turnarounds are invented too, and so are the wording and positions of the road signs. The last 100 m of the KPE line is trimmed because the data jogs sharply there.
 
 ## Dependencies
+
+All models and textures are made in code, so there are no asset files to load or license.
 
 Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
 Node's built-in runner (Node 22.12 or newer).

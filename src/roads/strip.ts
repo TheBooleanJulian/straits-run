@@ -1,6 +1,7 @@
 import type { XZ } from './line.ts';
 import { clamp, lerp } from './line.ts';
 
+export const LAMP_EVERY = 10;
 export const LANE = 3.6;
 export const SHOULDER = 3.0; // left, wide
 export const MARGIN = 0.8;   // right, next to the median
@@ -19,6 +20,8 @@ export interface Strip {
   s: Float64Array; half: Float64Array;
   /** Samples [from, to) inside a tunnel. */
   tunnel?: [number, number];
+  /** Street lamps every LAMP_EVERY samples. side: 1 = in the median on the right, -1 = left edge. flip counts from the far end. */
+  lamps?: { side: 1 | -1; flip: boolean };
 }
 
 export interface Sample { x: number; y: number; z: number; half: number }

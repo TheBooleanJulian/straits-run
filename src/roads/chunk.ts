@@ -1,4 +1,4 @@
-import type { Strip, StripIndex } from './strip.ts';
+import { LAMP_EVERY, type Strip, type StripIndex } from './strip.ts';
 
 export interface Mesh { pos: number[]; nor: number[]; idx: number[]; uv: number[]; extra: number[] }
 export interface ChunkRef { strip: Strip; from: number; to: number; x: number; z: number; radius: number }
@@ -55,7 +55,9 @@ export function buildChunk(ref: ChunkRef, edges: Edges, index: StripIndex): Chun
     const a = Math.max(0, i - 1), b = Math.min(st.n - 1, i + 1), slope = (st.y[b] - st.y[a]) / (st.s[b] - st.s[a] || 1), nl = Math.hypot(slope, 1);
     for (const [p, u] of [[l, 0], [r, h * 2]] as [V, number][]) {
       road.pos.push(...p); road.nor.push((-slope * st.tx[i]) / nl, 1 / nl, (-slope * st.tz[i]) / nl);
-      road.uv.push(u, st.s[i]); road.extra.push(h * 2, st.lanes); floor.v.push(...p);
+      road.uv.push(u, st.s[i]);
+      const dark = !st.lamps || (st.tunnel && i >= st.tunnel[0] && i <= st.tunnel[1]);
+      road.extra.push(h * 2, st.lanes, (st.lamps?.flip ? st.n - 1 - i : i) / LAMP_EVERY, dark ? 0 : st.lamps!.side); floor.v.push(...p);
     }
     if (i < to) { const q = [k, k + 1, k + 3, k, k + 3, k + 2]; road.idx.push(...q); floor.i.push(...q); }
   }

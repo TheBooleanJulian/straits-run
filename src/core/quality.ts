@@ -9,17 +9,20 @@ export const QUALITY: Record<Preset, Quality> = {
 };
 export const PRESETS = Object.keys(QUALITY) as Preset[];
 
-export interface Settings { quality: Preset; steer: number; units: 'km/h' }
+export type Time = 'day' | 'sunset' | 'night';
+export const TIMES: Time[] = ['day', 'sunset', 'night'];
+export interface Settings { quality: Preset; steer: number; time: Time }
 const KEY = 'straits-run.settings.v1';
 export function recommended(): Preset {
   const touch = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4;
   return touch ? (cores >= 6 ? 'medium' : 'low') : cores >= 8 ? 'high' : 'medium';
 }
 export function loadSettings(): Settings {
-  const base: Settings = { quality: recommended(), steer: 1, units: 'km/h' };
+  const base: Settings = { quality: recommended(), steer: 1, time: 'day' };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (PRESETS.includes(s.quality)) base.quality = s.quality;
+    if (TIMES.includes(s.time)) base.time = s.time;
     if (typeof s.steer === 'number' && s.steer >= 0.5 && s.steer <= 1.5) base.steer = s.steer;
   } catch { /* storage blocked or damaged: use the defaults */ }
   return base;
