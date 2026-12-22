@@ -1,0 +1,66 @@
+import type { Network } from '../game/network.ts';
+
+interface Label { x: number; z: number; text: string; road: boolean }
+/** The whole map, north up. Drag to move, wheel or pinch to zoom. */
+export class Atlas {
+  private g: CanvasRenderingContext2D; private canvas: HTMLCanvasElement;
+  private main = new Path2D(); private slip = new Path2D(); private labels: Label[] = [];
+  private box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
+  private view = { x: 0, z: 0, k: 1 }; private fit = 1; private me = { x: 0, z: 0, yaw: 0 };
+  private touches = new Map<number, { x: number; y: number }>();
+
+  constructor(canvas: HTMLCanvasElement, net: Network) {
+    this.canvas = canvas; this.g = canvas.getContext('2d')!;
+    for (const s of net.strips) {
+      const p = s.kind === 'carriageway' ? this.main : this.slip;
+      for (let i = 0; i < s.n; i++) { if (i % 3 && i < s.n - 1) continue; if (i) p.lineTo(s.x[i], s.z[i]); else p.moveTo(s.x[i], s.z[i]); const b = this.box; b.x0 = Math.min(b.x0, s.x[i]); b.x1 = Math.max(b.x1, s.x[i]); b.z0 = Math.min(b.z0, s.z[i]); b.z1 = Math.max(b.z1, s.z[i]); }
+    }
+    for (const [id, line] of Object.entries(net.centre)) for (const q of [0.12, 0.5, 0.88]) { const p = line[Math.floor(line.length * q)]; this.labels.push({ x: p[0], z: p[1], text: id, road: true }); }
+    for (const e of net.exits) this.labels.push({ x: e.x, z: e.z, text: e.name, road: false });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
+    canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); this.touches.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); });
+    canvas.addEventListener('pointermove', e => {
+      const was = this.touches.get(e.pointerId); if (!was) return; const other = [...this.touches].find(([id]) => id !== e.pointerId)?.[1], now = { x: e.offsetX, y: e.offsetY };
+      if (other) this.zoom(Math.hypot(now.x - other.x, now.y - other.y) / Math.max(20, Math.hypot(was.x - other.x, was.y - other.y)), other.x, other.y);
+      else { this.view.x -= (now.x - was.x) / this.view.k; this.view.z -= (now.y - was.y) / this.view.k; this.draw(); }
+      this.touches.set(e.pointerId, now);
+    });
+    for (const n of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(n, e => this.touches.delete(e.pointerId));
+    addEventListener('resize', () => { if (canvas.clientWidth) this.whole(); });
+  }
+  /** Call once the canvas is on screen. */
+  show(x: number, z: number, yaw: number) { this.me = { x, z, yaw }; this.touches.clear(); this.whole(); }
+  whole() { const b = this.box, w = this.canvas.clientWidth, h = this.canvas.clientHeight; this.fit = Math.min((w - 80) / (b.x1 - b.x0), (h - 80) / (b.z1 - b.z0)); this.view = { x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, k: this.fit }; this.draw(); }
+  zoomBy(f: number) { this.zoom(f, this.canvas.clientWidth / 2, this.canvas.clientHeight / 2); }
+  centreOnMe() { this.view = { x: this.me.x, z: this.me.z, k: Math.max(this.view.k, this.fit * 4) }; this.draw(); }
+  /** Zooms while keeping the place under (px, py) still. */
+  private zoom(f: number, px: number, py: number) {
+    const v = this.view, w = this.canvas.clientWidth / 2, h = this.canvas.clientHeight / 2, k = Math.max(this.fit * 0.8, Math.min(1.5, v.k * f));
+    v.x += (px - w) / v.k - (px - w) / k; v.z += (py - h) / v.k - (py - h) / k; v.k = k; this.draw();
+  }
+  private draw() {
+    const c = this.canvas, w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio), g = this.g, v = this.view; if (!w) return;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const css = getComputedStyle(document.documentElement), ink = (n: string) => css.getPropertyValue(n).trim(), at = (x: number, z: number): [number, number] => [(x - v.x) * v.k + w / 2, (z - v.z) * v.k + h / 2];
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = ink('--bg'); g.fillRect(0, 0, w, h);
+    g.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (w / 2 - v.x * v.k), dpr * (h / 2 - v.z * v.k)); g.lineJoin = g.lineCap = 'round';
+    g.strokeStyle = ink('--ink-muted'); g.lineWidth = Math.max(8, 1.6 / v.k); g.stroke(this.slip);
+    g.strokeStyle = ink('--ink'); g.lineWidth = Math.max(12, 2.6 / v.k); g.stroke(this.main);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textBaseline = 'middle'; g.textAlign = 'center';
+    const [mx, my] = at(this.me.x, this.me.z), taken: [number, number, number, number][] = [[mx - 14, my - 14, mx + 14, my + 14]];
+    for (const l of this.labels) {
+      const [x, y] = at(l.x, l.z); if (x < -80 || y < -20 || x > w + 80 || y > h + 20) continue;
+      g.font = l.road ? `700 14px ${ink('--font-display')}` : `500 13px ${ink('--font-sans')}`; const half = g.measureText(l.text).width / 2 + 7;
+      // Try beside, above and below the spot, further out each time, and leave it out if nothing is free.
+      const tries: [number, number][] = l.road ? [[0, 0]] : [18, 36, 54].flatMap(d => [[0, -d], [0, d], [half + 8, -d / 2], [-half - 8, -d / 2]] as [number, number][]);
+      const spot = tries.map(([dx, dy]): [number, number, number, number] => [x + dx - half, y + dy - 11, x + dx + half, y + dy + 11]).find(b => b[0] > 2 && b[2] < w - 2 && b[1] > 2 && b[3] < h - 2 && !taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])); if (!spot) continue;
+      taken.push(spot); const cx = (spot[0] + spot[2]) / 2, cy = (spot[1] + spot[3]) / 2;
+      if (!l.road) { g.strokeStyle = ink('--line-strong'); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(cx, cy); g.stroke(); }
+      g.fillStyle = ink(l.road ? '--surface-raised' : '--surface'); g.strokeStyle = ink('--line-strong'); g.lineWidth = 1; g.beginPath(); g.roundRect(spot[0], spot[1], half * 2, 22, 5); g.fill(); g.stroke(); g.fillStyle = ink('--ink'); g.fillText(l.text, cx, cy + 1);
+    }
+    g.save(); g.translate(mx, my); g.rotate(-this.me.yaw); g.fillStyle = ink('--cyan'); g.strokeStyle = ink('--bg'); g.lineWidth = 3; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
+    // Scale bar and north.
+    const step = [100, 200, 500, 1000, 2000, 5000].find(m => m * v.k > 70) ?? 5000, len = step * v.k; g.strokeStyle = g.fillStyle = ink('--ink-muted'); g.lineWidth = 2; g.beginPath(); g.moveTo(16, h - 22); g.lineTo(16, h - 16); g.lineTo(16 + len, h - 16); g.lineTo(16 + len, h - 22); g.stroke();
+    g.font = `500 12px ${ink('--font-mono')}`; g.fillText(step < 1000 ? `${step} m` : `${step / 1000} km`, 16 + len / 2, h - 30); g.fillText('N', w - 22, 36); g.beginPath(); g.moveTo(w - 22, 10); g.lineTo(w - 16, 25); g.lineTo(w - 28, 25); g.closePath(); g.fill();
+  }
+}

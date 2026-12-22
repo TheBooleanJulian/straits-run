@@ -13,7 +13,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 #rev { height: 4px; margin-top: var(--space-2); background: var(--line); border-radius: 2px; overflow: hidden; } #rev i { display: block; height: 100%; background: var(--cyan); transform-origin: left; }
 #place { top: max(var(--space-4), env(safe-area-inset-top)); left: 50%; translate: -50% 0; padding: var(--space-2) var(--space-4); text-align: center; font: 600 16px var(--font-display); }
 #place small { display: block; font: 500 13px var(--font-sans); color: var(--ink-muted); }
-#map { left: var(--edge); bottom: max(var(--space-4), env(safe-area-inset-bottom)); width: 168px; height: 168px; }
+#map-open { left: var(--edge); bottom: max(var(--space-4), env(safe-area-inset-bottom)); width: 168px; height: 168px; padding: 0; pointer-events: auto; } #map { display: block; width: 100%; height: 100%; }
 #debug { left: var(--edge); top: 64px; padding: var(--space-3); font: 12px/1.5 var(--font-mono); white-space: pre; }
 #tools { position: absolute; top: max(var(--space-4), env(safe-area-inset-top)); right: max(var(--space-4), env(safe-area-inset-right)); display: flex; gap: var(--space-2); }
 #hint { left: 50%; bottom: 20px; translate: -50% 0; padding: var(--space-2) var(--space-4); font-size: 14px; color: var(--ink-muted); transition: opacity .6s; } #hint kbd { font: 600 13px var(--font-mono); color: var(--ink); }
@@ -28,7 +28,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 #gas { right: max(20px, env(safe-area-inset-right)); bottom: 26px; width: 88px; height: 124px; } #stop { right: calc(max(20px, env(safe-area-inset-right)) + 102px); bottom: 26px; width: 88px; height: 88px; } #hand { right: calc(max(20px, env(safe-area-inset-right)) + 102px); bottom: 128px; width: 88px; height: 48px; font-size: 13px; }
 .touch #touch { display: block; } .touch #hint { display: none; }
 .touch #dash { bottom: auto; top: max(var(--space-3), env(safe-area-inset-top)); right: auto; left: calc(var(--edge) + 124px); padding: var(--space-2) var(--space-3); min-width: 128px; } .touch #speed { font-size: 32px; }
-.touch #map { bottom: auto; top: max(var(--space-3), env(safe-area-inset-top)); width: 112px; height: 112px; }
+.touch #map-open { bottom: auto; top: max(var(--space-3), env(safe-area-inset-top)); width: 112px; height: 112px; }
 .touch #debug { top: 132px; }
 #cover { position: absolute; inset: 0; display: grid; place-items: center; background: var(--bg); padding: var(--space-5); overflow: auto; } #cover > div { max-width: 560px; }
 h1 { font: 700 clamp(36px, 8vw, 64px)/1 var(--font-display); margin: 0 0 var(--space-3); } #cover p { line-height: 1.55; color: var(--ink-muted); } .credit { font-size: 13px; }
@@ -43,3 +43,5 @@ dialog .row { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: v
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { #hint { transition: none; } }
 #view:focus { outline: none; }
+#atlas { width: min(1400px, 96vw); max-width: none; height: min(900px, 94dvh); padding: var(--space-4); overflow: hidden; } #atlas[open] { display: flex; flex-direction: column; gap: var(--space-3); }
+#atlas .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); } #atlas h2 { margin: 0 auto 0 0; } #atlas-view { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); border-radius: var(--radius-md); touch-action: none; cursor: grab; }

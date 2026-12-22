@@ -15,6 +15,7 @@ import { Input } from './input/input.ts';
 import { frameAt, JOINT, type Hit } from './roads/strip.ts';
 import { Fleet } from './traffic/fleet.ts';
 import { Traffic } from './traffic/traffic.ts';
+import { Atlas } from './ui/atlas.ts';
 import { Minimap } from './ui/minimap.ts';
 import { follow } from './vehicle/autopilot.ts';
 import { Car, rotate } from './vehicle/car.ts';
@@ -27,7 +28,7 @@ const STEP = 1 / 120;
 const src = (roads as unknown as NetworkFile).source;
 for (const id of ['credit', 'credit2']) {
   const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
-  $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. Heights, signs, traffic and scenery are invented. A game, not a guide to real driving.');
+  $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Heights, signs, traffic and scenery are invented. A game, not a guide to real driving.');
 }
 
 async function boot() {
@@ -59,9 +60,13 @@ async function boot() {
   let sound: CarSound | null = null, muted = false, hit = 0, scrape = false, joint = 0;
   let playing = false, paused = true, debug = params.has('debug');
   const menu = $<HTMLDialogElement>('menu');
-  const pause = () => { if (!playing) return; if (menu.open) { menu.close(); return; } paused = true; input.clear(); menu.showModal(); };
-  menu.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
-  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(last); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); } });
+  const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net);
+  const open = (d: HTMLDialogElement) => { if (!playing) return false; if (d.open) { d.close(); return false; } if (document.querySelector('dialog[open]')) return false; paused = true; input.clear(); d.showModal(); return true; };
+  const pause = () => { open(menu); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); $('atlas-close').focus(); };
+  sheet.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
+  $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
+  for (const d of [menu, sheet]) d.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
+  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(last); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); }, map: showMap });
   $('debug').hidden = !debug;
 
   const apply = () => {
@@ -86,7 +91,7 @@ async function boot() {
   const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
   volume.oninput = () => { settings.volume = Number(volume.value); muted = false; saveSettings(settings); sound?.setVolume(settings.volume); };
   $('pause').onclick = pause; $('resume').onclick = () => menu.close(); $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(last);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !menu.open) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
 
   putAt(spawn); apply(); setTime(settings.time);
@@ -141,7 +146,7 @@ async function boot() {
     if (t - hudAt > 66 && playing) {
       hudAt = t; $('speed').textContent = String(Math.round(tel.speed * 3.6)); $('gear').textContent = tel.gear < 0 ? 'R' : String(tel.gear);
       ($('rev').firstElementChild as HTMLElement).style.transform = `scaleX(${Math.min(1, tel.rpm / TUNER.redline)})`;
-      if (here) { $('road').textContent = net.names[here.strip.road]; $('heading').textContent = headings[here.strip.id] ?? ''; }
+      if (here) { $('road').textContent = net.names[here.strip.road]; $('heading').textContent = headings[here.strip.id] ?? net.labels[here.strip.id] ?? ''; }
       map.draw(pos.x, pos.z, yaw);
       if (!paused && hintFor > 0 && tel.speed > 3) { hintFor -= 0.066; if (hintFor <= 0) hint.style.opacity = '0'; }
       if (debug) {

@@ -1,7 +1,7 @@
 // Turns an OpenStreetMap extract into data/roads/osm.json: real carriageways and expressway-to-expressway ramps,
 // with lane counts, bridges and tunnels. Node standard library only.
 // Usage: npm run import:osm   (expects data/source/osm-expressways.json; the query is in tools/osm-query.txt)
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const at = p => new URL(p, import.meta.url);
 const raw = JSON.parse(readFileSync(at('../data/source/osm-expressways.json'), 'utf8'));
@@ -19,7 +19,13 @@ function svy21(latDeg, lonDeg) {
 }
 const round = v => Math.round(v * 100) / 100, xz = g => { const [e, n] = svy21(g.lat, g.lon); return [round(e - origin.e), round(origin.n - n)]; };
 
-const ways = raw.elements.filter(w => w.type === 'way' && w.tags.oneway === 'yes'), starts = new Map(), ends = new Map();
+const streetFile = at('../data/source/osm-streets.json'), streets = existsSync(streetFile) ? JSON.parse(readFileSync(streetFile, 'utf8')).elements : [];
+const isLink = w => w.tags.highway === 'motorway_link';
+// Streets are cut at every junction so that routes can turn there.
+const meet = new Map(); for (const w of [...raw.elements, ...streets]) if (w.type === 'way') for (const n of new Set(w.nodes)) meet.set(n, (meet.get(n) ?? 0) + 1);
+const cut = w => { const out = []; let from = 0; for (let i = 1; i < w.nodes.length; i++) if (i === w.nodes.length - 1 || meet.get(w.nodes[i]) > 1) { out.push({ ...w, id: from || i < w.nodes.length - 1 ? `${w.id}:${from}` : w.id, nodes: w.nodes.slice(from, i + 1), geometry: w.geometry.slice(from, i + 1) }); from = i; } return out; };
+const oneWay = w => w.tags.oneway === 'yes' || (/^motorway/.test(w.tags.highway) && w.tags.oneway !== 'no');
+const ways = [...raw.elements.filter(w => w.type === 'way' && oneWay(w)).flatMap(w => isLink(w) ? cut(w) : [w]), ...streets.filter(w => w.type === 'way' && oneWay(w)).flatMap(cut)], starts = new Map(), ends = new Map();
 const push = (m, k, v) => m.has(k) ? m.get(k).push(v) : m.set(k, [v]);
 for (const w of ways) { push(starts, w.nodes[0], w); push(ends, w.nodes.at(-1), w); }
 const level = t => t.tunnel === 'yes' ? -1 : t.bridge ? Math.max(1, Number(t.layer) || 1) : 0;
@@ -60,6 +66,23 @@ for (const [a, b] of [['TPE-E', 'KPE-S'], ['TPE-W', 'KPE-S'], ['KPE-N', 'TPE-E']
   const r = link(road(a), road(b)); if (!r) { console.log(`${a} to ${b}: no slip road found`); continue; }
   ramps.push({ id: `${a}>${b}`, from: a, to: b, ways: r.chain.map(w => w.id), points: join(r.chain) }); console.log(`${a} to ${b}: ${r.len.toFixed(0)} m, lanes ${r.chain.map(w => w.tags.lanes).join()}, levels ${r.chain.map(w => level(w.tags)).join()}`);
 }
+
+// The other exits. Each runs until it meets an expressway or a slip road already on the map; then each remaining way on is
+// traced back to one. Anything that would need a turn sharper than a slip road's is left out.
+const SHARP = 38, onRamp = new Map(); // node -> ramp id
+const name = p => { const t = p.map(w => w.tags.destination).find(Boolean); return t ? t.split(';').slice(0, 2) : []; };
+const sharpest = p => { const q = join(p).filter((a, i, all) => !i || Math.hypot(a[0] - all[i - 1][0], a[1] - all[i - 1][1]) > 3); let worst = 0; for (let i = 1; i < q.length - 1; i++) { const ax = q[i][0] - q[i - 1][0], az = q[i][1] - q[i - 1][1], bx = q[i + 1][0] - q[i][0], bz = q[i + 1][1] - q[i][1]; if (i > 1 && i < q.length - 2) worst = Math.max(worst, Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)) * 180 / Math.PI); } return worst; };
+const claim = r => { for (const id of r.ways) for (const n of ways.find(w => w.id === id).nodes) if (!mains.some(m => m.nodes.has(n)) && !onRamp.has(n)) onRamp.set(n, r.id); };
+ramps.forEach(claim);
+const links = ways.filter(w => w.tags.highway === 'motorway_link'), used = new Set(ramps.flatMap(r => r.ways)), owner = n => mains.find(m => m.nodes.has(n))?.id ?? onRamp.get(n);
+function trace(first, next, node) { // breadth by length, so the shortest route wins
+  const queue = [{ p: [first], len: length(first.geometry.map(xz)) }];
+  let tries = 0; while (queue.length) { queue.sort((a, b) => a.len - b.len); const { p, len } = queue.shift(), e = node(p.at(-1)); if (len > 2600 || ++tries > 6000) return null; if (owner(e)) { const all = next === starts ? p : [...p].reverse(); if (sharpest(all) < SHARP) return { chain: all, end: owner(e) }; continue; } for (const x of next.get(e) ?? []) if (x.tags.highway !== 'motorway' && !p.includes(x)) queue.push({ p: [...p, x], len: len + length(x.geometry.map(xz)) }); }
+  return null;
+}
+const add = (from, to, chain) => { let id = `${from.split('>')[0]}>${(name(chain)[0] ?? 'slip').replace(/[^A-Za-z0-9 ]/g, '')}`, k = 2; const base = id; while (ramps.some(r => r.id === id)) id = `${base} ${k++}`; const r = { id, from, to, name: name(chain), ways: chain.map(w => w.id), points: join(chain) }; ramps.push(r); chain.forEach(w => used.add(w.id)); claim(r); console.log(`${id}: ${from} to ${to}, ${length(r.points).toFixed(0)} m, sharpest ${sharpest(chain).toFixed(0)} deg`); };
+for (const w of links) { const m = mains.find(x => x.nodes.has(w.nodes[0])); if (!m || used.has(w.id)) continue; const r = trace(w, starts, x => x.nodes.at(-1)); if (r) add(m.id, r.end, r.chain); else console.log(`no through route: ${m.id} exit to ${w.tags.destination ?? '?'} at ${xz(w.geometry[0])}`); }
+for (const w of links) { const m = mains.find(x => x.nodes.has(w.nodes.at(-1))); if (!m || used.has(w.id)) continue; const r = trace(w, ends, x => x.nodes[0]); if (r) add(r.end, m.id, r.chain); else console.log(`no way back from: entry to ${m.id} at ${xz(w.geometry.at(-1))}`); }
 for (const m of mains) console.log(`${m.id}: ${m.points.length} points, ${(length(m.points) / 1000).toFixed(2)} km, ${m.points[0].slice(0, 2)} to ${m.points.at(-1).slice(0, 2)}`);
 const out = { version: 1, crs: 'SVY21 (EPSG:3414), relative to origin, x east, z south', origin,
   source: { dataset: 'OpenStreetMap', provider: 'OpenStreetMap contributors', timestamp: raw.osm3s.timestamp_osm_base, licence: 'Open Database License (ODbL) 1.0', licenceUrl: 'https://opendatacommons.org/licenses/odbl/1-0/', attributionUrl: 'https://www.openstreetmap.org/copyright' },

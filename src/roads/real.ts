@@ -50,7 +50,9 @@ function lay(slip: Slip): Laid {
   const tuck = (list: number[][], st: Strip, dir: 1 | -1) => { // dir 1: list runs away from st
     const ix = new StripIndex([st]), hits = list.map(q => ix.at(q[0], q[1], 30)[0]), apart = hits.findIndex((h, i) => !h || Math.abs(h.lateral) > frameAt(st, h.s).half + list[i][2]);
     const side = Math.sign(hits.slice(0, apart < 0 ? undefined : Math.max(2, apart + 1)).reduce((v, h) => h ? h.lateral : v, 0)) || -1;
-    const put = (s: number, half: number, lat: number, level: number) => { const f = frameAt(st, s), in_ = Math.max(0, f.half - half), l = side < 0 ? Math.min(lat, -in_) : Math.max(lat, in_); return [f.x - f.tz * l, f.z + f.tx * l, half, level]; };
+    const put = (s: number, half: number, lat: number, level: number) => { const f = frameAt(st, s); let full = f.half; for (let d = -72; d <= 72; d += 12) full = Math.max(full, frameAt(st, s + d).half);
+      // Hold the edge lane's line even where the main road is already narrowing beside it.
+      const left = Math.min(0, f.half - 2 * full + half), right = Math.max(0, f.half - half), l = side < 0 ? Math.min(lat, left) : Math.max(lat, right); return [f.x - f.tz * l, f.z + f.tx * l, half, level]; };
     const first = hits[0]?.s ?? (dir > 0 ? st.s[st.n - 1] : 0), laid = list.map((q, i) => (i < apart || apart < 0) && hits[i] && (hits[i].s > 2 && hits[i].s < st.s[st.n - 1] - 2) ? put(hits[i].s, q[2], hits[i].lateral, q[3]) : q);
     const lead: number[][] = []; for (let d = LEAD; d >= STEP; d -= STEP) { const s = first - dir * d; if (s >= 0 && s <= st.s[st.n - 1]) lead.push(put(s, list[0][2], 0, 0)); }
     return [...lead, ...laid];
@@ -60,15 +62,15 @@ function lay(slip: Slip): Laid {
   return { slip, pts: respace(pts.map((q, i) => [sx[i], sz[i], q[2], q[3]]), [3]) };
 }
 /** Builds slip roads together, because two that share a start or an end must stay level until they have parted. */
-export function slipRoads(slips: Slip[]): Strip[] {
+export function slipRoads(slips: Slip[], built: Strip[] = []): Strip[] {
   const laid = slips.map(lay), flat = laid.map(l => makeStrip(l.slip.id, l.slip.road, 'ramp', Math.max(...l.pts.map(p => Math.floor((2 * p[2]) / LANE) - 1)), l.pts.map(p => ({ x: p[0], y: 0, z: p[1], half: p[2] }))));
   return flat.map((st, k) => {
     const me = laid[k].slip, n = st.n, y = heights(laid[k].pts.map(p => p[3]), 0.05), lock = new Float64Array(n).fill(NaN);
     const hold = (main: Strip, list: number[], mates: Strip[], endY: number) => { const ix = new StripIndex([main, ...mates]); let last = endY;
       for (const i of list) { const near = [-1, 0, 1].flatMap(u => { const o = (st.half[i] + 1.2) * u; return ix.at(st.x[i] - st.tz[i] * o, st.z[i] + st.tx[i] * o, 0.8); }), on = near.find(h => h.strip === main); if (!near.length) break; if (on) last = on.y; lock[i] = last - UNDER; } };
     const order = Array.from({ length: n }, (_, i) => i);
-    hold(me.from, order, flat.filter((_, j) => j !== k && slips[j].from === me.from), me.from.y[me.from.n - 1]);
-    hold(me.to, [...order].reverse(), flat.filter((_, j) => j !== k && slips[j].to === me.to), me.to.y[0]);
+    hold(me.from, order, [...built.filter(b => b !== me.from), ...flat.filter((_, j) => j !== k && slips[j].from === me.from)], me.from.y[me.from.n - 1]);
+    hold(me.to, [...order].reverse(), [...built.filter(b => b !== me.to), ...flat.filter((_, j) => j !== k && slips[j].to === me.to)], me.to.y[0]);
     let a = lock.findIndex(v => Number.isNaN(v)), b = n - 1; while (b > a && !Number.isNaN(lock[b])) b--; if (a < 1) a = 1;
     // Stay within a cone from each level end: the slope builds up over 40 m, then holds.
     const ya = lock[a - 1], yb = lock[Math.min(n - 1, b + 1)], reach = (k: number) => 0.062 * STEP * (k < 10 ? (k * k) / 20 : k - 5);
