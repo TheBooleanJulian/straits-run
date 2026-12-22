@@ -1,3 +1,0 @@
-[out:json][timeout:50];
-(way(1.335,103.845,1.41,103.985)["highway"~"^(motorway|motorway_link)$"];);
-out body geom;

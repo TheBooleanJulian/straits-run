@@ -15,8 +15,8 @@ export type Busy = 'off' | 'light' | 'normal';
 export const TRAFFIC: Record<Busy, number> = { off: 0, light: 0.45, normal: 1 };
 /** Vehicles around the player at each time of day, how briskly they drive, and how much busier one direction is. */
 export const RUSH: Record<Time, { cars: number; pace: number; tide: Record<string, number> }> = {
-  morning: { cars: 130, pace: 0.86, tide: { 'KPE-S': 1.7, 'KPE-N': 0.7 } }, day: { cars: 56, pace: 1, tide: {} },
-  sunset: { cars: 140, pace: 0.84, tide: { 'KPE-S': 0.7, 'KPE-N': 1.7 } }, night: { cars: 22, pace: 1.06, tide: {} },
+  morning: { cars: 130, pace: 0.86, tide: { 'KPE-S': 1.7, 'KPE-N': 0.7, 'CTE-S': 1.7, 'CTE-N': 0.7, 'AYE-E': 1.5, 'AYE-W': 0.8, 'ECP-W': 1.6, 'ECP-E': 0.8, 'BKE-S': 1.4, 'BKE-N': 0.8 } }, day: { cars: 56, pace: 1, tide: {} },
+  sunset: { cars: 140, pace: 0.84, tide: { 'KPE-S': 0.7, 'KPE-N': 1.7, 'CTE-S': 0.7, 'CTE-N': 1.7, 'AYE-E': 0.8, 'AYE-W': 1.5, 'ECP-W': 0.8, 'ECP-E': 1.6, 'BKE-S': 0.8, 'BKE-N': 1.4 } }, night: { cars: 22, pace: 1.06, tide: {} },
 };
 export interface Settings { quality: Preset; steer: number; time: Time; volume: number; traffic: Busy }
 const KEY = 'straits-run.settings.v1';

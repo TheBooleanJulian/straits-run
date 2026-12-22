@@ -14,9 +14,9 @@
 ## Next for the code
 
 - [ ] Extract the shared folders into a versioned package once handling and phone results are settled.
-- [ ] Map: exits that need junctions with traffic lights (`npm run import:osm` lists them); real surrounding buildings; real sign wording.
+- [ ] Map: real buildings beside the expressways; hills; ERP gantries (positions are already in `island.json`).
 - [ ] Car damage: parts that dent, come loose and affect driving.
 - [ ] Engine sound per vehicle type.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).
-- [ ] Races. The coded car model could later be replaced by a proper asset.
+- [ ] Races, point to point (no laps). The coded car model could later be replaced by a proper asset.
