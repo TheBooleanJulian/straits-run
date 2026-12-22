@@ -8,10 +8,10 @@ export function roadMaterial(): THREE.Material {
   const m = new THREE.MeshLambertMaterial({ color: 0x4a4a4a, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   m.onBeforeCompile = sh => {
     sh.uniforms.night = LIGHT.night; sh.uniforms.horizon = LIGHT.horizon;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 road; varying vec4 vRoad; varying vec2 vPos;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoad = road; vPos = uv;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 road; attribute vec2 mark; varying vec4 vRoad; varying vec2 vMark; varying vec2 vPos;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoad = road; vMark = mark; vPos = uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vRoad; varying vec2 vPos; uniform float night; uniform vec3 horizon; ${NOISE}
+varying vec4 vRoad; varying vec2 vMark; varying vec2 vPos; uniform float night; uniform vec3 horizon; ${NOISE}
 float line(float x, float at, float w) { float f = fwidth(x) * 0.75; return smoothstep(w * 0.5 + f, w * 0.5 - f, abs(x - at)) * min(1.0, w / (f * 1.5)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float paint = 0.0, stud = 0.0;
@@ -20,6 +20,7 @@ float paint = 0.0, stud = 0.0;
   float px = fwidth(s) + fwidth(x), near = 1.0 - smoothstep(0.012, 0.05, px), mid = 1.0 - smoothstep(0.1, 0.9, px);
   float lx = (vRoad.x - ${MARGIN.toFixed(1)} - x) / laneW, inLane = step(0.0, lx) * step(lx, lanes), across = abs(fract(lx) - 0.5);
   float wear = fbm(vec2(x * 0.35, s * 0.035)), grit = vnoise(vPos * 26.0) * 0.6 + vnoise(vPos * 11.0) * 0.4;
+  float leftOpen = step(0.5, vMark.x) * step(vMark.x, 1.5), rightOpen = step(0.5, vMark.y) * step(vMark.y, 1.5), from = vRoad.x - ${MARGIN.toFixed(1)};
   diffuseColor.rgb *= 0.82 + 0.36 * wear;                                                  // long streaks of wear
   diffuseColor.rgb *= 1.0 + near * (grit - 0.5) * 0.45;                                    // stone chips
   diffuseColor.rgb *= 1.0 - inLane * 0.13 * smoothstep(0.13, 0.0, abs(across - 0.23));     // polished wheel tracks
@@ -27,8 +28,12 @@ float paint = 0.0, stud = 0.0;
   float slab = floor(s / ${JOINT.toFixed(1)}), patchy = step(0.86, hash21(vec2(slab, floor(lx) + 3.0))) * inLane;
   diffuseColor.rgb *= mix(1.0, 0.80, patchy);                                              // resurfaced sections
   diffuseColor.rgb *= 1.0 - 0.45 * mid * line(mod(s, ${JOINT.toFixed(1)}), ${(JOINT / 2).toFixed(1)}, 0.05);                   // joints
-  diffuseColor.rgb *= 1.0 + 0.10 * (1.0 - inLane);                                         // paler, dustier shoulder
-  paint = max(line(x, ${SHOULDER.toFixed(1)}, 0.2), line(x, vRoad.x - ${MARGIN.toFixed(1)}, 0.2));
+  diffuseColor.rgb *= 1.0 + 0.10 * (1.0 - inLane) * (1.0 - leftOpen * step(x, 4.0));                                         // paler, dustier shoulder
+  // Edge lines turn into short dashes where traffic joins or leaves, then a hatched nose where the roads part.
+  float sw = fwidth(s), shortDash = mix(smoothstep(0.0, max(sw, 0.01), mod(s, 2.0)) * smoothstep(1.0 + max(sw, 0.01), 1.0, mod(s, 2.0)), 0.5, smoothstep(0.6, 2.0, sw));
+  paint = max(line(x, ${SHOULDER.toFixed(1)}, mix(0.2, 0.3, leftOpen)) * mix(1.0, shortDash, leftOpen), line(x, from, mix(0.2, 0.3, rightOpen)) * mix(1.0, shortDash, rightOpen));
+  float nose = step(1.5, vMark.x) * step(x, ${SHOULDER.toFixed(1)}) + step(1.5, vMark.y) * step(from, x), slant = mod(s + (vMark.x > 1.5 ? x : -x), 4.0), haze = smoothstep(0.8, 3.0, sw);
+  paint = max(paint, nose * mix(smoothstep(0.0, max(sw, 0.02), slant) * smoothstep(1.1 + max(sw, 0.02), 1.1, slant), 0.27, haze));
   float k = floor(lx + 0.5), sf = fwidth(s), d = mod(s, 12.0), at = vRoad.x - ${MARGIN.toFixed(1)} - k * laneW;
   float dash = mix(smoothstep(0.0, max(sf, 0.01), d) * smoothstep(4.0 + max(sf, 0.01), 4.0, d), 0.33, smoothstep(3.0, 9.0, sf));
   if (k > 0.5 && k < lanes - 0.5) { paint = max(paint, line(x, at, 0.16) * dash); stud = line(x, at, 0.12) * smoothstep(0.12 + sf, 0.0, abs(d - 8.0)); }

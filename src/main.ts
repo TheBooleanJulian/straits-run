@@ -1,17 +1,17 @@
 import './ui/style.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import roads from '../data/roads/osm.json';
 import { CarSound } from './audio/carsound.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
-import { makeGround } from './game/ground.ts';
+import { Ground } from './game/ground.ts';
 import { Signs } from './game/signs.ts';
-import { buildNetwork, type NetworkFile } from './game/network.ts';
+import { describe, find, loadNetwork, wayBack } from './game/network.ts';
 import { Scenery } from './game/scenery.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input } from './input/input.ts';
+import { FLAG } from './game/netfile.ts';
 import { frameAt, JOINT, type Hit } from './roads/strip.ts';
 import { Fleet } from './traffic/fleet.ts';
 import { Traffic } from './traffic/traffic.ts';
@@ -26,21 +26,20 @@ import { TUNER } from './vehicle/spec.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const STEP = 1 / 120;
-const src = (roads as unknown as NetworkFile).source;
-for (const id of ['credit', 'credit2']) {
+const credits = (src: { attributionUrl: string; provider: string; licenceUrl: string; licence: string }) => { for (const id of ['credit', 'credit2']) {
   const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
-  $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Heights, signs, traffic and scenery are invented. A game, not a guide to real driving.');
-}
+  $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Heights, trees and traffic are invented. A game, not a guide to real driving.');
+} };
 
 async function boot() {
   await RAPIER.init();
-  const settings = loadSettings(), params = new URLSearchParams(location.search), net = buildNetwork(roads as unknown as NetworkFile);
+  const settings = loadSettings(), params = new URLSearchParams(location.search), net = await loadNetwork('/roads/network.bin'); credits(net.source);
   const canvas = $<HTMLCanvasElement>('view');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky, sc = sun.shadow.camera; sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.near = 10; sc.far = 320; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
-  const ground = makeGround(net.strips); scene.add(ground);
+  const ground = new Ground(net.strips); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scene.add(world.group, scenery.group, signs.group);
@@ -48,16 +47,17 @@ async function boot() {
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars))); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
-  const spawnStrip = net.strips.find(s => s.id === (params.get('road') ?? 'TPE-E')) ?? net.strips[0];
-  const spawn = { strip: spawnStrip, s: Number(params.get('s') ?? 5600) || 0 };
+  const spawn = find(net, params.get('road') ?? 'TPE-E', Number(params.get('s') ?? 5600) || 0) ?? { strip: net.strips[0], s: 100 };
   const now = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, old = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
-  let last: { strip: typeof spawnStrip; s: number } = spawn, here: Hit | undefined, off = 0;
+  let last = spawn, here: Hit | undefined, off = 0;
   const putAt = (at: typeof last) => {
     const f = frameAt(at.strip, at.s), draw = QUALITY[settings.quality].draw; world.update(f.x, f.z, 0, 0, draw, 0); physics.step();
     car.place(f.x, f.y, f.z, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0;
   };
 
+  /** Near the closed end of an exit, going back means the main road; anywhere else it is this very spot. */
+  const closing = () => !!here && here.strip.dead && here.strip.shut[1] && here.strip.s[here.strip.n - 1] - here.s < 160, back = () => closing() ? wayBack(net, here!.strip, here!.s) : last;
   let sound: CarSound | null = null, muted = false, hit = 0, scrape = false, joint = 0;
   let playing = false, paused = true, debug = params.has('debug');
   const menu = $<HTMLDialogElement>('menu');
@@ -67,7 +67,7 @@ async function boot() {
   sheet.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
   for (const d of [menu, sheet]) d.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
-  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(last); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); }, map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; } });
+  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); }, map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; } });
   // Indicators switch themselves off once the wheel comes back, as in a real car.
   let blinker: -1 | 0 | 1 = 0, turned = false; const hud = new Hud(TUNER.redline); $('camera').onclick = () => { chase.next(); canvas.focus(); };
   $('debug').hidden = !debug;
@@ -93,12 +93,12 @@ async function boot() {
   busy.onchange = () => { settings.traffic = busy.value as Busy; saveSettings(settings); apply(); };
   const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
   volume.oninput = () => { settings.volume = Number(volume.value); muted = false; saveSettings(settings); sound?.setVolume(settings.volume); };
-  $('pause').onclick = pause; $('resume').onclick = () => menu.close(); $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(last);
+  $('pause').onclick = pause; $('resume').onclick = () => menu.close(); $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(back());
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
 
   putAt(spawn); apply(); setTime(settings.time);
-  const q0 = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q0.draw, q0.scenery);
+  const q0 = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q0.draw, q0.scenery, 400);
   let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
   const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
 
@@ -132,9 +132,9 @@ async function boot() {
     const flash = t % 760 < 400, left = blinker < 0 && flash, right = blinker > 0 && flash;
     model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt, { left, right, reverse: tel.gear < 0 });
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
-    const tun = here?.strip.tunnel, covered = !!tun && here!.i >= tun[0] && here!.i < tun[1];
+    const covered = !!here && !!(here.strip.flags[here.i] & FLAG.roof);
     chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25);
-    light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(pos, light.now, t / 1000); ground.position.set(pos.x, 0, pos.z);
+    light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(pos, light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
     scenery.update(pos.x, pos.z, q.draw, q.scenery); fleet.update(traffic.cars, (1 - k) * STEP);
     if (sound) {
       sound.setLive(playing && !paused);
@@ -150,8 +150,8 @@ async function boot() {
 
     if (t - hudAt > 66 && playing) {
       hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.signals(left, right);
-      if (here) { const on = here, next = net.signs.filter(g => g.now && g.strip === on.strip && g.s > on.s - 40).sort((a, b) => a.s - b.s)[0], away = next ? next.s + 40 - on.s : 0;
-        hud.road(on.strip.road, net.names[on.strip.road], headings[on.strip.id] ?? net.labels[on.strip.id] ?? '', next && away < 4000 ? `Next: ${next.exit[0].length > 3 ? next.exit[0] : next.exit.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
+      if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
+        hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);
       if (!paused && hintFor > 0 && tel.speed > 3) { hintFor -= 0.066; if (hintFor <= 0) hint.style.opacity = '0'; }
       if (debug) {
@@ -161,7 +161,7 @@ async function boot() {
     }
   };
   requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { game: { car, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { find: (id: string, s: number) => find(net, id, s), car, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
@@ -169,10 +169,4 @@ async function boot() {
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
   $('status').hidden = true; $('start').hidden = false; $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
 }
-const headings: Record<string, string> = {
-  'TPE-E': 'Eastbound, towards Changi', 'TPE-W': 'Westbound, towards Seletar', 'KPE-S': 'Southbound, towards the city', 'KPE-N': 'Northbound, towards the TPE',
-  'TPE-E>KPE': 'Joining the KPE southbound', 'TPE-W>KPE': 'Joining the KPE southbound', 'KPE>TPE-E': 'Joining the TPE eastbound', 'KPE>TPE-W': 'Joining the TPE westbound',
-  'TPE-turn-east': 'End of the map: turning back', 'TPE-turn-west': 'End of the map: turning back', 'KPE-turn-south': 'End of the map: turning back',
-};
-
 boot().catch(e => { console.error(e); $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });
