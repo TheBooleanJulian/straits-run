@@ -42,3 +42,4 @@ select { font: 500 15px var(--font-sans); min-height: 40px; padding: 0 var(--spa
 dialog .row { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { #hint { transition: none; } }
+#view:focus { outline: none; }

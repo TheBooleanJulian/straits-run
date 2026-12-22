@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { buildChunk, chunksOf, edgesOf, type ChunkRef, type Edges, type Mesh } from '../roads/chunk.ts';
 import { addChunkColliders } from '../roads/collision.ts';
-import { roadMaterial } from '../roads/material.ts';
+import { concreteMaterial, roadMaterial } from '../roads/material.ts';
 import type { Strip } from '../roads/strip.ts';
 import type { Network } from './network.ts';
 
@@ -23,7 +23,7 @@ export class RoadWorld {
   constructor(net: Network, physics: RAPIER.World) {
     this.net = net; this.physics = physics; this.refs = chunksOf(net.strips);
     this.edges = new Map(net.strips.map(s => [s, edgesOf(s, net.index)] as const));
-    this.mats = { road: roadMaterial(), solid: new THREE.MeshLambertMaterial({ vertexColors: true }), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }) };
+    this.mats = { road: roadMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }) };
   }
   get count() { return this.live.size; }
 
@@ -50,7 +50,7 @@ export class RoadWorld {
         if (!m.idx.length) return;
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nor, 3));
-        if (road) { g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2)); g.setAttribute('road', new THREE.Float32BufferAttribute(m.extra, 2)); }
+        if (road) { g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2)); g.setAttribute('road', new THREE.Float32BufferAttribute(m.extra, 4)); }
         else g.setAttribute('color', new THREE.Float32BufferAttribute(m.extra.flatMap(t => [t * 0.98, t * 0.97, t * 0.93]), 3));
         g.setIndex(m.idx);
         const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.castShadow = !road; mesh.matrixAutoUpdate = false; group.add(mesh);

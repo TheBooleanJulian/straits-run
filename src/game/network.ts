@@ -9,7 +9,9 @@ export interface NetworkFile {
   source: { dataset: string; provider: string; accessed: string; licence: string; licenceUrl: string };
   roads: { id: string; name: string; length: number; line: number[][] }[];
 }
-export interface Network { strips: Strip[]; index: StripIndex; centre: Record<string, XZ[]>; names: Record<string, string> }
+export interface Network { strips: Strip[]; index: StripIndex; centre: Record<string, XZ[]>; names: Record<string, string>; signs: Sign[] }
+/** An overhead direction sign. Wording and positions are ours, not copied from real signs. */
+export interface Sign { strip: Strip; s: number; exit: [string, string]; ahead: [string, string]; now: boolean }
 
 const BASE = 1.2, LANES = 3, MEDIAN = 3, KPE_START = 380, KPE_END = 3380, TUNNEL = [2500, 3180];
 
@@ -45,6 +47,11 @@ export function buildNetwork(file: NetworkFile): Network {
     buildRamp({ id: 'KPE>TPE-W', road: 'TPE', lanes: 2, from: { strip: nb, at: nb.s[nb.n - 1] - 420, how: 'left' }, to: { strip: wb, at: jw + 760, how: 'left' } }),
   ];
   const loops = [buildTurnaround('TPE-turn-east', 'TPE', eb, wb), buildTurnaround('TPE-turn-west', 'TPE', wb, eb), buildTurnaround('KPE-turn-south', 'KPE', sb, nb)];
+  eb.lamps = sb.lamps = { side: 1, flip: false }; wb.lamps = nb.lamps = { side: 1, flip: true };
+  for (const r of [...ramps, ...loops]) r.lamps = { side: -1, flip: false };
+  const exits: [Strip, number, [string, string], [string, string]][] = [
+    [eb, je - 960, ['KPE', 'City'], ['TPE', 'Changi']], [wb, jw - 800, ['KPE', 'City'], ['TPE', 'Seletar']], [nb, nb.s[nb.n - 1] - 420, ['TPE', 'Seletar'], ['TPE', 'Changi']]];
+  const signs = exits.flatMap(([strip, s, exit, ahead]) => [{ strip, s: s - 480, exit, ahead, now: false }, { strip, s: s - 40, exit, ahead, now: true }]);
   const strips = [eb, wb, sb, nb, ...ramps, ...loops];
-  return { strips, index: new StripIndex(strips), centre, names };
+  return { strips, index: new StripIndex(strips), centre, names, signs };
 }

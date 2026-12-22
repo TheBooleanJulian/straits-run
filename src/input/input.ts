@@ -17,13 +17,15 @@ export class Input {
   constructor(root: HTMLElement, actions: Actions) {
     this.actions = actions;
     addEventListener('keydown', e => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // A key held while the menu closes only shows up as repeats, so driving keys accept them.
+      if (e.repeat) { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!(e.target instanceof HTMLElement && e.target.closest('dialog[open]'))) this.keys.add(e.code); return; }
       if (e.code === 'Escape' || e.code === 'KeyP') {
         // An open dialog closes itself on Escape. Without preventDefault, the same key press would open and shut it.
         if (e.code === 'Escape' && document.querySelector('dialog[open]')) return;
         e.preventDefault(); return actions.pause();
       }
-      if (e.target instanceof HTMLElement && e.target.closest('dialog')) return;
+      if (e.target instanceof HTMLElement && e.target.closest('dialog[open]')) return;
       if (e.code === 'KeyR') actions.reset();
       if (e.code === 'F3') { e.preventDefault(); actions.debug(); }
       if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
