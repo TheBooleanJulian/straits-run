@@ -22,11 +22,11 @@ export function chunksOf(strips: Strip[]): ChunkRef[] {
   });
 }
 
-/** 1 where an edge needs a barrier. An edge is open where another surface at the same level continues past it. */
+/** 1 where an edge needs a barrier. An edge is open where another surface going the same way continues past it. */
 export function edgesOf(strip: Strip, index: StripIndex): Edges {
   const scan = (side: -1 | 1) => Uint8Array.from({ length: strip.n }, (_, i) => {
     const d = (strip.half[i] + 0.4) * side, x = strip.x[i] - strip.tz[i] * d, z = strip.z[i] + strip.tx[i] * d;
-    return index.at(x, z).some(h => h.strip !== strip && Math.abs(h.y - strip.y[i]) < 0.35) ? 0 : 1;
+    return index.at(x, z).some(h => h.strip !== strip && Math.abs(h.y - strip.y[i]) < 0.35 && h.strip.tx[h.i] * strip.tx[i] + h.strip.tz[h.i] * strip.tz[i] > 0) ? 0 : 1;
   });
   return { left: scan(-1), right: scan(1) };
 }

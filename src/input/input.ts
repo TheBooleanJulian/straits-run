@@ -1,6 +1,6 @@
 import type { Controls } from '../vehicle/car.ts';
 
-export interface Actions { reset(): void; pause(): void; debug(): void; mute(): void; map(): void }
+export interface Actions { reset(): void; pause(): void; debug(): void; mute(): void; map(): void; camera(): void; signal(side: -1 | 1): void }
 
 /** Keyboard, touch and gamepad merged into one set of controls. */
 export class Input {
@@ -28,6 +28,9 @@ export class Input {
       if (e.target instanceof HTMLElement && e.target.closest('dialog[open]')) return;
       if (e.code === 'KeyR') actions.reset();
       if (e.code === 'KeyN') actions.mute();
+      if (e.code === 'KeyC') actions.camera();
+      if (e.code === 'KeyQ') actions.signal(-1);
+      if (e.code === 'KeyE') actions.signal(1);
       if (e.code === 'KeyM') { e.preventDefault(); return actions.map(); }
       if (e.code === 'F3') { e.preventDefault(); actions.debug(); }
       if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
@@ -74,8 +77,8 @@ export class Input {
     if (pad) {
       const x = pad.axes[0]; if (Math.abs(x) > 0.12) steer += Math.sign(x) * ((Math.abs(x) - 0.12) / 0.88) ** 1.5;
       gas = Math.max(gas, pad.buttons[7].value); brake = Math.max(brake, pad.buttons[6].value); hand ||= pad.buttons[0].pressed;
-      const now = (pad.buttons[3].pressed ? 1 : 0) | (pad.buttons[9].pressed ? 2 : 0), fresh = now & ~this.padButtons; this.padButtons = now;
-      if (fresh & 1) this.actions.reset(); if (fresh & 2) this.actions.pause();
+      const now = (pad.buttons[3].pressed ? 1 : 0) | (pad.buttons[9].pressed ? 2 : 0) | (pad.buttons[8].pressed ? 4 : 0) | (pad.buttons[4].pressed ? 8 : 0) | (pad.buttons[5].pressed ? 16 : 0), fresh = now & ~this.padButtons; this.padButtons = now;
+      if (fresh & 1) this.actions.reset(); if (fresh & 2) this.actions.pause(); if (fresh & 4) this.actions.camera(); if (fresh & 8) this.actions.signal(-1); if (fresh & 16) this.actions.signal(1);
     }
     c.steer = Math.max(-1, Math.min(1, steer)); c.throttle = gas; c.brake = brake; c.handbrake = hand;
     if (!this.drag) this.look *= Math.exp(-dt * 2.5);

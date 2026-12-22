@@ -69,12 +69,15 @@ export class Car {
       else if (t.gear > 1 && rpmIn(t.gear - 1) < sp.redline * lerp(0.36, 0.82, throttle)) { t.gear--; this.shiftWait = 0.35; }
     }
     const rpm = Math.max(sp.idle, rpmIn(t.gear));
-    const shown = Math.max(rpm, t.gear === 1 || t.gear < 0 ? sp.idle + throttle * 2400 : 0);
-    t.rpm = lerp(t.rpm, Math.min(shown, sp.redline), 1 - Math.exp(-dt * 14));
+    // Pulling away, the clutch slips: the engine revs freely and the wheels catch up. Only the needle and the sound follow
+    // this; the pull still comes from `slipping`, so a full-throttle start is no more likely to spin the car.
+    const low = t.gear === 1 || t.gear < 0, caught = Math.min(1, rpm / sp.redline) ** 2.4, slipping = Math.max(rpm, low ? sp.idle + throttle * 2400 : 0);
+    const shown = Math.max(slipping, low ? lerp(sp.idle + throttle * (sp.redline * 0.98 - sp.idle), rpm, caught) : 0);
+    t.rpm = lerp(t.rpm, Math.min(shown, sp.redline), 1 - Math.exp(-dt * (low && t.rpm < shown ? 9 : 14)));
     if (rpm > sp.redline) return 0;
     const shifting = this.shiftWait > 0.22 ? 0.25 : 1; // a short lift while the gear changes
     const engineBrake = throttle < 0.05 && Math.abs(forward) > 2 ? 28 * Math.sign(forward) * (t.gear < 0 ? -1 : 1) : 0;
-    return ((this.torqueAt(Math.max(rpm, shown)) * throttle * shifting - engineBrake) * ratio(t.gear) * sp.efficiency * (t.gear < 0 ? -1 : 1)) / sp.wheelRadius;
+    return ((this.torqueAt(slipping) * throttle * shifting - engineBrake) * ratio(t.gear) * sp.efficiency * (t.gear < 0 ? -1 : 1)) / sp.wheelRadius;
   }
 
   /** Applies one step of forces. Call before world.step(). */

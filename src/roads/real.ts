@@ -37,6 +37,15 @@ function heights(level: number[], slope: number): number[] {
 }
 function tunnelOf(st: Strip, level: number[]) { const a = level.indexOf(-1); if (a >= 0) st.tunnel = [a, Math.min(st.n - 1, level.lastIndexOf(-1) + 1)]; return st; }
 
+/** Moves the two directions of a road apart where the mapped lines leave no room for a barrier between them. */
+export function partOpposites(strips: Strip[], gap = 0.9): void {
+  const ix = new StripIndex(strips), shifts = strips.map(st => {
+    const need = Array.from({ length: st.n }, (_, i) => { let most = 0; for (const h of ix.at(st.x[i], st.z[i], st.half[i] + gap)) { if (h.strip === st || Math.abs(h.y - st.y[i]) > 3 || st.tx[i] * h.strip.tx[h.i] + st.tz[i] * h.strip.tz[h.i] > -0.8) continue; most = Math.max(most, (st.half[i] + h.strip.half[h.i] + gap - Math.abs(h.lateral)) / 2); } return most; });
+    const wide = need.map((_, i) => { let m = 0; for (let k = -12; k <= 12; k++) m = Math.max(m, need[i + k] ?? 0); return m; }); return soften(wide, 12); // full width where it matters, eased in over about 50 m
+  });
+  strips.forEach((st, k) => { const v = shifts[k]; for (let i = 0; i < st.n; i++) { st.x[i] += st.tz[i] * v[i]; st.z[i] -= st.tx[i] * v[i]; }
+    const again = makeStrip(st.id, st.road, st.kind, st.lanes, Array.from({ length: st.n }, (_, i) => ({ x: st.x[i], y: st.y[i], z: st.z[i], half: st.half[i] }))); st.tx.set(again.tx); st.tz.set(again.tz); st.s.set(again.s); });
+}
 export function carriageway(id: string, road: string, raw: RawPoint[]): Strip {
   const p = plan(raw), y = heights(p.level, 0.045), max = Math.max(...p.half.map(h => Math.floor((2 * h) / LANE) - 1));
   return tunnelOf(makeStrip(id, road, 'carriageway', max, p.x.map((x, i): Sample => ({ x, y: y[i], z: p.z[i], half: p.half[i] }))), p.level);

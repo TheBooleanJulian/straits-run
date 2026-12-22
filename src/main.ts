@@ -16,6 +16,7 @@ import { frameAt, JOINT, type Hit } from './roads/strip.ts';
 import { Fleet } from './traffic/fleet.ts';
 import { Traffic } from './traffic/traffic.ts';
 import { Atlas } from './ui/atlas.ts';
+import { Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { follow } from './vehicle/autopilot.ts';
 import { Car, rotate } from './vehicle/car.ts';
@@ -66,7 +67,9 @@ async function boot() {
   sheet.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
   for (const d of [menu, sheet]) d.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
-  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(last); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); }, map: showMap });
+  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(last); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); }, map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; } });
+  // Indicators switch themselves off once the wheel comes back, as in a real car.
+  let blinker: -1 | 0 | 1 = 0, turned = false; const hud = new Hud(TUNER.redline); $('camera').onclick = () => { chase.next(); canvas.focus(); };
   $('debug').hidden = !debug;
 
   const apply = () => {
@@ -125,7 +128,9 @@ async function boot() {
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
     model.group.position.copy(pos); model.group.quaternion.copy(rot);
     const tel = car.telemetry, fwd = rotate(rot, { x: 0, y: 0, z: -1 }), yaw = Math.atan2(-fwd.x, -fwd.z);
-    model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt);
+    if (blinker && tel.speed > 3 && !paused) { const pull = -tel.steer * blinker * -1; if (pull > 0.035) turned = true; else if (turned && pull < 0.008) { blinker = 0; turned = false; } }
+    const flash = t % 760 < 400, left = blinker < 0 && flash, right = blinker > 0 && flash;
+    model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt, { left, right, reverse: tel.gear < 0 });
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const tun = here?.strip.tunnel, covered = !!tun && here!.i >= tun[0] && here!.i < tun[1];
     chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25);
@@ -144,9 +149,9 @@ async function boot() {
     renderer.render(scene, chase.camera); skids.drawn();
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; $('speed').textContent = String(Math.round(tel.speed * 3.6)); $('gear').textContent = tel.gear < 0 ? 'R' : String(tel.gear);
-      ($('rev').firstElementChild as HTMLElement).style.transform = `scaleX(${Math.min(1, tel.rpm / TUNER.redline)})`;
-      if (here) { $('road').textContent = net.names[here.strip.road]; $('heading').textContent = headings[here.strip.id] ?? net.labels[here.strip.id] ?? ''; }
+      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.signals(left, right);
+      if (here) { const on = here, next = net.signs.filter(g => g.now && g.strip === on.strip && g.s > on.s - 40).sort((a, b) => a.s - b.s)[0], away = next ? next.s + 40 - on.s : 0;
+        hud.road(on.strip.road, net.names[on.strip.road], headings[on.strip.id] ?? net.labels[on.strip.id] ?? '', next && away < 4000 ? `Next: ${next.exit[0].length > 3 ? next.exit[0] : next.exit.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);
       if (!paused && hintFor > 0 && tel.speed > 3) { hintFor -= 0.066; if (hintFor <= 0) hint.style.opacity = '0'; }
       if (debug) {

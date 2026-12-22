@@ -13,7 +13,7 @@ npm run build
 npx wrangler deploy # builds and deploys to Cloudflare Workers
 ```
 
-Drive with WASD or arrows, Space for the handbrake, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too.
+Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
 `?traffic=off` (or `light`, `normal`).

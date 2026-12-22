@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { curve, mirror, skin, type P } from './shape.ts';
 import type { VehicleSpec } from './spec.ts';
 
-/** An original coupe, modelled in code. The nose points along -z and the origin is the centre of mass. */
+/** An original compact saloon, modelled in code: long flat bonnet, four doors, fast roofline, slim lamps. The nose points along -z and the origin is the centre of mass. */
 export class CarModel {
   readonly group = new THREE.Group();
   readonly wheels: THREE.Group[] = [];
   private tail = new THREE.MeshBasicMaterial({ color: 0x5a0a12 });
   private head = new THREE.MeshBasicMaterial({ color: 0xe8eef5 });
   private beam = new THREE.SpotLight(0xfff1d8, 0, 120, 0.52, 0.75, 1.6);
+  private amber = [0, 1].map(() => new THREE.MeshBasicMaterial({ color: 0x4a2a08 }));
+  private white = new THREE.MeshBasicMaterial({ color: 0x8a8f94 });
   private spin = 0;
   private dark = 0;
   private spec: VehicleSpec;
@@ -24,8 +26,8 @@ export class CarModel {
     const zs = [-h, -h + 0.03, -h + 0.08, -h + 0.16, -h + 0.28, -0.62, -0.3, 0, 0.3, 0.6, h - 0.32, h - 0.18, h - 0.08, h - 0.02, h];
     for (const c of [-wb, wb]) { zs.push(c - R - 0.004, c + R + 0.004); for (let k = 0; k <= 12; k++) zs.push(c - R * Math.cos((k / 12) * Math.PI) * 0.9995); }
     zs.sort((a, b) => a - b);
-    const belt = (z: number) => curve([[-h, 0.5], [-h + 0.1, 0.6], [-h + 0.5, 0.7], [-wb, 0.76], [-0.5, 0.8], [0.6, 0.83], [wb, 0.9], [h - 0.15, 0.92], [h, 0.86]], z) + base;
-    const wide = (z: number) => (W / 2) * curve([[-h, 0.74], [-h + 0.12, 0.88], [-h + 0.4, 0.955], [-wb, 0.985], [0, 0.95], [wb, 1], [h - 0.35, 0.97], [h - 0.06, 0.9], [h, 0.84]], z);
+    const belt = (z: number) => curve([[-h, 0.58], [-h + 0.07, 0.69], [-h + 0.45, 0.77], [-wb, 0.82], [-0.7, 0.88], [0.6, 0.93], [wb, 0.98], [h - 0.2, 1.0], [h, 0.93]], z) + base;
+    const wide = (z: number) => (W / 2) * curve([[-h, 0.8], [-h + 0.1, 0.9], [-h + 0.4, 0.965], [-wb, 0.99], [0, 0.965], [wb, 1], [h - 0.35, 0.975], [h - 0.06, 0.92], [h, 0.87]], z);
     const rows = zs.map(z => {
       const w = wide(z), t = belt(z), near = Math.min(Math.abs(z + wb), Math.abs(z - wb)), flare = 0.028 * Math.exp(-((near / 0.45) ** 2));
       const arch = near < R ? axle + Math.sqrt(R * R - near * near) : -9, sill = base + curve([[-h, 0.24], [-h + 0.2, 0.17], [h - 0.35, 0.18], [h, 0.34]], z), y = (v: number) => Math.max(v, arch);
@@ -36,22 +38,24 @@ export class CarModel {
     this.group.add(skin(rows, () => 0, [body])); cap(rows[0], true); cap(rows[rows.length - 1], false);
 
     // Cabin: windscreen, roof, side glass and rear screen in one skin, with painted pillars.
-    const cz = [-0.86, -0.7, -0.45, -0.2, -0.08, 0.1, 0.36, 0.45, 0.62, 0.8, 1.0, 1.25, 1.5, 1.66], roofline = (z: number) => base + curve([[-0.86, 0.83], [-0.08, 1.23], [0.25, 1.28], [0.62, 1.265], [1.66, 0.93]], z);
-    const cabin = cz.map(z => { const top = roofline(z), k = Math.min(1, Math.max(0, (top - base - 0.83) / 0.45)), foot = W / 2 - 0.12 - 0.05 * Math.max(0, z - 0.6), wt = foot - 0.2 * k - 0.02; return mirror([[foot, base + 0.8], [wt + 0.02, top - 0.035], [wt - 0.05, top], [wt * 0.5, top + 0.02], [0, top + 0.026]], z); });
-    this.group.add(skin(cabin, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j); if (col === 0) return z >= -0.7 && z < 1.0 && z !== 0.36 ? 1 : 0; if (col === 1) return 0; return z < -0.08 || (z >= 0.8 && z < 1.5) ? 1 : 0; }, [body, glass]));
+    const cz = [-1.12, -0.92, -0.65, -0.4, -0.24, 0, 0.16, 0.25, 0.5, 0.78, 0.98, 1.2, 1.5, 1.82], roofline = (z: number) => base + curve([[-1.12, 0.9], [-0.24, 1.34], [0.15, 1.4], [0.72, 1.385], [1.82, 1.03]], z);
+    const cabin = cz.map(z => { const top = roofline(z), k = Math.min(1, Math.max(0, (top - base - 0.9) / 0.48)), foot = W / 2 - 0.1 - 0.05 * Math.max(0, z - 0.6), wt = foot - 0.2 * k - 0.02; return mirror([[foot, base + 0.87], [wt + 0.02, top - 0.035], [wt - 0.05, top], [wt * 0.5, top + 0.02], [0, top + 0.026]], z); });
+    this.group.add(skin(cabin, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j); if (col === 0) return z >= -0.92 && z < 1.2 && z !== 0.16 ? 1 : 0; if (col === 1) return 0; return z < -0.24 || (z >= 0.78 && z < 1.5) ? 1 : 0; }, [body, glass]));
 
     const box = (w: number, hh: number, d: number, x: number, y: number, z: number, mat: THREE.Material, yaw = 0, roll = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); m.position.set(x, base + y, z); m.rotation.set(0, yaw, roll); this.group.add(m); return m; };
     box(1.18, 0.34, L - 0.36, 0, 0.34, 0, dark); box(W - 0.2, 0.05, L - 0.5, 0, 0.19, 0, dark);
-    box(1.02, 0.13, 0.06, 0, 0.35, -h - 0.015, dark); box(1.3, 0.035, 0.24, 0, 0.2, -h + 0.06, dark); // grille and splitter
+    box(1.12, 0.2, 0.06, 0, 0.36, -h - 0.02, dark); box(1.02, 0.05, 0.05, 0, 0.6, -h - 0.022, dark); for (const y of [0.31, 0.37, 0.43]) box(1.08, 0.012, 0.02, 0, y, -h - 0.05, rim); box(1.3, 0.035, 0.24, 0, 0.2, -h + 0.06, dark); // grille and splitter
     box(1.24, 0.17, 0.08, 0, 0.38, h - 0.0, dark); for (const x of [-0.35, -0.12, 0.12, 0.35]) box(0.025, 0.14, 0.14, x, 0.3, h, dark);
-    box(0.5, 0.115, 0.02, 0, 0.6, h + 0.035, new THREE.MeshStandardMaterial({ map: plate(), roughness: 0.5 }));
-    box(1.36, 0.03, 0.24, 0, 1.08, h - 0.14, body); for (const x of [-0.52, 0.52]) box(0.04, 0.17, 0.14, x, 1.0, h - 0.16, dark);
-    box(1.24, 0.028, 0.03, 0, 0.77, h + 0.018, this.tail);
+    box(0.5, 0.115, 0.02, 0, 0.7, h + 0.035, new THREE.MeshStandardMaterial({ map: plate(), roughness: 0.5 }));
+    box(1.42, 0.03, 0.15, 0, 1.035, h - 0.1, body); box(1.1, 0.02, 0.03, 0, 0.84, h + 0.02, dark); // lip spoiler and boot trim
     const pipe = new THREE.CylinderGeometry(0.05, 0.05, 0.16, 16); pipe.rotateX(Math.PI / 2);
     for (const x of [-1, 1]) {
-      box(0.42, 0.115, 0.06, x * 0.52, 0.5, -h + 0.025, dark, x * -0.3); box(0.34, 0.05, 0.06, x * 0.53, 0.515, -h + 0.012, this.head, x * -0.3); box(0.3, 0.085, 0.04, x * 0.53, 0.755, h + 0.012, this.tail, x * 0.1);
-      const mirrorArm = box(0.2, 0.1, 0.13, x * (W / 2 + 0.03), 0.92, -0.52, body); mirrorArm.castShadow = true; box(0.17, 0.075, 0.01, x * (W / 2 + 0.03), 0.92, -0.45, glass);
-      box(0.03, 0.05, 1.7, x * (W / 2 - 0.02), 0.2, 0, dark); box(0.15, 0.018, 0.02, x * (W / 2 - 0.035), 0.74, 0.32, dark);
+      box(0.4, 0.12, 0.1, x * 0.61, 0.6, -h + 0.05, dark, x * -0.32); box(0.3, 0.045, 0.1, x * 0.6, 0.585, -h + 0.035, this.head, x * -0.32); box(0.36, 0.016, 0.1, x * 0.61, 0.652, -h + 0.038, this.head, x * -0.32); // slim lamps under a light bar
+      box(0.15, 0.04, 0.09, x * 0.7, 0.36, -h + 0.04, this.amber[x < 0 ? 0 : 1], x * -0.3);
+      box(0.4, 0.15, 0.06, x * 0.55, 0.85, h - 0.008, dark, x * 0.16); box(0.38, 0.028, 0.07, x * 0.55, 0.912, h + 0.0, this.tail, x * 0.16); box(0.38, 0.028, 0.07, x * 0.55, 0.79, h + 0.0, this.tail, x * 0.16); box(0.05, 0.13, 0.07, x * 0.71, 0.85, h - 0.02, this.tail, x * 0.16); // C-shaped tail lamps
+      box(0.15, 0.06, 0.07, x * 0.59, 0.85, h + 0.0, this.amber[x < 0 ? 0 : 1], x * 0.16); box(0.1, 0.06, 0.07, x * 0.43, 0.85, h + 0.012, this.white, x * 0.16);
+      const mirrorArm = box(0.2, 0.1, 0.13, x * (W / 2 + 0.05), 1.0, -0.72, body); mirrorArm.castShadow = true; box(0.17, 0.075, 0.01, x * (W / 2 + 0.05), 1.0, -0.65, glass);
+      box(0.03, 0.05, 1.7, x * (W / 2 - 0.02), 0.2, 0, dark); for (const z of [0.12, 1.0]) box(0.03, 0.022, 0.17, x * (W / 2 - 0.018), 0.82, z, body); for (const z of [-0.86, 0.2, 1.08]) box(0.012, 0.5, 0.012, x * (W / 2 - 0.022), 0.57, z, dark); // handles and door gaps
       const p = new THREE.Mesh(pipe, rim); p.position.set(x * 0.5, base + 0.29, h); this.group.add(p);
     }
     const r = spec.wheelRadius, pts = [[r * 0.66, -0.115], [r * 0.93, -0.115], [r, -0.085], [r, 0.085], [r * 0.93, 0.115], [r * 0.66, 0.115]].map(([a, b]) => new THREE.Vector2(a, b));
@@ -72,7 +76,9 @@ export class CarModel {
   /** n: 0 by day, 1 at night. */
   night(n: number) { this.dark = n; this.beam.visible = n > 0; this.beam.intensity = n * 900; this.head.color.setScalar(0.85 + n * 3); }
 
-  update(anchors: { x: number; y: number; z: number }[], compression: number[], steer: number, forward: number, braking: boolean, dt: number) {
+  update(anchors: { x: number; y: number; z: number }[], compression: number[], steer: number, forward: number, braking: boolean, dt: number, lamps = { left: false, right: false, reverse: false }) {
+    [lamps.left, lamps.right].forEach((on, i) => on ? this.amber[i].color.setRGB(2.3, 0.85, 0.04) : this.amber[i].color.setRGB(0.22, 0.1, 0.02));
+    if (lamps.reverse) this.white.color.setScalar(1.9); else this.white.color.setScalar(0.32 + this.dark * 0.1);
     this.spin -= (forward * dt) / this.spec.wheelRadius;
     this.wheels.forEach((w, i) => {
       const a = anchors[i]; w.position.set(a.x * 0.985, a.y - this.spec.travel + compression[i], a.z);

@@ -2,7 +2,7 @@
 // Heights, sign wording, lamps and the turnarounds at the ends are ours. LTA's centrelines are used in the tests as a second source.
 import type { XZ } from '../roads/line.ts';
 import { buildTurnaround } from '../roads/ramp.ts';
-import { between, carriageway, slipRoads, type RawPoint } from '../roads/real.ts';
+import { between, carriageway, partOpposites, slipRoads, type RawPoint } from '../roads/real.ts';
 import { frameAt, LAMP_EVERY, StripIndex, type Strip } from '../roads/strip.ts';
 
 export interface NetworkFile {
@@ -23,6 +23,7 @@ export function buildNetwork(file: NetworkFile): Network {
   const raw = (id: string) => { const m = file.mains.find(r => r.id === id); if (!m) throw new Error(`Road data has no ${id}`); return m.points; };
   const eb = carriageway('TPE-E', 'TPE', between(raw('TPE-E'), WEST, EAST)), wb = carriageway('TPE-W', 'TPE', between(raw('TPE-W'), EAST, WEST));
   const sb = carriageway('KPE-S', 'KPE', between(raw('KPE-S'), null, SOUTH)), nb = carriageway('KPE-N', 'KPE', between(raw('KPE-N'), SOUTH, null));
+  partOpposites([eb, wb]); partOpposites([sb, nb]);
   const mains: Record<string, Strip> = { 'TPE-E': eb, 'TPE-W': wb, 'KPE-S': sb, 'KPE-N': nb };
   // Expressway to expressway first, then each other exit in the order it was traced, since some join earlier ones.
   const built: Record<string, Strip> = { ...mains }, ix = new StripIndex(Object.values(mains)), labels: Record<string, string> = {}, inside = (r: NetworkFile['ramps'][0]) => built[r.from] && built[r.to] && [[r.from, r.points[0]], [r.to, r.points[r.points.length - 1]]].every(([id, p]) => !mains[id as string] || ix.at((p as RawPoint)[0], (p as RawPoint)[1], 6).some(h => h.strip === mains[id as string] && h.s > 150 && h.s < h.strip.s[h.strip.n - 1] - 150) || !(r.name));
