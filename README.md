@@ -16,6 +16,10 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 `?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
 `?traffic=off` (or `light`, `normal`).
 
+## Screenshots
+
+![Driving along the expressway past housing blocks, with the minimap and speedometer](docs/screenshots/driving.jpg)
+
 ## Where things are
 
 | Folder | Contents | Shared with Shin Sekai later? |
