@@ -1,0 +1,101 @@
+# Oracle agent job, run on a GitHub-hosted runner instead of a local PC.
+# Dispatched by the Oracle control plane with workflow_dispatch. It runs OpenCode in an
+# isolated branch, pushes the result and opens a PR into dev. A job with no changes
+# opens no PR.
+#
+# DRAFT, NOT YET TESTED. Open items before use:
+#   - OPENCODE_NPM_PACKAGE / OPENCODE_VERSION are placeholders; confirm the real install
+#     method and the version that matches the local runner (currently 2.5.1).
+#   - Model credentials must be stored as repository secrets (see the env block below).
+#     Nothing here reads or prints their values.
+#   - Logs are visible on public repositories. The prompt and agent output appear there.
+name: oracle-agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Oracle job id (used for the branch and concurrency group)
+        required: true
+        type: string
+      prompt:
+        description: Task prompt for the agent
+        required: true
+        type: string
+      base_ref:
+        description: Branch to start from and to open the PR against
+        required: false
+        default: dev
+        type: string
+      model:
+        description: Optional provider/model override, for example anthropic/claude-opus-5-6
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: oracle-agent-${{ inputs.job_id }}
+  cancel-in-progress: false
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENCODE_NPM_PACKAGE: opencode-ai        # placeholder: verify
+      OPENCODE_VERSION: '2.5.1'                # placeholder: verify
+      BRANCH: oracle/${{ inputs.job_id }}/1
+      GH_TOKEN: ${{ github.token }}
+      # Model credentials. Add only the providers you use, as repository secrets.
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - name: Check out base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base_ref }}
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install OpenCode
+        run: npm install -g "${OPENCODE_NPM_PACKAGE}@${OPENCODE_VERSION}"
+
+      - name: Create job branch
+        run: |
+          git config user.name "oracle-agent"
+          git config user.email "oracle-agent@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+
+      - name: Run agent
+        env:
+          PROMPT: ${{ inputs.prompt }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          args=(run --format json --auto)
+          if [ -n "$MODEL" ]; then args+=(--model "$MODEL"); fi
+          opencode "${args[@]}" "$PROMPT" | tee agent-output.jsonl
+
+      - name: Commit, push and open PR
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          BASE: ${{ inputs.base_ref }}
+        run: |
+          rm -f agent-output.jsonl
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Agent made no changes; no PR opened."
+            exit 0
+          fi
+          git add -A
+          git commit -m "feat: oracle agent job ${JOB_ID}"
+          git push -u origin "$BRANCH"
+          gh pr create --base "$BASE" --head "$BRANCH" \
+            --title "feat: oracle agent job ${JOB_ID}" \
+            --body "Automated change from Oracle job \`${JOB_ID}\`. Review before merging."

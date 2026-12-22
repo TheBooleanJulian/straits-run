@@ -1,7 +1,7 @@
 import './ui/style.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import roads from '../data/roads/network.json';
+import roads from '../data/roads/osm.json';
 import { CarSound } from './audio/carsound.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
@@ -26,8 +26,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const STEP = 1 / 120;
 const src = (roads as unknown as NetworkFile).source;
 for (const id of ['credit', 'credit2']) {
-  const a = Object.assign(document.createElement('a'), { href: src.licenceUrl, textContent: src.licence, target: '_blank', rel: 'noopener' });
-  $(id).append(`Contains information from ${src.dataset}, accessed on ${src.accessed} from ${src.provider}, which is made available under the terms of the `, a, '. Ramps, lanes, heights and scenery are invented. Not endorsed by LTA. A game, not a guide to real driving.');
+  const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
+  $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. Heights, signs, traffic and scenery are invented. A game, not a guide to real driving.');
 }
 
 async function boot() {
@@ -38,7 +38,7 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky, sc = sun.shadow.camera; sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.near = 10; sc.far = 320; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
-  const ground = makeGround(); scene.add(ground);
+  const ground = makeGround(net.strips); scene.add(ground);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scene.add(world.group, scenery.group, signs.group);

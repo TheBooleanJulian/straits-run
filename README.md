@@ -1,7 +1,7 @@
 # Straits Run
 
 Browser driving game on Singapore's expressways. Early prototype: one car, 14 km of the TPE, the northern 3.4 km of the
-KPE and the interchange between them. Light traffic. No races or garage yet, and not deployed.
+KPE and the interchange between them. Traffic that follows the time of day. No races or garage yet, and not deployed.
 
 ```
 npm install
@@ -13,7 +13,7 @@ npm run build
 
 Drive with WASD or arrows, Space for the handbrake, R to reset, M to mute, Esc to pause, F3 for timings. Gamepads and touch work too.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
-`?time=night` (or `day`, `sunset`; also in the pause menu),
+`?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
 `?traffic=off` (or `light`, `normal`).
 
 ## Where things are
@@ -28,13 +28,17 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 
 ## Road data
 
-Centrelines come from LTA's Road Section Line dataset (Singapore Open Data Licence, which requires the notice shown in
-the game). To re-import, download the zip named in `tools/roads.config.json` into `data/source/` and run
-`npm run import:roads`; the file's checksum is verified.
+The roads come from OpenStreetMap (`data/roads/osm.json`): both carriageways of the TPE and northern KPE, the four slip roads
+between them, lane counts along the way, bridges and the KPE tunnel. The game shows the credit it requires. To refresh it, run
+the query in `tools/osm-query.txt` at an Overpass server, save the answer as `data/source/osm-expressways.json` and run
+`npm run import:osm`.
 
-The dataset has one line per road and **no** ramps, lane counts, widths or heights. Those are authored in
-`src/game/network.ts` for play and do not claim to match the real roads. The tunnel, buildings, trees and map-edge
-turnarounds are invented too, and so are the wording and positions of the road signs. The last 100 m of the KPE line is trimmed because the data jogs sharply there.
+LTA's Road Section Line dataset (`data/roads/network.json`, `npm run import:roads`) is an independent second source. The tests
+check that our carriageways run either side of its centrelines. It isn't part of the game itself.
+
+Not from any source: heights (a mapped bridge is taken as 7 m up, the tunnel as about 10 m down), lane and shoulder widths,
+sign wording, buildings, trees, lamps and the turnarounds at the map's edges. The other exits, such as Punggol Road and
+Tampines Road, are not built yet, so the road widens and narrows there without an exit to take.
 
 ## Dependencies
 
@@ -45,8 +49,10 @@ Node's built-in runner (Node 22.12 or newer).
 
 Design: [STRAITS_RUN_GDD_v0_3.md](STRAITS_RUN_GDD_v0_3.md). Open items: [pending.md](pending.md).
 
-The LTA road data in `data/roads/` is not covered by the licences below: it stays under the
-[Singapore Open Data Licence](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html).
+The road data in `data/roads/` is not covered by the licences below. `osm.json` is © OpenStreetMap contributors, under the
+[Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); `network.json` contains LTA data under the
+[Singapore Open Data Licence](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html). See
+[data/roads/LICENSE.md](data/roads/LICENSE.md).
 
 <!-- tbj:license:start · managed by tbj-brand — edits inside are overwritten -->
 ## License

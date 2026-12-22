@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE } from '../core/noise.ts';
 import { LIGHT } from '../core/sky.ts';
-import { JOINT, LAMP_EVERY, MARGIN, SHOULDER } from './strip.ts';
+import { JOINT, LAMP_EVERY, LANE, MARGIN, SHOULDER } from './strip.ts';
 
 /** Asphalt with lane lines, wear and lamp light drawn in the shader, so they stay sharp and cost no extra geometry. */
 export function roadMaterial(): THREE.Material {
@@ -16,9 +16,9 @@ float line(float x, float at, float w) { float f = fwidth(x) * 0.75; return smoo
       .replace('#include <color_fragment>', `#include <color_fragment>
 float paint = 0.0, stud = 0.0;
 {
-  float x = vPos.x, s = vPos.y, lanes = vRoad.y, laneW = (vRoad.x - ${(SHOULDER + MARGIN).toFixed(1)}) / lanes;
+  float x = vPos.x, s = vPos.y, laneW = ${LANE.toFixed(1)}, lanes = max(1.0, floor((vRoad.x - ${(SHOULDER + MARGIN).toFixed(1)}) / laneW + 0.12)); // lanes are counted from the median
   float px = fwidth(s) + fwidth(x), near = 1.0 - smoothstep(0.012, 0.05, px), mid = 1.0 - smoothstep(0.1, 0.9, px);
-  float lx = (x - ${SHOULDER.toFixed(1)}) / laneW, inLane = step(0.0, lx) * step(lx, lanes), across = abs(fract(lx) - 0.5);
+  float lx = (vRoad.x - ${MARGIN.toFixed(1)} - x) / laneW, inLane = step(0.0, lx) * step(lx, lanes), across = abs(fract(lx) - 0.5);
   float wear = fbm(vec2(x * 0.35, s * 0.035)), grit = vnoise(vPos * 26.0) * 0.6 + vnoise(vPos * 11.0) * 0.4;
   diffuseColor.rgb *= 0.82 + 0.36 * wear;                                                  // long streaks of wear
   diffuseColor.rgb *= 1.0 + near * (grit - 0.5) * 0.45;                                    // stone chips
@@ -29,7 +29,7 @@ float paint = 0.0, stud = 0.0;
   diffuseColor.rgb *= 1.0 - 0.45 * mid * line(mod(s, ${JOINT.toFixed(1)}), ${(JOINT / 2).toFixed(1)}, 0.05);                   // joints
   diffuseColor.rgb *= 1.0 + 0.10 * (1.0 - inLane);                                         // paler, dustier shoulder
   paint = max(line(x, ${SHOULDER.toFixed(1)}, 0.2), line(x, vRoad.x - ${MARGIN.toFixed(1)}, 0.2));
-  float k = floor(lx + 0.5), sf = fwidth(s), d = mod(s, 12.0), at = ${SHOULDER.toFixed(1)} + k * laneW;
+  float k = floor(lx + 0.5), sf = fwidth(s), d = mod(s, 12.0), at = vRoad.x - ${MARGIN.toFixed(1)} - k * laneW;
   float dash = mix(smoothstep(0.0, max(sf, 0.01), d) * smoothstep(4.0 + max(sf, 0.01), 4.0, d), 0.33, smoothstep(3.0, 9.0, sf));
   if (k > 0.5 && k < lanes - 0.5) { paint = max(paint, line(x, at, 0.16) * dash); stud = line(x, at, 0.12) * smoothstep(0.12 + sf, 0.0, abs(d - 8.0)); }
   paint *= 1.0 - 0.35 * near * step(0.62, vnoise(vPos * 9.0));
