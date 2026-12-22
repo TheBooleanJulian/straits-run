@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { frameAt } from '../src/roads/strip.ts';
-import { Traffic, type Vehicle } from '../src/traffic/traffic.ts';
+import { laneAt, Traffic, type Vehicle } from '../src/traffic/traffic.ts';
 import { TUNER } from '../src/vehicle/spec.ts';
 import { DT, net, setup, start, strip } from './helpers.ts';
 
@@ -14,21 +14,21 @@ function overlap(a: Vehicle, b: Vehicle): boolean {
 }
 
 test('traffic keeps to the road and never drives through itself', () => {
-  const crashes: string[] = [], lost: string[] = []; let moved = 0, exits = 0, changes = 0, most = 0, jam = 0;
+  const crashes: string[] = [], lost: string[] = []; let moved = 0, exits = 0, changes = 0, most = 0, jam = 0; const where = new Map<string, number>();
   const runs: [string, number, number][] = process.env.SOAK ? [['TPE-E', 6900, +process.env.SOAK], ['KPE-S', 1200, +process.env.SOAK + 50]] : [['TPE-E', 6900, 1], ['KPE-S', 700, 2], ['TPE-W', 13200, 3]]; // SOAK=n tries other random traffic
   for (const [id, s, seed] of runs) {
     const t = new Traffic(net.index, null, dice(seed)), f = frameAt(strip(id), s), p = { x: f.x, y: f.y + 30, z: f.z, vx: 0, vz: 0, length: 4.3, width: 1.8 }; t.target = Number(process.env.CARS ?? 56); t.populate(p, true); most = Math.max(most, t.cars.length);
     const lanes = new Map<number, number>(), bad = new Set<string>();
     for (let i = 0; i < 150 * 30; i++) {
       t.step(1 / 30, p); if (i % 15 === 0) t.populate(p);
-      if (i % 3 === 0) for (const c of t.cars) { moved += c.speed; if (c.strip.kind === 'ramp') exits++; if (lanes.has(c.id) && lanes.get(c.id) !== c.want) changes++; lanes.set(c.id, c.want); if (c.still > 20) jam++;
+      if (i % 3 === 0) for (const c of t.cars) { moved += c.speed; if (c.strip.kind === 'ramp') exits++; if (lanes.has(c.id) && lanes.get(c.id) !== c.want) changes++; lanes.set(c.id, c.want); if (c.still > 20) { jam++; const k = `${c.strip.id}@${Math.round(c.s / 20) * 20} lane ${c.lane}>${c.want}`; where.set(k, (where.get(k) ?? 0) + 1); }
         if (!net.index.at(c.x, c.z, 0).some(h => Math.abs(h.y - c.y) < 0.6)) lost.push(`${id}: ${c.strip.id}@${c.s.toFixed(0)}`);
         for (const o of t.cars) if (o.id > c.id && overlap(c, o)) bad.add(`${id}: ${c.kind.id} ${c.strip.id}@${c.s.toFixed(0)} lat ${c.lat.toFixed(1)} v ${c.speed.toFixed(0)} / ${o.kind.id} ${o.strip.id}@${o.s.toFixed(0)} lat ${o.lat.toFixed(1)} v ${o.speed.toFixed(0)}`); }
     }
     crashes.push(...bad);
   }
   assert.deepEqual([crashes.slice(0, 8), crashes.length], [[], 0]); assert.deepEqual(lost.slice(0, 5), []);
-  assert.ok(most > 25 && moved > 0 && exits > 20 && changes > 5, JSON.stringify({ most, exits, changes })); assert.equal(jam, 0, 'nobody is stuck');
+  assert.ok(most > 25 && moved > 0 && exits > 20 && changes > 5, JSON.stringify({ most, exits, changes })); assert.equal(jam, 0, `stuck: ${[...where].sort((a, b) => b[1] - a[1]).slice(0, 8).map(w => w.join(' x')).join(', ')}`);
 });
 test('new traffic never appears close to a moving player', () => {
   const t = new Traffic(net.index, null, dice(5)), st = strip('TPE-E'); t.target = 36; let s = 2000; const seen = new Set<number>();
@@ -37,9 +37,9 @@ test('new traffic never appears close to a moving player', () => {
   assert.ok(seen.size > 40);
 });
 test('hitting traffic knocks it aside and leaves both on the road', () => {
-  const st = strip('TPE-E'), f = frameAt(st, 3000), { world, car } = setup({ ...f, r: 420 }), t = new Traffic(net.index, world, dice(9)); start(car, st, 3000, 50); t.target = 30;
+  const st = strip('TPE-E'), f = frameAt(st, 3000), { world, car } = setup({ ...f, r: 420 }), t = new Traffic(net.index, world, dice(9)); start(car, st, 3000, 50, laneAt(st, 3000, 1)); t.target = 30;
   const at = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; }; t.populate(at(), true);
-  const c = t.cars[0], lat = 0; Object.assign(c, { strip: st, s: 3060, lat, lane: 1, want: 1, speed: 20, x: frameAt(st, 3060).x, z: frameAt(st, 3060).z }); let hit = false, top = 0;
+  const c = t.cars[0], lat = laneAt(st, 3060, 1), g = frameAt(st, 3060); Object.assign(c, { strip: st, s: 3060, lat, lane: 1, want: 1, speed: 20, x: g.x - g.tz * lat, z: g.z + g.tx * lat }); let hit = false, top = 0;
   for (let i = 0; i < 6 / DT; i++) { car.update(DT, { steer: 0, throttle: 0.3, brake: 0, handbrake: false }); t.step(DT, at()); world.step(); t.after(); hit ||= c.loose; top = Math.max(top, car.body.translation().y); }
   assert.ok(hit, 'the crash was noticed'); assert.ok(top < 6, `player was thrown to ${top.toFixed(1)} m`);
   for (const [n, x, y, z] of [['player', at().x, at().y, at().z], ['traffic', c.x, c.y, c.z]] as [string, number, number, number][]) assert.ok(net.index.at(x, z, 1).some(h => y > h.y - 0.4 && y < h.y + 2.5), `${n} left the road`);

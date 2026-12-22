@@ -44,16 +44,16 @@ export class Scenery {
       if (st.tunnel && i >= st.tunnel[0] - 2 && i <= st.tunnel[1] + 2) continue;
       const side = st.lamps!.side, off = side > 0 ? st.half[i] + 1.5 : -st.half[i] - 0.8, x = st.x[i] - st.tz[i] * off, z = st.z[i] + st.tx[i] * off, y = st.y[i];
       if (net.index.at(x, z, side > 0 ? 0 : 0.3).length || net.index.at(x, z, 4).some(h => h.y > y + 3)) continue;
-      const yaw = Math.atan2(-st.tx[i], -st.tz[i]), rx = -st.tz[i], rz = st.tx[i], foot = side > 0 ? -0.1 : -y; // edge lamps stand on the ground
-      add(side > 0 ? 'double' : 'single', x, y + foot, z, yaw, 1, side > 0 ? 1 : (LAMP_H + y) / LAMP_H, 1);
+      const yaw = Math.atan2(-st.tx[i], -st.tz[i]), rx = -st.tz[i], rz = st.tx[i], foot = side > 0 ? -0.1 : Math.min(0, -y); // edge lamps stand on the ground
+      add(side > 0 ? 'double' : 'single', x, y + foot, z, yaw, 1, side > 0 || y < 0 ? 1 : (LAMP_H + y) / LAMP_H, 1);
       const c = cell(x, z); for (const d of side > 0 ? [-1, 1] : [1]) c.glows.push(x + rx * d * 2.7 - c.x, y + LAMP_H - 0.1, z + rz * d * 2.7 - c.z);
     } };
-    for (const st of net.strips) if (st.lamps && !st.lamps.flip) lamps(st);
+    for (const st of net.strips) if (st.lamps?.posts) lamps(st);
 
     for (const line of Object.values(net.centre)) for (let i = 4; i < line.length - 4; i++) {
       const [x, z] = line[i], dx = line[i + 1][0] - line[i - 1][0], dz = line[i + 1][1] - line[i - 1][1], d = Math.hypot(dx, dz), rx = -dz / d, rz = dx / d, yaw = Math.atan2(-rz, rx), along = yaw + Math.PI / 2;
       const beds = Math.sin(i * 0.045) + Math.sin(i * 0.017 + 2);
-      if (beds > -0.3 && i % LAMP_EVERY !== 0 && clear(x, z, 0) && net.index.at(x, z, 3).length > 1 && net.index.at(x, z, 3).every(h => h.y < 1.5)) add('bushes', x, 1, z, along, 1.05, 0.8 + rnd() * 0.45, 0.8, beds > 0.9 ? hedge : petals[Math.floor((i * 0.05) % 4)]);
+      if (beds > -0.3 && i % LAMP_EVERY !== 0 && clear(x, z, 0) && net.index.at(x, z, 3).length > 1 && net.index.at(x, z, 3).every(h => h.y < 1.5 && h.y > 0.9)) add('bushes', x, 1, z, along, 1.05, 0.8 + rnd() * 0.45, 0.8, beds > 0.9 ? hedge : petals[Math.floor((i * 0.05) % 4)]);
       for (const side of [-1, 1]) {
         const off = side * (18.6 + rnd() * 1.2), bx = x + rx * off, bz = z + rz * off;
         if (Math.sin(i * 0.03 + side) > -0.2 && clear(bx, bz, 1.2)) add('bushes', bx, 0, bz, along, 1.3, 1.5 + rnd() * 0.9, 1.4, rnd() < 0.22 ? petals[0] : hedge);

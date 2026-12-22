@@ -8,7 +8,7 @@ import { Car, rotate } from '../src/vehicle/car.ts';
 import { TUNER } from '../src/vehicle/spec.ts';
 
 await RAPIER.init();
-export const net = buildNetwork(JSON.parse(readFileSync(new URL('../data/roads/network.json', import.meta.url), 'utf8')));
+export const net = buildNetwork(JSON.parse(readFileSync(new URL('../data/roads/osm.json', import.meta.url), 'utf8')));
 export const edges = new Map(net.strips.map(s => [s, edgesOf(s, net.index)] as const));
 export const strip = (id: string) => net.strips.find(s => s.id === id)!;
 export const DT = 1 / 120;

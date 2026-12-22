@@ -1,4 +1,3 @@
-import type { XZ } from './line.ts';
 import { clamp, lerp } from './line.ts';
 
 export const LAMP_EVERY = 10;
@@ -13,6 +12,7 @@ export interface Strip {
   id: string;
   road: string;
   kind: 'carriageway' | 'ramp' | 'turnaround';
+  /** The most lanes it has anywhere. Use lanesAt for a given place. */
   lanes: number;
   n: number;
   x: Float64Array; y: Float64Array; z: Float64Array;
@@ -22,8 +22,8 @@ export interface Strip {
   s: Float64Array; half: Float64Array;
   /** Samples [from, to) inside a tunnel. */
   tunnel?: [number, number];
-  /** Street lamps every LAMP_EVERY samples. side: 1 = in the median on the right, -1 = left edge. flip counts from the far end. */
-  lamps?: { side: 1 | -1; flip: boolean };
+  /** Street lamps. side: 1 = in the median on the right, -1 = left edge. phase is whole at each lamp; posts: this strip places them. */
+  lamps?: { side: 1 | -1; posts: boolean; phase: Float64Array };
 }
 
 export interface Sample { x: number; y: number; z: number; half: number }
@@ -56,17 +56,8 @@ export function frameAt(st: Strip, s: number): Frame {
     tx: tx / d, tz: tz / d, half: lerp(st.half[lo], st.half[hi], t) };
 }
 
-/** Builds a strip parallel to a centreline. Positive offset is right of the line's direction. */
-export function offsetStrip(id: string, road: string, line: XZ[], offset: number, lanes: number, height: number, reverse: boolean): Strip {
-  const half = widthFor(lanes) / 2;
-  const pts = line.map((p, i): Sample => {
-    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
-    const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1;
-    return { x: p[0] - (dz / d) * offset, y: height, z: p[1] + (dx / d) * offset, half };
-  });
-  if (reverse) pts.reverse();
-  return makeStrip(id, road, 'carriageway', lanes, pts);
-}
+/** Full lanes at a place. Lanes are counted from the median on the right, and the width decides how many fit. */
+export const lanesAt = (st: Strip, s: number) => Math.max(1, Math.floor((2 * frameAt(st, s).half - SHOULDER - MARGIN) / LANE + 0.12));
 
 export interface Hit { strip: Strip; i: number; s: number; lateral: number; y: number }
 
@@ -85,9 +76,9 @@ export class StripIndex {
       }
     });
   }
-  /** The closest point of every strip whose surface (plus margin) covers the position. */
+  /** The closest point of every strip whose surface (plus margin) covers the position. A loop that passes over itself gives one hit per level. */
   at(x: number, z: number, margin = 0): Hit[] {
-    const best = new Map<Strip, Hit & { d: number }>();
+    const best = new Map<Strip, (Hit & { d: number })[]>();
     const cx = Math.floor(x / this.size), cz = Math.floor(z / this.size), reach = 1 + Math.ceil(margin / this.size);
     for (let gx = cx - reach; gx <= cx + reach; gx++) for (let gz = cz - reach; gz <= cz + reach; gz++) {
       const cell = this.cells.get(`${gx},${gz}`);
@@ -98,14 +89,16 @@ export class StripIndex {
         const raw = ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1);
         if (raw < -0.05 && i === 0) continue;
         if (raw > 1.05 && i === st.n - 2) continue;
-        const t = clamp(raw, 0, 1), px = ax + bx * t, pz = az + bz * t, d = Math.hypot(x - px, z - pz);
+        const t = clamp(raw, 0, 1); if (Math.abs(raw - t) * Math.hypot(bx, bz) > 1.5) continue; // beside another piece, or past the end
+        const px = ax + bx * t, pz = az + bz * t, d = Math.hypot(x - px, z - pz);
         if (d > lerp(st.half[i], st.half[i + 1], t) + margin) continue;
-        const old = best.get(st);
-        if (old && old.d <= d) continue;
+        let seen = best.get(st); if (!seen) best.set(st, (seen = []));
+        const k = seen.findIndex(h => Math.abs(h.i - i) < 40);
+        if (k >= 0 && seen[k].d <= d) continue;
         const side = (x - px) * -st.tz[i] + (z - pz) * st.tx[i];
-        best.set(st, { strip: st, i, s: lerp(st.s[i], st.s[i + 1], t), lateral: side < 0 ? -d : d, y: lerp(st.y[i], st.y[i + 1], t), d });
+        seen[k < 0 ? seen.length : k] = { strip: st, i, s: lerp(st.s[i], st.s[i + 1], t), lateral: side < 0 ? -d : d, y: lerp(st.y[i], st.y[i + 1], t), d };
       }
     }
-    return [...best.values()];
+    return [...best.values()].flat();
   }
 }

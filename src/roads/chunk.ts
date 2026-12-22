@@ -1,4 +1,4 @@
-import { LAMP_EVERY, type Strip, type StripIndex } from './strip.ts';
+import { type Strip, type StripIndex } from './strip.ts';
 
 export interface Mesh { pos: number[]; nor: number[]; idx: number[]; uv: number[]; extra: number[] }
 export interface ChunkRef { strip: Strip; from: number; to: number; x: number; z: number; radius: number }
@@ -57,7 +57,7 @@ export function buildChunk(ref: ChunkRef, edges: Edges, index: StripIndex): Chun
       road.pos.push(...p); road.nor.push((-slope * st.tx[i]) / nl, 1 / nl, (-slope * st.tz[i]) / nl);
       road.uv.push(u, st.s[i]);
       const dark = !st.lamps || (st.tunnel && i >= st.tunnel[0] && i <= st.tunnel[1]);
-      road.extra.push(h * 2, st.lanes, (st.lamps?.flip ? st.n - 1 - i : i) / LAMP_EVERY, dark ? 0 : st.lamps!.side); floor.v.push(...p);
+      road.extra.push(h * 2, st.lanes, st.lamps?.phase[i] ?? 0, dark ? 0 : st.lamps!.side); floor.v.push(...p);
     }
     if (i < to) { const q = [k, k + 1, k + 3, k, k + 3, k + 2]; road.idx.push(...q); floor.i.push(...q); }
   }
@@ -69,23 +69,23 @@ export function buildChunk(ref: ChunkRef, edges: Edges, index: StripIndex): Chun
       // Order corners so each face looks the right way on either side of the road.
       const face = (a: V, b: V, c: V, d: V, tone: number, m = solid) => side < 0 ? quad(m, b, a, d, c, tone) : quad(m, a, b, c, d, tone);
       if (need) {
-        const top = tunnel ? TUNNEL_H : WALL_H, t = WALL_T * side;
-        face(at(j, hj, -0.05), at(i, hi, -0.05), at(i, hi, top), at(j, hj, top), tunnel ? 0.8 : 0.72);
+        const lip = (k: number) => tunnel ? TUNNEL_H : Math.max(WALL_H, 0.9 - st.y[k]), top = lip(i), topJ = lip(j), t = WALL_T * side; // below ground the wall holds back the earth
+        face(at(j, hj, -0.05), at(i, hi, -0.05), at(i, hi, top), at(j, hj, topJ), tunnel ? 0.8 : 0.72);
         if (!tunnel) {
-          face(at(j, hj, top), at(i, hi, top), at(i, hi + t, top), at(j, hj + t, top), 0.85);
-          face(at(i, hi + t, -0.05), at(j, hj + t, -0.05), at(j, hj + t, top), at(i, hi + t, top), 0.6);
+          face(at(j, hj, topJ), at(i, hi, top), at(i, hi + t, top), at(j, hj + t, topJ), 0.85);
+          face(at(i, hi + t, -0.05), at(j, hj + t, -0.05), at(j, hj + t, topJ), at(i, hi + t, top), 0.6);
         }
         const k = walls.v.length / 3, up = tunnel ? TUNNEL_H : BLOCK_H;
         walls.v.push(...at(j, hj, -0.4), ...at(i, hi, -0.4), ...at(i, hi, up), ...at(j, hj, up));
         walls.i.push(...(side < 0 ? [k + 1, k, k + 3, k + 1, k + 3, k + 2] : [k, k + 1, k + 2, k, k + 2, k + 3]));
       }
-      const out = WALL_T * side, drop = high ? DECK : st.y[i] + 0.3, dropJ = high ? DECK : st.y[j] + 0.3;
+      const out = WALL_T * side, drop = high ? DECK : Math.max(0.3, st.y[i] + 0.3), dropJ = high ? DECK : Math.max(0.3, st.y[j] + 0.3);
       if (need || high) face(at(i, hi + out, -drop), at(j, hj + out, -dropJ), at(j, hj + out, 0), at(i, hi + out, 0), high ? 0.62 : 0.4);
       if (tunnel) face(at(i, hi + out, -drop), at(j, hj + out, -dropJ), at(j, hj + out, TUNNEL_H + 0.8), at(i, hi + out, TUNNEL_H + 0.8), 0.45);
     }
     const h = st.half[i], g = st.half[j];
     if (high) quad(solid, at(i, h, -DECK), at(i, -h, -DECK), at(j, -g, -DECK), at(j, g, -DECK), 0.45);
-    if (high && i % 8 === 0 && !index.at(st.x[i], st.z[i], 3).some(o => o.strip !== st && o.y < st.y[i] - 1)) {
+    if (high && i % 8 === 0 && !index.at(st.x[i], st.z[i], 3).some(o => o.y < st.y[i] - 1)) {
       for (const [a, b, c, d] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) {
         const p = (u: number, v: number, y: number): V => [st.x[i] - st.tz[i] * u * 1.3 + st.tx[i] * v * 0.7 - ref.x, y, st.z[i] + st.tx[i] * u * 1.3 + st.tz[i] * v * 0.7 - ref.z];
         const f = [p(a, b, -0.3), p(c, d, -0.3), p(c, d, st.y[i] - DECK), p(a, b, st.y[i] - DECK)];
