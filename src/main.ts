@@ -5,6 +5,7 @@ import { CarSound } from './audio/carsound.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
+import { Buildings } from './game/buildings.ts';
 import { Ground } from './game/ground.ts';
 import { Signs } from './game/signs.ts';
 import { describe, find, loadNetwork, wayBack } from './game/network.ts';
@@ -28,12 +29,12 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const STEP = 1 / 120;
 const credits = (src: { attributionUrl: string; provider: string; licenceUrl: string; licence: string }) => { for (const id of ['credit', 'credit2']) {
   const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
-  $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Heights, trees and traffic are invented. A game, not a guide to real driving.');
+  $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Road heights, trees, traffic and many building heights are invented. A game, not a guide to real driving.');
 } };
 
 async function boot() {
   await RAPIER.init();
-  const settings = loadSettings(), params = new URLSearchParams(location.search), net = await loadNetwork('/roads/network.bin'); credits(net.source);
+  const settings = loadSettings(), params = new URLSearchParams(location.search), [net, city] = await Promise.all([loadNetwork('/roads/network.bin'), Buildings.load('/roads/buildings.bin')]); credits(net.source);
   const canvas = $<HTMLCanvasElement>('view');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -42,7 +43,7 @@ async function boot() {
   const ground = new Ground(net.strips); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
-  const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scene.add(world.group, scenery.group, signs.group);
+  const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
   const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars))); scene.add(fleet.group); let trafficAt = 0;
@@ -98,7 +99,7 @@ async function boot() {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
 
   putAt(spawn); apply(); setTime(settings.time);
-  const q0 = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q0.draw, q0.scenery, 400);
+  const q0 = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q0.draw, q0.scenery, 400); city.update(now.p.x, now.p.z, q0.draw, 400);
   let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
   const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
 
@@ -135,7 +136,7 @@ async function boot() {
     const covered = !!here && !!(here.strip.flags[here.i] & FLAG.roof);
     chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25);
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(pos, light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
-    scenery.update(pos.x, pos.z, q.draw, q.scenery); fleet.update(traffic.cars, (1 - k) * STEP);
+    scenery.update(pos.x, pos.z, q.draw, q.scenery); city.update(pos.x, pos.z, q.draw); fleet.update(traffic.cars, (1 - k) * STEP);
     if (sound) {
       sound.setLive(playing && !paused);
       if (!paused) {

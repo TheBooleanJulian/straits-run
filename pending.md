@@ -14,7 +14,7 @@
 ## Next for the code
 
 - [ ] Extract the shared folders into a versioned package once handling and phone results are settled.
-- [ ] Map: real buildings beside the expressways; hills; ERP gantries (positions are already in `island.json`).
+- [ ] Map: hills; buildings mapped as relations (some landmarks); block numbers on flats; ERP gantries (positions are already in `island.json`).
 - [ ] Car damage: parts that dent, come loose and affect driving.
 - [ ] Engine sound per vehicle type.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.

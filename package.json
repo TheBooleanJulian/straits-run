@@ -14,6 +14,7 @@
     "import:roads": "node tools/import-roads.mjs",
     "import:island": "node tools/import-island.mjs",
     "build:network": "node --experimental-strip-types --no-warnings tools/build-network.ts",
+    "build:buildings": "node --experimental-strip-types --no-warnings tools/build-buildings.ts",
     "check:roads": "node --experimental-strip-types --no-warnings tools/check-roads.ts"
   },
   "dependencies": {

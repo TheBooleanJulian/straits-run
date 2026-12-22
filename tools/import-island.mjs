@@ -5,19 +5,12 @@
 //   data/source/osm-junctions.json  from tools/osm-junctions-query.txt
 //   data/source/osm-inner.json      from tools/osm-inner-query.txt
 import { readFileSync, writeFileSync } from 'node:fs';
+import { svy21 } from './svy21.mjs';
 
 const at = p => new URL(p, import.meta.url), read = p => JSON.parse(readFileSync(at(p), 'utf8'));
 const raw = read('../data/source/osm-island.json'), extra = read('../data/source/osm-junctions.json'), { origin } = read('./roads.config.json');
 const ROADS = ['PIE', 'AYE', 'CTE', 'ECP', 'BKE', 'SLE', 'KJE', 'KPE', 'MCE', 'TPE'];
 
-/** WGS84 to SVY21 (EPSG:3414), standard transverse Mercator series. */
-function svy21(latDeg, lonDeg) {
-  const r = Math.PI / 180, a = 6378137, f = 1 / 298.257223563, e2 = 2 * f - f * f, e4 = e2 * e2, e6 = e4 * e2, lat0 = 1.366666 * r, lon0 = 103.833333 * r;
-  const A0 = 1 - e2 / 4 - (3 * e4) / 64 - (5 * e6) / 256, A2 = (3 / 8) * (e2 + e4 / 4 + (15 * e6) / 128), A4 = (15 / 256) * (e4 + (3 * e6) / 4), A6 = (35 * e6) / 3072;
-  const M = q => a * (A0 * q - A2 * Math.sin(2 * q) + A4 * Math.sin(4 * q) - A6 * Math.sin(6 * q));
-  const lat = latDeg * r, s = Math.sin(lat), c = Math.cos(lat), t = Math.tan(lat), rho = (a * (1 - e2)) / (1 - e2 * s * s) ** 1.5, nu = a / Math.sqrt(1 - e2 * s * s), psi = nu / rho, w = lonDeg * r - lon0;
-  return [28001.642 + nu * w * c * (1 + (w ** 2 / 6) * c ** 2 * (psi - t ** 2)), 38744.572 + M(lat) - M(lat0) + nu * s * c * (w ** 2 / 2 + (w ** 4 / 24) * c ** 2 * (4 * psi ** 2 + psi - t ** 2))];
-}
 const round = v => Math.round(v * 100) / 100, xz = g => { const [e, n] = svy21(g.lat, g.lon); return [round(e - origin.e), round(origin.n - n)]; };
 const level = t => t.tunnel === 'yes' ? Math.min(-1, Number(t.layer) || -1) : t.bridge ? Math.max(1, Number(t.layer) || 1) : 0;
 const push = (m, k, v) => m.has(k) ? m.get(k).push(v) : m.set(k, [v]);
