@@ -17,7 +17,7 @@ test('traffic keeps to the road and never drives through itself', () => {
   const crashes: string[] = [], lost: string[] = []; let moved = 0, exits = 0, changes = 0, most = 0, jam = 0;
   const runs: [string, number, number][] = process.env.SOAK ? [['TPE-E', 6900, +process.env.SOAK], ['KPE-S', 1200, +process.env.SOAK + 50]] : [['TPE-E', 6900, 1], ['KPE-S', 700, 2], ['TPE-W', 13200, 3]]; // SOAK=n tries other random traffic
   for (const [id, s, seed] of runs) {
-    const t = new Traffic(net.index, null, dice(seed)), f = frameAt(strip(id), s), p = { x: f.x, y: f.y + 30, z: f.z, vx: 0, vz: 0, length: 4.3, width: 1.8 }; t.target = 56; t.populate(p, true); most = Math.max(most, t.cars.length);
+    const t = new Traffic(net.index, null, dice(seed)), f = frameAt(strip(id), s), p = { x: f.x, y: f.y + 30, z: f.z, vx: 0, vz: 0, length: 4.3, width: 1.8 }; t.target = Number(process.env.CARS ?? 56); t.populate(p, true); most = Math.max(most, t.cars.length);
     const lanes = new Map<number, number>(), bad = new Set<string>();
     for (let i = 0; i < 150 * 30; i++) {
       t.step(1 / 30, p); if (i % 15 === 0) t.populate(p);
