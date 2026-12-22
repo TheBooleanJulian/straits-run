@@ -20,6 +20,8 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 
 ![Driving along the expressway past housing blocks, with the minimap and speedometer](docs/screenshots/driving.jpg)
 
+![The full map, opened with M: the TPE and KPE with their exits and the car's position](docs/screenshots/map.png)
+
 ## Where things are
 
 | Folder | Contents | Shared with Shin Sekai later? |
@@ -29,10 +31,6 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 | `src/game/`, `src/ui/`, `src/main.ts` | This game's map, scenery, HUD and loop | No |
 
 `src/game/` may import from the shared folders, never the other way round.
-
-## Screenshots
-
-![The full map, opened with M: the TPE and KPE with their exits and the car's position](docs/screenshots/map.png)
 
 ## Road data
 
