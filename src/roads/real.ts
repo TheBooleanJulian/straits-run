@@ -42,7 +42,9 @@ export function carriageway(id: string, road: string, raw: RawPoint[]): Strip {
   return tunnelOf(makeStrip(id, road, 'carriageway', max, p.x.map((x, i): Sample => ({ x, y: y[i], z: p.z[i], half: p.half[i] }))), p.level);
 }
 
-export interface Slip { id: string; road: string; from: Strip; to: Strip; raw: RawPoint[] }
+const radius = (a: number[], b: number[], c: number[]) => { const ax = b[0] - a[0], az = b[1] - a[1], bx = c[0] - b[0], bz = c[1] - b[1]; return Math.hypot(ax, az) / (Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)) || 1e-9); };
+/** `climb` is the steepest slope allowed, for a flyover with little room to rise. */
+export interface Slip { id: string; road: string; from: Strip; to: Strip; raw: RawPoint[]; climb?: number }
 interface Laid { pts: number[][]; slip: Slip }
 /** Lays a slip road so it slides out from under one road's edge lane and in under the other's. */
 function lay(slip: Slip): Laid {
@@ -58,8 +60,15 @@ function lay(slip: Slip): Laid {
     return [...lead, ...laid];
   };
   pts = tuck(pts, slip.from, 1).reverse(); pts = tuck(pts, slip.to, -1).reverse();
-  pts = respace(pts, [3]); const sx = soften(pts.map(q => q[0]), 7), sz = soften(pts.map(q => q[1]), 7);
-  return { slip, pts: respace(pts.map((q, i) => [sx[i], sz[i], q[2], q[3]]), [3]) };
+  const ease = (list: number[][], w: number) => { const sx = soften(list.map(q => q[0]), w), sz = soften(list.map(q => q[1]), w); return respace(list.map((q, i) => [sx[i], sz[i], q[2], q[3]]), [3]); };
+  pts = ease(respace(pts, [3]), 7);
+  // Streets can meet at an angle no slip road has: round off just those corners.
+  for (let pass = 0; pass < 12; pass++) {
+    const tight = pts.map((_, i) => i > 0 && i < pts.length - 1 && radius(pts[i - 1], pts[i], pts[i + 1]) < 48); if (!tight.includes(true)) break;
+    const near = pts.map((_, i) => { for (let d = 0; d <= 14; d++) if (tight[i - d] || tight[i + d]) return 1 - d / 15; return 0; }), sx = soften(pts.map(q => q[0]), 9), sz = soften(pts.map(q => q[1]), 9);
+    pts = respace(pts.map((q, i) => [lerp(q[0], sx[i], near[i]), lerp(q[1], sz[i], near[i]), q[2], q[3]]), [3]);
+  }
+  return { slip, pts };
 }
 /** Builds slip roads together, because two that share a start or an end must stay level until they have parted. */
 export function slipRoads(slips: Slip[], built: Strip[] = []): Strip[] {
@@ -73,7 +82,7 @@ export function slipRoads(slips: Slip[], built: Strip[] = []): Strip[] {
     hold(me.to, [...order].reverse(), [...built.filter(b => b !== me.to), ...flat.filter((_, j) => j !== k && slips[j].to === me.to)], me.to.y[0]);
     let a = lock.findIndex(v => Number.isNaN(v)), b = n - 1; while (b > a && !Number.isNaN(lock[b])) b--; if (a < 1) a = 1;
     // Stay within a cone from each level end: the slope builds up over 40 m, then holds.
-    const ya = lock[a - 1], yb = lock[Math.min(n - 1, b + 1)], reach = (k: number) => 0.062 * STEP * (k < 10 ? (k * k) / 20 : k - 5);
+    const ya = lock[a - 1], yb = lock[Math.min(n - 1, b + 1)], reach = (k: number) => (me.climb ?? 0.062) * STEP * (k < 10 ? (k * k) / 20 : k - 5);
     const fit = (t: number, i: number) => i < a || i > b ? lock[i] : clamp(t, Math.max(ya - reach(i - a + 1), yb - reach(b + 1 - i)), Math.min(ya + reach(i - a + 1), yb + reach(b + 1 - i)));
     let v = y.map(fit); for (let pass = 0; pass < 4; pass++) v = soften(v, 6, 1).map(fit);
     v.forEach((t, i) => { st.y[i] = t; }); return st;

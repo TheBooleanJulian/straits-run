@@ -14,7 +14,9 @@ export function follow(car: Car, strip: Strip, index: StripIndex, targetSpeed: n
   const v2 = Math.max(speed * speed, 1), limit = Math.min(car.spec.steerMax, Math.atan((car.spec.wheelbase * 9.81 * car.spec.gripFront) / v2) + 0.055);
   // Brake for bends in good time: the limit is about 0.6 g sideways.
   for (let d = 0; d <= 100; d += 10) { const a = frameAt(strip, here.s + d), b = frameAt(strip, here.s + d + 12), turn = Math.abs(Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz)) / 12; if (turn > 0.002) targetSpeed = Math.min(targetSpeed, Math.sqrt(6 / turn + 2 * 4 * Math.max(0, d - 10))); }
-  const diff = targetSpeed - speed;
-  return { steer: clamp((angle * 1.05) / limit, -1, 1), throttle: clamp(diff * 0.4 + 0.15, 0, 1), brake: clamp(-diff * 0.25 - 0.2, 0, 1), handbrake: false,
+  // Feed the power in only as the bend opens out, or the back steps out.
+  const a0 = frameAt(strip, here.s - 10), b0 = frameAt(strip, here.s + 10), side = (speed * speed * Math.abs(Math.atan2(a0.tx * b0.tz - a0.tz * b0.tx, a0.tx * b0.tx + a0.tz * b0.tz))) / 20;
+  const diff = targetSpeed - speed, most = clamp(1.15 - side / 6, 0.3, 1) * (1 - 0.7 * clamp(Math.max(...car.telemetry.skid), 0, 1));
+  return { steer: clamp((angle * 1.05) / limit, -1, 1), throttle: clamp(diff * 0.4 + 0.15, 0, most), brake: clamp(-diff * 0.25 - 0.2, 0, 1), handbrake: false,
     s: here.s, lateral: here.lateral, done: here.s > strip.s[strip.n - 1] - 6 };
 }

@@ -26,7 +26,7 @@ export function buildNetwork(file: NetworkFile): Network {
   const mains: Record<string, Strip> = { 'TPE-E': eb, 'TPE-W': wb, 'KPE-S': sb, 'KPE-N': nb };
   // Expressway to expressway first, then each other exit in the order it was traced, since some join earlier ones.
   const built: Record<string, Strip> = { ...mains }, ix = new StripIndex(Object.values(mains)), labels: Record<string, string> = {}, inside = (r: NetworkFile['ramps'][0]) => built[r.from] && built[r.to] && [[r.from, r.points[0]], [r.to, r.points[r.points.length - 1]]].every(([id, p]) => !mains[id as string] || ix.at((p as RawPoint)[0], (p as RawPoint)[1], 6).some(h => h.strip === mains[id as string] && h.s > 150 && h.s < h.strip.s[h.strip.n - 1] - 150) || !(r.name));
-  const slip = (r: NetworkFile['ramps'][0], id: string) => ({ id, road: built[r.to].road, from: built[r.from], to: built[r.to], raw: r.points });
+  const slip = (r: NetworkFile['ramps'][0], id: string) => ({ id, road: built[r.to].road, from: built[r.from], to: built[r.to], raw: r.points, climb: r.id === 'TPE-E>Tampines Avenue 12' ? 0.08 : undefined });
   const ramps = slipRoads(file.ramps.filter(r => !r.name).map(r => slip(r, r.id.replace(/^KPE-N>/, 'KPE>').replace(/>KPE-S$/, '>KPE')))), taken: [string, string, Strip][] = [];
   for (const r of file.ramps) if (r.name && inside(r)) { const [st] = slipRoads([slip(r, r.id)], ramps); ramps.push(st); built[r.id] = st; labels[r.id] = r.name.length ? `Towards ${r.name.join(', ')}` : 'Slip road'; if (mains[r.from] && r.name.length) taken.push([r.id, r.from, st]); }
   const loops = [buildTurnaround('TPE-turn-east', 'TPE', eb, wb), buildTurnaround('TPE-turn-west', 'TPE', wb, eb), buildTurnaround('KPE-turn-south', 'KPE', sb, nb)];

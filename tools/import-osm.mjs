@@ -1,6 +1,7 @@
 // Turns an OpenStreetMap extract into data/roads/osm.json: real carriageways and expressway-to-expressway ramps,
 // with lane counts, bridges and tunnels. Node standard library only.
-// Usage: npm run import:osm   (expects data/source/osm-expressways.json; the query is in tools/osm-query.txt)
+// Usage: npm run import:osm   (expects data/source/osm-expressways.json; the query is in tools/osm-query.txt;
+// data/source/osm-streets.json from tools/osm-streets-query.txt adds the exits that use ordinary streets)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const at = p => new URL(p, import.meta.url);
@@ -69,6 +70,9 @@ for (const [a, b] of [['TPE-E', 'KPE-S'], ['TPE-W', 'KPE-S'], ['KPE-N', 'TPE-E']
 
 // The other exits. Each runs until it meets an expressway or a slip road already on the map; then each remaining way on is
 // traced back to one. Anything that would need a turn sharper than a slip road's is left out.
+// The shortest way through these crosses or faces other traffic at lights, which the game does not have yet. The second pass
+// below may still find a longer way through that does not.
+const LIGHTS = [['TPE-E', /^Pasir Ris Drive 1,/], ['TPE-W', /^Pasir Ris Drive 1,/], ['KPE-N', /^Tampines Road/]];
 const SHARP = 38, onRamp = new Map(); // node -> ramp id
 const name = p => { const t = p.map(w => w.tags.destination).find(Boolean); return t ? t.split(';').slice(0, 2) : []; };
 const sharpest = p => { const q = join(p).filter((a, i, all) => !i || Math.hypot(a[0] - all[i - 1][0], a[1] - all[i - 1][1]) > 3); let worst = 0; for (let i = 1; i < q.length - 1; i++) { const ax = q[i][0] - q[i - 1][0], az = q[i][1] - q[i - 1][1], bx = q[i + 1][0] - q[i][0], bz = q[i + 1][1] - q[i][1]; if (i > 1 && i < q.length - 2) worst = Math.max(worst, Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)) * 180 / Math.PI); } return worst; };
@@ -80,9 +84,13 @@ function trace(first, next, node) { // breadth by length, so the shortest route 
   let tries = 0; while (queue.length) { queue.sort((a, b) => a.len - b.len); const { p, len } = queue.shift(), e = node(p.at(-1)); if (len > 2600 || ++tries > 6000) return null; if (owner(e)) { const all = next === starts ? p : [...p].reverse(); if (sharpest(all) < SHARP) return { chain: all, end: owner(e) }; continue; } for (const x of next.get(e) ?? []) if (x.tags.highway !== 'motorway' && !p.includes(x)) queue.push({ p: [...p, x], len: len + length(x.geometry.map(xz)) }); }
   return null;
 }
+/** True where a route leaves another slip road by turning at a junction. */
+const turnsOff = r => { const own = ramps.find(x => x.id === r.end), before = own && (ends.get(r.chain[0].nodes[0]) ?? []).find(w => own.ways.includes(w.id)); if (!before) return false;
+  const p = before.geometry.map(xz), q = join(r.chain), way = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), far = q.find(k => Math.hypot(k[0] - q[0][0], k[1] - q[0][1]) > 30) ?? q.at(-1), d = way(p.at(-2), p.at(-1)) - way(q[0], far);
+  return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI >= SHARP; };
 const add = (from, to, chain) => { let id = `${from.split('>')[0]}>${(name(chain)[0] ?? 'slip').replace(/[^A-Za-z0-9 ]/g, '')}`, k = 2; const base = id; while (ramps.some(r => r.id === id)) id = `${base} ${k++}`; const r = { id, from, to, name: name(chain), ways: chain.map(w => w.id), points: join(chain) }; ramps.push(r); chain.forEach(w => used.add(w.id)); claim(r); console.log(`${id}: ${from} to ${to}, ${length(r.points).toFixed(0)} m, sharpest ${sharpest(chain).toFixed(0)} deg`); };
-for (const w of links) { const m = mains.find(x => x.nodes.has(w.nodes[0])); if (!m || used.has(w.id)) continue; const r = trace(w, starts, x => x.nodes.at(-1)); if (r) add(m.id, r.end, r.chain); else console.log(`no through route: ${m.id} exit to ${w.tags.destination ?? '?'} at ${xz(w.geometry[0])}`); }
-for (const w of links) { const m = mains.find(x => x.nodes.has(w.nodes.at(-1))); if (!m || used.has(w.id)) continue; const r = trace(w, ends, x => x.nodes[0]); if (r) add(r.end, m.id, r.chain); else console.log(`no way back from: entry to ${m.id} at ${xz(w.geometry.at(-1))}`); }
+for (const w of links) { const m = mains.find(x => x.nodes.has(w.nodes[0])); if (!m || used.has(w.id)) continue; if (LIGHTS.some(([id, to]) => id === m.id && to.test(w.tags.destination ?? ''))) { console.log(`needs traffic lights: ${m.id} exit to ${w.tags.destination}`); continue; } const r = trace(w, starts, x => x.nodes.at(-1)); if (r) add(m.id, r.end, r.chain); else console.log(`no through route: ${m.id} exit to ${w.tags.destination ?? '?'} at ${xz(w.geometry[0])}`); }
+for (const w of links) { const m = mains.find(x => x.nodes.has(w.nodes.at(-1))); if (!m || used.has(w.id)) continue; const r = trace(w, ends, x => x.nodes[0]); if (r && turnsOff(r)) { console.log(`needs traffic lights: ${r.end} to ${m.id}`); continue; } if (r) add(r.end, m.id, r.chain); else console.log(`no way back from: entry to ${m.id} at ${xz(w.geometry.at(-1))}`); }
 for (const m of mains) console.log(`${m.id}: ${m.points.length} points, ${(length(m.points) / 1000).toFixed(2)} km, ${m.points[0].slice(0, 2)} to ${m.points.at(-1).slice(0, 2)}`);
 const out = { version: 1, crs: 'SVY21 (EPSG:3414), relative to origin, x east, z south', origin,
   source: { dataset: 'OpenStreetMap', provider: 'OpenStreetMap contributors', timestamp: raw.osm3s.timestamp_osm_base, licence: 'Open Database License (ODbL) 1.0', licenceUrl: 'https://opendatacommons.org/licenses/odbl/1-0/', attributionUrl: 'https://www.openstreetmap.org/copyright' },

@@ -7,7 +7,7 @@ KPE and the interchange between them. Traffic that follows the time of day. No r
 npm install
 npm run dev         # http://localhost:8795
 npm run dev:phone   # port 8796, open to other devices on your Wi-Fi
-npm test            # about 40 seconds
+npm test            # about 35 seconds
 npm run build
 ```
 
@@ -30,19 +30,24 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 
 `src/game/` may import from the shared folders, never the other way round.
 
+## Screenshots
+
+![The full map, opened with M: the TPE and KPE with their exits and the car's position](docs/screenshots/map.png)
+
 ## Road data
 
 The roads come from OpenStreetMap (`data/roads/osm.json`): both carriageways of the TPE and northern KPE, the slip roads
-between them, eleven more slip roads that leave and rejoin, lane counts along the way, bridges and the KPE tunnel. The game shows the credit it requires. To refresh it, run
-the query in `tools/osm-query.txt` at an Overpass server, save the answer as `data/source/osm-expressways.json` and run
+between them, fifteen more slip roads that leave and rejoin, lane counts along the way, bridges and the KPE tunnel. The game shows the credit it requires. To refresh it, run
+the queries in `tools/osm-query.txt` and `tools/osm-streets-query.txt` at an Overpass server, save the answers as
+`data/source/osm-expressways.json` and `data/source/osm-streets.json` (without the second, several exits are left out) and run
 `npm run import:osm`.
 
 LTA's Road Section Line dataset (`data/roads/network.json`, `npm run import:roads`) is an independent second source. The tests
 check that our carriageways run either side of its centrelines. It isn't part of the game itself.
 
 Not from any source: heights (a mapped bridge is taken as 7 m up, the tunnel as about 10 m down), lane and shoulder widths,
-sign wording, buildings, trees, lamps and the turnarounds at the map's edges. Exits that only lead onto surface
-roads, such as Pasir Ris Drive 12 and Buangkok Drive, are not built yet, so the road widens and narrows there without an exit to take.
+sign wording, buildings, trees, lamps and the turnarounds at the map's edges. Exits whose routes need a junction
+with traffic lights, such as Pasir Ris Drive 12 and northbound Tampines Road, are not built yet, so the road widens and narrows there without an exit to take.
 
 **Keep our own map content out of `osm.json`.** Race routes, heights, sign wording and the like go in separate files or in code, so
 that OpenStreetMap's share-alike terms cover only the road data. That file must stay publicly downloadable for as long as the game is
