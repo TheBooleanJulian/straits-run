@@ -1,6 +1,6 @@
 import type { Controls } from '../vehicle/car.ts';
 
-export interface Actions { reset(): void; pause(): void; debug(): void; mute(): void }
+export interface Actions { reset(): void; pause(): void; debug(): void; mute(): void; map(): void }
 
 /** Keyboard, touch and gamepad merged into one set of controls. */
 export class Input {
@@ -27,7 +27,8 @@ export class Input {
       }
       if (e.target instanceof HTMLElement && e.target.closest('dialog[open]')) return;
       if (e.code === 'KeyR') actions.reset();
-      if (e.code === 'KeyM') actions.mute();
+      if (e.code === 'KeyN') actions.mute();
+      if (e.code === 'KeyM') { e.preventDefault(); return actions.map(); }
       if (e.code === 'F3') { e.preventDefault(); actions.debug(); }
       if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
       this.keys.add(e.code);

@@ -5,7 +5,7 @@ import type { Network, Sign } from './network.ts';
 function board(lines: [string, string], note: string, arrow: 'left' | 'up'): THREE.Texture {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!;
   g.fillStyle = '#0b5f3c'; g.fillRect(0, 0, 1024, 512); g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.roundRect(18, 18, 988, 476, 34); g.stroke();
-  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = '700 170px "IBM Plex Sans", Arial, sans-serif'; g.fillText(lines[0], 70, 150);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; const face = '"IBM Plex Sans", Arial, sans-serif'; let big = 170; do g.font = `700 ${big}px ${face}`; while (g.measureText(lines[0]).width > 640 && (big -= 6) > 60); g.fillText(lines[0], 70, 150);
   g.font = '600 118px "IBM Plex Sans", Arial, sans-serif'; g.fillText(lines[1], 70, 300, 560); g.font = '600 76px "IBM Plex Sans", Arial, sans-serif'; g.fillText(note, 70, 418);
   g.translate(805, 262); if (arrow === 'left') g.rotate(-Math.PI / 4);
   g.beginPath(); g.moveTo(0, -165); g.lineTo(95, -45); g.lineTo(32, -45); g.lineTo(32, 160); g.lineTo(-32, 160); g.lineTo(-32, -45); g.lineTo(-95, -45); g.closePath(); g.fill();
