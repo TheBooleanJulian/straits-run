@@ -1,0 +1,135 @@
+import './ui/style.css';
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+import roads from '../data/roads/network.json';
+import { ChaseCamera } from './core/chase.ts';
+import { loadSettings, QUALITY, saveSettings, type Preset } from './core/quality.ts';
+import { buildNetwork, type NetworkFile } from './game/network.ts';
+import { Scenery } from './game/scenery.ts';
+import { RoadWorld } from './game/world.ts';
+import { Input } from './input/input.ts';
+import { frameAt, type Hit } from './roads/strip.ts';
+import { Minimap } from './ui/minimap.ts';
+import { follow } from './vehicle/autopilot.ts';
+import { Car, rotate } from './vehicle/car.ts';
+import { CarModel } from './vehicle/model.ts';
+import { TUNER } from './vehicle/spec.ts';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const STEP = 1 / 120, SKY = 0xb9d3e6;
+const src = (roads as unknown as NetworkFile).source;
+for (const id of ['credit', 'credit2']) {
+  const a = Object.assign(document.createElement('a'), { href: src.licenceUrl, textContent: src.licence, target: '_blank', rel: 'noopener' });
+  $(id).append(`Contains information from ${src.dataset}, accessed on ${src.accessed} from ${src.provider}, which is made available under the terms of the `, a, '. Ramps, lanes, heights and scenery are invented. Not endorsed by LTA. A game, not a guide to real driving.');
+}
+
+async function boot() {
+  await RAPIER.init();
+  const settings = loadSettings(), params = new URLSearchParams(location.search), net = buildNetwork(roads as unknown as NetworkFile);
+  const canvas = $<HTMLCanvasElement>('view');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
+
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(SKY); const fog = new THREE.Fog(SKY, 200, 2000); scene.fog = fog;
+  const sky = new THREE.HemisphereLight(0xdcecff, 0x8d8f86, 2.1), sun = new THREE.DirectionalLight(0xfff0d8, 3); scene.add(sky, sun, sun.target);
+  const sunFrom = new THREE.Vector3(70, 120, 45), sc = sun.shadow.camera; sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.near = 10; sc.far = 320; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6f8f4f })); ground.receiveShadow = true; scene.add(ground);
+
+  const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
+  const world = new RoadWorld(net, physics), scenery = new Scenery(net); scene.add(world.group, scenery.group);
+  const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); scene.add(model.group);
+
+  const spawnStrip = net.strips.find(s => s.id === (params.get('road') ?? 'TPE-E')) ?? net.strips[0];
+  const spawn = { strip: spawnStrip, s: Number(params.get('s') ?? 5600) || 0 };
+  const now = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, old = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
+  let last: { strip: typeof spawnStrip; s: number } = spawn, here: Hit | undefined, off = 0;
+  const putAt = (at: typeof last) => {
+    const f = frameAt(at.strip, at.s), draw = QUALITY[settings.quality].draw; world.update(f.x, f.z, 0, 0, draw, 0); physics.step();
+    car.place(f.x, f.y, f.z, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0;
+  };
+
+  let playing = false, paused = true, debug = params.has('debug');
+  const menu = $<HTMLDialogElement>('menu');
+  const pause = () => { if (!playing) return; if (menu.open) { menu.close(); return; } paused = true; input.clear(); menu.showModal(); };
+  menu.addEventListener('close', () => { paused = false; input.clear(); });
+  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(last); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; } });
+  $('debug').hidden = !debug;
+
+  const apply = () => {
+    const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio)); renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
+    if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
+    fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; input.sensitivity = settings.steer; resize();
+  };
+  const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
+  addEventListener('resize', resize);
+  const touch = (on: boolean) => document.documentElement.classList.toggle('touch', on);
+  touch(matchMedia('(pointer: coarse)').matches); addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch(true); }); addEventListener('keydown', () => touch(false));
+  const quality = $<HTMLSelectElement>('quality'), sens = $<HTMLInputElement>('sens'); quality.value = settings.quality; sens.value = String(settings.steer);
+  quality.onchange = () => { settings.quality = quality.value as Preset; saveSettings(settings); apply(); };
+  sens.oninput = () => { settings.steer = Number(sens.value); saveSettings(settings); apply(); };
+  $('pause').onclick = pause; $('resume').onclick = () => menu.close(); $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(last);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !menu.open) pause(); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
+
+  apply(); putAt(spawn);
+  const q0 = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q0.draw, q0.scenery);
+  let light = 1, acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
+  const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
+
+  const frame = (t: number) => {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.1, Math.max(0, (t - before) / 1000)); if (t - before > 0) { frames.push(t - before); if (frames.length > 240) frames.shift(); } before = t;
+    const q = QUALITY[settings.quality]; let work = 0;
+    if (!paused) {
+      input.update(dt); acc += dt;
+      const v = car.body.linvel(); world.update(now.p.x, now.p.z, v.x, v.z, q.draw, 3);
+      const t0 = performance.now();
+      while (acc >= STEP) {
+        old.p.copy(now.p); old.q.copy(now.q);
+        car.update(STEP, auto && here ? follow(car, here.strip, net.index, here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 10) : input.controls);
+        physics.step(); read(); acc -= STEP;
+      }
+      work = performance.now() - t0;
+      const hits = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + TUNER.cgHeight - now.p.y) < 1.5).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral));
+      const kept = hits.find(h => h.strip === here?.strip && h.s < h.strip.s[h.strip.n - 1] - 7), found = kept ?? hits.find(h => h.strip !== here?.strip) ?? hits[0];
+      const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
+      if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(last);
+    } else world.update(now.p.x, now.p.z, 0, 0, q.draw, 6);
+
+    const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
+    model.group.position.copy(pos); model.group.quaternion.copy(rot);
+    const tel = car.telemetry, fwd = rotate(rot, { x: 0, y: 0, z: -1 }), yaw = Math.atan2(-fwd.x, -fwd.z);
+    model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt);
+    const tun = here?.strip.tunnel, covered = !!tun && here!.i >= tun[0] && here!.i < tun[1];
+    chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3);
+    light += ((covered ? 0.55 : 1) - light) * (1 - Math.exp(-dt * 3)); sky.intensity = 2.1 * light; sun.intensity = 3 * Math.max(0, light * 2.22 - 1.22);
+    sun.position.copy(pos).add(sunFrom); sun.target.position.copy(pos); ground.position.set(pos.x, 0, pos.z);
+    scenery.update(pos.x, pos.z, q.draw, q.scenery);
+    renderer.render(scene, chase.camera);
+
+    if (t - hudAt > 66 && playing) {
+      hudAt = t; $('speed').textContent = String(Math.round(tel.speed * 3.6)); $('gear').textContent = tel.gear < 0 ? 'R' : String(tel.gear);
+      ($('rev').firstElementChild as HTMLElement).style.transform = `scaleX(${Math.min(1, tel.rpm / TUNER.redline)})`;
+      if (here) { $('road').textContent = net.names[here.strip.road]; $('heading').textContent = headings[here.strip.id] ?? ''; }
+      map.draw(pos.x, pos.z, yaw);
+      if (!paused && hintFor > 0 && tel.speed > 3) { hintFor -= 0.066; if (hintFor <= 0) hint.style.opacity = '0'; }
+      if (debug) {
+        const s = [...frames].sort((a, b) => a - b), mid = s[s.length >> 1] || 0, slow = s[Math.floor(s.length * 0.95)] || 0;
+        $('debug').textContent = `frame ${mid.toFixed(1)} ms, slowest 5% ${slow.toFixed(1)} ms\nphysics ${work.toFixed(2)} ms\ndraw calls ${renderer.info.render.calls}, triangles ${renderer.info.render.triangles}\nchunks ${world.count}, bodies ${physics.bodies.len()}\n${here?.strip.id} s=${here?.s.toFixed(0)} side=${here?.lateral.toFixed(1)}\nslip ${(tel.slip * 57.3).toFixed(1)} deg, wheels ${tel.grounded}, rpm ${tel.rpm.toFixed(0)}`;
+      }
+    }
+  };
+  requestAnimationFrame(frame);
+  if (import.meta.env.DEV) Object.assign(window, { game: { car, world, net, renderer, frames, putAt, get here() { return here; } } });
+
+  const begin = () => { $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
+  $('status').hidden = true; $('start').hidden = false; $('start').onclick = begin; $('start').focus(); if (auto) begin();
+}
+const headings: Record<string, string> = {
+  'TPE-E': 'Eastbound, towards Changi', 'TPE-W': 'Westbound, towards Seletar', 'KPE-S': 'Southbound, towards the city', 'KPE-N': 'Northbound, towards the TPE',
+  'TPE-E>KPE': 'Joining the KPE southbound', 'TPE-W>KPE': 'Joining the KPE southbound', 'KPE>TPE-E': 'Joining the TPE eastbound', 'KPE>TPE-W': 'Joining the TPE westbound',
+  'TPE-turn-east': 'End of the map: turning back', 'TPE-turn-west': 'End of the map: turning back', 'KPE-turn-south': 'End of the map: turning back',
+};
+
+boot().catch(e => { console.error(e); $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });
