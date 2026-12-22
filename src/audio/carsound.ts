@@ -1,4 +1,4 @@
-import { echo, engineLoop, mix, noiseLoop, type Drive } from './synth.ts';
+import { echo, engineLoop, mix, noiseLoop, squealLoop, type Drive } from './synth.ts';
 
 interface Loop { src: AudioBufferSourceNode; gain: GainNode }
 const LOW = 1800, HIGH = 4800;
@@ -27,7 +27,7 @@ export class CarSound {
     for (const ref of [LOW, HIGH]) for (const load of [0, 1]) this.engine.push({ ref, load, loop: loop(buffer(engineLoop(c.sampleRate, ref, load)), this.tone) });
     this.hiss = buffer(noiseLoop(c.sampleRate, 2.5, 0, 4)); this.rumble = buffer(noiseLoop(c.sampleRate, 3.1, 1, 9));
     const shaped = (b: AudioBuffer, type: BiquadFilterType, f: number, q: number) => { const filter = c.createBiquadFilter(); filter.type = type; filter.frequency.value = f; filter.Q.value = q; filter.connect(this.bus); return { ...loop(b, filter), filter }; };
-    this.road = shaped(this.rumble, 'lowpass', 300, 0.4); this.wind = shaped(this.hiss, 'bandpass', 520, 0.45); this.squeal = shaped(this.hiss, 'bandpass', 900, 14); this.scrape = shaped(this.hiss, 'bandpass', 2100, 1.4);
+    this.road = shaped(this.rumble, 'lowpass', 300, 0.4); this.wind = shaped(this.hiss, 'bandpass', 520, 0.45); this.squeal = shaped(buffer(squealLoop(c.sampleRate, 2.7, 6)), 'bandpass', 1300, 0.5); this.scrape = shaped(this.hiss, 'bandpass', 2100, 1.4);
     this.turbo = c.createOscillator(); this.turbo.frequency.value = 4000; this.turboGain = gain(this.engineGain); this.turbo.connect(this.turboGain); this.turbo.start();
   }
 
@@ -51,7 +51,7 @@ export class CarSound {
     this.gear = d.gear; this.throttle = d.throttle;
     set(this.tone.frequency, m.cutoff); set(this.turbo.frequency, 3600 + this.boost * 5200, 0.05); set(this.turboGain.gain, 0.014 * this.boost * this.boost);
     set(this.road.gain.gain, m.road, 0.08); set(this.road.filter.frequency, m.roadTone, 0.1); set(this.wind.gain.gain, m.wind, 0.15); set(this.wind.filter.frequency, 380 + d.speed * 9, 0.2);
-    set(this.squeal.gain.gain, m.squeal * 2.6, 0.05); set(this.squeal.filter.frequency, m.squealTone, 0.05); set(this.scrape.gain.gain, m.scrape, 0.03); set(this.wet.gain, m.echo, 0.25);
+    set(this.squeal.gain.gain, m.squeal, 0.05); set(this.squeal.src.playbackRate, m.squealTone, 0.06); set(this.scrape.gain.gain, m.scrape, 0.03); set(this.wet.gain, m.echo, 0.25);
     if (hit > 0.9 && t - this.lastHit > 0.14) { this.lastHit = t; const k = Math.min(1, hit / 9); this.puff(this.rumble, 'lowpass', 260 + 500 * k, 0.8, 0.5 + 1.1 * k, 0.003, 0.09 + 0.1 * k); this.puff(this.hiss, 'bandpass', 1500, 0.8, 0.5 * k, 0.002, 0.05 + 0.08 * k); }
   }
   private voices: { id: number; loop: Loop; filter: BiquadFilterNode; pan: StereoPannerNode }[] = [];

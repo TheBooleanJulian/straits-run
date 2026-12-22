@@ -9,10 +9,15 @@ export const QUALITY: Record<Preset, Quality> = {
 };
 export const PRESETS = Object.keys(QUALITY) as Preset[];
 
-export type Time = 'day' | 'sunset' | 'night';
-export const TIMES: Time[] = ['day', 'sunset', 'night'];
+export type Time = 'morning' | 'day' | 'sunset' | 'night';
+export const TIMES: Time[] = ['morning', 'day', 'sunset', 'night'];
 export type Busy = 'off' | 'light' | 'normal';
-export const TRAFFIC: Record<Busy, number> = { off: 0, light: 24, normal: 56 };
+export const TRAFFIC: Record<Busy, number> = { off: 0, light: 0.45, normal: 1 };
+/** Vehicles around the player at each time of day, how briskly they drive, and how much busier one direction is. */
+export const RUSH: Record<Time, { cars: number; pace: number; tide: Record<string, number> }> = {
+  morning: { cars: 130, pace: 0.86, tide: { 'KPE-S': 1.7, 'KPE-N': 0.7 } }, day: { cars: 56, pace: 1, tide: {} },
+  sunset: { cars: 140, pace: 0.84, tide: { 'KPE-S': 0.7, 'KPE-N': 1.7 } }, night: { cars: 22, pace: 1.06, tide: {} },
+};
 export interface Settings { quality: Preset; steer: number; time: Time; volume: number; traffic: Busy }
 const KEY = 'straits-run.settings.v1';
 export function recommended(): Preset {

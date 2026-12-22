@@ -5,6 +5,7 @@ import type { Time } from './quality.ts';
 interface Look { sun: [number, number, number]; sunColor: number; sunPower: number; sky: number; bounce: number; fill: number; top: number; low: number; cloud: number; cloudAmount: number; exposure: number; night: number; env: number }
 const LOOKS: Record<Time, Look> = {
   day: { sun: [0.5, 0.72, 0.42], sunColor: 0xfff0d6, sunPower: 3.3, sky: 0xcfe2f7, bounce: 0x8a8f78, fill: 1.55, top: 0x2f73b8, low: 0xc3d9e6, cloud: 0xffffff, cloudAmount: 0.55, exposure: 0.95, night: 0, env: 0.9 },
+  morning: { sun: [0.86, 0.34, -0.2], sunColor: 0xffdca6, sunPower: 3.3, sky: 0xc6d4ea, bounce: 0x8c8672, fill: 1.4, top: 0x4c83bf, low: 0xe9dcc6, cloud: 0xfff1dd, cloudAmount: 0.45, exposure: 0.95, night: 0, env: 0.85 },
   sunset: { sun: [-0.82, 0.24, 0.3], sunColor: 0xffa261, sunPower: 3.4, sky: 0xb9a9c9, bounce: 0x7a6455, fill: 1.25, top: 0x3b4f8a, low: 0xf2b48c, cloud: 0xffc9a3, cloudAmount: 0.62, exposure: 0.95, night: 0.45, env: 0.8 },
   night: { sun: [0.3, 0.8, -0.4], sunColor: 0x9db4e6, sunPower: 0.28, sky: 0x5a6788, bounce: 0x5a4630, fill: 1.5, top: 0x060a18, low: 0x3a3340, cloud: 0x2c2c3c, cloudAmount: 0.5, exposure: 1.15, night: 1, env: 1.6 },
 };

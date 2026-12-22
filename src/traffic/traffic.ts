@@ -35,6 +35,8 @@ export class Traffic {
   readonly cars: Vehicle[] = [];
   /** How many vehicles to keep around the player. */
   target = 0;
+  /** Scales everyone's speed: below 1 in heavy traffic. */
+  pace = 1;
   private index: StripIndex; private world: RAPIER.World | null; private rnd: () => number;
   private ids = 0; private clock = 0; private player: Mover = { spots: [], speed: 0, length: 4.3, width: 1.8 };
   /** Lanes on the road each strip leads into. */
@@ -42,14 +44,15 @@ export class Traffic {
   private weights: { strip: Strip; to: number }[] = [];
 
   constructor(index: StripIndex, world: RAPIER.World | null, rnd: () => number = Math.random) {
-    this.index = index; this.world = world; this.rnd = rnd; let sum = 0;
+    this.index = index; this.world = world; this.rnd = rnd; this.tide({});
     for (const strip of index.strips) {
-      if (strip.kind === 'carriageway') this.weights.push({ strip, to: (sum += strip.s[strip.n - 1]) });
       const e = strip.n - 1, next = this.spots(strip.x[e], strip.y[e], strip.z[e], strip.tx[e], strip.tz[e]).filter(o => o.strip !== strip && o.strip.s[o.strip.n - 1] - o.s > 25);
       this.lanesNext.set(strip, Math.max(...next.map(o => o.strip.lanes), 0) || strip.lanes);
     }
   }
 
+  /** How busy each carriageway is compared with the others (1 = the same). */
+  tide(share: Record<string, number>) { let sum = 0; this.weights = this.index.strips.filter(s => s.kind === 'carriageway').map(strip => ({ strip, to: (sum += strip.s[strip.n - 1] * (share[strip.id] ?? 1)) })); }
   private spots(x: number, y: number, z: number, hx: number, hz: number): Spot[] {
     const out: Spot[] = [];
     for (const h of this.index.at(x, z, 0.4)) if (Math.abs(h.y - y) < 1.2 && h.strip.tx[h.i] * hx + h.strip.tz[h.i] * hz > 0.6) out.push({ strip: h.strip, s: h.s, lat: h.lateral });
@@ -88,7 +91,7 @@ export class Traffic {
   }
 
   private cruise(c: Vehicle): number {
-    let v = (c.kind.speed + c.lane * 2) * c.eager; const st = c.strip;
+    let v = (c.kind.speed + c.lane * 2) * c.eager * this.pace; const st = c.strip;
     if (st.kind !== 'carriageway') v = Math.min(v, 18);
     // Slow down for bends within reach.
     for (let d = 0; d <= 60; d += 12) { const a = frameAt(st, c.s + d), b = frameAt(st, c.s + d + 10), turn = Math.abs(Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz)) / 10; if (turn > 0.002) v = Math.min(v, Math.sqrt(2.6 / turn + 2 * 1.6 * Math.max(0, d - 6))); }

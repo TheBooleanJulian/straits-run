@@ -31,6 +31,16 @@ export function noiseLoop(rate: number, seconds: number, colour: number, seed = 
   const out = raw.slice(0, n); for (let i = 0; i < fade; i++) { const k = i / fade; out[i] = raw[i] * Math.sqrt(k) + raw[n + i] * Math.sqrt(1 - k); }
   return level(out, 0.24, 1);
 }
+/** Rubber catching and letting go hundreds of times a second: a wavering, slightly rough note around 900 Hz. */
+export function squealLoop(rate: number, seconds: number, seed = 1): Float32Array<ArrayBuffer> {
+  const n = Math.round(rate * seconds), fade = Math.round(rate * 0.2), raw = new Float32Array(n + fade), rnd = noiseSource(seed); let p = 0, q = 0, drift = 0, rough = 0;
+  for (let i = 0; i < raw.length; i++) {
+    drift = drift * 0.9994 + rnd() * 0.0022; rough = rough * 0.985 + rnd() * 0.05; const hz = 900 * (1 + drift + rough * 0.12); p += (6.28318 * hz) / rate; q += (6.28318 * hz * 1.187) / rate;
+    raw[i] = (Math.sin(p) + 0.45 * Math.sin(2 * p) + 0.22 * Math.sin(3 * p) + 0.55 * Math.sin(q) + 0.2 * Math.sin(2 * q)) * (0.75 + rough) + rnd() * 0.35;
+  }
+  const out = raw.slice(0, n); for (let i = 0; i < fade; i++) { const k = i / fade; out[i] = raw[i] * Math.sqrt(k) + raw[n + i] * Math.sqrt(1 - k); }
+  return level(out, 0.24, 1);
+}
 /** Echo for tunnels: noise that dies away and gets duller. */
 export function echo(rate: number, seconds: number, seed: number): Float32Array<ArrayBuffer> {
   const n = Math.round(rate * seconds), out = new Float32Array(n), rnd = noiseSource(seed); let low = 0;
@@ -44,7 +54,7 @@ function level(a: Float32Array<ArrayBuffer>, rms: number, drive: number): Float3
   g = rms / size(); for (let i = 0; i < a.length; i++) a[i] = Math.max(-1, Math.min(1, a[i] * g)); return a;
 }
 
-export interface Drive { rpm: number; idle: number; redline: number; throttle: number; gear: number; speed: number; slip: number; grounded: number; scrape: boolean; covered: boolean }
+export interface Drive { rpm: number; idle: number; redline: number; throttle: number; gear: number; speed: number; skid: number; grounded: number; scrape: boolean; covered: boolean }
 export interface Mix { high: number; load: number; engine: number; cutoff: number; road: number; roadTone: number; wind: number; squeal: number; squealTone: number; scrape: number; echo: number }
 const ramp = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** How loud each layer should be for what the car is doing. */
@@ -53,7 +63,7 @@ export function mix(d: Drive): Mix {
   return {
     high: ramp(2300, 4600, d.rpm), load: d.throttle, engine: 0.38 + 0.24 * revs + 0.28 * d.throttle, cutoff: 1500 + 3000 * revs + 5200 * d.throttle * (0.35 + revs * 0.65),
     road: 0.34 * ramp(1, 42, v) * touching, roadTone: 180 + v * 13, wind: 0.42 * Math.min(1.3, (v / 58) ** 2) * (d.covered ? 0.65 : 1),
-    squeal: 0.34 * ramp(0.12, 0.42, d.slip) * ramp(4, 13, v) * touching, squealTone: 780 + 260 * ramp(8, 45, v) - 130 * ramp(0.3, 0.9, d.slip),
+    squeal: 0.5 * ramp(0.05, 0.7, d.skid) * touching, squealTone: 0.82 + 0.3 * ramp(5, 45, v) - 0.12 * ramp(0.5, 1, d.skid),
     scrape: d.scrape ? 0.4 * ramp(1.5, 25, v) : 0, echo: d.covered ? 0.55 : 0,
   };
 }

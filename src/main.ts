@@ -4,7 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import roads from '../data/roads/network.json';
 import { CarSound } from './audio/carsound.ts';
 import { ChaseCamera } from './core/chase.ts';
-import { loadSettings, QUALITY, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
+import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
 import { makeGround } from './game/ground.ts';
 import { Signs } from './game/signs.ts';
@@ -18,6 +18,7 @@ import { Traffic } from './traffic/traffic.ts';
 import { Minimap } from './ui/minimap.ts';
 import { follow } from './vehicle/autopilot.ts';
 import { Car, rotate } from './vehicle/car.ts';
+import { Skids } from './vehicle/skids.ts';
 import { CarModel } from './vehicle/model.ts';
 import { TUNER } from './vehicle/spec.ts';
 
@@ -41,9 +42,9 @@ async function boot() {
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scene.add(world.group, scenery.group, signs.group);
-  const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); scene.add(model.group);
+  const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
 
-  const traffic = new Traffic(net.index, physics), fleet = new Fleet(TRAFFIC.normal); scene.add(fleet.group); let trafficAt = 0;
+  const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars))); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
   const spawnStrip = net.strips.find(s => s.id === (params.get('road') ?? 'TPE-E')) ?? net.strips[0];
   const spawn = { strip: spawnStrip, s: Number(params.get('s') ?? 5600) || 0 };
@@ -52,7 +53,7 @@ async function boot() {
   let last: { strip: typeof spawnStrip; s: number } = spawn, here: Hit | undefined, off = 0;
   const putAt = (at: typeof last) => {
     const f = frameAt(at.strip, at.s), draw = QUALITY[settings.quality].draw; world.update(f.x, f.z, 0, 0, draw, 0); physics.step();
-    car.place(f.x, f.y, f.z, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; traffic.clear(f.x, f.z, 45);
+    car.place(f.x, f.y, f.z, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0;
   };
 
   let sound: CarSound | null = null, muted = false, hit = 0, scrape = false, joint = 0;
@@ -67,7 +68,8 @@ async function boot() {
     const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio)); renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
     fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; input.sensitivity = settings.steer; resize();
-    traffic.target = Math.round(TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), !playing);
+    const rush = RUSH[settings.time]; traffic.pace = rush.pace; traffic.tide(rush.tide);
+    traffic.target = Math.round(rush.cars * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
   };
   const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); fleet.night(n); };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
@@ -78,7 +80,7 @@ async function boot() {
   quality.onchange = () => { settings.quality = quality.value as Preset; saveSettings(settings); apply(); };
   sens.oninput = () => { settings.steer = Number(sens.value); saveSettings(settings); apply(); };
   const time = $<HTMLSelectElement>('time'), asked = params.get('time') as Time; if (TIMES.includes(asked)) settings.time = asked; time.value = settings.time;
-  time.onchange = () => { settings.time = time.value as Time; saveSettings(settings); setTime(settings.time); };
+  time.onchange = () => { settings.time = time.value as Time; saveSettings(settings); setTime(settings.time); apply(); };
   const busy = $<HTMLSelectElement>('busy'), askedBusy = params.get('traffic') as Busy; if (Object.hasOwn(TRAFFIC, askedBusy ?? '')) settings.traffic = askedBusy; busy.value = settings.traffic;
   busy.onchange = () => { settings.traffic = busy.value as Busy; saveSettings(settings); apply(); };
   const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
@@ -105,7 +107,7 @@ async function boot() {
       while (acc >= STEP) {
         old.p.copy(now.p); old.q.copy(now.q);
         car.update(STEP, auto && here ? follow(car, here.strip, net.index, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 10, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : input.controls);
-        traffic.step(STEP, player()); const was = car.body.linvel(); physics.step(); traffic.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); read(); acc -= STEP;
+        skids.update(car.telemetry); traffic.step(STEP, player()); const was = car.body.linvel(); physics.step(); traffic.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); read(); acc -= STEP;
       }
       work = performance.now() - t0;
       scrape = false; const shell = car.body.collider(0); physics.contactPairsWith(shell, o => physics.contactPair(shell, o, m => { if (m.numContacts() > 0) scrape = true; }));
@@ -119,8 +121,9 @@ async function boot() {
     model.group.position.copy(pos); model.group.quaternion.copy(rot);
     const tel = car.telemetry, fwd = rotate(rot, { x: 0, y: 0, z: -1 }), yaw = Math.atan2(-fwd.x, -fwd.z);
     model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt);
+    if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const tun = here?.strip.tunnel, covered = !!tun && here!.i >= tun[0] && here!.i < tun[1];
-    chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3);
+    chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25);
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(pos, light.now, t / 1000); ground.position.set(pos.x, 0, pos.z);
     scenery.update(pos.x, pos.z, q.draw, q.scenery); fleet.update(traffic.cars, (1 - k) * STEP);
     if (sound) {
@@ -128,12 +131,12 @@ async function boot() {
       if (!paused) {
         const v = car.body.linvel(), right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
         sound.passing(traffic.cars.map(c => { const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz, c.y - pos.y) || 1; return { id: c.id, dist: d, side: Math.max(-1, Math.min(1, (dx * right.x + dz * right.z) / (d + 3))), closing: ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d, speed: c.speed, heavy: c.kind.slow }; }).filter(c => c.dist < 70).sort((a, b) => a.dist - b.dist).slice(0, 3));
-        sound.update(dt, { rpm: tel.rpm, idle: TUNER.idle, redline: TUNER.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, slip: tel.slip, grounded: tel.grounded, scrape, covered }, hit);
+        sound.update(dt, { rpm: tel.rpm, idle: TUNER.idle, redline: TUNER.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, skid: Math.max(...tel.skid), grounded: tel.grounded, scrape, covered }, hit);
         const j = here ? Math.floor((here.s + JOINT / 2) / JOINT) : joint; if (j !== joint && tel.grounded > 2) sound.joint(tel.speed, TUNER.wheelbase); joint = j;
       }
     }
     hit = 0;
-    renderer.render(scene, chase.camera);
+    renderer.render(scene, chase.camera); skids.drawn();
 
     if (t - hudAt > 66 && playing) {
       hudAt = t; $('speed').textContent = String(Math.round(tel.speed * 3.6)); $('gear').textContent = tel.gear < 0 ? 'R' : String(tel.gear);

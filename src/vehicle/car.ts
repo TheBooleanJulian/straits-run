@@ -8,6 +8,8 @@ export interface Controls { steer: number; throttle: number; brake: number; hand
 export interface Telemetry {
   speed: number; forward: number; lateral: number; rpm: number; gear: number; steer: number;
   throttle: number; brake: number; slip: number; grounded: number; compression: number[];
+  /** Per wheel: how badly it is sliding or spinning (0 to 1), and where it touches the road. For sound and marks only. */
+  skid: number[]; contacts: (V | null)[];
 }
 
 type V = { x: number; y: number; z: number };
@@ -24,7 +26,7 @@ export function rotate(q: { x: number; y: number; z: number; w: number }, v: V):
 export class Car {
   readonly body: RAPIER.RigidBody;
   readonly spec: VehicleSpec;
-  readonly telemetry: Telemetry = { speed: 0, forward: 0, lateral: 0, rpm: 0, gear: 1, steer: 0, throttle: 0, brake: 0, slip: 0, grounded: 0, compression: [0, 0, 0, 0] };
+  readonly telemetry: Telemetry = { speed: 0, forward: 0, lateral: 0, rpm: 0, gear: 1, steer: 0, throttle: 0, brake: 0, slip: 0, grounded: 0, compression: [0, 0, 0, 0], skid: [0, 0, 0, 0], contacts: [null, null, null, null] };
   /** Hub positions in body space: front left, front right, rear left, rear right. */
   readonly anchors: V[];
   private world: RAPIER.World;
@@ -98,7 +100,7 @@ export class Car {
       // Start the ray higher so a hard landing can't put it under the road.
       this.ray.origin = add(hub, up, 0.4); this.ray.dir = { x: -up.x, y: -up.y, z: -up.z };
       const hit = this.world.castRayAndGetNormal(this.ray, reach + 0.4, true, undefined, GROUP.wheelRay, undefined, b);
-      if (!hit || hit.normal.y < 0.3) { t.compression[i] = 0; return; }
+      if (!hit || hit.normal.y < 0.3) { t.compression[i] = 0; t.skid[i] = 0; t.contacts[i] = null; return; }
       t.grounded++;
       const gap = hit.timeOfImpact - 0.4, comp = clamp(reach - gap, 0, reach), n = hit.normal;
       t.compression[i] = Math.min(comp, sp.travel);
@@ -115,6 +117,9 @@ export class Car {
       let fx = driveForce * (front ? 1 - sp.driveRear : sp.driveRear) * 0.5;
       const hold = Math.abs(vx) * share / dt; // never brake past a standstill
       const stop = brake * sp.brakeForce * (front ? sp.brakeFront : 1 - sp.brakeFront) * 0.5 + (hand ? grip * 0.55 : 0) + load * 0.012;
+      const spinning = Math.abs(fx) / (grip * 0.94 || 1), lock = Math.min(stop, hold) / (grip * 0.94 || 1), part = (a: number, b: number, x: number) => clamp((x - a) / (b - a), 0, 1);
+      t.contacts[i] = contact;
+      t.skid[i] = load < sp.mass ? 0 : Math.max(part(0.13, 0.4, Math.abs(slip)) * part(3, 9, speed), part(1.15, 1.9, spinning) * 0.9 * (1 - part(4, 10, speed)), part(1.05, 1.5, lock) * part(3, 9, speed), hand && speed > 3 ? 0.85 : 0);
       fx -= Math.sign(vx) * Math.min(stop, hold);
       fx = clamp(fx, -grip * 0.94, grip * 0.94); // simple traction control and ABS
       const spare = Math.max(0.35, Math.sqrt(1 - Math.min(1, (fx / (grip || 1)) ** 2))) * (hand ? 0.5 : 1);
