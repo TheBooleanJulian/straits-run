@@ -15,6 +15,10 @@ Drive with WASD or arrows, Space for the handbrake, R to reset, Esc to pause, F3
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `day`, `sunset`; also in the pause menu).
 
+## Screenshots
+
+![Driving along the expressway past housing blocks, with the minimap and speedometer](docs/screenshots/driving.jpg)
+
 ## Where things are
 
 | Folder | Contents | Shared with Shin Sekai later? |
