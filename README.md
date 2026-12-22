@@ -40,3 +40,15 @@ Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type d
 Node's built-in runner (Node 22.12 or newer).
 
 Design: [STRAITS_RUN_GDD_v0_3.md](STRAITS_RUN_GDD_v0_3.md). Open items: [pending.md](pending.md).
+
+The LTA road data in `data/roads/` is not covered by the licences below: it stays under the
+[Singapore Open Data Licence](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html).
+
+<!-- tbj:license:start · managed by tbj-brand — edits inside are overwritten -->
+## License
+
+This project is dual licensed.
+
+- **Community Edition** — [GNU Affero General Public License v3 (AGPLv3)](LICENSE). Free to use, modify, and self-host. If you distribute a modified version or run it as a network service, you must make the corresponding source available.
+- **Commercial License** — for organisations that want to embed, modify, or distribute this software without AGPLv3's obligations. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+<!-- tbj:license:end -->
