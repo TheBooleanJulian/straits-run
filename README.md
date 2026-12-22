@@ -1,7 +1,7 @@
 # Straits Run
 
 Browser driving game on Singapore's expressways. Early prototype: one car, 14 km of the TPE, the northern 3.4 km of the
-KPE and the interchange between them. No races, traffic, sound or garage yet, and not deployed.
+KPE and the interchange between them. No races, traffic or garage yet, and not deployed.
 
 ```
 npm install
@@ -11,7 +11,7 @@ npm test            # about 25 seconds
 npm run build
 ```
 
-Drive with WASD or arrows, Space for the handbrake, R to reset, Esc to pause, F3 for timings. Gamepads and touch work too.
+Drive with WASD or arrows, Space for the handbrake, R to reset, M to mute, Esc to pause, F3 for timings. Gamepads and touch work too.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `day`, `sunset`; also in the pause menu).
 
@@ -20,7 +20,7 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 | Folder | Contents | Shared with Shin Sekai later? |
 |---|---|---|
 | `tools/`, `data/roads/` | Importer and its output | Importer yes |
-| `src/roads/`, `src/vehicle/`, `src/input/`, `src/core/` | Road building, collision, car physics, controls, camera, quality, sky and time of day | Yes, once stable |
+| `src/roads/`, `src/vehicle/`, `src/input/`, `src/core/`, `src/audio/` | Road building, collision, car physics, controls, camera, quality, sky and time of day, sound | Yes, once stable |
 | `src/game/`, `src/ui/`, `src/main.ts` | This game's map, scenery, HUD and loop | No |
 
 `src/game/` may import from the shared folders, never the other way round.
@@ -37,7 +37,7 @@ turnarounds are invented too, and so are the wording and positions of the road s
 
 ## Dependencies
 
-All models and textures are made in code, so there are no asset files to load or license.
+All models, textures and sounds are made in code, so there are no asset files to load or license.
 
 Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
 Node's built-in runner (Node 22.12 or newer).

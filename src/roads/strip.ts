@@ -2,6 +2,8 @@ import type { XZ } from './line.ts';
 import { clamp, lerp } from './line.ts';
 
 export const LAMP_EVERY = 10;
+/** Metres between joints in the road surface: drawn by the shader and heard by the player. */
+export const JOINT = 38;
 export const LANE = 3.6;
 export const SHOULDER = 3.0; // left, wide
 export const MARGIN = 0.8;   // right, next to the median

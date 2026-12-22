@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE } from '../core/noise.ts';
 import { LIGHT } from '../core/sky.ts';
-import { LAMP_EVERY, MARGIN, SHOULDER } from './strip.ts';
+import { JOINT, LAMP_EVERY, MARGIN, SHOULDER } from './strip.ts';
 
 /** Asphalt with lane lines, wear and lamp light drawn in the shader, so they stay sharp and cost no extra geometry. */
 export function roadMaterial(): THREE.Material {
@@ -24,9 +24,9 @@ float paint = 0.0, stud = 0.0;
   diffuseColor.rgb *= 1.0 + near * (grit - 0.5) * 0.45;                                    // stone chips
   diffuseColor.rgb *= 1.0 - inLane * 0.13 * smoothstep(0.13, 0.0, abs(across - 0.23));     // polished wheel tracks
   diffuseColor.rgb *= 1.0 - inLane * 0.10 * smoothstep(0.12, 0.0, across);                 // oil down the middle
-  float slab = floor(s / 38.0), patchy = step(0.86, hash21(vec2(slab, floor(lx) + 3.0))) * inLane;
+  float slab = floor(s / ${JOINT.toFixed(1)}), patchy = step(0.86, hash21(vec2(slab, floor(lx) + 3.0))) * inLane;
   diffuseColor.rgb *= mix(1.0, 0.80, patchy);                                              // resurfaced sections
-  diffuseColor.rgb *= 1.0 - 0.45 * mid * line(mod(s, 38.0), 19.0, 0.05);                   // joints
+  diffuseColor.rgb *= 1.0 - 0.45 * mid * line(mod(s, ${JOINT.toFixed(1)}), ${(JOINT / 2).toFixed(1)}, 0.05);                   // joints
   float crack = abs(vnoise(vec2(x * 0.7, s * 0.22) + slab) - 0.5);
   diffuseColor.rgb *= 1.0 - 0.35 * mid * smoothstep(0.012, 0.0, crack) * step(0.8, hash21(vec2(slab, 9.0)));
   diffuseColor.rgb *= 1.0 + 0.10 * (1.0 - inLane);                                         // paler, dustier shoulder

@@ -2,6 +2,7 @@ import './ui/style.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import roads from '../data/roads/network.json';
+import { CarSound } from './audio/carsound.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, saveSettings, TIMES, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
@@ -11,7 +12,7 @@ import { buildNetwork, type NetworkFile } from './game/network.ts';
 import { Scenery } from './game/scenery.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input } from './input/input.ts';
-import { frameAt, type Hit } from './roads/strip.ts';
+import { frameAt, JOINT, type Hit } from './roads/strip.ts';
 import { Minimap } from './ui/minimap.ts';
 import { follow } from './vehicle/autopilot.ts';
 import { Car, rotate } from './vehicle/car.ts';
@@ -50,11 +51,12 @@ async function boot() {
     car.place(f.x, f.y, f.z, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0;
   };
 
+  let sound: CarSound | null = null, muted = false, hit = 0, scrape = false, joint = 0;
   let playing = false, paused = true, debug = params.has('debug');
   const menu = $<HTMLDialogElement>('menu');
   const pause = () => { if (!playing) return; if (menu.open) { menu.close(); return; } paused = true; input.clear(); menu.showModal(); };
   menu.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
-  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(last); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; } });
+  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(last); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); } });
   $('debug').hidden = !debug;
 
   const apply = () => {
@@ -72,6 +74,8 @@ async function boot() {
   sens.oninput = () => { settings.steer = Number(sens.value); saveSettings(settings); apply(); };
   const time = $<HTMLSelectElement>('time'), asked = params.get('time') as Time; if (TIMES.includes(asked)) settings.time = asked; time.value = settings.time;
   time.onchange = () => { settings.time = time.value as Time; saveSettings(settings); setTime(settings.time); };
+  const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
+  volume.oninput = () => { settings.volume = Number(volume.value); muted = false; saveSettings(settings); sound?.setVolume(settings.volume); };
   $('pause').onclick = pause; $('resume').onclick = () => menu.close(); $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(last);
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !menu.open) pause(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
@@ -92,9 +96,10 @@ async function boot() {
       while (acc >= STEP) {
         old.p.copy(now.p); old.q.copy(now.q);
         car.update(STEP, auto && here ? follow(car, here.strip, net.index, here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 10) : input.controls);
-        physics.step(); read(); acc -= STEP;
+        const was = car.body.linvel(); physics.step(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); read(); acc -= STEP;
       }
       work = performance.now() - t0;
+      scrape = false; const shell = car.body.collider(0); physics.contactPairsWith(shell, o => physics.contactPair(shell, o, m => { if (m.numContacts() > 0) scrape = true; }));
       const hits = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + TUNER.cgHeight - now.p.y) < 1.5).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral));
       const kept = hits.find(h => h.strip === here?.strip && h.s < h.strip.s[h.strip.n - 1] - 7), found = kept ?? hits.find(h => h.strip !== here?.strip) ?? hits[0];
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
@@ -109,6 +114,14 @@ async function boot() {
     chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3);
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(pos, light.now, t / 1000); ground.position.set(pos.x, 0, pos.z);
     scenery.update(pos.x, pos.z, q.draw, q.scenery);
+    if (sound) {
+      sound.setLive(playing && !paused);
+      if (!paused) {
+        sound.update(dt, { rpm: tel.rpm, idle: TUNER.idle, redline: TUNER.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, slip: tel.slip, grounded: tel.grounded, scrape, covered }, hit);
+        const j = here ? Math.floor((here.s + JOINT / 2) / JOINT) : joint; if (j !== joint && tel.grounded > 2) sound.joint(tel.speed, TUNER.wheelbase); joint = j;
+      }
+    }
+    hit = 0;
     renderer.render(scene, chase.camera);
 
     if (t - hudAt > 66 && playing) {
@@ -124,10 +137,13 @@ async function boot() {
     }
   };
   requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { game: { car, world, net, renderer, scene, chase, model, frames, putAt, get here() { return here; } } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { car, world, net, renderer, scene, chase, model, frames, get sound() { return sound; }, putAt, get here() { return here; } } });
 
+  // Browsers only allow sound after a click, tap or key press.
+  const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
   const begin = () => { $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
-  $('status').hidden = true; $('start').hidden = false; $('start').onclick = begin; $('start').focus(); if (auto) begin();
+  for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
+  $('status').hidden = true; $('start').hidden = false; $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
 }
 const headings: Record<string, string> = {
   'TPE-E': 'Eastbound, towards Changi', 'TPE-W': 'Westbound, towards Seletar', 'KPE-S': 'Southbound, towards the city', 'KPE-N': 'Northbound, towards the TPE',
