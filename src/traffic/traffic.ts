@@ -22,6 +22,8 @@ interface Mover { spots: Spot[]; speed: number; length: number; width: number; s
 export interface Vehicle extends Mover {
   id: number; kind: Kind; tint: number; eager: number;
   strip: Strip; s: number; lat: number; lane: number; want: number; accel: number; braking: boolean;
+  /** Indicator: -1 left, 1 right, 0 off. */
+  signal: number;
   x: number; y: number; z: number; yaw: number; pitch: number;
   /** Hit by something: slides freely until it stops. */
   loose: boolean; still: number; body: RAPIER.RigidBody | null; vx: number; vz: number;
@@ -94,7 +96,7 @@ export class Traffic {
       if (d > FAR || d < (first ? 45 : ahead ? 620 : 320)) continue; // never appear close by or where the player is about to be
       let r = this.rnd(), kind = KINDS[0]; for (const q of KINDS) { if (r < q.share) { kind = q; break; } r -= q.share; }
       const many = lanesAt(w.strip, s), lane = kind.slow ? many - 1 : Math.floor(this.rnd() * many), lat = laneAt(w.strip, s, lane);
-      const c: Vehicle = { id: ++this.ids, kind, tint: this.rnd(), eager: 0.92 + this.rnd() * 0.18, length: kind.length, width: kind.width, spots: [{ strip: w.strip, s, lat }], speed: 0, strip: w.strip, s, lat, lane, want: lane, accel: 0, braking: false,
+      const c: Vehicle = { id: ++this.ids, kind, tint: this.rnd(), eager: 0.92 + this.rnd() * 0.18, length: kind.length, width: kind.width, spots: [{ strip: w.strip, s, lat }], speed: 0, strip: w.strip, s, lat, lane, want: lane, accel: 0, braking: false, signal: 0,
         x: 0, y: 0, z: 0, yaw: 0, pitch: 0, loose: false, still: 0, body: null, vx: 0, vz: 0, nextLook: this.rnd() * 4, seen: new Set(), exit: this.rnd() < 0.4, pinned: false };
       const a = this.nearest(c, w.strip, s, lat, 1, 60), b = this.nearest(c, w.strip, s, lat, -1, 60); if ((a && a.gap < 32) || (b && b.gap < 32)) continue;
       c.speed = this.cruise(c); this.pose(c); c.spots = this.spots(c.x, c.y, c.z, f.tx, f.tz); this.cars.push(c);
@@ -133,6 +135,8 @@ export class Traffic {
         c.want = lane; break;
       }
     }
+    const onSlip = st.kind === 'ramp' && c.spots.some(p => p.strip.kind === 'carriageway'); // moving across: lane numbers count from the right
+    c.signal = c.want !== c.lane ? (c.want > c.lane ? -1 : 1) : onSlip ? (c.s < 200 ? -1 : 1) : c.exit && c.lane === many - 1 && this.slipAhead(st, c.s, c.seen) ? -1 : 0;
     c.accel = clamp(accel, -8, 2); c.braking = c.accel < -0.9 || c.speed < 0.3;
     // Take an exit now and then.
     for (const p of c.spots) if (p.strip !== c.strip && p.strip.kind === 'ramp' && c.strip.kind === 'carriageway' && !c.seen.has(p.strip) && p.s > 20 && p.s < 90 && Math.abs(p.lat) < frameAt(p.strip, p.s).half - 1.4 && !c.seen.has(p.strip)) { c.seen.add(p.strip); if (c.exit && c.lane === many - 1 && c.want === c.lane) this.move(c, p); }
@@ -162,7 +166,7 @@ export class Traffic {
     }
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i]; if (c.loose) { this.slide(c, dt); continue; }
-      c.speed = Math.max(0, c.speed + c.accel * dt); const wide = frameAt(c.strip, c.s).half; c.s += c.speed * dt; c.lat += frameAt(c.strip, c.s).half - wide; // keep station from the median as the road widens c.still = c.speed < 0.3 ? c.still + dt : 0;
+      c.speed = Math.max(0, c.speed + c.accel * dt); const wide = frameAt(c.strip, c.s).half; c.s += c.speed * dt; c.lat += frameAt(c.strip, c.s).half - wide; /* keep station from the median as the road widens */ c.still = c.speed < 0.3 ? c.still + dt : 0;
       const goal = laneAt(c.strip, c.s, c.want), move = goal - c.lat, rate = Math.min(1.5, 0.25 + c.speed * 0.08) * dt; const sway = c.pinned ? 0 : clamp(move * 1.2 * dt, -rate, rate); c.lat += sway;
       const edge = frameAt(c.strip, c.s).half - c.width / 2 - 0.3; c.lat = clamp(c.lat, -edge, edge);
       if (Math.abs(move) < 0.25) c.lane = c.want;

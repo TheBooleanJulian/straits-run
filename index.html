@@ -12,13 +12,14 @@
 <div id="app">
   <canvas id="view" tabindex="-1" aria-label="Driving view"></canvas>
   <div id="play" hidden>
-    <div id="place" class="hud plate"><span id="road"></span><small id="heading"></small></div>
-    <button id="map-open" class="hud plate" aria-label="Open the map"><canvas id="map"></canvas></button>
-    <div id="dash" class="hud plate"><div class="row"><span><span id="speed">0</span> <small>km/h</small></span><span id="gear" aria-label="Gear">1</span></div><div id="rev"><i></i></div></div>
-    <div id="hint" class="hud plate"><kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> handbrake, <kbd>R</kbd> back to the road, <kbd>M</kbd> map, <kbd>N</kbd> sound, <kbd>Esc</kbd> pause</div>
+    <div id="brand" class="hud" aria-hidden="true">Straits Run</div>
+    <div id="place" class="hud"><div class="slab"><b id="code"></b><span id="road"></span><small id="heading"></small></div><div id="next"></div></div>
+    <button id="map-open" class="hud" aria-label="Open the map"><canvas id="map"></canvas></button>
+    <div id="dash" class="hud"><svg id="tach" viewBox="0 0 220 176" aria-hidden="true"></svg><div id="sig-left" class="sig">◀</div><div id="sig-right" class="sig">▶</div><div class="read"><span id="speed">0</span><small>km/h</small></div><div class="cog"><span id="gear">1</span><small>gear</small></div></div>
+    <div id="hint" class="hud plate"><kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> handbrake, <kbd>Q</kbd> <kbd>E</kbd> indicators, <kbd>C</kbd> camera, <kbd>R</kbd> back to the road, <kbd>M</kbd> map, <kbd>N</kbd> sound, <kbd>Esc</kbd> pause</div>
     <pre id="debug" class="hud plate" hidden></pre>
     <div id="touch"><div id="steer"><i></i></div><button id="gas">Go</button><button id="stop">Brake</button><button id="hand">Handbrake</button></div>
-    <div id="tools"><button id="reset">Reset</button><button id="pause">Pause</button></div>
+    <div id="tools"><button id="reset" aria-label="Back to the road" title="Back to the road (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg></button><button id="camera" aria-label="Change camera" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 11l6-3.5v9L14 13"/></svg></button><button id="pause" aria-label="Pause and settings" title="Pause and settings (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
   </div>
   <div id="cover"><div>
     <h1>Straits Run</h1>
