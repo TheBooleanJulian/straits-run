@@ -23,6 +23,8 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 
 ![Driving along the expressway past housing blocks, with the minimap and speedometer](docs/screenshots/driving.jpg)
 
+![The same expressway at night, with lit windows](docs/screenshots/night.jpg)
+
 ![The full map, opened with M: every expressway on the island and the car's position](docs/screenshots/map.png)
 
 ![Where Braddell Road dives under the CTE, seen from above](docs/screenshots/interchange.jpg)
@@ -40,12 +42,13 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 ## Road data
 
 The roads come from OpenStreetMap: both directions of every expressway, every slip road, lane counts, turn arrows, exit
-numbers and destinations, bridges and tunnels. It takes two steps:
+numbers and destinations, bridges and tunnels. It takes three steps:
 
 | Step | Reads | Writes |
 |---|---|---|
 | `npm run import:island` | Overpass extracts in `data/source/` | `data/roads/island.json`: road lines as mapped |
 | `npm run build:network` (30 s) | `island.json` | `public/roads/network.bin`: finished shapes, heights, markings and signs, loaded by the game |
+| `npm run build:buildings` | Outlines from `tools/fetch-buildings.sh`, and `network.bin` | `public/roads/buildings.bin`: about 14,000 buildings within 260 m of the roads |
 
 To refresh the map, run the queries in `tools/osm-island-query.txt`, `osm-junctions-query.txt` and `osm-inner-query.txt` at an
 Overpass server and save the answers as `data/source/osm-island.json`, `osm-junctions.json` and `osm-inner.json` first.
@@ -58,10 +61,12 @@ LTA's Road Section Line dataset (`data/roads/network.json`, `npm run import:road
 and northern KPE. The tests check that our carriageways run either side of its centrelines. It isn't part of the game itself.
 
 **Heights are worked out, not measured.** OpenStreetMap only says which road passes over which, so the builder finds the gentlest
-slopes that keep joins level and crossings clear. Hills are missing. Lane and shoulder widths, trees, lamps and the
+slopes that keep joins level and crossings clear. Hills are missing. Building outlines are real, but only about a third have a
+mapped height or storey count; the rest copy similar neighbours or use a typical height for their type. Windows, colours and roofs are
+invented, and buildings mapped in several pieces (OpenStreetMap relations) are missing. Lane and shoulder widths, trees, lamps and the
 turnarounds at the ends of the map are also ours.
 
-`island.json` and `network.bin` both count as OpenStreetMap data under its share-alike terms and must stay publicly downloadable for
+`island.json`, `network.bin` and `buildings.bin` all count as OpenStreetMap data under its share-alike terms and must stay publicly downloadable for
 as long as the game is public; the game's credits link to them. **Keep our own content, such as race routes, in separate files.**
 
 ## Dependencies
@@ -74,7 +79,7 @@ Node's built-in runner (Node 22.12 or newer).
 Design: [STRAITS_RUN_GDD_v0_3.md](STRAITS_RUN_GDD_v0_3.md). Open items: [pending.md](pending.md).
 
 The road data in `data/roads/` is not covered by the licences below. `island.json` and
-`public/roads/network.bin` are © OpenStreetMap contributors, under the
+the files in `public/roads/` are © OpenStreetMap contributors, under the
 [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); `network.json` contains LTA data under the
 [Singapore Open Data Licence](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html). See
 [data/roads/LICENSE.md](data/roads/LICENSE.md).
