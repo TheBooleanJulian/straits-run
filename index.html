@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#05060d">
+<meta name="description" content="Drive a simplified TPE and KPE in your browser. Early prototype.">
+<title>Straits Run</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305060d'/%3E%3Cpath d='M12 27 15 5h2l3 22' stroke='%2300e5ff' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="app">
+  <canvas id="view" tabindex="-1" aria-label="Driving view"></canvas>
+  <div id="play" hidden>
+    <div id="place" class="hud plate"><span id="road"></span><small id="heading"></small></div>
+    <button id="map-open" class="hud plate" aria-label="Open the map"><canvas id="map"></canvas></button>
+    <div id="dash" class="hud plate"><div class="row"><span><span id="speed">0</span> <small>km/h</small></span><span id="gear" aria-label="Gear">1</span></div><div id="rev"><i></i></div></div>
+    <div id="hint" class="hud plate"><kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> handbrake, <kbd>R</kbd> back to the road, <kbd>M</kbd> map, <kbd>N</kbd> sound, <kbd>Esc</kbd> pause</div>
+    <pre id="debug" class="hud plate" hidden></pre>
+    <div id="touch"><div id="steer"><i></i></div><button id="gas">Go</button><button id="stop">Brake</button><button id="hand">Handbrake</button></div>
+    <div id="tools"><button id="reset">Reset</button><button id="pause">Pause</button></div>
+  </div>
+  <div id="cover"><div>
+    <h1>Straits Run</h1>
+    <p>Drive the Tampines Expressway and the northern end of the KPE. This is an early driving prototype: one car, no races yet.</p>
+    <p id="status" role="status">Loading the road…</p>
+    <button id="start" class="go" hidden>Start driving</button>
+    <p class="credit" id="credit"></p>
+  </div></div>
+  <div id="turn">Turn your phone sideways to drive.</div>
+  <dialog id="menu" aria-labelledby="menu-title">
+    <h2 id="menu-title">Paused</h2>
+    <label>Graphics <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    <label>Time of day <select id="time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label>
+    <label>Traffic <select id="busy"><option value="off">Off</option><option value="light">Light</option><option value="normal">Normal</option></select></label>
+    <label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+    <label>Touch steering sensitivity <input id="sens" type="range" min="0.5" max="1.5" step="0.1"></label>
+    <div class="row"><button id="resume" class="go">Keep driving</button><button id="home">Back to the interchange</button></div>
+    <p class="credit" id="credit2"></p>
+  </dialog>
+  <dialog id="atlas" aria-labelledby="atlas-title">
+    <div class="head"><h2 id="atlas-title">Map</h2><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-close" class="go">Keep driving</button></div>
+    <canvas id="atlas-view" aria-label="Map of the expressways, north up, with your position"></canvas>
+  </dialog>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+import type { Controls } from '../vehicle/car.ts';
+
+export interface Actions { reset(): void; pause(): void; debug(): void; mute(): void; map(): void }
+
+/** Keyboard, touch and gamepad merged into one set of controls. */
+export class Input {
+  readonly controls: Controls = { steer: 0, throttle: 0, brake: 0, handbrake: false };
+  /** Radians the player has dragged the camera around the car; eases back when released. */
+  look = 0;
+  sensitivity = 1;
+  private keys = new Set<string>();
+  private touch = { steer: 0, throttle: 0, brake: 0, handbrake: false };
+  private drag: { id: number; x: number } | null = null;
+  private padButtons = 0;
+  private actions: Actions;
+
+  constructor(root: HTMLElement, actions: Actions) {
+    this.actions = actions;
+    addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // A key held while the menu closes only shows up as repeats, so driving keys accept them.
+      if (e.repeat) { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!(e.target instanceof HTMLElement && e.target.closest('dialog[open]'))) this.keys.add(e.code); return; }
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        // An open dialog closes itself on Escape. Without preventDefault, the same key press would open and shut it.
+        if (e.code === 'Escape' && document.querySelector('dialog[open]')) return;
+        e.preventDefault(); return actions.pause();
+      }
+      if (e.target instanceof HTMLElement && e.target.closest('dialog[open]')) return;
+      if (e.code === 'KeyR') actions.reset();
+      if (e.code === 'KeyN') actions.mute();
+      if (e.code === 'KeyM') { e.preventDefault(); return actions.map(); }
+      if (e.code === 'F3') { e.preventDefault(); actions.debug(); }
+      if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+      this.keys.add(e.code);
+    });
+    addEventListener('keyup', e => this.keys.delete(e.code));
+    addEventListener('blur', () => this.clear());
+
+    const pad = root.querySelector<HTMLElement>('#steer')!, knob = pad.firstElementChild as HTMLElement;
+    let finger = -1, startX = 0;
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== finger) return;
+      const t = Math.max(-1, Math.min(1, ((e.clientX - startX) / 70) * this.sensitivity));
+      this.touch.steer = Math.sign(t) * Math.abs(t) ** 1.4; knob.style.translate = `${t * 70}px 0`;
+    };
+    pad.addEventListener('pointerdown', e => { if (finger >= 0) return; finger = e.pointerId; startX = e.clientX; pad.setPointerCapture(e.pointerId); move(e); });
+    pad.addEventListener('pointermove', move);
+    const lift = (e: PointerEvent) => { if (e.pointerId === finger) { finger = -1; this.touch.steer = 0; knob.style.translate = '0 0'; } };
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) pad.addEventListener(n, lift);
+
+    const hold = (id: string, set: (on: boolean) => void) => {
+      const b = root.querySelector<HTMLElement>(id)!;
+      b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); b.classList.add('held'); set(true); });
+      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) b.addEventListener(n, () => { b.classList.remove('held'); set(false); });
+      b.addEventListener('contextmenu', e => e.preventDefault());
+    };
+    hold('#gas', on => (this.touch.throttle = on ? 1 : 0));
+    hold('#stop', on => (this.touch.brake = on ? 1 : 0));
+    hold('#hand', on => (this.touch.handbrake = on));
+
+    const view = root.querySelector<HTMLElement>('canvas')!;
+    view.addEventListener('pointerdown', e => { this.drag = { id: e.pointerId, x: e.clientX }; view.setPointerCapture(e.pointerId); });
+    view.addEventListener('pointermove', e => { if (this.drag?.id === e.pointerId) { this.look -= (e.clientX - this.drag.x) * 0.006; this.drag.x = e.clientX; } });
+    for (const n of ['pointerup', 'pointercancel'] as const) view.addEventListener(n, () => (this.drag = null));
+  }
+
+  clear() { this.keys.clear(); Object.assign(this.touch, { steer: 0, throttle: 0, brake: 0, handbrake: false }); this.drag = null; }
+
+  update(dt: number) {
+    const k = this.keys, c = this.controls, on = (...codes: string[]) => (codes.some(x => k.has(x)) ? 1 : 0);
+    let steer = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + this.touch.steer;
+    let gas = Math.max(on('KeyW', 'ArrowUp'), this.touch.throttle), brake = Math.max(on('KeyS', 'ArrowDown'), this.touch.brake), hand = !!on('Space') || this.touch.handbrake;
+    const pad = navigator.getGamepads?.().find(g => g?.connected && g.mapping === 'standard');
+    if (pad) {
+      const x = pad.axes[0]; if (Math.abs(x) > 0.12) steer += Math.sign(x) * ((Math.abs(x) - 0.12) / 0.88) ** 1.5;
+      gas = Math.max(gas, pad.buttons[7].value); brake = Math.max(brake, pad.buttons[6].value); hand ||= pad.buttons[0].pressed;
+      const now = (pad.buttons[3].pressed ? 1 : 0) | (pad.buttons[9].pressed ? 2 : 0), fresh = now & ~this.padButtons; this.padButtons = now;
+      if (fresh & 1) this.actions.reset(); if (fresh & 2) this.actions.pause();
+    }
+    c.steer = Math.max(-1, Math.min(1, steer)); c.throttle = gas; c.brake = brake; c.handbrake = hand;
+    if (!this.drag) this.look *= Math.exp(-dt * 2.5);
+  }
+}

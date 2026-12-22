@@ -1,0 +1,65 @@
+import * as THREE from 'three';
+import { NOISE } from './noise.ts';
+import type { Time } from './quality.ts';
+
+interface Look { sun: [number, number, number]; sunColor: number; sunPower: number; sky: number; bounce: number; fill: number; top: number; low: number; cloud: number; cloudAmount: number; exposure: number; night: number; env: number }
+const LOOKS: Record<Time, Look> = {
+  day: { sun: [0.5, 0.72, 0.42], sunColor: 0xfff0d6, sunPower: 3.3, sky: 0xcfe2f7, bounce: 0x8a8f78, fill: 1.55, top: 0x2f73b8, low: 0xc3d9e6, cloud: 0xffffff, cloudAmount: 0.55, exposure: 0.95, night: 0, env: 0.9 },
+  morning: { sun: [0.86, 0.34, -0.2], sunColor: 0xffdca6, sunPower: 3.3, sky: 0xc6d4ea, bounce: 0x8c8672, fill: 1.4, top: 0x4c83bf, low: 0xe9dcc6, cloud: 0xfff1dd, cloudAmount: 0.45, exposure: 0.95, night: 0, env: 0.85 },
+  sunset: { sun: [-0.82, 0.24, 0.3], sunColor: 0xffa261, sunPower: 3.4, sky: 0xb9a9c9, bounce: 0x7a6455, fill: 1.25, top: 0x3b4f8a, low: 0xf2b48c, cloud: 0xffc9a3, cloudAmount: 0.62, exposure: 0.95, night: 0.45, env: 0.8 },
+  night: { sun: [0.3, 0.8, -0.4], sunColor: 0x9db4e6, sunPower: 0.28, sky: 0x5a6788, bounce: 0x5a4630, fill: 1.5, top: 0x060a18, low: 0x3a3340, cloud: 0x2c2c3c, cloudAmount: 0.5, exposure: 1.15, night: 1, env: 1.6 },
+};
+/** Shared by every material that reacts to the time of day. */
+export const LIGHT = { night: { value: 0 }, horizon: { value: new THREE.Color() } };
+
+export class Sky {
+  readonly sun = new THREE.DirectionalLight(0xffffff, 1);
+  readonly fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
+  readonly fog = new THREE.Fog(0xffffff, 200, 2000);
+  readonly from = new THREE.Vector3();
+  look: Look = LOOKS.day;
+  private dome: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+  private scene: THREE.Scene;
+  private renderer: THREE.WebGLRenderer;
+  private env: THREE.WebGLRenderTarget | null = null;
+
+  constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+    this.scene = scene; this.renderer = renderer;
+    const u = { top: { value: new THREE.Color() }, low: LIGHT.horizon, cloud: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() }, amount: { value: 0.5 }, night: LIGHT.night, time: { value: 0 } };
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({
+      uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+      vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = (projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.0)).xyww; }',
+      fragmentShader: `varying vec3 vDir; uniform vec3 top, low, cloud, sunDir, sunColor; uniform float amount, night, time; ${NOISE}
+void main() {
+  vec3 d = normalize(vDir); float h = max(d.y, 0.0), s = max(dot(d, sunDir), 0.0), show = 1.0 - night * night;
+  vec3 c = mix(low, top, pow(smoothstep(0.0, 0.75, h), 0.55));
+  c += sunColor * (pow(s, 6.0) * 0.16 + pow(s, 90.0) * 0.35) * show;
+  c += sunColor * smoothstep(0.9994, 0.9998, s) * 8.0 * show;
+  vec2 p = d.xz / (h + 0.12) * 1.3 + time * 0.004;
+  float n = fbm(p), n2 = fbm(p + sunDir.xz * 0.12), m = smoothstep(1.0 - amount, 1.32 - amount, n + 0.12) * smoothstep(0.015, 0.16, h);
+  c = mix(c, cloud * (0.78 + 0.5 * clamp((n - n2) * 3.0 + 0.4, 0.0, 1.0)) + sunColor * pow(s, 8.0) * 0.25 * show, m * 0.88);
+  vec2 q = floor(d.xz / (h + 0.3) * 260.0); c += step(0.9985, hash21(q)) * smoothstep(0.6, 1.0, night) * smoothstep(0.1, 0.5, h) * (1.0 - m) * 0.6;
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}` }));
+    this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome, this.sun, this.sun.target, this.fill); scene.fog = this.fog; scene.background = null;
+  }
+
+  set(time: Time) {
+    const l = (this.look = LOOKS[time]), u = this.dome.material.uniforms;
+    u.top.value.set(l.top); LIGHT.horizon.value.set(l.low); u.cloud.value.set(l.cloud); u.sunColor.value.set(l.sunColor); u.amount.value = l.cloudAmount;
+    u.sunDir.value.set(...l.sun).normalize(); LIGHT.night.value = l.night; this.fog.color.set(l.low);
+    this.sun.color.set(l.sunColor); this.fill.color.set(l.sky); this.fill.groundColor.set(l.bounce); this.from.set(...l.sun).normalize().multiplyScalar(150); this.renderer.toneMappingExposure = l.exposure;
+    // Reflections come from the same sky, so the car matches its surroundings.
+    const room = new THREE.Scene(), copy = this.dome.clone(); copy.scale.setScalar(50); room.add(copy);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(48, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(l.bounce).multiplyScalar(0.35 * (1 - l.night * 0.8)) })); floor.position.y = -2; room.add(floor);
+    const pm = new THREE.PMREMGenerator(this.renderer); this.env?.dispose(); this.env = pm.fromScene(room, 0.02); this.scene.environment = this.env.texture; this.scene.environmentIntensity = l.env; pm.dispose(); floor.geometry.dispose(); floor.material.dispose();
+  }
+  /** dim: 1 in the open, lower inside a tunnel. */
+  update(p: THREE.Vector3, dim: number, t: number) {
+    this.sun.position.copy(p).add(this.from); this.sun.target.position.copy(p);
+    this.sun.intensity = this.look.sunPower * Math.max(0, dim * 2.22 - 1.22); this.fill.intensity = Math.max(this.look.fill * dim, dim < 0.99 ? 0.95 * (1 - dim) * 1.6 : 0);
+    this.dome.material.uniforms.time.value = t;
+  }
+}

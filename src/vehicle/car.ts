@@ -1,0 +1,145 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import { clamp, lerp } from '../roads/line.ts';
+import { GROUP } from '../roads/collision.ts';
+import type { VehicleSpec } from './spec.ts';
+
+/** steer: -1 left to 1 right. Pedals: 0 to 1. Holding the brake at a standstill selects reverse. */
+export interface Controls { steer: number; throttle: number; brake: number; handbrake: boolean }
+export interface Telemetry {
+  speed: number; forward: number; lateral: number; rpm: number; gear: number; steer: number;
+  throttle: number; brake: number; slip: number; grounded: number; compression: number[];
+  /** Per wheel: how badly it is sliding or spinning (0 to 1), and where it touches the road. For sound and marks only. */
+  skid: number[]; contacts: (V | null)[];
+}
+
+type V = { x: number; y: number; z: number };
+const dot = (a: V, b: V) => a.x * b.x + a.y * b.y + a.z * b.z;
+const add = (a: V, b: V, k: number): V => ({ x: a.x + b.x * k, y: a.y + b.y * k, z: a.z + b.z * k });
+const cross = (a: V, b: V): V => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+const unit = (a: V): V => { const l = Math.hypot(a.x, a.y, a.z) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; };
+export function rotate(q: { x: number; y: number; z: number; w: number }, v: V): V {
+  const t = cross(q, v); t.x *= 2; t.y *= 2; t.z *= 2;
+  const u = cross(q, t); return { x: v.x + q.w * t.x + u.x, y: v.y + q.w * t.y + u.y, z: v.z + q.w * t.z + u.z };
+}
+
+/** Arcade-leaning car: a rigid body on four spring rays with a simple tyre model. Local axes: -z forward, +x right. */
+export class Car {
+  readonly body: RAPIER.RigidBody;
+  readonly spec: VehicleSpec;
+  readonly telemetry: Telemetry = { speed: 0, forward: 0, lateral: 0, rpm: 0, gear: 1, steer: 0, throttle: 0, brake: 0, slip: 0, grounded: 0, compression: [0, 0, 0, 0], skid: [0, 0, 0, 0], contacts: [null, null, null, null] };
+  /** Hub positions in body space: front left, front right, rear left, rear right. */
+  readonly anchors: V[];
+  private world: RAPIER.World;
+  private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
+  private shiftWait = 0;
+  private yawInertia: number;
+
+  constructor(world: RAPIER.World, spec: VehicleSpec) {
+    this.world = world; this.spec = spec;
+    const { width: w, height: h, length: l } = spec.body, m = spec.mass;
+    this.yawInertia = (m * (w * w + l * l)) / 12;
+    this.body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCanSleep(false).setCcdEnabled(true).setAngularDamping(0.4)
+      .setAdditionalMassProperties(m, { x: 0, y: 0, z: 0 }, { x: (m * (l * l + 1.4)) / 12, y: this.yawInertia, z: (m * (w * w + 1.4)) / 12 }, { x: 0, y: 0, z: 0, w: 1 }));
+    world.createCollider(RAPIER.ColliderDesc.roundCuboid(w / 2 - 0.12, h / 2 - 0.12, l / 2 - 0.12, 0.12).setDensity(0).setTranslation(0, h / 2 + 0.17 - spec.cgHeight, 0)
+      .setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.05), this.body);
+    const rest = (m * 9.81) / 4 / spec.spring, y = spec.wheelRadius - spec.cgHeight + spec.travel - rest;
+    this.anchors = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: (x * spec.track) / 2, y, z: (z * spec.wheelbase) / 2 }));
+  }
+
+  place(x: number, y: number, z: number, tx: number, tz: number, speed = 0) {
+    const yaw = Math.atan2(-tx, -tz), b = this.body;
+    b.setTranslation({ x, y: y + this.spec.cgHeight + 0.05, z }, true);
+    b.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true);
+    b.setLinvel({ x: tx * speed, y: 0, z: tz * speed }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.telemetry.gear = 1; this.telemetry.steer = 0;
+  }
+
+  private torqueAt(rpm: number): number {
+    const c = this.spec.torque; if (rpm <= c[0][0]) return c[0][1];
+    for (let i = 1; i < c.length; i++) if (rpm <= c[i][0]) return lerp(c[i - 1][1], c[i][1], (rpm - c[i - 1][0]) / (c[i][0] - c[i - 1][0]));
+    return 0;
+  }
+
+  private drive(dt: number, throttle: number, forward: number): number {
+    const sp = this.spec, t = this.telemetry, ratio = (g: number) => (g < 0 ? sp.reverse : sp.gears[g - 1]) * sp.finalDrive;
+    const rpmIn = (g: number) => (Math.abs(forward) / sp.wheelRadius) * ratio(g) * 9.5493;
+    this.shiftWait -= dt;
+    if (t.gear > 0 && this.shiftWait <= 0) {
+      if (t.gear < sp.gears.length && rpmIn(t.gear) > sp.redline * lerp(0.55, 0.96, throttle)) { t.gear++; this.shiftWait = 0.35; }
+      else if (t.gear > 1 && rpmIn(t.gear - 1) < sp.redline * lerp(0.36, 0.82, throttle)) { t.gear--; this.shiftWait = 0.35; }
+    }
+    const rpm = Math.max(sp.idle, rpmIn(t.gear));
+    const shown = Math.max(rpm, t.gear === 1 || t.gear < 0 ? sp.idle + throttle * 2400 : 0);
+    t.rpm = lerp(t.rpm, Math.min(shown, sp.redline), 1 - Math.exp(-dt * 14));
+    if (rpm > sp.redline) return 0;
+    const shifting = this.shiftWait > 0.22 ? 0.25 : 1; // a short lift while the gear changes
+    const engineBrake = throttle < 0.05 && Math.abs(forward) > 2 ? 28 * Math.sign(forward) * (t.gear < 0 ? -1 : 1) : 0;
+    return ((this.torqueAt(Math.max(rpm, shown)) * throttle * shifting - engineBrake) * ratio(t.gear) * sp.efficiency * (t.gear < 0 ? -1 : 1)) / sp.wheelRadius;
+  }
+
+  /** Applies one step of forces. Call before world.step(). */
+  update(dt: number, input: Controls) {
+    const sp = this.spec, b = this.body, t = this.telemetry, p = b.translation(), q = b.rotation(), v = b.linvel(), w = b.angvel();
+    const up = rotate(q, { x: 0, y: 1, z: 0 }), fwd = rotate(q, { x: 0, y: 0, z: -1 }), right = rotate(q, { x: 1, y: 0, z: 0 });
+    const forward = dot(v, fwd), speed = Math.hypot(v.x, v.y, v.z);
+
+    let throttle = clamp(input.throttle, 0, 1), brake = clamp(input.brake, 0, 1);
+    if (t.gear > 0 && brake > 0.1 && throttle < 0.1 && forward < 0.6) t.gear = -1;
+    else if (t.gear < 0 && throttle > 0.1 && forward > -0.6) t.gear = 1;
+    if (t.gear < 0) [throttle, brake] = [forward < -12 ? 0 : brake, throttle];
+
+    // At speed, full lock asks for roughly what the tyres can give, so a tap doesn't spin the car.
+    const v2 = Math.max(forward * forward, 1), limit = Math.min(sp.steerMax, Math.atan((sp.wheelbase * 9.81 * sp.gripFront) / v2) + 0.055);
+    const target = clamp(input.steer, -1, 1) * limit, rate = sp.steerRate * dt * (Math.abs(target) < Math.abs(t.steer) ? 1.6 : 1) * clamp(12 / (speed + 1), 0.22, 1);
+    t.steer += clamp(target - t.steer, -rate, rate);
+
+    const driveForce = this.drive(dt, throttle, forward), share = sp.mass / 4;
+    t.grounded = 0; t.slip = 0;
+    this.anchors.forEach((a, i) => {
+      const front = i < 2, r = rotate(q, a), hub = { x: p.x + r.x, y: p.y + r.y, z: p.z + r.z }, reach = sp.travel + sp.wheelRadius;
+      // Start the ray higher so a hard landing can't put it under the road.
+      this.ray.origin = add(hub, up, 0.4); this.ray.dir = { x: -up.x, y: -up.y, z: -up.z };
+      const hit = this.world.castRayAndGetNormal(this.ray, reach + 0.4, true, undefined, GROUP.wheelRay, undefined, b);
+      if (!hit || hit.normal.y < 0.3) { t.compression[i] = 0; t.skid[i] = 0; t.contacts[i] = null; return; }
+      t.grounded++;
+      const gap = hit.timeOfImpact - 0.4, comp = clamp(reach - gap, 0, reach), n = hit.normal;
+      t.compression[i] = Math.min(comp, sp.travel);
+      const contact = add(hub, up, -gap), arm = { x: contact.x - p.x, y: contact.y - p.y, z: contact.z - p.z }, spin = cross(w, arm);
+      const vel = { x: v.x + spin.x, y: v.y + spin.y, z: v.z + spin.z };
+      const bump = comp > sp.travel * 0.8 ? (comp - sp.travel * 0.8) * sp.spring * 4 : 0;
+      const load = clamp(comp * sp.spring + bump - dot(vel, n) * sp.damper, 0, sp.mass * 9.81 * 2.5);
+
+      const st = front ? t.steer : 0, dir = add({ x: fwd.x * Math.cos(st), y: fwd.y * Math.cos(st), z: fwd.z * Math.cos(st) }, right, Math.sin(st));
+      const along = unit(add(dir, n, -dot(dir, n))), across = cross(along, n);
+      const vx = dot(vel, along), vy = dot(vel, across), slip = Math.atan2(vy, Math.abs(vx) + 0.6);
+      const grip = (front ? sp.gripFront : sp.gripRear) * load, hand = !front && input.handbrake;
+
+      let fx = driveForce * (front ? 1 - sp.driveRear : sp.driveRear) * 0.5;
+      const hold = Math.abs(vx) * share / dt; // never brake past a standstill
+      const stop = brake * sp.brakeForce * (front ? sp.brakeFront : 1 - sp.brakeFront) * 0.5 + (hand ? grip * 0.55 : 0) + load * 0.012;
+      const spinning = Math.abs(fx) / (grip * 0.94 || 1), lock = Math.min(stop, hold) / (grip * 0.94 || 1), part = (a: number, b: number, x: number) => clamp((x - a) / (b - a), 0, 1);
+      t.contacts[i] = contact;
+      t.skid[i] = load < sp.mass ? 0 : Math.max(part(0.13, 0.4, Math.abs(slip)) * part(3, 9, speed), part(1.15, 1.9, spinning) * 0.9 * (1 - part(4, 10, speed)), part(1.05, 1.5, lock) * part(3, 9, speed), hand && speed > 3 ? 0.85 : 0);
+      fx -= Math.sign(vx) * Math.min(stop, hold);
+      fx = clamp(fx, -grip * 0.94, grip * 0.94); // simple traction control and ABS
+      const spare = Math.max(0.35, Math.sqrt(1 - Math.min(1, (fx / (grip || 1)) ** 2))) * (hand ? 0.5 : 1);
+      let fy = -grip * spare * Math.sin(1.45 * Math.atan(sp.stiffness * slip));
+      fy = clamp(fy, -Math.abs(vy) * share / dt * 0.7, Math.abs(vy) * share / dt * 0.7);
+      t.slip = Math.max(t.slip, speed > 4 ? Math.abs(slip) : 0);
+
+      b.applyImpulseAtPoint({ x: n.x * load * dt, y: n.y * load * dt, z: n.z * load * dt }, contact, true);
+      // Tyre forces act part-way up towards the centre of mass: some roll and dive, but no rollovers.
+      const push = add({ x: along.x * fx * dt, y: along.y * fx * dt, z: along.z * fx * dt }, across, fy * dt);
+      b.applyImpulseAtPoint(push, add(contact, up, sp.cgHeight * 0.6), true);
+    });
+
+    const drag = 0.5 * 1.2 * sp.dragArea * speed;
+    b.applyImpulse({ x: -v.x * drag * dt, y: (-v.y * drag - sp.downforce * forward * forward) * dt, z: -v.z * drag * dt }, true);
+    if (t.grounded >= 3 && speed > 4 && !input.handbrake) {
+      const most = (sp.gripFront * 9.81) / Math.max(speed, 1), want = clamp((-forward * Math.tan(t.steer)) / sp.wheelbase, -most, most);
+      const j = (want - dot(w, up)) * this.yawInertia * sp.stability * 3 * dt;
+      b.applyTorqueImpulse({ x: up.x * j, y: up.y * j, z: up.z * j }, true);
+    }
+    t.speed = speed; t.forward = forward; t.lateral = dot(v, right); t.throttle = throttle; t.brake = brake;
+  }
+}
