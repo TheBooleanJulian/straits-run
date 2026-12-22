@@ -1,4 +1,5 @@
 import type { Network } from '../game/network.ts';
+import { frameAt } from '../roads/strip.ts';
 
 interface Label { x: number; z: number; text: string; road: boolean }
 /** The whole map, north up. Drag to move, wheel or pinch to zoom. */
@@ -7,6 +8,8 @@ export class Atlas {
   private main = new Path2D(); private slip = new Path2D(); private labels: Label[] = [];
   private box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
   private view = { x: 0, z: 0, k: 1 }; private fit = 1; private me = { x: 0, z: 0, yaw: 0 };
+  /** The race route, if there is one. */
+  route: Path2D | null = null;
   private touches = new Map<number, { x: number; y: number }>();
 
   constructor(canvas: HTMLCanvasElement, net: Network) {
@@ -15,8 +18,8 @@ export class Atlas {
       const p = s.kind === 'carriageway' ? this.main : this.slip;
       for (let i = 0; i < s.n; i++) { if (i % 3 && i < s.n - 1) continue; if (i) p.lineTo(s.x[i], s.z[i]); else p.moveTo(s.x[i], s.z[i]); const b = this.box; b.x0 = Math.min(b.x0, s.x[i]); b.x1 = Math.max(b.x1, s.x[i]); b.z0 = Math.min(b.z0, s.z[i]); b.z1 = Math.max(b.z1, s.z[i]); }
     }
-    for (const [id, line] of Object.entries(net.centre)) for (const q of [0.12, 0.5, 0.88]) { const p = line[Math.floor(line.length * q)]; this.labels.push({ x: p[0], z: p[1], text: id, road: true }); }
-    for (const e of net.exits) this.labels.push({ x: e.x, z: e.z, text: e.name, road: false });
+    for (const s of net.strips) s.parts.forEach((p, k) => { if (!/-[NE]$/.test(p.id)) return; const end = s.parts[k + 1]?.at ?? s.n - 1; for (const q of end - p.at > 3500 ? [0.15, 0.5, 0.85] : [0.5]) { const i = Math.floor(p.at + (end - p.at) * q); this.labels.push({ x: s.x[i], z: s.z[i], text: p.road === 'LBR' ? 'Lornie–Braddell' : p.road, road: true }); } });
+    for (const e of net.exits) if (e.strip.kind === 'carriageway') { const f = frameAt(e.strip, e.s); this.labels.push({ x: f.x, z: f.z, text: `${e.num ? `${e.num} ` : ''}${e.lines[0]}`, road: false }); }
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
     canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); this.touches.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); });
     canvas.addEventListener('pointermove', e => {
@@ -45,11 +48,11 @@ export class Atlas {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = ink('--bg'); g.fillRect(0, 0, w, h);
     g.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (w / 2 - v.x * v.k), dpr * (h / 2 - v.z * v.k)); g.lineJoin = g.lineCap = 'round';
     g.strokeStyle = ink('--ink-muted'); g.lineWidth = Math.max(8, 1.6 / v.k); g.stroke(this.slip);
-    g.strokeStyle = ink('--ink'); g.lineWidth = Math.max(12, 2.6 / v.k); g.stroke(this.main);
+    g.strokeStyle = ink('--ink'); g.lineWidth = Math.max(12, 2.6 / v.k); g.stroke(this.main); if (this.route) { g.strokeStyle = ink('--cyan'); g.lineWidth = Math.max(16, 4 / v.k); g.stroke(this.route); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textBaseline = 'middle'; g.textAlign = 'center';
     const [mx, my] = at(this.me.x, this.me.z), taken: [number, number, number, number][] = [[mx - 14, my - 14, mx + 14, my + 14]];
     for (const l of this.labels) {
-      const [x, y] = at(l.x, l.z); if (x < -80 || y < -20 || x > w + 80 || y > h + 20) continue;
+      const [x, y] = at(l.x, l.z); if (x < -80 || y < -20 || x > w + 80 || y > h + 20 || (!l.road && v.k < this.fit * 3.2)) continue; // exit names appear once zoomed in
       g.font = l.road ? `700 14px ${ink('--font-display')}` : `500 13px ${ink('--font-sans')}`; const half = g.measureText(l.text).width / 2 + 7;
       // Try beside, above and below the spot, further out each time, and leave it out if nothing is free.
       const tries: [number, number][] = l.road ? [[0, 0]] : [18, 36, 54].flatMap(d => [[0, -d], [0, d], [half + 8, -d / 2], [-half - 8, -d / 2]] as [number, number][]);

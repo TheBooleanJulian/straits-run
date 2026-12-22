@@ -1,55 +1,92 @@
 import * as THREE from 'three';
 import { NOISE } from '../core/noise.ts';
 import { LIGHT } from '../core/sky.ts';
+import { KIND, unpackCity, type Building } from './cityfile.ts';
 
-const W = 24, H = 12; // metres covered by one repeat: four flats across, four storeys up
-/** Corridor side of a housing block: parapet, shaded recess, doors and windows. */
-function facade(): THREE.Texture {
-  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d')!, px = 512 / W, py = 512 / H;
-  g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512);
-  for (let f = 0; f < 4; f++) {
-    const y = f * 3 * py;
-    g.fillStyle = '#8f8f8d'; g.fillRect(0, y, 512, 1.75 * py); g.fillStyle = '#63666a'; g.fillRect(0, y, 512, 0.4 * py);
-    for (let k = 0; k < 4; k++) {
-      const x = k * 6 * px; g.fillStyle = '#34424e'; g.fillRect(x + 0.7 * px, y + 0.45 * py, 2.5 * px, 1.2 * py);
-      g.fillStyle = '#7c8c98'; for (let b = 0; b < 4; b++) g.fillRect(x + (0.7 + b * 0.8) * px, y + 0.45 * py, 2, 1.2 * py);
-      g.fillStyle = ['#6b5140', '#59636b', '#73594a', '#4f5b52'][(k + f) % 4]; g.fillRect(x + 4.2 * px, y + 0.42 * py, 0.95 * px, 1.33 * py);
-      g.fillStyle = '#d8d6d0'; g.fillRect(x + 5.8 * px, y, 0.4 * px, 3 * py);
-    }
-    g.fillStyle = '#c9c7c1'; g.fillRect(0, y + 1.75 * py, 512, 3); g.fillStyle = '#dedcd6'; g.fillRect(0, y + 2.85 * py, 512, 0.15 * py);
-  }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
-}
-
-/** For a unit box instanced to the size of each block. Works out storeys, painted ends, open ground floor and lit windows. */
-export function blockMaterial(): THREE.Material {
-  const m = new THREE.MeshLambertMaterial({ map: facade() });
+const CELL = 400;
+/** One material for every building. Walls carry how far along and up they are, so windows line up with real corners and storeys. */
+function material(): THREE.Material {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = sh => {
     sh.uniforms.night = LIGHT.night;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vWall; flat varying float vSeed, vTall;').replace('#include <uv_vertex>', `#include <uv_vertex>
-vec3 size = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-float run = position.x * size.x * abs(normal.z) + position.z * size.z * abs(normal.x);
-vWall = vec4(run, position.y * size.y, abs(normal.x), size.z * 0.5); vTall = size.y; vSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
-vMapUv = vec2(run / ${W.toFixed(1)}, position.y * size.y / ${H.toFixed(1)});`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vWall; flat varying float vSeed, vTall; uniform float night; ${NOISE}`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wall; attribute vec3 site; varying vec4 vWall; flat varying vec3 vSite;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = wall; vSite = site;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vWall; flat varying vec3 vSite; uniform float night; ${NOISE}
+// A row of openings: 1 inside, 0 outside, fading to its average when too small to see.
+float bars(float v, float size, float from, float to) { float w = fwidth(v), f = mod(v, size); return mix(smoothstep(from - w, from + w, f) * smoothstep(to + w, to - w, f), (to - from) / size, smoothstep(0.25, 0.7, w / size)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec3 lit = vec3(0.0);
 {
-  float x = vWall.x, y = vWall.y; vec3 paint = vSeed < 0.25 ? vec3(0.50, 0.16, 0.10) : vSeed < 0.5 ? vec3(0.09, 0.27, 0.42) : vSeed < 0.75 ? vec3(0.62, 0.36, 0.09) : vec3(0.13, 0.33, 0.22);
-  if (vWall.z > 0.5) { // plain end wall with a painted band and one column of small windows
-    float px = fwidth(x), py = fwidth(y), wx = smoothstep(0.7 + px, 0.7 - px, abs(abs(x) - 2.6)), wy = smoothstep(0.55 + py, 0.55 - py, abs(mod(y, 3.0) - 1.9));
-    diffuseColor.rgb = vColor.rgb * mix(vec3(0.80), paint, step(1.2, abs(x)) * 0.0 + step(abs(x), 1.1));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.07, 0.09), wx * wy * 0.85 * step(3.3, y));
-  } else {
-    diffuseColor.rgb *= mix(vec3(1.0), paint * 1.6, step(vTall - 3.0, y) * 0.8);
-    vec2 id = floor(vec2(x / 6.0, y / 3.0)), f = vec2(mod(x, 6.0), mod(y, 3.0)); float on = step(0.52, hash21(id + vSeed * 91.0));
-    float win = step(0.7, f.x) * step(f.x, 3.2) * step(1.35, f.y) * step(f.y, 2.55), soft = smoothstep(0.2, 0.8, fwidth(y)), far = smoothstep(1.5, 4.0, fwidth(y)); win = mix(win, 0.17, soft); on = mix(on, 0.48, far);
-    lit = mix(vec3(1.0, 0.66, 0.32), vec3(0.75, 0.88, 1.0), step(0.7, hash21(id + 5.0))) * win * on * 1.1 + vec3(0.9, 0.95, 0.8) * mix(step(1.3, f.y), 0.5, soft) * 0.035;
+  // x along the wall from its middle, y up, full width of the wall; site: seed, height, kind (-1 on roofs)
+  float x = vWall.x, y = vWall.y, wide = vWall.z, seed = vSite.x, tall = vSite.y, kind = vSite.z, fade = smoothstep(0.8, 2.2, fwidth(y)); vec3 glass = vec3(0.045, 0.065, 0.085), warm = vec3(1.0, 0.66, 0.32), cool = vec3(0.75, 0.88, 1.0);
+  if (kind < -0.5) diffuseColor.rgb *= 0.8 + 0.3 * fbm(vWall.xy * 0.13);
+  else if (kind < 0.5) { // flats
+    vec3 paint = seed < 0.2 ? vec3(0.50, 0.16, 0.10) : seed < 0.4 ? vec3(0.09, 0.27, 0.42) : seed < 0.6 ? vec3(0.62, 0.36, 0.09) : seed < 0.8 ? vec3(0.13, 0.33, 0.22) : vec3(0.42, 0.40, 0.38);
+    vec2 id = floor(vec2(x / 3.0 + 200.0, y / 3.0)); float up = step(3.2, y) * step(y, tall - 0.6);
+    if (wide < 15.0) { // end wall: painted band and a column of small windows
+      diffuseColor.rgb = mix(diffuseColor.rgb, paint, step(abs(x), min(1.3, wide * 0.16)) * step(6.0, wide)); float w = bars(x + 150.0, 5.2, 1.9, 3.1) * bars(y, 3.0, 1.2, 2.3) * up * step(3.5, wide);
+      diffuseColor.rgb = mix(diffuseColor.rgb, glass, w * 0.8); lit = warm * w * step(0.6, hash21(id + seed * 91.0)) * 0.8;
+    } else {
+      float corridor = step(0.45, seed), shade = bars(y, 3.0, 1.05, 2.85) * up, win = bars(x + 300.0, 3.0, 0.55, 2.35) * bars(y, 3.0, 1.15, 2.5) * up;
+      diffuseColor.rgb = mix(diffuseColor.rgb, paint * 1.3, step(tall - 3.4, y) * 0.75); diffuseColor.rgb *= 1.0 - 0.55 * shade * corridor; diffuseColor.rgb = mix(diffuseColor.rgb, glass, win * (0.72 - 0.25 * corridor));
+      float on = mix(step(0.52, hash21(id + seed * 91.0)), 0.48, fade); lit = mix(warm, cool, step(0.7, hash21(id + 5.0))) * win * on * 1.05 + vec3(0.9, 0.95, 0.8) * shade * corridor * 0.03;
+    }
+    float ground = step(y, 3.0), post = bars(x + 300.0, 6.0, 0.0, 0.7); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(0.22, 0.8, post), ground); lit = mix(lit, vec3(0.85, 0.9, 0.75) * 0.08 * (1.0 - post), ground);
+  } else if (kind < 1.5) { // houses
+    float w = bars(x + 300.0, 4.2, 1.0, 3.2) * bars(y, 3.0, 0.9, 2.3); vec2 id = floor(vec2(x / 4.2 + 200.0, y / 3.0)); diffuseColor.rgb = mix(diffuseColor.rgb, glass, w * 0.75); lit = warm * w * step(0.55, hash21(id + seed * 57.0)) * 0.7;
+  } else if (kind < 2.5) { // offices, shops, hotels: glass in bands
+    float w = bars(y, 3.6, 0.9, 3.3) * (1.0 - 0.8 * bars(x + 300.0, 1.6, 0.0, 0.12)); vec2 id = floor(vec2(x / 6.4 + 100.0, y / 3.6)); vec3 tint = mix(vec3(0.05, 0.10, 0.13), vec3(0.09, 0.12, 0.15), seed);
+    diffuseColor.rgb = mix(diffuseColor.rgb, tint + 0.10 * smoothstep(0.0, 1.0, y / max(tall, 1.0)), w * 0.9); lit = mix(cool, warm, step(0.75, seed)) * w * mix(step(0.55, hash21(id + seed * 33.0)), 0.45, fade) * 0.65;
+  } else if (kind < 3.5) { // factories, depots, car parks
+    float rib = bars(x + 300.0, 1.1, 0.0, 0.5), w = bars(y, 4.5, 2.9, 3.9) * bars(x + 300.0, 7.5, 0.8, 6.7); vec3 band = seed < 0.35 ? vec3(0.10, 0.25, 0.42) : seed < 0.6 ? vec3(0.45, 0.13, 0.10) : vec3(0.30, 0.33, 0.35); vec2 id = floor(vec2(x / 7.5 + 100.0, y / 4.5));
+    diffuseColor.rgb *= 0.92 + 0.08 * rib; diffuseColor.rgb = mix(diffuseColor.rgb, band, step(tall - 1.6, y) * 0.8); diffuseColor.rgb = mix(diffuseColor.rgb, glass, w * 0.7); lit = cool * w * step(0.6, hash21(id + seed * 21.0)) * 0.4;
+  } else if (kind < 4.5) { // everything else
+    float w = bars(x + 300.0, 3.6, 0.8, 2.8) * bars(y, 3.2, 1.0, 2.4); vec2 id = floor(vec2(x / 3.6 + 200.0, y / 3.2)); diffuseColor.rgb = mix(diffuseColor.rgb, glass, w * 0.7); lit = mix(warm, cool, step(0.5, seed)) * w * step(0.62, hash21(id + seed * 77.0)) * 0.6;
   }
-  float ground = step(y, 3.2), post = step(abs(mod(x + 3.0, 6.0) - 3.0), 0.45);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * mix(vec3(0.10), vec3(0.55), post), ground); lit = mix(lit, vec3(0.85, 0.9, 0.75) * 0.10 * (1.0 - post), ground);
-  diffuseColor.rgb *= 0.84 + 0.28 * fbm(vec2(x * 0.22, y * 0.05) + vSeed * 40.0);
+  if (kind > -0.5) diffuseColor.rgb *= (0.86 + 0.26 * fbm(vec2(x * 0.22, y * 0.05) + seed * 40.0)) * mix(0.8, 1.0, smoothstep(0.0, 2.5, y));
 }`).replace('#include <opaque_fragment>', 'outgoingLight += lit * night * night;\n#include <opaque_fragment>');
   };
   return m;
+}
+
+const WALLS = [[0.78, 0.76, 0.71], [0.80, 0.78, 0.74], [0.72, 0.73, 0.73], [0.74, 0.70, 0.62], [0.66, 0.67, 0.67], [0.7, 0.71, 0.72]], ROOF = [[0.42, 0.42, 0.41], [0.36, 0.15, 0.09], [0.4, 0.41, 0.42], [0.55, 0.57, 0.58], [0.45, 0.44, 0.42], [0.6, 0.61, 0.6]];
+const hash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
+const inside = (r: number[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
+
+/** Real buildings beside the roads, loaded once and built in squares around the car. They are scenery only: the barriers keep cars off them. */
+export class Buildings {
+  readonly group = new THREE.Group();
+  private cells = new Map<string, Building[]>(); private live = new Map<string, THREE.Mesh | null>(); private near = new Map<string, Building[]>(); private skin = material();
+  private constructor(list: Building[]) {
+    for (const b of list) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < b.ring.length; i += 2) { x0 = Math.min(x0, b.ring[i]); x1 = Math.max(x1, b.ring[i]); z0 = Math.min(z0, b.ring[i + 1]); z1 = Math.max(z1, b.ring[i + 1]); }
+      const put = (m: Map<string, Building[]>, k: string) => { const l = m.get(k); if (l) l.push(b); else m.set(k, [b]); }; put(this.cells, `${Math.floor((x0 + x1) / 2 / CELL)},${Math.floor((z0 + z1) / 2 / CELL)}`);
+      for (let a = Math.floor((x0 - 5) / 50); a <= Math.floor((x1 + 5) / 50); a++) for (let c = Math.floor((z0 - 5) / 50); c <= Math.floor((z1 + 5) / 50); c++) put(this.near, `${a},${c}`); }
+  }
+  static async load(url: string): Promise<Buildings> {
+    const r = await fetch(url); if (!r.ok || !r.body) throw new Error(`The buildings did not load (${r.status})`);
+    return new Buildings(unpackCity(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).list);
+  }
+  get count() { return this.live.size; }
+  /** Is this spot inside a building, or right against one? */
+  covers(x: number, z: number, room = 3): boolean { return !!this.near.get(`${Math.floor(x / 50)},${Math.floor(z / 50)}`)?.some(b => [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].some(([a, c]) => inside(b.ring, x + a, z + c))); }
+
+  private build(key: string): THREE.Mesh | null {
+    const list = this.cells.get(key); if (!list) return null; const [cx, cz] = key.split(',').map(Number), ox = cx * CELL, oz = cz * CELL, pos: number[] = [], nor: number[] = [], col: number[] = [], wall: number[] = [], site: number[] = [], idx: number[] = [];
+    for (const b of list) { const r = b.ring, n = r.length / 2, seed = hash(r[0], r[1]), base = b.kind === KIND.canopy ? b.height - 0.5 : 0, shade = 0.9 + seed * 0.16, w = WALLS[b.kind], f = ROOF[b.kind];
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = r[i * 2], az = r[i * 2 + 1], bx = r[j * 2], bz = r[j * 2 + 1], d = Math.hypot(bx - ax, bz - az); if (d < 0.05) continue; const nx = (bz - az) / d, nz = -(bx - ax) / d, k = pos.length / 3;
+        pos.push(ax - ox, base, az - oz, bx - ox, base, bz - oz, bx - ox, b.height, bz - oz, ax - ox, b.height, az - oz); for (let q = 0; q < 4; q++) { nor.push(nx, 0, nz); col.push(w[0] * shade, w[1] * shade, w[2] * shade); site.push(seed, b.height, b.kind); }
+        wall.push(-d / 2, base, d, 0, d / 2, base, d, 0, d / 2, b.height, d, 0, -d / 2, b.height, d, 0); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); }
+      const flat = Array.from({ length: n }, (_, i) => new THREE.Vector2(r[i * 2], r[i * 2 + 1])), k = pos.length / 3; for (const p of flat) { pos.push(p.x - ox, b.height, p.y - oz); nor.push(0, 1, 0); col.push(f[0] * shade, f[1] * shade, f[2] * shade); site.push(seed, b.height, -1); wall.push(p.x, p.y, 0, 0); }
+      for (const [p, q, s] of THREE.ShapeUtils.triangulateShape(flat, [])) idx.push(k + p, k + s, k + q);
+    }
+    const g = new THREE.BufferGeometry(), set = (name: string, v: number[], size: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(v, size)); set('position', pos, 3); set('normal', nor, 3); set('color', col, 3); set('wall', wall, 4); set('site', site, 3); g.setIndex(idx);
+    const m = new THREE.Mesh(g, this.skin); m.position.set(ox, 0, oz); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; return m;
+  }
+  /** budget: most squares to build now. */
+  update(x: number, z: number, draw: number, budget = 1) {
+    const reach = draw + CELL * 0.71, n = Math.ceil(reach / CELL), cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), want: [number, string][] = [], far = (k: string) => { const [a, b] = k.split(',').map(Number); return Math.hypot((a + 0.5) * CELL - x, (b + 0.5) * CELL - z); };
+    for (let a = cx - n; a <= cx + n; a++) for (let b = cz - n; b <= cz + n; b++) { const k = `${a},${b}`; if (this.cells.has(k) && !this.live.has(k)) { const d = far(k); if (d < reach) want.push([d, k]); } }
+    want.sort((p, q) => p[0] - q[0]); for (const [, k] of want.slice(0, budget)) { const m = this.build(k); this.live.set(k, m); if (m) this.group.add(m); }
+    for (const [k, m] of this.live) if (far(k) > reach * 1.15) { if (m) { this.group.remove(m); m.geometry.dispose(); } this.live.delete(k); }
+  }
 }

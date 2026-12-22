@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { buildChunk, chunksOf, edgesOf, type ChunkRef, type Edges, type Mesh } from '../roads/chunk.ts';
+import { buildChunk, chunksOf, type ChunkRef, type Mesh } from '../roads/chunk.ts';
 import { addChunkColliders } from '../roads/collision.ts';
 import { concreteMaterial, roadMaterial } from '../roads/material.ts';
-import type { Strip } from '../roads/strip.ts';
 import type { Network } from './network.ts';
 
 interface Live { group: THREE.Group; body: RAPIER.RigidBody | null }
@@ -14,16 +13,14 @@ export class RoadWorld {
   readonly group = new THREE.Group();
   private refs: ChunkRef[];
   private live = new Map<ChunkRef, Live>();
-  private edges: Map<Strip, Edges>;
-  private mats: { road: THREE.Material; solid: THREE.Material; glow: THREE.Material };
+  private mats: { road: THREE.Material; solid: THREE.Material; glow: THREE.Material; paint: THREE.Material };
   private net: Network;
   private physics: RAPIER.World;
   shadows = false;
 
   constructor(net: Network, physics: RAPIER.World) {
     this.net = net; this.physics = physics; this.refs = chunksOf(net.strips);
-    this.edges = new Map(net.strips.map(s => [s, edgesOf(s, net.index)] as const));
-    this.mats = { road: roadMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }) };
+    this.mats = { road: roadMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }), paint: new THREE.MeshLambertMaterial({ color: 0xc4c4bc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }) };
   }
   get count() { return this.live.size; }
 
@@ -42,7 +39,7 @@ export class RoadWorld {
   }
 
   private build(ref: ChunkRef, solid: boolean) {
-    const data = buildChunk(ref, this.edges.get(ref.strip)!, this.net.index);
+    const data = buildChunk(ref, this.net.index);
     let l = this.live.get(ref);
     if (!l) {
       const group = new THREE.Group(); group.position.set(ref.x, 0, ref.z);
@@ -50,12 +47,12 @@ export class RoadWorld {
         if (!m.idx.length) return;
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nor, 3));
-        if (road) { g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2)); g.setAttribute('road', new THREE.Float32BufferAttribute(m.extra, 4)); }
+        if (road) { g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2)); g.setAttribute('road', new THREE.Float32BufferAttribute(m.extra, 4)); g.setAttribute('mark', new THREE.Float32BufferAttribute(m.mark, 2)); }
         else g.setAttribute('color', new THREE.Float32BufferAttribute(m.extra.flatMap(t => [t * 0.98, t * 0.97, t * 0.93]), 3));
         g.setIndex(m.idx);
-        const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.castShadow = !road; mesh.matrixAutoUpdate = false; group.add(mesh);
+        const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.castShadow = mat === this.mats.solid; mesh.matrixAutoUpdate = false; group.add(mesh);
       };
-      add(data.road, this.mats.road, true); add(data.solid, this.mats.solid); add(data.glow, this.mats.glow);
+      add(data.road, this.mats.road, true); add(data.solid, this.mats.solid); add(data.glow, this.mats.glow); add(data.paint, this.mats.paint);
       this.group.add(group); l = { group, body: null }; this.live.set(ref, l);
     }
     if (solid && !l.body) l.body = addChunkColliders(this.physics, data);

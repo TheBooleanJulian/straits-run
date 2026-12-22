@@ -20,10 +20,23 @@ export interface Strip {
   tx: Float64Array; tz: Float64Array;
   /** Distance along the strip and half width at each sample. */
   s: Float64Array; half: Float64Array;
-  /** Samples [from, to) inside a tunnel. */
-  tunnel?: [number, number];
-  /** Street lamps. side: 1 = in the median on the right, -1 = left edge. phase is whole at each lamp; posts: this strip places them. */
-  lamps?: { side: 1 | -1; posts: boolean; phase: Float64Array };
+  /** Barriers, markings, roofs and decks at each sample: see FLAG in game/netfile.ts. */
+  flags: Uint16Array;
+  /** Whole at each street lamp. Lamps stand in the median where there is one, otherwise on the left edge. */
+  phase: Float64Array;
+  /** Width of the median beside each sample, in tenths of a metre; 255 where there is none. */
+  median: Uint8Array;
+  /** Named stretches, in order. */
+  parts: { at: number; id: string; road: string }[];
+  /** Painted arrows: sample, lane from the median, and 1 ahead + 2 left + 4 right. */
+  arrows: number[];
+  /** Whether each end meets a street outside the network, where an unseen barrier stands. */
+  shut: [boolean, boolean];
+  /** Only ever leads to a street. */
+  dead: boolean;
+  /** Other traffic keeps off: it crosses another road on the level, or leads to a street or to a road that does. */
+  quiet: boolean;
+  from?: Strip; to?: Strip;
 }
 
 export interface Sample { x: number; y: number; z: number; half: number }
@@ -33,7 +46,8 @@ export function widthFor(lanes: number): number { return SHOULDER + lanes * LANE
 export function makeStrip(id: string, road: string, kind: Strip['kind'], lanes: number, pts: Sample[]): Strip {
   const n = pts.length;
   const make = () => new Float64Array(n);
-  const st: Strip = { id, road, kind, lanes, n, x: make(), y: make(), z: make(), tx: make(), tz: make(), s: make(), half: make() };
+  const st: Strip = { id, road, kind, lanes, n, x: make(), y: make(), z: make(), tx: make(), tz: make(), s: make(), half: make(),
+    flags: new Uint16Array(n), phase: make(), median: new Uint8Array(n).fill(255), parts: [{ at: 0, id, road }], arrows: [], shut: [false, false], dead: false, quiet: false };
   pts.forEach((p, i) => { st.x[i] = p.x; st.y[i] = p.y; st.z[i] = p.z; st.half[i] = p.half; });
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
@@ -63,14 +77,15 @@ export interface Hit { strip: Strip; i: number; s: number; lateral: number; y: n
 
 /** Grid lookup from a plan position to the strips over or under it. */
 export class StripIndex {
-  private cells = new Map<string, number[]>();
+  private cells = new Map<number, number[]>();
+  private key(gx: number, gz: number) { return (gx + 8192) * 16384 + gz + 8192; }
   private size = 24;
   readonly strips: Strip[];
   constructor(strips: Strip[]) {
     this.strips = strips;
     strips.forEach((st, k) => {
       for (let i = 0; i < st.n - 1; i++) {
-        const key = `${Math.floor(st.x[i] / this.size)},${Math.floor(st.z[i] / this.size)}`;
+        const key = this.key(Math.floor(st.x[i] / this.size), Math.floor(st.z[i] / this.size));
         const cell = this.cells.get(key);
         if (cell) cell.push(k, i); else this.cells.set(key, [k, i]);
       }
@@ -81,7 +96,7 @@ export class StripIndex {
     const best = new Map<Strip, (Hit & { d: number })[]>();
     const cx = Math.floor(x / this.size), cz = Math.floor(z / this.size), reach = 1 + Math.ceil(margin / this.size);
     for (let gx = cx - reach; gx <= cx + reach; gx++) for (let gz = cz - reach; gz <= cz + reach; gz++) {
-      const cell = this.cells.get(`${gx},${gz}`);
+      const cell = this.cells.get(this.key(gx, gz));
       if (!cell) continue;
       for (let c = 0; c < cell.length; c += 2) {
         const st = this.strips[cell[c]], i = cell[c + 1];

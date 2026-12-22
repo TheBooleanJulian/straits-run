@@ -14,11 +14,11 @@ export interface VehicleSpec {
   stability: number;
 }
 
-/** Placeholder tuning for the first car (the "Japanese tuner" archetype). The name is not final. */
+/** The first car: sized like a modern Japanese compact saloon. The body is our own drawing and carries no maker's name or badge. */
 export const TUNER: VehicleSpec = {
-  id: 'tuner', name: 'Tuner coupe (working name)', mass: 1260,
-  wheelbase: 2.57, track: 1.54, wheelRadius: 0.32, cgHeight: 0.46,
-  body: { width: 1.76, height: 0.62, length: 4.26 },
+  id: 'tuner', name: 'Compact saloon (working name)', mass: 1260,
+  wheelbase: 2.73, track: 1.57, wheelRadius: 0.33, cgHeight: 0.46,
+  body: { width: 1.8, height: 0.66, length: 4.6 },
   spring: 46000, damper: 4200, travel: 0.3,
   gripFront: 1.12, gripRear: 1.18, stiffness: 11,
   torque: [[1000, 210], [2500, 330], [3500, 400], [5500, 390], [6800, 340], [7400, 260]], idle: 950, redline: 7200,

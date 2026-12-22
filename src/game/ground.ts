@@ -1,24 +1,35 @@
 import * as THREE from 'three';
 import { NOISE } from '../core/noise.ts';
+import { FLAG } from './netfile.ts';
 import type { Strip } from '../roads/strip.ts';
 
-const MOST = 24;
-/** The lawn, with a slot cut out wherever an open road dips below it. */
-export function makeGround(strips: Strip[]): THREE.Mesh {
-  const cuts: THREE.Vector4[] = [], wide: number[] = [];
-  for (const st of strips) { const low = (i: number) => st.y[i] < 0.6 && !(st.tunnel && i > st.tunnel[0] && i < st.tunnel[1]);
-    for (let i = 0; i < st.n - 1; i++) { if (!low(i)) continue; let j = i, h = st.half[i]; while (j < st.n - 1 && j - i < 8 && low(j)) h = Math.max(h, st.half[++j]); cuts.push(new THREE.Vector4(st.x[i], st.z[i], st.x[j], st.z[j])); wide.push(h + 0.2); i = j - 1; if (j === st.n - 1) break; } }
-  if (cuts.length > MOST) throw new Error(`Too many ground cuts: ${cuts.length}`);
-  const n = cuts.length; while (cuts.length < MOST) { cuts.push(new THREE.Vector4(1e6, 1e6, 1e6, 1e6)); wide.push(0); }
-  const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  m.onBeforeCompile = sh => {
-    sh.uniforms.cuts = { value: cuts }; sh.uniforms.wide = { value: wide };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLand;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvLand = (modelMatrix * vec4(position, 1.0)).xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vLand; uniform vec4 cuts[${MOST}]; uniform float wide[${MOST}]; ${NOISE}`).replace('#include <color_fragment>', `
-for (int i = 0; i < ${n}; i++) { vec2 a = cuts[i].xy, b = cuts[i].zw - a, p = vLand - a; float l = dot(b, b), t = dot(p, b) / l; if (t > -0.02 && t < 1.02 && distance(p, b * t) < wide[i]) discard; }
+const SIZE = 1024, CELL = 512, MOVE = 140; // the cut-out map covers SIZE metres around the player, one texel a metre
+/** The lawn, with slots cut out wherever an open road dips below it. */
+export class Ground {
+  readonly mesh: THREE.Mesh;
+  private g: CanvasRenderingContext2D; private map: THREE.CanvasTexture; private at = new THREE.Vector2(1e9, 1e9); private cells = new Map<string, [Strip, number][]>();
+  constructor(strips: Strip[]) {
+    for (const st of strips) for (let i = 0; i < st.n - 1; i++) { if (Math.min(st.y[i], st.y[i + 1]) > 0.6 || (st.flags[i] & FLAG.roof && st.flags[i + 1] & FLAG.roof)) continue; const k = `${Math.floor(st.x[i] / CELL)},${Math.floor(st.z[i] / CELL)}`; let c = this.cells.get(k); if (!c) this.cells.set(k, (c = [])); c.push([st, i]); }
+    const c = document.createElement('canvas'); c.width = c.height = SIZE; this.g = c.getContext('2d')!; this.map = new THREE.CanvasTexture(c); this.map.flipY = false; this.map.generateMipmaps = false; this.map.minFilter = THREE.LinearFilter;
+    const m = new THREE.MeshLambertMaterial({ color: 0xffffff }), map = this.map, at = this.at;
+    m.onBeforeCompile = sh => {
+      sh.uniforms.cuts = { value: map }; sh.uniforms.cutAt = { value: at };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLand;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvLand = (modelMatrix * vec4(position, 1.0)).xz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vLand; uniform sampler2D cuts; uniform vec2 cutAt; ${NOISE}`).replace('#include <color_fragment>', `
+{ vec2 u = (vLand - cutAt) / ${SIZE.toFixed(1)} + 0.5; if (u.x > 0.0 && u.y > 0.0 && u.x < 1.0 && u.y < 1.0 && texture2D(cuts, u).r > 0.5) discard; }
 { float big = fbm(vLand * 0.006), mid = fbm(vLand * 0.07), px = fwidth(vLand.x) + fwidth(vLand.y);
   vec3 g = mix(vec3(0.085, 0.15, 0.035), vec3(0.19, 0.25, 0.075), mid); g = mix(g, vec3(0.27, 0.24, 0.13), smoothstep(0.56, 0.74, big) * 0.6);
   g *= 0.86 + 0.28 * mix(0.5, vnoise(vLand * 5.0), 1.0 - smoothstep(0.1, 0.8, px)); diffuseColor.rgb = g; }`);
-  };
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2), m); g.receiveShadow = true; return g;
+    };
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2), m); this.mesh.receiveShadow = true;
+  }
+  update(x: number, z: number) {
+    this.mesh.position.set(x, 0, z); if (Math.hypot(x - this.at.x, z - this.at.y) < MOVE) return;
+    this.at.set(Math.round(x), Math.round(z)); const g = this.g, ox = this.at.x - SIZE / 2, oz = this.at.y - SIZE / 2; g.fillStyle = '#000'; g.fillRect(0, 0, SIZE, SIZE); g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = 0.6; g.beginPath();
+    for (let cx = Math.floor(ox / CELL); cx <= Math.floor((ox + SIZE) / CELL); cx++) for (let cz = Math.floor(oz / CELL); cz <= Math.floor((oz + SIZE) / CELL); cz++) for (const [st, i] of this.cells.get(`${cx},${cz}`) ?? []) {
+      const p = (k: number, side: number) => { const w = (st.half[k] + 0.1) * side; return [st.x[k] - st.tz[k] * w - ox, st.z[k] + st.tx[k] * w - oz] as const; };
+      g.moveTo(...p(i, -1)); g.lineTo(...p(i, 1)); g.lineTo(...p(i + 1, 1)); g.lineTo(...p(i + 1, -1)); g.closePath();
+    }
+    g.fill(); g.stroke(); this.map.needsUpdate = true;
+  }
 }
