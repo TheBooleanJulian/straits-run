@@ -1,22 +1,6 @@
 import * as THREE from 'three';
+import { curve, mirror, skin, type P } from './shape.ts';
 import type { VehicleSpec } from './spec.ts';
-
-type P = [number, number, number];
-/** Reads a smooth curve through [position, value] keys. */
-function curve(keys: [number, number][], x: number): number {
-  if (x <= keys[0][0]) return keys[0][1];
-  for (let i = 1; i < keys.length; i++) if (x <= keys[i][0]) { const [a, va] = keys[i - 1], [b, vb] = keys[i], t = (x - a) / (b - a); return va + (vb - va) * t * t * (3 - 2 * t); }
-  return keys[keys.length - 1][1];
-}
-/** Skins a surface over rows of points (each row runs from the right, over the top, to the left; rows go nose to tail). */
-function skin(rows: P[][], pick: (row: number, col: number) => number, mats: THREE.Material[]): THREE.Mesh {
-  const n = rows[0].length, groups: number[][] = mats.map(() => []);
-  for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j, c = a + n; groups[pick(i, j)].push(a, a + 1, c, a + 1, c + 1, c); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(rows.flat(2), 3)); g.setIndex(groups.flat());
-  let from = 0; groups.forEach((x, k) => { g.addGroup(from, x.length, k); from += x.length; }); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mats); m.castShadow = true; return m;
-}
-const mirror = (half: [number, number][], z: number): P[] => [...half.map(([x, y]): P => [x, y, z]), ...half.slice(0, -1).reverse().map(([x, y]): P => [-x, y, z])];
 
 /** An original coupe, modelled in code. The nose points along -z and the origin is the centre of mass. */
 export class CarModel {
@@ -94,7 +78,7 @@ export class CarModel {
       const a = anchors[i]; w.position.set(a.x * 0.985, a.y - this.spec.travel + compression[i], a.z);
       w.rotation.y = i < 2 ? -steer : 0; w.children[0].rotation.x = this.spin;
     });
-    if (braking) this.tail.color.setRGB(3.2, 0.12, 0.16); else this.tail.color.setRGB(0.2 + this.dark * 0.8, 0.008, 0.015);
+    if (braking) this.tail.color.setRGB(1.9, 0.03, 0.05); else this.tail.color.setRGB(0.2 + this.dark * 0.8, 0.008, 0.015);
   }
 }
 function plate() {

@@ -54,6 +54,16 @@ export class CarSound {
     set(this.squeal.gain.gain, m.squeal * 2.6, 0.05); set(this.squeal.filter.frequency, m.squealTone, 0.05); set(this.scrape.gain.gain, m.scrape, 0.03); set(this.wet.gain, m.echo, 0.25);
     if (hit > 0.9 && t - this.lastHit > 0.14) { this.lastHit = t; const k = Math.min(1, hit / 9); this.puff(this.rumble, 'lowpass', 260 + 500 * k, 0.8, 0.5 + 1.1 * k, 0.003, 0.09 + 0.1 * k); this.puff(this.hiss, 'bandpass', 1500, 0.8, 0.5 * k, 0.002, 0.05 + 0.08 * k); }
   }
+  private voices: { id: number; loop: Loop; filter: BiquadFilterNode; pan: StereoPannerNode }[] = [];
+  /** Nearby vehicles: side -1 (left) to 1 (right), closing = how fast they approach in m/s. */
+  passing(near: { id: number; dist: number; side: number; closing: number; speed: number; heavy: boolean }[]) {
+    const c = this.ctx, t = c.currentTime;
+    while (this.voices.length < 3) { const pan = c.createStereoPanner(), filter = c.createBiquadFilter(); pan.connect(this.bus); filter.type = 'bandpass'; filter.Q.value = 0.5; filter.connect(pan); const g = c.createGain(); g.gain.value = 0; g.connect(filter); const src = c.createBufferSource(); src.buffer = this.voices.length % 2 ? this.hiss : this.rumble; src.loop = true; src.connect(g); src.start(0, this.voices.length * 0.7); this.voices.push({ id: -1, loop: { src, gain: g }, filter, pan }); }
+    for (const v of this.voices) if (!near.some(n => n.id === v.id)) { v.id = -1; v.loop.gain.gain.setTargetAtTime(0, t, 0.08); }
+    for (const n of near) { const v = this.voices.find(o => o.id === n.id) ?? this.voices.find(o => o.id < 0); if (!v) continue; v.id = n.id;
+      v.loop.gain.gain.setTargetAtTime(Math.min(1.1, ((n.heavy ? 5.5 : 3.6) * Math.min(1, (n.speed + Math.abs(n.closing)) / 45)) / Math.max(3, n.dist)) * Math.max(0, 1 - n.dist / 70), t, 0.05);
+      v.pan.pan.setTargetAtTime(n.side, t, 0.05); v.filter.frequency.setTargetAtTime((n.heavy ? 260 : 520) * (1 + n.closing / 120), t, 0.06); v.loop.src.playbackRate.setTargetAtTime(343 / Math.max(200, 343 - n.closing), t, 0.05); }
+  }
   private shiftUntil = 0;
   private busy(t: number) { return t < this.shiftUntil; }
   /** Tyres crossing a joint in the road: front wheels, then rear. */
