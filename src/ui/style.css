@@ -26,6 +26,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .touch #dash { bottom: auto; top: max(var(--space-3), env(safe-area-inset-top)); right: auto; left: calc(var(--edge) + 122px); width: 132px; aspect-ratio: auto; height: 64px; border-radius: 6px; background: var(--glass); } .touch #dash::before, .touch #tach, .touch .sig { display: none; } .touch .read { left: 0; width: 58%; bottom: 4px; } .touch #speed { font-size: 34px; } .touch .cog { right: 10px; bottom: 9px; width: 38px; } .touch #gear { font-size: 22px; }
 .touch #place { max-width: 40vw; } .touch #road { font-size: 16px; } .touch .slab { padding: 4px var(--space-5); }
 @media (max-width: 900px) { #brand { display: none; } #dash { width: 210px; } #speed { font-size: 48px; } #map-open { width: 150px; height: 150px; } #hint { font-size: 12px; } }
+#erp { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 92px); left: 50%; translate: -50% 0; padding: var(--space-2) var(--space-4); font: 600 15px var(--font-display); white-space: nowrap; } #erp b { font: 700 16px var(--font-mono); color: var(--cyan-ink); }
+.touch #erp { top: 64px; font-size: 13px; }
 #debug { left: var(--edge); top: 64px; padding: var(--space-3); font: 12px/1.5 var(--font-mono); white-space: pre; }
 #tools { position: absolute; top: max(var(--space-4), env(safe-area-inset-top)); right: max(var(--space-4), env(safe-area-inset-right)); display: flex; gap: var(--space-2); }
 #hint { left: 50%; bottom: 20px; translate: -50% 0; padding: var(--space-2) var(--space-4); font-size: 14px; color: var(--ink-muted); transition: opacity .6s; } #hint kbd { font: 600 13px var(--font-mono); color: var(--ink); }
@@ -54,7 +56,7 @@ dialog .row { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: v
 @media (prefers-reduced-motion: reduce) { #hint { transition: none; } }
 #view:focus { outline: none; }
 #atlas { width: min(1400px, 96vw); max-width: none; height: min(900px, 94dvh); padding: var(--space-4); overflow: hidden; } #atlas[open] { display: flex; flex-direction: column; gap: var(--space-3); }
-#atlas .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); } #atlas h2 { margin: 0 auto 0 0; } #atlas-view { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); border-radius: var(--radius-md); touch-action: none; cursor: grab; }
+#atlas .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); } #atlas h2 { margin: 0 auto 0 0; } #atlas-view { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--line); border-radius: var(--radius-md); touch-action: none; cursor: crosshair; } #atlas-view.dragging { cursor: grabbing; }
 /* Races */
 #race { left: var(--edge); top: 60px; width: 236px; font-family: var(--font-display); } .score { display: flex; align-items: baseline; padding: 4px var(--space-4); background: var(--glass); border: 1px solid var(--rim); border-radius: 6px 6px 0 0; }
 #race-place { font: italic 700 52px/1 var(--font-display); color: var(--cyan-ink); } #race-of { font-weight: 700; font-size: 22px; color: var(--ink-muted); } #race-time { margin-left: auto; font: 600 20px var(--font-mono); font-variant-numeric: tabular-nums; }

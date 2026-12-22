@@ -1,18 +1,19 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LAMP_EVERY, type Strip } from '../roads/strip.ts';
+import { LAMP_H, lampAt, REACH } from './lamps.ts';
 import { bush, foliageMaterial, rainTree, random, tallTree } from './foliage.ts';
 import { FLAG } from './netfile.ts';
 import type { Network } from './network.ts';
 
-const CELL = 300, LAMP_H = 10, WHITE = new THREE.Color(1, 1, 1), HEDGE = new THREE.Color(0x5f7a42), PETALS = [0xc23d80, 0xd0669c, 0xa53a78, 0xd884ae].map(c => new THREE.Color(c));
+const CELL = 300, WHITE = new THREE.Color(1, 1, 1), HEDGE = new THREE.Color(0x5f7a42), PETALS = [0xc23d80, 0xd0669c, 0xa53a78, 0xd884ae].map(c => new THREE.Color(c));
 /** Street lamp, foot at the origin, arm along +x. Double lamps stand in the median. */
 function lampShape(double: boolean) {
   const pole = new THREE.CylinderGeometry(0.07, 0.13, LAMP_H, 8); pole.translate(0, LAMP_H / 2, 0); const parts: THREE.BufferGeometry[] = [pole];
   for (const d of double ? [-1, 1] : [1]) { const arm = new THREE.CylinderGeometry(0.045, 0.06, 2.6, 6); arm.rotateZ(Math.PI / 2 + 0.1 * d); arm.translate(d * 1.25, LAMP_H + 0.02, 0); parts.push(arm); }
   return mergeGeometries(parts);
 }
-function headShape(double: boolean) { return mergeGeometries((double ? [-1, 1] : [1]).map(d => { const h = new THREE.BoxGeometry(0.95, 0.13, 0.32); h.translate(d * 2.7, LAMP_H + 0.1, 0); return h; })); }
+function headShape(double: boolean) { return mergeGeometries((double ? [-1, 1] : [1]).map(d => { const h = new THREE.BoxGeometry(0.95, 0.13, 0.32); h.translate(d * REACH, LAMP_H + 0.1, 0); return h; })); }
 function glowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   for (let i = 0; i <= 10; i++) r.addColorStop(i / 10, `rgba(255,176,92,${(0.85 * (1 - i / 10) ** 3.2).toFixed(3)})`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -40,15 +41,9 @@ export class Scenery {
     const leaf = () => new THREE.Color().setHSL(0.24 + rnd() * 0.07, 0.12, 0.72 + rnd() * 0.22);
     for (const [st, i0] of this.cells.get(key)!) for (let i = i0; i < st.n && (i === i0 || i % 40); i++) {
       if (Math.floor(st.x[i] / CELL) !== cx || Math.floor(st.z[i] / CELL) !== cz) break;
-      const roof = !!(st.flags[i] & FLAG.roof), rx = -st.tz[i], rz = st.tx[i], y = st.y[i], gap = st.median[i], shared = gap !== 255, yaw = Math.atan2(-st.tx[i], -st.tz[i]), main = st.kind === 'carriageway';
-      // The shader lights the road at whole phases, so the posts stand at the same samples.
-      if (!roof && i % LAMP_EVERY === 0 && (!shared || st.flags[i] & FLAG.median) && (shared || !(st.flags[i] & (FLAG.dashL | FLAG.goreL)))) {
-        const off = shared ? st.half[i] + gap / 20 : -st.half[i] - 0.8, x = st.x[i] + rx * off, z = st.z[i] + rz * off;
-        if (!net.index.at(x, z, shared ? -0.1 : 0.3).some(h => h.y > y - 1) && !net.index.at(x, z, 4).some(h => h.y > y + 3)) {
-          const foot = shared ? -0.1 : Math.min(0, -y); add(shared ? 'double' : 'single', x, y + foot, z, yaw, 1, shared || y < 0 ? 1 : (LAMP_H + y) / LAMP_H, 1); // edge lamps stand on the ground
-          for (const d of shared ? [-1, 1] : [1]) glows.push(x + rx * d * 2.7 - ox, y + LAMP_H - 0.1, z + rz * d * 2.7 - oz);
-        }
-      }
+      const rx = -st.tz[i], rz = st.tx[i], y = st.y[i], gap = st.median[i], shared = gap !== 255, yaw = Math.atan2(-st.tx[i], -st.tz[i]), main = st.kind === 'carriageway';
+      const lamp = lampAt(net, st, i);
+      if (lamp) { add(lamp.double ? 'double' : 'single', lamp.x, lamp.foot, lamp.z, lamp.yaw, 1, (lamp.top - lamp.foot) / LAMP_H, 1); for (const [hx, hz] of lamp.heads) glows.push(hx - ox, lamp.top - 0.1, hz - oz); }
       if (!main) continue; const beds = Math.sin(i * 0.045) + Math.sin(i * 0.017 + 2), along = yaw;
       if (shared && st.flags[i] & FLAG.median && gap >= 22 && beds > -0.3 && i % LAMP_EVERY && y < 1.5 && y > 0.9) { const off = st.half[i] + gap / 20, x = st.x[i] + rx * off, z = st.z[i] + rz * off; if (clear(x, z, -0.2)) add('bushes', x, 1, z, along, Math.min(1.2, gap / 32), 0.8 + rnd() * 0.45, 0.9, beds > 0.9 ? HEDGE : PETALS[Math.floor((i * 0.05) % 4)]); }
       for (const side of shared ? [-1] : [-1, 1]) {

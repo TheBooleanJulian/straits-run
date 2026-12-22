@@ -1,28 +1,52 @@
 /** Sound made from arithmetic. No browser APIs here, so the tests can check it. */
 export function noiseSource(seed: number) { return () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return seed / 2147483648; }; }
 
-/** Tones that ring after each cylinder fires: frequency (Hz), level, decay (s). */
+/**
+ * What an engine sounds like comes from how it is built. firing: the crank angle of each cylinder's firing, in degrees over the
+ * two turns of a four-stroke cycle. bank: which exhaust each one breathes into; pipe: the length of each exhaust in metres, whose
+ * echo colours the note. Uneven gaps between the pulses in one exhaust give the off-beat burble of a cross-plane V8 or a flat-four.
+ */
+export interface Engine { id: string; name: string; litres: number; firing: number[]; bank: number[]; pipe: number[]; turbo: boolean; diesel?: boolean }
+const even = (n: number) => Array.from({ length: n }, (_, k) => (720 * k) / n);
+export const ENGINES: Record<string, Engine> = {
+  i3: { id: 'i3', name: 'Inline three, turbo', litres: 1.6, firing: even(3), bank: [0, 0, 0], pipe: [1.9], turbo: true },
+  i4: { id: 'i4', name: 'Inline four', litres: 2.0, firing: even(4), bank: [0, 0, 0, 0], pipe: [2.1], turbo: false },
+  i4t: { id: 'i4t', name: 'Inline four, turbo', litres: 2.0, firing: even(4), bank: [0, 0, 0, 0], pipe: [2.3], turbo: true },
+  flat4: { id: 'flat4', name: 'Flat four, unequal headers', litres: 2.5, firing: [0, 180, 360, 540], bank: [0, 1, 1, 0], pipe: [2.0, 2.45], turbo: true },
+  i6: { id: 'i6', name: 'Inline six', litres: 3.0, firing: even(6), bank: [0, 0, 0, 0, 0, 0], pipe: [2.4], turbo: false },
+  v6: { id: 'v6', name: 'V6', litres: 3.5, firing: even(6), bank: [0, 1, 0, 1, 0, 1], pipe: [2.2, 2.3], turbo: false },
+  // Firing order 1-8-4-3-6-5-7-2: each bank fires at uneven gaps, which is where the burble comes from.
+  v8: { id: 'v8', name: 'V8, cross-plane', litres: 5.0, firing: even(8), bank: [0, 1, 1, 0, 1, 0, 0, 1], pipe: [2.5, 2.8], turbo: false },
+  diesel6: { id: 'diesel6', name: 'Diesel inline six (lorry)', litres: 9.0, firing: even(6), bank: [0, 0, 0, 0, 0, 0], pipe: [3.4], turbo: true, diesel: true },
+};
+
+/** Tones that ring after each cylinder fires, for a two-litre engine: frequency (Hz), level, decay (s). Bigger engines ring lower. */
 const BODY: [number, number, number][] = [[85, 1, 0.022], [170, 0.75, 0.016], [310, 0.5, 0.011], [620, 0.3, 0.007], [1180, 0.17, 0.0042], [2300, 0.09, 0.0024]];
 
 /**
- * One seamless loop of a six-cylinder engine held at `rpm`. `load` 0 = coasting, 1 = full throttle.
- * Play it faster or slower to change the revs.
+ * One seamless loop of `engine` held at `rpm`. `load` 0 = coasting, 1 = full throttle. Play it faster or slower to change the revs.
+ * Each firing sends a pulse down its exhaust: the block and pipe ring with it, and the pulse comes back once from the open end.
  */
-export function engineLoop(rate: number, rpm: number, load: number, cylinders = 6): Float32Array<ArrayBuffer> {
-  const cycle = 120 / rpm, cycles = Math.max(4, Math.round(1.1 / cycle)), n = Math.round(cycles * cycle * rate), out = new Float32Array(n), rnd = noiseSource(rpm + load * 97 + 5);
+export function engineLoop(rate: number, rpm: number, load: number, engine: Engine = ENGINES.i6): Float32Array<ArrayBuffer> {
+  const cycle = 120 / rpm, cycles = Math.max(4, Math.round(1.1 / cycle)), n = Math.round(cycles * cycle * rate), out = new Float32Array(n), rnd = noiseSource(rpm + load * 97 + 5 + engine.firing.length * 31);
+  const size = Math.cbrt(2 / engine.litres), cyl = engine.firing.length, body = BODY.map(([f, a, d]): [number, number, number] => [f * size, a, d / size]);
   // Each cylinder is always slightly stronger or weaker than the next: that unevenness is what makes it growl.
-  const strength = Array.from({ length: cylinders }, () => 1 + rnd() * 0.16), shots = cycles * cylinders, tail = Math.round(rate * 0.09);
-  for (let k = 0; k < shots; k++) {
-    const at = (k / shots) * n + rnd() * rate * 0.00018, level = strength[k % cylinders] * (1 + rnd() * 0.07), first = Math.ceil(at);
+  const strength = Array.from({ length: cyl }, () => 1 + rnd() * 0.16), tail = Math.round(rate * 0.09 / size), smooth = engine.turbo ? 0.7 : 1, knock = engine.diesel ? 2.2 : 1;
+  const echoes = engine.pipe.map(l => Math.round((2 * l / 343) * rate)), punch = (0.0006 / knock);
+  for (let c = 0; c < cycles; c++) for (let k = 0; k < cyl; k++) {
+    // Two exhausts never sound quite alike: one rings a little higher and quieter, so uneven gaps within a bank can be heard.
+    const side = engine.bank[k] % echoes.length, tune = side ? 1.07 : 1, at = ((c + engine.firing[k] / 720) / cycles) * n + rnd() * rate * 0.00018, level = strength[k] * (1 + rnd() * 0.07) * (side ? 0.8 : 1), first = Math.ceil(at), back = echoes[side];
     for (let i = 0; i < tail; i++) {
-      const t = (first + i - at) / rate, rise = Math.min(1, t / 0.0006); let v = 0;
-      BODY.forEach(([f, a, d], b) => { v += Math.sin(6.28318 * f * t) * Math.exp(-t / d) * a * (b < 2 ? 1 : 0.85 + load * 0.4); });
-      v += rnd() * Math.exp(-t / 0.003) * (0.12 + load * 0.16);
-      out[(first + i) % n] += v * rise * level;
+      const t = (first + i - at) / rate, rise = Math.min(1, t / punch); let v = 0;
+      body.forEach(([f, a, d], b) => { v += Math.sin(6.28318 * f * tune * t) * Math.exp(-t / d) * a * (b < 2 ? 1 : (0.85 + load * 0.4) * smooth * (b > 3 ? knock : 1)); });
+      v += rnd() * Math.exp(-t / 0.003) * (0.12 + load * 0.16) * knock;
+      const p = v * rise * level; out[(first + i) % n] += p; out[(first + i + back) % n] -= p * 0.45; // the reflection from the tailpipe comes back inverted
     }
   }
   return level(out, 0.24, 1 + load * 1.6);
 }
+/** How many times a second an engine fires at this speed: half the cylinders every turn of the crank. */
+export const firingRate = (engine: Engine, rpm: number) => (rpm / 60) * engine.firing.length / 2;
 
 /** Seamless noise loop. colour 0 = white (hiss), 1 = brown (rumble). */
 export function noiseLoop(rate: number, seconds: number, colour: number, seed = 1): Float32Array<ArrayBuffer> {

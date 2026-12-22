@@ -56,8 +56,15 @@ To refresh the map, run the queries in `tools/osm-island-query.txt`, `osm-juncti
 Overpass server and save the answers as `data/source/osm-island.json`, `osm-junctions.json` and `osm-inner.json` first.
 `npm run check:roads` then drives every road end to end and lists any that can't be driven.
 
-An exit that leads to ordinary streets can be driven until it leaves the expressway, then stops at an unseen barrier; R goes back
-to the main road. Exits between expressways are open.
+Exits between expressways are open, including slip roads that split off another slip road. Where an exit reaches ordinary streets,
+the builder looks for the slip roads nearby that go back up and joins them with short links across the junction
+(`tools/junctions.ts`): a U-turn to the other carriageway, or a way back on in the same direction. The streets themselves aren't
+drawn. Where no link fits (buildings, other roads or a turn too tight), the exit stops at a glowing screen; R goes back to the main
+road.
+
+ERP gantries stand at the 32 places OpenStreetMap maps them (`src/game/erp.ts`). At peak hours they beep and show a charge on the
+display, but nothing is ever deducted. The charges are a simplified schedule in the range LTA publishes for cars, not each gantry's
+own rates.
 
 LTA's Road Section Line dataset (`data/roads/network.json`, `npm run import:roads`) is an independent second source for the TPE
 and northern KPE. The tests check that our carriageways run either side of its centrelines. It isn't part of the game itself.
@@ -65,15 +72,17 @@ and northern KPE. The tests check that our carriageways run either side of its c
 **Heights are worked out, not measured.** OpenStreetMap only says which road passes over which, so the builder finds the gentlest
 slopes that keep joins level and crossings clear. Hills are missing. Building outlines are real, but only about a third have a
 mapped height or storey count; the rest copy similar neighbours or use a typical height for their type. Windows, colours and roofs are
-invented, and buildings mapped in several pieces (OpenStreetMap relations) are missing. Lane and shoulder widths, trees, lamps and the
-turnarounds at the ends of the map are also ours.
+invented, and buildings mapped in several pieces (OpenStreetMap relations) are missing. Lane and shoulder widths, trees, lamps, the
+turnarounds at the ends of the map and the junction links at street level are also ours.
 
 `island.json`, `network.bin` and `buildings.bin` all count as OpenStreetMap data under its share-alike terms and must stay publicly downloadable for
 as long as the game is public; the game's credits link to them. **Keep our own content, such as race routes, in separate files.**
 
 ## Dependencies
 
-All models, textures and sounds are made in code, so there are no asset files to load or license.
+All models, textures and sounds are made in code, so there are no asset files to load or license. Engine sound is built from the
+engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `src/audio/synth.ts`, chosen per car in
+`src/vehicle/spec.ts`). The player's car has the proportions of a Corolla-class saloon but no maker's name, badge or styling.
 
 Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
 Node's built-in runner (Node 22.12 or newer).
