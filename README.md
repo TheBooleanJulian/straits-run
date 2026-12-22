@@ -1,7 +1,8 @@
 # Straits Run
 
 Browser driving game on Singapore's expressways. Early prototype: one car, 14 km of the TPE, the northern 3.4 km of the
-KPE and the interchange between them. Traffic that follows the time of day. No races or garage yet, and not deployed.
+KPE and the interchange between them. Traffic that follows the time of day. No races or garage yet.
+Play at [straits-run.thebooleanjulian.dev](https://straits-run.thebooleanjulian.dev).
 
 ```
 npm install
@@ -9,6 +10,7 @@ npm run dev         # http://localhost:8795
 npm run dev:phone   # port 8796, open to other devices on your Wi-Fi
 npm test            # about 35 seconds
 npm run build
+npx wrangler deploy # builds and deploys to Cloudflare Workers
 ```
 
 Drive with WASD or arrows, Space for the handbrake, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too.
