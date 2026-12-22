@@ -6,6 +6,12 @@ import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
 import { Buildings } from './game/buildings.ts';
+import { gate, scrap } from './game/gate.ts';
+import { Race } from './game/race.ts';
+import { plan, type Route } from './game/route.ts';
+import { spotAt } from './roads/route.ts';
+import { COURSES, type Course } from './game/routes.ts';
+import { listCourses, RaceHud, record } from './ui/racing.ts';
 import { Ground } from './game/ground.ts';
 import { Signs } from './game/signs.ts';
 import { describe, find, loadNetwork, wayBack } from './game/network.ts';
@@ -15,7 +21,7 @@ import { Input } from './input/input.ts';
 import { FLAG } from './game/netfile.ts';
 import { frameAt, JOINT, type Hit } from './roads/strip.ts';
 import { Fleet } from './traffic/fleet.ts';
-import { Traffic } from './traffic/traffic.ts';
+import { Traffic, laneAt } from './traffic/traffic.ts';
 import { Atlas } from './ui/atlas.ts';
 import { Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
@@ -46,19 +52,20 @@ async function boot() {
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
   const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
 
-  const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars))); scene.add(fleet.group); let trafficAt = 0;
+  const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
   const spawn = find(net, params.get('road') ?? 'TPE-E', Number(params.get('s') ?? 5600) || 0) ?? { strip: net.strips[0], s: 100 };
   const now = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, old = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
   let last = spawn, here: Hit | undefined, off = 0;
-  const putAt = (at: typeof last) => {
+  const putAt = (at: typeof last, lane = -1) => {
+    /* Not on top of a rival. */ for (let k = 0; k < 6 && traffic.cars.some(c => { const g = frameAt(at.strip, at.s); return c.racer && Math.hypot(c.x - g.x, c.z - g.z) < 9; }) && lane < 0 && at.s > 20; k++) at = { ...at, s: at.s - 12 };
     const f = frameAt(at.strip, at.s), draw = QUALITY[settings.quality].draw; world.update(f.x, f.z, 0, 0, draw, 0); physics.step();
-    car.place(f.x, f.y, f.z, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0;
+    const lat = lane < 0 ? 0 : laneAt(at.strip, at.s, lane); car.place(f.x - f.tz * lat, f.y, f.z + f.tx * lat, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0;
   };
 
   /** Near the closed end of an exit, going back means the main road; anywhere else it is this very spot. */
-  const closing = () => !!here && here.strip.dead && here.strip.shut[1] && here.strip.s[here.strip.n - 1] - here.s < 160, back = () => closing() ? wayBack(net, here!.strip, here!.s) : last;
+  const closing = () => !!here && here.strip.dead && here.strip.shut[1] && here.strip.s[here.strip.n - 1] - here.s < 160, back = () => race ? race.back : closing() ? wayBack(net, here!.strip, here!.s) : last;
   let sound: CarSound | null = null, muted = false, hit = 0, scrape = false, joint = 0;
   let playing = false, paused = true, debug = params.has('debug');
   const menu = $<HTMLDialogElement>('menu');
@@ -73,12 +80,26 @@ async function boot() {
   let blinker: -1 | 0 | 1 = 0, turned = false; const hud = new Hud(TUNER.redline); $('camera').onclick = () => { chase.next(); canvas.focus(); };
   $('debug').hidden = !debug;
 
+  // Races. The clock and the order run inside the physics steps, so pausing pauses them too.
+  let race: Race | null = null, gates: THREE.Group[] = []; const raceHud = new RaceHud(), pick = $<HTMLDialogElement>('pick'), result = $<HTMLDialogElement>('result');
+  const trace = (r: Route) => { const p = new Path2D(); for (let d = 0; d <= r.length; d += 25) { const o = spotAt(r, d), f = frameAt(o.strip, o.s); if (d) p.lineTo(f.x, f.z); else p.moveTo(f.x, f.z); } return p; };
+  const leave = () => { race = null; traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); $('again').hidden = $('leave').hidden = true; $('races').hidden = $('home').hidden = false; apply(); };
+  const enter = (c: Course) => {
+    leave(); const r = new Race(net, c, traffic), a = spotAt(r.route, 5 * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140);
+    gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); $('again').hidden = $('leave').hidden = false; $('races').hidden = $('home').hidden = true;
+    for (const d of [menu, pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
+  };
+  const choose = () => { for (const d of [menu, result]) if (d.open) d.close(); listCourses(COURSES, c => plan(net, c.from, c.to).length, c => { enter(c); startSound(); }); paused = true; input.clear(); pick.showModal(); };
+  $('races').onclick = $('start-race').onclick = $('result-pick').onclick = choose; $('pick-close').onclick = () => pick.close(); $('again').onclick = $('result-again').onclick = () => { if (race) enter(race.course); };
+  $('leave').onclick = () => { leave(); menu.close(); }; $('result-drive').onclick = () => result.close(); result.addEventListener('close', () => { if (race?.finish != null && !pick.open) leave(); });
+  for (const d of [pick, result]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } });
+
   const apply = () => {
     const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio)); renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
     fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; input.sensitivity = settings.steer; resize();
     const rush = RUSH[settings.time]; traffic.pace = rush.pace; traffic.tide(rush.tide);
-    traffic.target = Math.round(rush.cars * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
+    traffic.target = Math.round((race ? Math.min(rush.cars, 60) * 0.7 : rush.cars) * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
   };
   const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); fleet.night(n); };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
@@ -100,6 +121,7 @@ async function boot() {
 
   putAt(spawn); apply(); setTime(settings.time);
   const q0 = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q0.draw, q0.scenery, 400); city.update(now.p.x, now.p.z, q0.draw, 400);
+  let under: Hit[] = [], ticks = 0;
   let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
   const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
 
@@ -115,15 +137,17 @@ async function boot() {
       const lead = auto ? traffic.leader(120) : null;
       while (acc >= STEP) {
         old.p.copy(now.p); old.q.copy(now.q);
-        car.update(STEP, auto && here ? follow(car, here.strip, net.index, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 10, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : input.controls);
+        car.update(STEP, auto && here ? follow(car, here.strip, net.index, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 10, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : input.controls);
         skids.update(car.telemetry); traffic.step(STEP, player()); const was = car.body.linvel(); physics.step(); traffic.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); read(); acc -= STEP;
+        if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + TUNER.cgHeight - now.p.y) < 1.5); race.step(STEP, under); }
       }
+      if (race?.finish != null && !result.open) { raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
       work = performance.now() - t0;
       scrape = false; const shell = car.body.collider(0); physics.contactPairsWith(shell, o => physics.contactPair(shell, o, m => { if (m.numContacts() > 0) scrape = true; }));
       const hits = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + TUNER.cgHeight - now.p.y) < 1.5).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral));
       const kept = hits.find(h => h.strip === here?.strip && h.s < h.strip.s[h.strip.n - 1] - 7), found = kept ?? hits.find(h => h.strip !== here?.strip) ?? hits[0];
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
-      if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(last);
+      if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(race ? race.back : last);
     } else world.update(now.p.x, now.p.z, 0, 0, q.draw, 6);
 
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
@@ -150,7 +174,7 @@ async function boot() {
     renderer.render(scene, chase.camera); skids.drawn();
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.signals(left, right);
+      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.signals(left, right); if (race) raceHud.update(race);
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);
@@ -162,12 +186,12 @@ async function boot() {
     }
   };
   requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { game: { find: (id: string, s: number) => find(net, id, s), car, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
   const begin = () => { $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
-  $('status').hidden = true; $('start').hidden = false; $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
+  $('status').hidden = true; $('start').hidden = $('start-race').hidden = false; $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
 }
 boot().catch(e => { console.error(e); $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });

@@ -13,10 +13,11 @@
 
 ## Next for the code
 
-- [ ] Extract the shared folders into a versioned package once handling and phone results are settled.
+- [ ] Extract the shared folders into a versioned package once handling and phone results are settled. First move what `src/roads/` uses from `src/game/netfile.ts` (flags and part names) into `src/roads/`.
 - [ ] Map: hills; buildings mapped as relations (some landmarks); block numbers on flats; ERP gantries (positions are already in `island.json`).
 - [ ] Car damage: parts that dent, come loose and affect driving.
 - [ ] Engine sound per vehicle type.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).
-- [ ] Races, point to point (no laps). The coded car model could later be replaced by a proper asset.
+- [ ] Races: tune how fast the rivals are after some real play (`RIVALS` in `src/game/race.ts`); more courses in `src/game/routes.ts`.
+- [ ] The coded car model could later be replaced by a proper asset.

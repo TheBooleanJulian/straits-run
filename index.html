@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#05060d">
-<meta name="description" content="Drive a simplified TPE and KPE in your browser. Early prototype.">
+<meta name="description" content="Drive and race on Singapore's expressways in your browser. Early prototype.">
 <title>Straits Run</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305060d'/%3E%3Cpath d='M12 27 15 5h2l3 22' stroke='%2300e5ff' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
 </head>
@@ -16,6 +16,8 @@
     <div id="place" class="hud"><div class="slab"><b id="code"></b><span id="road"></span><small id="heading"></small></div><div id="next"></div></div>
     <button id="map-open" class="hud" aria-label="Open the map"><canvas id="map"></canvas></button>
     <div id="dash" class="hud"><svg id="tach" viewBox="0 0 220 176" aria-hidden="true"></svg><div id="sig-left" class="sig">◀</div><div id="sig-right" class="sig">▶</div><div class="read"><span id="speed">0</span><small>km/h</small></div><div class="cog"><span id="gear">1</span><small>gear</small></div></div>
+    <div id="race" class="hud" hidden><div class="score"><span id="race-place">1</span><small id="race-of">/6</small><time id="race-time">0:00.00</time></div><div id="race-next"></div><ol id="race-list"></ol></div>
+    <div id="banner" class="hud" role="status" hidden></div>
     <div id="hint" class="hud plate"><kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> handbrake, <kbd>Q</kbd> <kbd>E</kbd> indicators, <kbd>C</kbd> camera, <kbd>R</kbd> back to the road, <kbd>M</kbd> map, <kbd>N</kbd> sound, <kbd>Esc</kbd> pause</div>
     <pre id="debug" class="hud plate" hidden></pre>
     <div id="touch"><div id="steer"><i></i></div><button id="gas">Go</button><button id="stop">Brake</button><button id="hand">Handbrake</button></div>
@@ -23,9 +25,9 @@
   </div>
   <div id="cover"><div>
     <h1>Straits Run</h1>
-    <p>Drive the Tampines Expressway and the northern end of the KPE. This is an early driving prototype: one car, no races yet.</p>
+    <p>Drive all ten of Singapore's expressways, or race five rivals from A to B. This is an early prototype with one car.</p>
     <p id="status" role="status">Loading the road…</p>
-    <button id="start" class="go" hidden>Start driving</button>
+    <div class="row"><button id="start" class="go" hidden>Start driving</button><button id="start-race" hidden>Race</button></div>
     <p class="credit" id="credit"></p>
   </div></div>
   <div id="turn">Turn your phone sideways to drive.</div>
@@ -36,8 +38,17 @@
     <label>Traffic <select id="busy"><option value="off">Off</option><option value="light">Light</option><option value="normal">Normal</option></select></label>
     <label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label>
     <label>Touch steering sensitivity <input id="sens" type="range" min="0.5" max="1.5" step="0.1"></label>
-    <div class="row"><button id="resume" class="go">Keep driving</button><button id="home">Back to the interchange</button></div>
+    <div class="row"><button id="resume" class="go">Keep driving</button><button id="races">Race</button><button id="again" hidden>Restart race</button><button id="leave" hidden>Leave race</button><button id="home">Back to the start point</button></div>
     <p class="credit" id="credit2"></p>
+  </dialog>
+  <dialog id="pick" aria-labelledby="pick-title">
+    <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic.</p>
+    <div id="courses"></div>
+    <div class="row"><button id="pick-close">Close</button></div>
+  </dialog>
+  <dialog id="result" aria-labelledby="result-title">
+    <h2 id="result-title"></h2><p id="result-note"></p><ol id="result-list"></ol>
+    <div class="row"><button id="result-again" class="go">Race again</button><button id="result-pick">Another race</button><button id="result-drive">Keep driving</button></div>
   </dialog>
   <dialog id="atlas" aria-labelledby="atlas-title">
     <div class="head"><h2 id="atlas-title">Map</h2><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-close" class="go">Keep driving</button></div>

@@ -36,7 +36,9 @@ export const partAt = (st: Strip, i: number): Part => { let p = st.parts[0]; for
 
 /** A place by road name, such as PIE-E, and metres from where that name starts. Negative counts back from its end. */
 export function find(net: Network, id: string, s: number): { strip: Strip; s: number } | null {
-  for (const strip of net.strips) { const k = strip.parts.findIndex(p => p.id === id); if (k < 0) continue; const a = strip.s[strip.parts[k].at], b = strip.s[strip.parts[k + 1]?.at ?? strip.n - 1]; return { strip, s: Math.max(a, Math.min(b, s < 0 ? b + s : a + s)) }; } return null;
+  let best: { strip: Strip; a: number; b: number } | undefined; /* a short slip road can carry the same name: the longest stretch is the expressway */
+  for (const strip of net.strips) strip.parts.forEach((p, k) => { if (p.id !== id) return; const a = strip.s[p.at], b = strip.s[strip.parts[k + 1]?.at ?? strip.n - 1]; if (!best || b - a > best.b - best.a) best = { strip, a, b }; });
+  return best ? { strip: best.strip, s: Math.max(best.a, Math.min(best.b, s < 0 ? best.b + s : best.a + s)) } : null;
 }
 
 /** What the display says about a place: road badge, name and direction. */
