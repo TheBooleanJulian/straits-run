@@ -1,4 +1,5 @@
 import './ui/style.css';
+import './ui/pedals.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CarSound } from './audio/carsound.ts';
@@ -7,6 +8,7 @@ import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
 import { Buildings } from './game/buildings.ts';
+import { nearSpot, placeChecks, type Check, type Spot } from './game/checks.ts';
 import { gate, scrap } from './game/gate.ts';
 import { Race } from './game/race.ts';
 import { plan, type Route } from './game/route.ts';
@@ -36,10 +38,19 @@ import { TUNER } from './vehicle/spec.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const STEP = 1 / 120;
+/** Every list of spots to check, one file per piece of work in src/game/checks/. */
+const CHECK_FILES = import.meta.glob<{ CHECKS: Check[] }>('./game/checks/*.ts', { eager: true });
 const credits = (src: { attributionUrl: string; provider: string; licenceUrl: string; licence: string }) => { for (const id of ['credit', 'credit2']) {
   const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
   $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Road heights, trees, traffic and many building heights are invented. A game, not a guide to real driving.');
 } };
+
+/** Which build this is, on the start screen and in the pause menu, so it is easy to tell whether the newest version is live. */
+function version() {
+  const when = new Date(__BUILD__.time), text = `Version ${__BUILD__.commit}, built ${Number.isNaN(when.getTime()) ? __BUILD__.time : when.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+  for (const p of document.querySelectorAll<HTMLElement>('[data-version]')) p.textContent = text;
+}
+version();
 
 async function boot() {
   await RAPIER.init();
@@ -76,6 +87,17 @@ async function boot() {
   const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net);
   const open = (d: HTMLDialogElement) => { if (!playing) return false; if (d.open) { d.close(); return false; } if (document.querySelector('dialog[open]')) return false; paused = true; input.clear(); d.showModal(); return true; };
   const pause = () => { open(menu); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); $('atlas-close').focus(); };
+  // Spots to check: pins on both maps, a list beside the big one, and a note on the display when driving past one.
+  const spots = placeChecks(net, Object.keys(CHECK_FILES).sort().flatMap(k => CHECK_FILES[k].CHECKS)), checkList = $('check-list'), checkPanel = $('checks'), checkButton = $<HTMLButtonElement>('atlas-checks');
+  const markPick = (p: Spot | null) => { for (const li of checkList.children) li.classList.toggle('on', li.getAttribute('data-id') === p?.id); if (p) checkList.querySelector(`[data-id="${p.id}"]`)?.scrollIntoView({ block: 'nearest' }); };
+  const goTo = (p: Spot) => { if (race) leave(); sheet.close(); putAt({ strip: p.strip, s: Math.max(0, p.s - 150) }); };
+  checkList.replaceChildren(...spots.map(p => { const li = document.createElement('li'), go = document.createElement('button'); li.dataset.id = p.id; go.textContent = 'Drive there'; go.onclick = e => { e.stopPropagation(); goTo(p); };
+    li.append(Object.assign(document.createElement('b'), { textContent: String(p.n) }), Object.assign(document.createElement('span'), { textContent: p.look }), Object.assign(document.createElement('small'), { textContent: `${p.at[0]} at ${(p.at[1] / 1000).toFixed(1)} km` }), go);
+    li.onclick = () => { atlas.pick(p, true); markPick(p); }; return li; }));
+  const showChecks = (on: boolean) => { checkPanel.hidden = !on; checkButton.setAttribute('aria-expanded', String(on)); };
+  const useChecks = () => { const on = settings.checks && spots.length > 0; atlas.checks = map.checks = on ? spots : []; checkButton.hidden = !on; checkButton.textContent = `To check (${spots.length})`; if (!on) showChecks(false); };
+  checkButton.onclick = () => showChecks(!!checkPanel.hidden); atlas.onPick = p => { if (p) showChecks(true); markPick(p); }; useChecks();
+  const showSpots = $<HTMLInputElement>('show-checks'); showSpots.checked = settings.checks; showSpots.onchange = () => { settings.checks = showSpots.checked; saveSettings(settings); useChecks(); };
   sheet.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
   for (const d of [menu, sheet]) d.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
@@ -117,9 +139,17 @@ async function boot() {
   time.onchange = () => { settings.time = time.value as Time; saveSettings(settings); setTime(settings.time); apply(); };
   const busy = $<HTMLSelectElement>('busy'), askedBusy = params.get('traffic') as Busy; if (Object.hasOwn(TRAFFIC, askedBusy ?? '')) settings.traffic = askedBusy; busy.value = settings.traffic;
   busy.onchange = () => { settings.traffic = busy.value as Busy; saveSettings(settings); apply(); };
+  // Full screen: asked for on a tap that starts or resumes driving, because browsers only allow it then. Leaving it (the back
+  // gesture, or Esc) pauses the game, and it comes back with Keep driving. Phones turn sideways where the browser allows it.
+  const page = document.documentElement, canFull = typeof page.requestFullscreen === 'function', full = $<HTMLInputElement>('full'); let ours = false;
+  const goFull = () => { if (!settings.full || !canFull || document.fullscreenElement) return; ours = true;
+    page.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => {}); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ours) { ours = false; if (playing && !paused) pause(); } });
+  full.checked = settings.full && canFull; full.disabled = !canFull; $('full-note').hidden = canFull;
+  full.onchange = () => { settings.full = full.checked; saveSettings(settings); if (settings.full) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } };
   const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
   volume.oninput = () => { settings.volume = Number(volume.value); muted = false; saveSettings(settings); sound?.setVolume(settings.volume); };
-  $('pause').onclick = pause; $('resume').onclick = () => menu.close(); $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(back());
+  $('pause').onclick = pause; $('resume').onclick = () => { goFull(); menu.close(); }; $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(back());
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
 
@@ -184,6 +214,7 @@ async function boot() {
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);
+      const near = settings.checks ? nearSpot(spots, pos.x, pos.z) : null, note = $('check'); if (near) note.innerHTML = `<b>To check ${near.n}:</b> ${near.look.replace(/[&<>]/g, ch => `&#${ch.charCodeAt(0)};`)}`; note.hidden = !near;
       if (!paused && hintFor > 0 && tel.speed > 3) { hintFor -= 0.066; if (hintFor <= 0) hint.style.opacity = '0'; }
       if (debug) {
         const s = [...frames].sort((a, b) => a - b), mid = s[s.length >> 1] || 0, slow = s[Math.floor(s.length * 0.95)] || 0;
@@ -196,7 +227,7 @@ async function boot() {
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume, ENGINES[TUNER.engine]); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
-  const begin = () => { $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
+  const begin = () => { goFull(); $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
   $('status').hidden = true; $('start').hidden = $('start-race').hidden = false; $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
 }

@@ -11,6 +11,16 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Phone controls, 2026-12-23
+
+- [ ] *Needs Julian:* on the phone, check the pedals and handbrake lever (they tilt and glow when held), that **Full screen** hides the
+      browser bar on Android and turns the phone sideways, and that the road name no longer runs under the speed and gear box.
+
+## Spots to check on the map
+
+The map now shows pins for places to look at, with **Drive there**. The lists are in `src/game/checks/`; remove a line once that spot
+is fine. *Needs Julian:* say whether the pins, the list and the note while driving are clear enough on the phone.
+
 ## Playtest of the live version, 2026-12-23 (Julian)
 
 Worked on in the pull request "fix: junctions, exits, walls, lamps, ERP, engine sound and car" (branch `fix/playtest-2026-12-23`).
