@@ -1,0 +1,10 @@
+# Cloudflare Workers static assets: always check for a newer page and road data, so a deploy shows on the next load.
+# The scripts and styles under /assets have the content in their names, so they can be kept.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/roads/*
+  Cache-Control: no-cache
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
