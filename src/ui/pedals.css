@@ -1,0 +1,13 @@
+/* Touch controls drawn as pedals and a lever. They sit on the picture, so they keep the dark colours in either theme. */
+#touch #gas, #touch #stop, #touch #hand { background: none; border: 0; border-radius: 12px; min-height: 0; }
+#touch button svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform .08s ease-out, filter .08s; transform-origin: 50% 100%; }
+#touch .rim { fill: #5d6478; stroke: #0b0e1a; stroke-width: 2; } #touch .pad { fill: #1a1d26; } #touch .ribs { stroke: #343a4a; stroke-width: 4; stroke-linecap: round; fill: none; } #touch .hinge { fill: #3a4050; }
+#touch #stop svg { transform-origin: 50% 0; }
+#touch button.held svg { filter: drop-shadow(0 0 8px var(--cyan)); } #touch button.held .rim { fill: var(--cyan-ink); } #touch button.held .ribs { stroke: #4a5266; }
+#touch #gas.held svg { transform: perspective(320px) rotateX(22deg) translateY(3px); } #touch #stop.held svg { transform: perspective(320px) rotateX(-22deg) translateY(3px); }
+#touch .arm { stroke: #5d6478; stroke-width: 9; stroke-linecap: round; fill: none; } #touch .grip { stroke: #1a1d26; stroke-width: 12; stroke-linecap: round; } #touch .knob { fill: #c4c9ce; } #touch .pivot { fill: #3a4050; stroke: #0b0e1a; stroke-width: 2; }
+#touch .lever { transform-origin: 14px 38px; transition: transform .08s ease-out; } #touch #hand.held .lever { transform: rotate(-16deg); } #touch #hand.held .arm { stroke: var(--cyan-ink); }
+#touch #hand svg { transform-origin: 50% 50%; }
+.note { margin: 0 0 var(--space-2); font-size: 13px; line-height: 1.4; color: var(--ink-muted); }
+/* On a phone the speed box sits beside the minimap, so the road name starts after it and stops before the buttons on the right. */
+.touch #place { left: calc(var(--edge) + 266px); right: calc(var(--edge-r) + 172px); translate: none; max-width: none; text-align: left; }
