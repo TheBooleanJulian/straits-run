@@ -3,16 +3,22 @@ import { clamp } from '../roads/line.ts';
 import { GROUP } from '../roads/collision.ts';
 import { spotAt, type Route } from '../roads/route.ts';
 import { frameAt, LANE, lanesAt, MARGIN, type Strip, type StripIndex } from '../roads/strip.ts';
+import { DESIGNS, pick as pickModel, size, type Design } from './designs.ts';
 
 /** speed: how fast this kind likes to go in the left lane, in m/s. Each lane further right adds a little. */
-export interface Kind { id: 'saloon' | 'suv' | 'van' | 'lorry' | 'bus'; length: number; width: number; height: number; mass: number; speed: number; slow: boolean; share: number }
+/** share: how much of the traffic is this kind, from LTA's 2025 vehicle population shaped for an expressway. Each kind has ten models
+ * in designs.ts; length, width and height here are only typical, and each vehicle takes its own from its model. */
+export interface Kind { id: 'saloon' | 'suv' | 'mpv' | 'van' | 'lorry' | 'bus'; length: number; width: number; height: number; mass: number; speed: number; slow: boolean; share: number }
 export const KINDS: Kind[] = [
-  { id: 'saloon', length: 4.55, width: 1.8, height: 1.45, mass: 1350, speed: 21.5, slow: false, share: 0.44 },
-  { id: 'suv', length: 4.4, width: 1.84, height: 1.68, mass: 1600, speed: 21, slow: false, share: 0.24 },
-  { id: 'van', length: 4.9, width: 1.78, height: 1.95, mass: 1700, speed: 20, slow: false, share: 0.14 },
-  { id: 'lorry', length: 6.8, width: 2.1, height: 2.9, mass: 5000, speed: 17, slow: true, share: 0.12 },
-  { id: 'bus', length: 11.6, width: 2.5, height: 4.3, mass: 12000, speed: 16.5, slow: true, share: 0.06 },
+  { id: 'saloon', length: 4.55, width: 1.8, height: 1.45, mass: 1350, speed: 21.5, slow: false, share: 0.34 },
+  { id: 'suv', length: 4.5, width: 1.85, height: 1.63, mass: 1600, speed: 21, slow: false, share: 0.26 },
+  { id: 'mpv', length: 4.7, width: 1.75, height: 1.78, mass: 1650, speed: 20.5, slow: false, share: 0.14 },
+  { id: 'van', length: 4.9, width: 1.78, height: 1.95, mass: 1700, speed: 20, slow: false, share: 0.1 },
+  { id: 'lorry', length: 7.5, width: 2.3, height: 3.0, mass: 6000, speed: 17, slow: true, share: 0.1 },
+  { id: 'bus', length: 11.6, width: 2.5, height: 3.8, mass: 12000, speed: 16.5, slow: true, share: 0.06 },
 ];
+/** Race rivals drive saloons. */
+const RIVAL_MODELS = DESIGNS.filter(d => d.group === 'saloon' && d.power !== 'ev');
 /** Where a vehicle is along one strip. A vehicle on a merge has a spot on both roads, so each side sees the other. */
 interface Spot { strip: Strip; s: number; lat: number }
 /** Metres in from the median edge. Unlike lat, it means the same lane wherever the road is wider or narrower. */
@@ -24,7 +30,7 @@ interface Mover { spots: Spot[]; speed: number; length: number; width: number; s
 export interface Racer { name: string; paint: number; route: Route; leg: number; top: number; push: number; held: boolean }
 export interface Vehicle extends Mover {
   racer?: Racer;
-  id: number; kind: Kind; tint: number; eager: number;
+  id: number; kind: Kind; model: Design; tint: number; eager: number;
   strip: Strip; s: number; lat: number; lane: number; want: number; accel: number; braking: boolean;
   /** Indicator: -1 left, 1 right, 0 off. */
   signal: number;
@@ -96,8 +102,8 @@ export class Traffic {
   clear(x: number, z: number, r: number) { for (let i = this.cars.length - 1; i >= 0; i--) if (!this.cars[i].racer && Math.hypot(this.cars[i].x - x, this.cars[i].z - z) < r) this.remove(i); }
   /** Puts a rival on its route. */
   enter(racer: Racer, d: number, lane: number): Vehicle {
-    const { strip, s, leg } = spotAt(racer.route, d), lat = laneAt(strip, s, lane), kind = KINDS[0]; racer.leg = leg;
-    const c: Vehicle = { racer, id: ++this.ids, kind, tint: 0, eager: 1, length: kind.length, width: kind.width, spots: [{ strip, s, lat }], speed: 0, strip, s, lat, lane, want: lane, accel: 0, braking: true, signal: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, loose: false, still: 0, body: null, vx: 0, vz: 0, nextLook: 0, seen: new Set(), exit: false, pinned: false };
+    const { strip, s, leg } = spotAt(racer.route, d), lat = laneAt(strip, s, lane), kind = KINDS[0], model = RIVAL_MODELS[[...racer.name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % RIVAL_MODELS.length], dims = size(model); racer.leg = leg;
+    const c: Vehicle = { racer, id: ++this.ids, kind, model, tint: 0, eager: 1, length: dims.length, width: dims.width, spots: [{ strip, s, lat }], speed: 0, strip, s, lat, lane, want: lane, accel: 0, braking: true, signal: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, loose: false, still: 0, body: null, vx: 0, vz: 0, nextLook: 0, seen: new Set(), exit: false, pinned: false };
     this.pose(c); const f = frameAt(strip, s); c.spots = this.spots(c.x, c.y, c.z, f.tx, f.tz); this.cars.push(c); return c;
   }
   /** Sends every rival home. */
@@ -117,7 +123,9 @@ export class Traffic {
       if (d > FAR || d < (first ? 45 : ahead ? 620 : 320)) continue; // never appear close by or where the player is about to be
       let r = this.rnd(), kind = KINDS[0]; for (const q of KINDS) { if (r < q.share) { kind = q; break; } r -= q.share; }
       const many = lanesAt(w.strip, s), lane = kind.slow ? many - 1 : Math.floor(this.rnd() * many), lat = laneAt(w.strip, s, lane);
-      const c: Vehicle = { id: ++this.ids, kind, tint: this.rnd(), eager: 0.92 + this.rnd() * 0.18, length: kind.length, width: kind.width, spots: [{ strip: w.strip, s, lat }], speed: 0, strip: w.strip, s, lat, lane, want: lane, accel: 0, braking: false, signal: 0,
+      // One random number picks both the model (by how common it is) and, through its digits further down, the paint.
+      const tint = this.rnd(), model = pickModel(kind.id, tint), dims = size(model);
+      const c: Vehicle = { id: ++this.ids, kind, model, tint, eager: 0.92 + this.rnd() * 0.18, length: dims.length, width: dims.width, spots: [{ strip: w.strip, s, lat }], speed: 0, strip: w.strip, s, lat, lane, want: lane, accel: 0, braking: false, signal: 0,
         x: 0, y: 0, z: 0, yaw: 0, pitch: 0, loose: false, still: 0, body: null, vx: 0, vz: 0, nextLook: this.rnd() * 4, seen: new Set(), exit: this.rnd() < 0.4, pinned: false };
       const a = this.nearest(c, w.strip, s, lat, 1, 60), b = this.nearest(c, w.strip, s, lat, -1, 60); if ((a && a.gap < 32) || (b && b.gap < 32)) continue;
       c.speed = this.cruise(c); this.pose(c); c.spots = this.spots(c.x, c.y, c.z, f.tx, f.tz); this.cars.push(c); count++;
@@ -154,6 +162,10 @@ export class Traffic {
     // Where one expressway runs into another, both sides zip together: each car follows whoever is next ahead in the lane they will share.
     const me = this.zip(c); if (me) for (const o of this.cars) if (o !== c && o.strip !== c.strip) { const it = this.zip(o); if (!it || it.strip !== me.strip || Math.abs(it.lat - me.lat) > 3.1) continue;
       const gap = it.s - me.s; if (gap < 0 || (gap === 0 && o.id > c.id) || gap > 20 + c.speed * 4.5) continue; const was = accel; hold(gap - (o.length + c.length) / 2, o.speed); accel = Math.max(accel, Math.min(was, me.left > 70 ? -2.6 : -8)); }
+    // Let in someone waiting where their lane ends just ahead on the right: stop short of them so they can move across.
+    // Only from behind them: a car already alongside drives on, or neither could move.
+    if (!g) for (const o of this.cars) if (o !== c && !o.racer && o.strip === c.strip && o.lane === c.lane + 1 && o.want === o.lane && o.still > 2) { const d = o.s - c.s;
+      if (d - (o.length + c.length) / 2 > 2 && d < 30 + c.speed * 2 && this.laneEnds(o.strip, o.s, o.lane) < 150) hold(Math.max(d - (o.length + c.length) / 2 - 8, 0.5), 0); }
     const drift = laneAt(c.strip, c.s, c.want) - c.lat; c.pinned = false;
     if (Math.abs(drift) > 0.3) for (const o of [...this.cars, this.player]) if (o !== c) for (const p of o.spots) { const d = this.ahead(p, c.strip, c.s); if (d !== null && Math.abs(d) < (o.length + c.length) / 2 + 3 && (p.lat - c.lat) * drift > 0 && Math.abs(p.lat - c.lat) < (o.width + c.width) / 2 + 0.9) { c.pinned = true; if (d >= -2) accel = Math.min(accel, -1.2); } }
     // Lane changes: only when stuck, and only into a real gap.
@@ -165,8 +177,10 @@ export class Traffic {
       c.nextLook = time + (ending ? 0.4 : 1.5 + this.rnd() * 3);
       if (left > 90 || ending) for (const lane of ending ? [c.lane - 1] : blocked && !c.kind.slow ? [c.lane - 1, c.lane + 1] : this.rnd() < (c.kind.slow || c.exit ? 0.5 : 0.12) ? [c.lane + 1] : []) {
         if (lane < 0 || lane >= many || (lane > c.lane && this.laneEnds(st, c.s, lane) < 400)) continue; const lat = laneAt(st, c.s, lane), a = this.nearest(c, st, c.s, lat, 1, 90), b = this.nearest(c, st, c.s, lat, -1, 90);
-        const side = this.cars.some(o => o !== c && o.spots.some(p => { const d = this.ahead(p, st, c.s); return d !== null && Math.abs(d) < (o.length + c.length) / 2 + 6 && o.strip === p.strip && o.want === lane; }));
-        if (side || (a && a.gap < 9 + c.speed * 0.8 + Math.max(0, c.speed - a.car.speed) * 3) || (b && b.gap < 9 + Math.max(0, b.car.speed - c.speed) * (ending ? 2.5 : 4))) continue;
+        // Where a lane ends, a car that has stopped behind to let this one in only needs a little room.
+        const waved = (o: Mover, d: number) => ending && o.speed < 0.5 && d < 0;
+        const side = this.cars.some(o => o !== c && o.spots.some(p => { const d = this.ahead(p, st, c.s); return d !== null && Math.abs(d) < (o.length + c.length) / 2 + (waved(o, d) ? 2.5 : 6) && o.strip === p.strip && o.want === lane; }));
+        if (side || (a && a.gap < 9 + c.speed * 0.8 + Math.max(0, c.speed - a.car.speed) * 3) || (b && b.gap < (waved(b.car, -1) ? 2.5 : 9) + Math.max(0, b.car.speed - c.speed) * (ending ? 2.5 : 4))) continue;
         c.want = lane; break;
       }
     }
@@ -234,7 +248,7 @@ export class Traffic {
   private steer(c: Vehicle, x: number, z: number, p: Player) {
     const d = Math.hypot(c.x - p.x, c.z - p.z);
     if (!c.body && d < NEAR) {
-      const k = c.kind, h = k.height; c.body = this.world!.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setGravityScale(0).enabledRotations(false, true, false).setCanSleep(false).setTranslation(x, c.y, z)
+      const k = { ...size(c.model), mass: c.kind.mass * size(c.model).length / c.kind.length }, h = k.height; c.body = this.world!.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setGravityScale(0).enabledRotations(false, true, false).setCanSleep(false).setTranslation(x, c.y, z)
         .setRotation({ x: 0, y: Math.sin(c.yaw / 2), z: 0, w: Math.cos(c.yaw / 2) }));
       this.world!.createCollider(RAPIER.ColliderDesc.roundCuboid(k.width / 2 - 0.1, (h - 0.35) / 2 - 0.1, k.length / 2 - 0.1, 0.1).setTranslation(0, 0.35 + (h - 0.35) / 2, 0).setMass(k.mass).setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.1), c.body);
     } else if (c.body && d > NEAR * 1.3) { this.world!.removeRigidBody(c.body); c.body = null; }
