@@ -49,7 +49,8 @@ export interface LorryBody {
   L: number; W: number; r: number;
   cab: { L: number; W: number; H: number; screen: number; slope: number; pod?: number; round?: number };
   axles: number[];
-  load: 'box' | 'canvas' | 'flat' | 'crane' | 'tipper' | 'mixer' | 'container';
+  /** fifth: a prime mover's coupling, for a trailer drawn on its own (TrailerBody). */
+  load: 'box' | 'canvas' | 'flat' | 'crane' | 'tipper' | 'mixer' | 'container' | 'fifth';
   loadH: number; loadTone: number;
   front: Panel[]; rear: Panel[];
   stripe?: number;
@@ -67,7 +68,16 @@ export interface BusBody {
   front: Panel[]; rear: Panel[];
   skirt?: number; band?: number;
 }
-export type Body = CarBody | LorryBody | BusBody;
+/** Two wheels and a rider: motorcycles, scooters, bicycles, and an e-scooter with its rider standing. Lengths are metres; the wheels
+ * sit wb apart, centred on the origin. seat: height of the saddle. box: a delivery box on the back, in this colour. */
+export interface RiderBody {
+  type: 'rider'; style: 'naked' | 'sport' | 'scooter' | 'moped' | 'adventure' | 'bicycle' | 'pmd';
+  L: number; W: number; H: number; wb: number; r: number; seat: number; box?: number;
+}
+/** A semi-trailer for a prime mover, drawn and moved on its own so it can bend. kingpin: from its front to the coupling; axles: from its
+ * front. box: the container it carries, in feet. */
+export interface TrailerBody { type: 'trailer'; L: number; W: number; r: number; kingpin: number; axles: number[]; box: 20 | 40 }
+export type Body = CarBody | LorryBody | BusBody | RiderBody;
 
 /** Smooth curve through [x, y] keys that never overshoots them (monotone cubic). */
 export function spline(keys: [number, number][], x: number): number {
@@ -204,7 +214,8 @@ function lorryShape(b: LorryBody): Shape {
   // What it carries.
   const z0 = zc + 0.15, z1 = h - 0.05, mid = (z0 + z1) / 2, len = z1 - z0, deck = floor + 0.05, t = b.loadTone;
   const lg = (g: G) => parts.push({ g: bare(g, t), c: 'grey' }), colour = (g: G, hex: number) => parts.push({ g: bare(g, hex), c: 'grey' });
-  if (b.load !== 'container' && b.load !== 'mixer') colour(box(W, 0.14, len, 0, deck, mid), TONES.dark);
+  if (b.load === 'fifth') { colour(box(1.0, 0.1, 0.95, 0, r + 0.78, h - 1.45), TONES.black); colour(box(1.1, 0.25, 0.08, 0, r + 0.62, h - 0.9), TONES.dark); for (const s of [-1, 1]) colour(box(0.3, 0.06, 0.75, s * (W / 2 - 0.15), r + 0.62, h - 0.55), TONES.black); }
+  if (b.load !== 'container' && b.load !== 'mixer' && b.load !== 'fifth') colour(box(W, 0.14, len, 0, deck, mid), TONES.dark);
   if (b.load === 'box') { lg(box(W, b.loadH, len, 0, deck + b.loadH / 2 + 0.07, mid)); colour(box(W - 0.1, b.loadH - 0.1, 0.02, 0, deck + b.loadH / 2 + 0.07, z1 + 0.005), 0xb8bcbf); for (const s of [-1, 1]) colour(box(0.015, 0.08, len, s * W / 2, deck + 0.25, mid), TONES.grey); }
   if (b.load === 'canvas') { lg(box(W - 0.04, b.loadH - 0.25, len, 0, deck + (b.loadH - 0.25) / 2 + 0.07, mid)); lg(cyl(W / 2 - 0.02, len, 0, deck + b.loadH - 0.25, mid, t, 'z', 12).scale(1, 0.25 / (W / 2), 1).translate(0, (deck + b.loadH - 0.25) * (1 - 0.25 / (W / 2)), 0)); for (let k = 1; k < 5; k++) colour(box(W + 0.01, 0.05, 0.04, 0, deck + b.loadH / 2, z0 + (len * k) / 5), TONES.dark); }
   if (b.load === 'flat' || b.load === 'crane') { for (const s of [-1, 1]) colour(box(0.05, 0.45, len, s * (W / 2 - 0.025), deck + 0.3, mid), 0x9aa0a4); colour(box(W, 0.45, 0.05, 0, deck + 0.3, z1), 0x9aa0a4); colour(box(W, 0.45, 0.05, 0, deck + 0.3, z0), 0x9aa0a4); }
@@ -241,4 +252,76 @@ function busShape(b: BusBody): Shape {
   return sort(parts);
 }
 
-export function build(b: Body): Shape { return b.type === 'car' ? carShape(b) : b.type === 'lorry' ? lorryShape(b) : busShape(b); }
+/** A box from a to b, w thick: an arm, a leg or a tube. */
+function limb(a: P, b: P, w: number, hex: number, d = w): G {
+  const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = dir.length(), g = new THREE.BoxGeometry(w, d, len);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); return bare(g, hex);
+}
+const ball = (r: number, x: number, y: number, z: number, hex?: number) => { const g = new THREE.SphereGeometry(r, 14, 10); g.translate(x, y, z); return bare(g, hex); };
+const JACKET = 0x2a2d33, JEANS = 0x2f3e5c, SKIN = 0xb98a68, SHIRT = 0x5f7f9f;
+
+function riderShape(b: RiderBody): Shape {
+  const parts: { g: G; c: Tone }[] = [], add = (g: G | G[] | null, t: Tone) => { for (const x of [g].flat()) if (x) parts.push({ g: x, c: t }); };
+  const fz = -b.wb / 2, rz = b.wb / 2, r = b.r, st = b.style, pedal = st === 'bicycle', stand = st === 'pmd', scoot = st === 'scooter', thin = pedal ? 0.035 : stand ? 0.07 : scoot ? 0.12 : 0.15;
+  // Wheels: a tyre and a hub on each.
+  for (const z of [fz, rz]) { add(cyl(r, thin, 0, r, z, 0x161719, 'x', 24), 'dark'); add(cyl(r * (pedal ? 0.9 : 0.6), thin + 0.01, 0, r, z, pedal ? 0x8a8f94 : TONES.grey, 'x', 16), 'grey'); add(cyl(r * 0.15, thin + 0.03, 0, r, z, TONES.dark, 'x', 8), 'dark'); }
+  const bars = stand ? 1.0 : b.seat + (st === 'sport' ? 0.12 : pedal ? 0.06 : 0.25), barZ = fz + (stand ? 0.05 : pedal ? 0.08 : 0.2), hw = b.W / 2 - 0.04;
+  add(box(b.W - 0.08, 0.03, 0.03, 0, bars, barZ, TONES.black), 'black'); for (const s of [-1, 1]) add(box(0.04, 0.05, 0.12, s * hw, bars, barZ, TONES.black), 'black');
+  // Forks from the front axle up to the bars.
+  for (const s of [-1, 1]) add(limb([s * (thin / 2 + 0.02), r, fz], [s * 0.06, bars - 0.02, barZ + 0.02], pedal ? 0.025 : 0.05, pedal ? TONES.silver : TONES.grey), 'grey');
+  if (pedal) {
+    // Frame: top tube, down tube, seat tube and stays, in the bike's colour; a saddle and a lamp front and back.
+    const bb: P = [0, r, 0.02], head: P = [0, bars - 0.12, barZ + 0.06], seatTop: P = [0, b.seat - 0.06, rz - 0.42];
+    for (const [a, c] of [[head, seatTop], [head, bb], [seatTop, bb], [bb, [0, r, rz]], [seatTop, [0, r, rz]]] as [P, P][]) add(limb(a, c, 0.035, 0), 'paint');
+    add(box(0.14, 0.05, 0.26, 0, b.seat, rz - 0.45, TONES.black), 'black'); add(box(0.06, 0.05, 0.05, 0, bars - 0.08, barZ - 0.06), 'head'); add(box(0.06, 0.04, 0.03, 0, b.seat - 0.12, rz - 0.62), 'tail');
+  } else if (stand) {
+    // E-scooter: a low deck, a stem up to the bars, a lamp on the stem and one under the back of the deck.
+    add(box(0.17, 0.06, b.wb - 0.1, 0, 0.17, 0), 'paint'); add(limb([0, 0.2, fz + 0.06], [0, bars - 0.02, barZ], 0.05, 0), 'paint'); add(box(0.2, 0.03, 0.18, 0, r + 0.05, rz - 0.05, TONES.black), 'black');
+    add(box(0.06, 0.05, 0.04, 0, 0.62, fz - 0.03), 'head'); add(box(0.08, 0.03, 0.02, 0, 0.2, rz - 0.01), 'tail');
+  } else {
+    // A motorcycle or scooter: engine, frame or panels in the bike's colour, seat, lamps and an exhaust.
+    const seatZ = scoot ? 0.18 : 0.22;
+    add(box(0.3, 0.3, 0.45, 0, r + 0.06, -0.05, TONES.grey), 'grey'); add(cyl(0.045, 0.75, 0.18, r - 0.02, rz - 0.15, TONES.silver, 'z', 10), 'silver');
+    add(box(0.28, 0.09, 0.62, 0, b.seat, seatZ, TONES.black), 'black');
+    if (st === 'naked' || st === 'adventure') { add(slab([[-0.62, b.seat + 0.02], [-0.5, b.seat + 0.2], [-0.08, b.seat + 0.16], [-0.02, b.seat - 0.02]], 0.36, 0.05), 'paint'); add(slab([[0.45, b.seat], [0.55, b.seat + 0.1], [rz + 0.1, b.seat + 0.14], [rz + 0.12, b.seat - 0.06]], 0.2, 0.03), 'paint');
+      add(ball(0.09, 0, b.seat + 0.13, fz - 0.02), 'head'); if (st === 'adventure') { add(slab([[fz - 0.18, b.seat + 0.25], [fz + 0.05, b.seat + 0.62], [fz + 0.25, b.seat + 0.3]], 0.36, 0.04), 'paint'); for (const s of [-1, 1]) add(box(0.18, 0.32, 0.45, s * 0.33, b.seat - 0.05, rz - 0.15, TONES.dark), 'dark'); } }
+    if (st === 'sport') add(slab([[fz + 0.02, r + 0.12], [fz - 0.1, b.seat + 0.05], [fz + 0.05, b.seat + 0.42], [fz + 0.32, b.seat + 0.3], [0.05, b.seat + 0.05], [0.12, r + 0.05]], 0.6, 0.06), 'paint');
+    if (st === 'sport') { add(box(0.2, 0.06, 0.05, 0, b.seat + 0.12, fz - 0.12), 'head'); add(slab([[0.45, b.seat], [rz + 0.12, b.seat + 0.18], [rz + 0.15, b.seat + 0.08], [0.5, b.seat - 0.1]], 0.22, 0.03), 'paint'); }
+    if (scoot) { add(box(0.36, 0.06, 0.6, 0, r + 0.02, -0.2), 'paint'); add(slab([[fz + 0.05, r + 0.05], [fz - 0.08, bars - 0.05], [fz + 0.12, bars + 0.1], [fz + 0.2, r + 0.1]], 0.46, 0.06), 'paint');
+      add(slab([[0.0, r + 0.02], [-0.05, b.seat - 0.04], [rz + 0.18, b.seat - 0.02], [rz + 0.15, r + 0.2]], 0.4, 0.08), 'paint'); add(box(0.22, 0.07, 0.04, 0, bars - 0.1, fz - 0.1), 'head'); }
+    if (st === 'moped') { add(limb([0, bars - 0.1, barZ + 0.05], [0, r + 0.1, 0.05], 0.12, 0, 0.18), 'paint'); add(slab([[0.05, b.seat - 0.02], [0.1, b.seat + 0.06], [rz + 0.12, b.seat + 0.1], [rz + 0.14, r + 0.25], [0.2, r + 0.15]], 0.3, 0.05), 'paint'); add(box(0.18, 0.08, 0.05, 0, bars + 0.02, barZ - 0.06), 'head'); }
+    add(box(0.16, 0.05, 0.04, 0, b.seat + 0.08, rz + 0.17), 'tail');
+    if (b.box !== undefined) { add(box(0.44, 0.4, 0.44, 0, b.seat + 0.36, rz + 0.02, b.box), 'grey'); add(box(0.46, 0.03, 0.46, 0, b.seat + 0.57, rz + 0.02, TONES.dark), 'dark'); }
+  }
+  // The rider: seated on the motorcycle or bicycle, standing on the e-scooter. Helmet in the bike's colour.
+  const lean = st === 'sport' ? 0.75 : pedal ? 0.6 : st === 'naked' ? 0.3 : st === 'adventure' ? 0.12 : 0.08, top = pedal ? SHIRT : JACKET;
+  const hip: P = stand ? [0, 0.98, 0.05] : [0, b.seat + 0.1, pedal ? rz - 0.42 : 0.18], torso = stand ? 0.5 : 0.5, sh: P = [0, hip[1] + Math.cos(lean) * torso, hip[2] - Math.sin(lean) * torso];
+  add(limb(hip, sh, 0.36, top, 0.24), 'grey'); add(ball(0.135, 0, sh[1] + 0.16, sh[2] - 0.04), 'paint'); add(box(0.2, 0.05, 0.06, 0, sh[1] + 0.13, sh[2] - 0.17, TONES.dark), 'dark');
+  for (const s of [-1, 1]) {
+    add(limb([s * 0.2, sh[1] - 0.04, sh[2]], [s * hw * 0.9, bars + 0.02, barZ + 0.06], 0.1, top), 'grey'); add(ball(0.05, s * hw * 0.9, bars + 0.02, barZ + 0.03, pedal ? SKIN : TONES.black), 'black');
+    if (stand) { add(limb([s * 0.1, hip[1], hip[2]], [s * 0.1, 0.5, 0.02], 0.13, JEANS), 'grey'); add(limb([s * 0.1, 0.5, 0.02], [s * 0.1, 0.22, 0], 0.11, JEANS), 'grey'); add(box(0.1, 0.08, 0.26, s * 0.1, 0.24, -0.04, TONES.black), 'black'); }
+    else { const knee: P = [s * (scoot ? 0.17 : 0.2), b.seat + (scoot ? 0.08 : 0.02), hip[2] - (pedal ? 0.42 : 0.38)], foot: P = [s * (scoot ? 0.15 : 0.17), pedal ? r + 0.05 : scoot ? r + 0.08 : r + 0.1, hip[2] - (pedal ? 0.32 : scoot ? 0.42 : 0.22)];
+      add(limb([s * 0.12, hip[1], hip[2]], knee, 0.14, JEANS), 'grey'); add(limb(knee, foot, 0.11, JEANS), 'grey'); add(box(0.1, 0.08, 0.24, foot[0], foot[1], foot[2] - 0.05, TONES.black), 'black'); }
+  }
+  return sort(parts);
+}
+
+/** A skeletal trailer with its container: rails, a gooseneck at the front, wheels at the back, lamps on the rear bar. The container takes
+ * the paint, so each one can be its own colour. The nose is at -z; the origin is the middle of the trailer. */
+export function buildTrailer(b: TrailerBody): Shape {
+  const { L, W, r } = b, h = L / 2, parts: { g: G; c: Tone }[] = [], add = (g: G | G[] | null, t: Tone) => { for (const x of [g].flat()) if (x) parts.push({ g: x, c: t }); }, deck = r + 0.88;
+  for (const s of [-1, 1]) add(box(0.14, 0.3, L - 0.2, s * 0.5, deck - 0.15, 0.1, TONES.black), 'black');
+  add(box(1.3, 0.16, 1.6, 0, deck + 0.02, -h + 0.8, TONES.black), 'black'); for (let z = -h + 1.6; z < h - 0.3; z += 2.2) add(box(W - 0.1, 0.12, 0.12, 0, deck - 0.05, z, TONES.black), 'black');
+  add(box(W - 0.1, 0.16, 0.12, 0, r + 0.3, h - 0.06, TONES.dark), 'dark'); for (const s of [-1, 1]) { add(box(0.28, 0.12, 0.04, s * (W / 2 - 0.25), r + 0.42, h - 0.03), 'tail'); add(box(0.08, 0.06, 0.03, s * (W / 2 - 0.05), deck - 0.1, -h + 0.05), 'head'); }
+  for (const s of [-1, 1]) add(box(0.06, 0.1, 0.24, s * (W / 2 - 0.05), r + 0.55, -h + 2.4, TONES.amber), 'amber');
+  add(box(0.08, 0.9, 0.08, 0.7, r + 0.1, -h + 2.2, TONES.grey), 'grey'); add(box(0.08, 0.9, 0.08, -0.7, r + 0.1, -h + 2.2, TONES.grey), 'grey');
+  add(wheels(W / 2 - 0.02, r, b.axles.map(a => -h + a), 'grey', 0.26, b.axles.map(a => -h + a)), 'dark');
+  // The container: 20 or 40 feet long, 2.44 m wide and 2.59 m tall, with ribs along its sides and doors at the back.
+  const cl = b.box === 40 ? 12.19 : 6.06, ch = 2.59, cz = h - 0.1 - cl / 2, cy = deck + 0.12 + ch / 2;
+  add(box(2.44, ch, cl, 0, cy, cz), 'paint');
+  for (let k = 0, n = Math.round(cl / 0.27); k <= n; k++) for (const s of [-1, 1]) add(box(0.03, ch - 0.14, 0.05, s * 1.225, cy, cz - cl / 2 + 0.12 + (k * (cl - 0.24)) / n, 0x3a3d40), 'grey');
+  for (const s of [-1, 1]) add(box(0.03, ch - 0.2, 0.03, s * 0.3, cy, cz + cl / 2 + 0.02, 0x3a3d40), 'grey'); for (const s of [-1, 1]) add(box(0.08, 0.08, cl, s * 1.18, deck + 0.13 + ch, cz, 0x3a3d40), 'grey');
+  return sort(parts);
+}
+
+export function build(b: Body): Shape { return b.type === 'car' ? carShape(b) : b.type === 'lorry' ? lorryShape(b) : b.type === 'rider' ? riderShape(b) : busShape(b); }

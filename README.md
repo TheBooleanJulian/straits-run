@@ -2,7 +2,7 @@
 
 Browser driving game on Singapore's expressways. Early prototype: one car and all ten expressways (PIE, AYE,
 ECP, CTE, TPE, KPE, SLE, BKE, KJE, MCE), plus Lornie Highway and Braddell Road between the PIE and the CTE. Traffic follows
-the time of day. Five point-to-point races against five rivals. No garage yet.
+the time of day: cars, vans, lorries, buses, motorcycles, taxis and prime movers with bending trailers, plus bicycles and e-scooters on town roads. Five point-to-point races against five rivals. No garage yet.
 Play at [straits-run.thebooleanjulian.dev](https://straits-run.thebooleanjulian.dev).
 
 ```
