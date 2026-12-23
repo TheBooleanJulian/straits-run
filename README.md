@@ -22,6 +22,13 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 `?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
 `?traffic=off` (or `light`, `normal`).
 
+## Spots to check
+
+While the game is being built, the map (M) shows numbered pink pins where a change needs someone to go and look, such as a junction
+or a wall that the tests can't judge. **To check** on the map lists them with a **Drive there** button, and the display names the spot
+as you pass it. The pause menu can hide them. Each piece of work adds its own file in `src/game/checks/` (a road, metres along it and
+what to look at); delete the line once the spot is fine.
+
 ## Screenshots
 
 ![Driving along the expressway past housing blocks, with the minimap and speedometer](docs/screenshots/driving.jpg)

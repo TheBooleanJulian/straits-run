@@ -1,3 +1,4 @@
+import type { Spot } from '../game/checks.ts';
 import type { Network } from '../game/network.ts';
 
 const CELL = 1000;
@@ -8,11 +9,13 @@ export class Minimap {
   private canvas: HTMLCanvasElement;
   /** The race route, if there is one. */
   route: Path2D | null = null;
-  private ink = '#e8ecff'; private accent = '#19e6ff';
+  /** Spots to check, drawn as small pins. */
+  checks: Spot[] = [];
+  private ink = '#e8ecff'; private accent = '#19e6ff'; private pin = '#ff2bd6';
   constructor(canvas: HTMLCanvasElement, net: Network) {
     this.canvas = canvas; this.g = canvas.getContext('2d')!;
     for (const s of net.strips) for (let i = 0; i < s.n - 1; i += 3) { const j = Math.min(i + 3, s.n - 1), k = `${Math.floor(s.x[i] / CELL)},${Math.floor(s.z[i] / CELL)}`; let p = this.cells.get(k); if (!p) this.cells.set(k, (p = new Path2D())); p.moveTo(s.x[i], s.z[i]); p.lineTo(s.x[j], s.z[j]); }
-    const css = getComputedStyle(canvas); this.ink = css.getPropertyValue('--ink-muted').trim() || this.ink; this.accent = css.getPropertyValue('--cyan-ink').trim() || this.accent;
+    const css = getComputedStyle(canvas); this.ink = css.getPropertyValue('--ink-muted').trim() || this.ink; this.accent = css.getPropertyValue('--cyan-ink').trim() || this.accent; this.pin = css.getPropertyValue('--magenta').trim() || this.pin;
   }
   draw(x: number, z: number, yaw: number) {
     const css = this.canvas.clientWidth, dpr = Math.min(2, devicePixelRatio), size = Math.round(css * dpr);
@@ -21,6 +24,7 @@ export class Minimap {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, size, size);
     g.translate(size / 2, size * 0.62); g.rotate(yaw); g.scale(k, k); g.translate(-x, -z);
     g.lineWidth = 16; g.strokeStyle = this.ink; g.lineCap = 'round'; const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) { const p = this.cells.get(`${a},${b}`); if (p) g.stroke(p); } if (this.route) { g.lineWidth = 22; g.lineJoin = 'round'; g.strokeStyle = this.accent; g.stroke(this.route); }
+    g.fillStyle = this.pin; for (const c of this.checks) if (Math.abs(c.x - x) < 900 && Math.abs(c.z - z) < 900) { g.beginPath(); g.arc(c.x, c.z, 34, 0, Math.PI * 2); g.fill(); }
     // North rides round the rim, because the map turns with the car.
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e8ecff'; g.font = `700 ${13 * dpr}px 'Chakra Petch', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', size / 2 + Math.sin(yaw) * r, size / 2 - Math.cos(yaw) * r);
     g.setTransform(dpr, 0, 0, dpr, size / 2, size * 0.62); g.fillStyle = this.accent; g.beginPath(); g.moveTo(0, -8); g.lineTo(5.5, 6); g.lineTo(0, 3); g.lineTo(-5.5, 6); g.fill();
