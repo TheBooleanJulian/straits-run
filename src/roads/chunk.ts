@@ -1,12 +1,14 @@
 import { FLAG } from '../game/netfile.ts';
+import { lerp } from './line.ts';
 import { LANE, MARGIN, type Strip, type StripIndex } from './strip.ts';
 
 export interface Mesh { pos: number[]; nor: number[]; idx: number[]; uv: number[]; extra: number[]; mark: number[] }
 export interface ChunkRef { strip: Strip; from: number; to: number; x: number; z: number; radius: number }
 /** Plain arrays, relative to the chunk's origin, so both the renderer and headless tests can use them. */
-export interface ChunkData { ref: ChunkRef; road: Mesh; solid: Mesh; glow: Mesh; paint: Mesh; floor: { v: number[]; i: number[] }; walls: { v: number[]; i: number[] } }
+/** fence: the glowing screen where the drivable area ends, with uv in metres across and 0 to 1 up. */
+export interface ChunkData { ref: ChunkRef; road: Mesh; solid: Mesh; glow: Mesh; paint: Mesh; fence: Mesh; floor: { v: number[]; i: number[] }; walls: { v: number[]; i: number[] } }
 
-const SAMPLES = 40, WALL_H = 0.95, WALL_T = 0.35, DECK = 1.2, TUNNEL_H = 5.6, BLOCK_H = 3.2;
+const SAMPLES = 40, FENCE_H = 2.2, WALL_H = 0.95, WALL_T = 0.35, DECK = 1.2, TUNNEL_H = 5.6, BLOCK_H = 3.2;
 export const FLYOVER = 3.2; // decks above this stand on piers; lower ones sit on an embankment
 
 export function chunksOf(strips: Strip[]): ChunkRef[] {
@@ -37,7 +39,7 @@ function quad(m: Mesh, a: V, b: V, c: V, d: V, tone: number) {
 
 export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
   const { strip: st, from, to } = ref;
-  const road = mesh(), solid = mesh(), glow = mesh(), paint = mesh(), floor = { v: [] as number[], i: [] as number[] }, walls = { v: [] as number[], i: [] as number[] };
+  const road = mesh(), solid = mesh(), glow = mesh(), paint = mesh(), fence = mesh(), floor = { v: [] as number[], i: [] as number[] }, walls = { v: [] as number[], i: [] as number[] };
   /** Point at sample i, `right` metres right of centre and `up` metres above the surface. */
   const at = (i: number, right: number, up: number): V => [st.x[i] - st.tz[i] * right - ref.x, st.y[i] + up, st.z[i] + st.tx[i] * right - ref.z];
 
@@ -47,28 +49,43 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
     for (const [p, u] of [[l, 0], [r, h * 2]] as [V, number][]) {
       road.pos.push(...p); road.nor.push((-slope * st.tx[i]) / nl, 1 / nl, (-slope * st.tz[i]) / nl);
       road.uv.push(u, st.s[i]);
-      const f = st.flags[i]; road.extra.push(h * 2, 0, st.phase[i], f & FLAG.roof ? 0 : st.median[i] === 255 ? -1 : 1); road.mark.push(f & FLAG.goreL ? 2 : f & FLAG.dashL ? 1 : 0, f & FLAG.goreR ? 2 : f & FLAG.dashR ? 1 : 0); floor.v.push(...p);
+      const f = st.flags[i]; road.extra.push(h * 2, 0, st.phase[i], f & FLAG.roof ? 0 : st.median[i] === 255 ? -1 : 1); road.mark.push(f & FLAG.bareL ? 3 : f & FLAG.goreL ? 2 : f & FLAG.dashL ? 1 : 0, f & FLAG.bareR ? 3 : f & FLAG.goreR ? 2 : f & FLAG.dashR ? 1 : 0); floor.v.push(...p);
     }
     if (i < to) { const q = [k, k + 1, k + 3, k, k + 3, k + 2]; road.idx.push(...q); floor.i.push(...q); }
   }
 
+  /** A point part of the way (u) from sample i to i + 1. */
+  const along = (i: number, u: number, right: number, up: number): V => { const a = at(i, right, up), b = at(i + 1, right, up); return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; };
+  /** The part of the edge from i to i + 1 that needs a barrier, when only one end of it does: up to where a neighbouring road on the same level begins. */
+  const reach = (i: number, j: number, side: -1 | 1, bit: number): [number, number] => {
+    const a = !!(st.flags[i] & bit), b = !!(st.flags[j] & bit); if (a === b) return [0, 1];
+    const open = (u: number) => { const p = along(i, u, (lerp(st.half[i], st.half[j], u) + 0.4) * side, 0), y = lerp(st.y[i], st.y[j], u); return index.at(p[0] + ref.x, p[2] + ref.z).some(o => o.strip !== st && Math.abs(o.y - y) < 0.5); };
+    let lo = 0, hi = 1; for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (!open(m) === a) lo = m; else hi = m; } // where it changes from walled to open, or back
+    return a ? [0, Math.max(0.05, (lo + hi) / 2)] : [Math.min(0.95, (lo + hi) / 2), 1];
+  };
   for (let i = from; i < to; i++) {
     const j = i + 1, roofed = (k: number) => k >= 0 && k < st.n - 1 && !!(st.flags[k] & FLAG.roof), tunnel = roofed(i), either = st.flags[i] | st.flags[j], high = st.y[i] > FLYOVER || (!tunnel && !!(st.flags[i] & FLAG.deck));
     for (const side of [-1, 1] as const) {
-      const hi = st.half[i] * side, hj = st.half[j] * side, need = either & (side < 0 ? FLAG.wallL : FLAG.wallR);
+      const bit = side < 0 ? FLAG.wallL : FLAG.wallR, need = either & bit;
       // Order corners so each face looks the right way on either side of the road.
       const face = (a: V, b: V, c: V, d: V, tone: number, m = solid) => side < 0 ? quad(m, b, a, d, c, tone) : quad(m, a, b, c, d, tone);
       if (need) {
-        const lip = (k: number) => tunnel ? TUNNEL_H : Math.max(WALL_H, 0.9 - st.y[k]), top = lip(i), topJ = lip(j), t = WALL_T * side; // below ground the wall holds back the earth
-        face(at(j, hj, -0.05), at(i, hi, -0.05), at(i, hi, top), at(j, hj, topJ), tunnel ? 0.8 : 0.72);
+        // Where the barrier ends because another road begins beside this one, it stops where that road's surface does, not a sample later inside its lanes.
+        const [u0, u1] = reach(i, j, side, bit), p0 = (right: number, up: number) => along(i, u0, right, up), p1 = (right: number, up: number) => along(i, u1, right, up);
+        const hi = lerp(st.half[i], st.half[j], u0) * side, hj = lerp(st.half[i], st.half[j], u1) * side;
+        const lip = (u: number) => tunnel ? TUNNEL_H : Math.max(WALL_H, 0.9 - lerp(st.y[i], st.y[j], u)), top = lip(u0), topJ = lip(u1), t = WALL_T * side; // below ground the wall holds back the earth
+        face(p1(hj, -0.05), p0(hi, -0.05), p0(hi, top), p1(hj, topJ), tunnel ? 0.8 : 0.72);
         if (!tunnel) {
-          face(at(j, hj, topJ), at(i, hi, top), at(i, hi + t, top), at(j, hj + t, topJ), 0.85);
-          face(at(i, hi + t, -0.05), at(j, hj + t, -0.05), at(j, hj + t, topJ), at(i, hi + t, top), 0.6);
+          face(p1(hj, topJ), p0(hi, top), p0(hi + t, top), p1(hj + t, topJ), 0.85);
+          face(p0(hi + t, -0.05), p1(hj + t, -0.05), p1(hj + t, topJ), p0(hi + t, top), 0.6);
         }
+        // A plain end where the barrier stops, so it reads as finished rather than cut off.
+        for (const [u, h, lid, open] of [[u0, hi, top, u0 > 0], [u1, hj, topJ, u1 < 1]] as [number, number, number, boolean][]) if (open) { const q = (right: number, up: number) => along(i, u, right, up), e: [V, V, V, V] = [q(h, -0.05), q(h + t, -0.05), q(h + t, lid), q(h, lid)]; if (u === u0) face(e[1], e[0], e[3], e[2], 0.78); else face(e[0], e[1], e[2], e[3], 0.78); }
         const k = walls.v.length / 3, up = tunnel ? TUNNEL_H : BLOCK_H;
-        walls.v.push(...at(j, hj, -0.4), ...at(i, hi, -0.4), ...at(i, hi, up), ...at(j, hj, up));
+        walls.v.push(...p1(hj, -0.4), ...p0(hi, -0.4), ...p0(hi, up), ...p1(hj, up));
         walls.i.push(...(side < 0 ? [k + 1, k, k + 3, k + 1, k + 3, k + 2] : [k, k + 1, k + 2, k, k + 2, k + 3]));
       }
+      const hi = st.half[i] * side, hj = st.half[j] * side;
       const out = WALL_T * side, drop = high ? DECK : Math.max(0.3, st.y[i] + 0.3), dropJ = high ? DECK : Math.max(0.3, st.y[j] + 0.3);
       if (need || high) face(at(i, hi + out, -drop), at(j, hj + out, -dropJ), at(j, hj + out, 0), at(i, hi + out, 0), high ? 0.62 : 0.4);
       if (tunnel) face(at(i, hi + out, -drop), at(j, hj + out, -dropJ), at(j, hj + out, TUNNEL_H + 0.8), at(i, hi + out, TUNNEL_H + 0.8), 0.45);
@@ -97,11 +114,14 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
     const mid = st.half[i] - MARGIN - (st.arrows[q + 1] + 0.5) * LANE, way = st.arrows[q + 2], p = (right: number, along: number): V => { const t = along / 4, a = Math.min(st.n - 2, Math.max(0, i + Math.floor(t))), u = i + t - a, l = at(a, mid + right, 0.012), r = at(a + 1, mid + right, 0.012); return [l[0] + (r[0] - l[0]) * u, l[1] + (r[1] - l[1]) * u, l[2] + (r[2] - l[2]) * u]; };
     const flat = (a: V, b: V, c: V, d: V) => quad(paint, a, b, c, d, 1), top = way & 1 ? 2.4 : 0.4; flat(p(-0.1, -2.6), p(0.1, -2.6), p(0.1, top), p(-0.1, top)); if (way & 1) flat(p(-0.42, 2.4), p(0.42, 2.4), p(0, 4.2), p(0, 4.2));
     for (const [bit, d] of [[2, -1], [4, 1]]) if (way & bit) { const turn = (a: V, b: V, c: V, e: V) => d < 0 ? flat(b, a, e, c) : flat(a, b, c, e); turn(p(0, -0.2), p(0, 0.25), p(0.75 * d, 1.35), p(0.75 * d, 0.9)); turn(p(0.55 * d, 1.75), p(1.05 * d, 0.45), p(1.45 * d, 1.9), p(1.45 * d, 1.9)); } }
-  // Where a slip road reaches a street the network stops at a barrier nobody can see.
+  // Where a slip road reaches a street the network stops at a barrier.
   for (const [shut, i] of [[st.shut[0], 3], [st.shut[1], st.n - 5]] as [boolean, number][]) if (shut && i >= from && i < to) {
     // Leave room for any road that shares this surface and carries on.
     const free = (r: number) => !index.at(st.x[i] - st.tz[i] * r, st.z[i] + st.tx[i] * r, 0.3).some(o => o.strip !== st && Math.abs(o.y - st.y[i]) < 1 && !(o.strip.shut[0] && o.i < 12) && !(o.strip.shut[1] && o.strip.n - o.i < 12));
-    for (let r = -st.half[i]; r < st.half[i]; r += 1) { if (!free(r + 0.5)) continue; const e = Math.min(r + 1, st.half[i]), k = walls.v.length / 3; walls.v.push(...at(i, r, -0.4), ...at(i, e, -0.4), ...at(i, e, BLOCK_H), ...at(i, r, BLOCK_H)); walls.i.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 1, k, k + 3, k + 1, k + 3, k + 2); }
+    for (let r = -st.half[i]; r < st.half[i]; r += 1) { if (!free(r + 0.5)) continue; const e = Math.min(r + 1, st.half[i]), k = walls.v.length / 3; walls.v.push(...at(i, r, -0.4), ...at(i, e, -0.4), ...at(i, e, BLOCK_H), ...at(i, r, BLOCK_H)); walls.i.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 1, k, k + 3, k + 1, k + 3, k + 2);
+      // ...which the player now sees: a glowing screen across the road.
+      const q = fence.pos.length / 3, nx = st.tx[i], nz = st.tz[i]; for (const [p, u, v] of [[at(i, r, 0), r, 0], [at(i, e, 0), e, 0], [at(i, e, FENCE_H), e, 1], [at(i, r, FENCE_H), r, 1]] as [V, number, number][]) { fence.pos.push(...p); fence.nor.push(-nx, 0, -nz); fence.uv.push(u, v); }
+      fence.idx.push(q, q + 1, q + 2, q, q + 2, q + 3); }
   }
-  return { ref, road, solid, glow, paint, floor, walls };
+  return { ref, road, solid, glow, paint, fence, floor, walls };
 }

@@ -13,25 +13,43 @@
 
 ## Playtest of the live version, 2026-12-23 (Julian)
 
-Nothing here is started. "Seen" comes from Julian's screenshots; "Start at" is where to look first, not a confirmed cause.
+Worked on in the pull request "fix: junctions, exits, walls, lamps, ERP, engine sound and car" (branch `fix/playtest-2026-12-23`).
+Everything below passes the tests, but most of it is visual and needs a drive to confirm.
 
 ### Bugs
 
-- [ ] **Street lamps go through flyovers.** Lamps on an overhead road reach down into the expressway below. Start at: lamp placement in `src/game/scenery.ts`; check for roads above and below. *Done when* no lamp crosses another road's surface or headroom, with a test over the whole map.
-- [ ] **Expressway junctions are not modelled properly and don't work.** Julian's map view was centred on the PIE, CTE, KPE and Lornie-Braddell links. The automatic drive test passes each road separately, so it misses changing from one to another. Start at: list every expressway-to-expressway movement on the real map and compare it with the open exits in `network.bin` (for example, no open BKE southbound to SLE link was found; check whether one exists). *Done when* each real movement can be driven from one expressway to the other, with a test per movement.
-- [ ] **Mouse pointer disappears on the map** (M). Not reproduced yet. Start at: `#atlas-view` in `src/ui/style.css`, `src/ui/atlas.ts`. *Done when* the pointer is visible over the whole map, including while dragging.
-- [ ] **Merge lane markings are still wrong.** Seen: TPE eastbound, about 1.2 km before Exit 7, where a short-dashed line curves across the lanes at a merge. Also KPE southbound, about 100 m before Exit 6, where the right-hand arrow sits across the edge line. Start at: dash and hatch flags in `tools/build-network.ts`, drawing in `src/roads/material.ts` and `src/roads/chunk.ts`.
-- [ ] **Walls overlap or stand where they shouldn't.** Seen: a slip road joining the TPE under a flyover, where a barrier end sticks into the lane and walls cross. Also the KPE southbound Exit 6 split, where a thin tunnel wall starts abruptly between the lanes. Start at: the wall rule in `tools/build-network.ts` and end pieces in `src/roads/chunk.ts`. *Done when* a test finds no wall inside another road's driving lanes.
+- [x] **Street lamps go through flyovers.** Edge lamps on a raised road now stand on its barrier wherever another road passes
+      below. `tests/lamps.test.ts` checks every lamp on the map. *Needs Julian:* look at the PIE/TPE and KJE/BKE flyovers.
+- [~] **Expressway junctions.** Slip roads that split off another slip road were wrongly treated as closed, so many real links
+      (for example PIE eastbound to the CTE and the KPE) were shut. They are open now: 44 movements between expressways, and
+      `tests/junctions.test.ts` drives every one, except BKE southbound to KJE westbound by Woodlands Road, where the car loses its
+      way where slip roads cross on the level. Some real movements are still missing from the map data itself, where the
+      OpenStreetMap extract stops a link short (for example TPE eastbound exit 1 to the PIE, PIE westbound exit 12 to the KPE, AYE
+      exit 22 to the PIE). *Needs:* a fresh Overpass extract in `data/source/`, which this environment couldn't download.
+- [x] **Mouse pointer disappears on the map.** Not reproduced; the map now draws its own crosshair under a mouse, and the cursor
+      changes while dragging. *Needs Julian:* confirm on Windows.
+- [~] **Merge lane markings.** Where a slip road lies inside the lanes of the road it joins or leaves, its edge line is no longer
+      drawn, so only one line shows. Arrows that would not fit inside a lane are left out (51). *Needs Julian:* TPE eastbound
+      before exit 7, KPE southbound before exit 6.
+- [~] **Walls.** A barrier used to run one sample (4 m) past the point where another road begins, into that road's lanes. Barriers
+      now stop where the neighbouring surface starts and get a plain end. *Needs Julian:* the TPE slip road under the flyover and
+      the KPE southbound exit 6 split.
 
 ### Changes
 
-- [ ] **Exits must not just stop.** Seen: KPE Exit 6, Airport Road. Each exit should reach a junction where you can U-turn to the other side or take the on-ramp back onto the expressway. This replaces the earlier decision to close exits with a barrier. It needs the streets at each junction, so do it area by area; the first step is to count junction types.
-- [ ] **Make invisible walls visible:** a glowing, translucent barrier wherever the drivable area still ends.
-- [ ] **New player car: Toyota Corolla.** The current model still looks poor. Open question: a home-made model in code, or a licensed 3D asset. Until Julian decides otherwise, no Toyota name or badge, as in Shin Sekai's rule for the Corolla-inspired Mikuta Jaltis. Keep the approved handling.
-- [ ] **Engine sound simulated from the engine type:** cylinder count and layout, firing order, intake, exhaust, load and revs, set per vehicle. Start at: `src/audio/synth.ts` and `src/audio/carsound.ts`.
-- [ ] **ERP gantries that charge at peak hours.** Beep and show a charge when passing under one; nothing is actually deducted. 32 real positions are already loaded as `net.gantries` but not drawn. First match each to the right road and direction, because several sit where roads overlap. Open question: invented or real rates.
-
-Suggested order: junctions, walls and markings together (all in the road builder), then lamps, pointer and glowing barriers, ERP, exits, car, engine sound.
+- [~] **Exits must not just stop.** 126 links across street junctions (26 U-turns) from 118 of the 283 exits that stopped at a
+      street; with the junction fix, 140 of 374 exits are still closed (307 before). The rest stop at a glowing screen. A link is
+      left out where it would cross another road or a building, or turn tighter than 6 m.
+- [x] **Make invisible walls visible:** a glowing, translucent screen in the accent colour wherever the drivable area ends.
+- [x] **Corolla-sized car.** Proportions of a current Corolla-class saloon (roof 1.43 m, steeper windscreen, roof peak over the
+      front seats, short boot). No Toyota name, badge or styling, because of the commercial licence. Handling unchanged.
+      *Needs Julian:* a look; a licensed asset is still an open question.
+- [x] **Engine sound from the engine type.** `ENGINES` in `src/audio/synth.ts`: three, four, flat four, six, V6, cross-plane V8 and a
+      diesel six. The player's car now has a 2.0 litre turbo four (it was a generic six); passing cars and lorries have their own.
+      *Needs Julian:* a listen, since the sound approved on 2026-12-23 has changed.
+- [x] **ERP gantries.** All 32 drawn on their roads, with a rate panel. Morning and evening peaks beep and show a charge; nothing is
+      deducted. Rates are a simplified schedule ($1 to $4) from LTA's car rates of 23 Nov 2026, not each gantry's own.
+      *Open:* match each gantry to its real rates.
 
 ## Next for the code
 

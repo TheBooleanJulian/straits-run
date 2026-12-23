@@ -11,6 +11,8 @@ export class Atlas {
   /** The race route, if there is one. */
   route: Path2D | null = null;
   private touches = new Map<number, { x: number; y: number }>();
+  /** Where a mouse is over the map. The map draws its own pointer there, so it can never be lost against the roads. */
+  private hover: { x: number; y: number } | null = null;
 
   constructor(canvas: HTMLCanvasElement, net: Network) {
     this.canvas = canvas; this.g = canvas.getContext('2d')!;
@@ -21,18 +23,20 @@ export class Atlas {
     for (const s of net.strips) s.parts.forEach((p, k) => { if (!/-[NE]$/.test(p.id)) return; const end = s.parts[k + 1]?.at ?? s.n - 1; for (const q of end - p.at > 3500 ? [0.15, 0.5, 0.85] : [0.5]) { const i = Math.floor(p.at + (end - p.at) * q); this.labels.push({ x: s.x[i], z: s.z[i], text: p.road === 'LBR' ? 'Lornie–Braddell' : p.road, road: true }); } });
     for (const e of net.exits) if (e.strip.kind === 'carriageway') { const f = frameAt(e.strip, e.s); this.labels.push({ x: f.x, z: f.z, text: `${e.num ? `${e.num} ` : ''}${e.lines[0]}`, road: false }); }
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
-    canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); this.touches.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); });
+    canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); this.touches.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); canvas.classList.add('dragging'); });
+    canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; this.hover = { x: e.offsetX, y: e.offsetY }; if (!this.touches.size) this.draw(); });
+    canvas.addEventListener('pointerleave', () => { this.hover = null; this.draw(); });
     canvas.addEventListener('pointermove', e => {
       const was = this.touches.get(e.pointerId); if (!was) return; const other = [...this.touches].find(([id]) => id !== e.pointerId)?.[1], now = { x: e.offsetX, y: e.offsetY };
       if (other) this.zoom(Math.hypot(now.x - other.x, now.y - other.y) / Math.max(20, Math.hypot(was.x - other.x, was.y - other.y)), other.x, other.y);
       else { this.view.x -= (now.x - was.x) / this.view.k; this.view.z -= (now.y - was.y) / this.view.k; this.draw(); }
       this.touches.set(e.pointerId, now);
     });
-    for (const n of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(n, e => this.touches.delete(e.pointerId));
+    for (const n of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(n, e => { this.touches.delete(e.pointerId); if (!this.touches.size) canvas.classList.remove('dragging'); });
     addEventListener('resize', () => { if (canvas.clientWidth) this.whole(); });
   }
   /** Call once the canvas is on screen. */
-  show(x: number, z: number, yaw: number) { this.me = { x, z, yaw }; this.touches.clear(); this.whole(); }
+  show(x: number, z: number, yaw: number) { this.me = { x, z, yaw }; this.touches.clear(); this.hover = null; this.canvas.classList.remove('dragging'); this.whole(); }
   whole() { const b = this.box, w = this.canvas.clientWidth, h = this.canvas.clientHeight; this.fit = Math.min((w - 80) / (b.x1 - b.x0), (h - 80) / (b.z1 - b.z0)); this.view = { x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, k: this.fit }; this.draw(); }
   zoomBy(f: number) { this.zoom(f, this.canvas.clientWidth / 2, this.canvas.clientHeight / 2); }
   centreOnMe() { this.view = { x: this.me.x, z: this.me.z, k: Math.max(this.view.k, this.fit * 4) }; this.draw(); }
@@ -62,6 +66,7 @@ export class Atlas {
       g.fillStyle = ink(l.road ? '--surface-raised' : '--surface'); g.strokeStyle = ink('--line-strong'); g.lineWidth = 1; g.beginPath(); g.roundRect(spot[0], spot[1], half * 2, 22, 5); g.fill(); g.stroke(); g.fillStyle = ink('--ink'); g.fillText(l.text, cx, cy + 1);
     }
     g.save(); g.translate(mx, my); g.rotate(-this.me.yaw); g.fillStyle = ink('--cyan'); g.strokeStyle = ink('--bg'); g.lineWidth = 3; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
+    if (this.hover) { const { x, y } = this.hover; g.strokeStyle = ink('--bg'); g.lineWidth = 4; g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.stroke(); g.strokeStyle = ink('--cyan'); g.lineWidth = 2; g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); for (const [a, b, c, d] of [[x - 16, y, x - 5, y], [x + 5, y, x + 16, y], [x, y - 16, x, y - 5], [x, y + 5, x, y + 16]]) { g.moveTo(a, b); g.lineTo(c, d); } g.stroke(); }
     // Scale bar and north.
     const step = [100, 200, 500, 1000, 2000, 5000].find(m => m * v.k > 70) ?? 5000, len = step * v.k; g.strokeStyle = g.fillStyle = ink('--ink-muted'); g.lineWidth = 2; g.beginPath(); g.moveTo(16, h - 22); g.lineTo(16, h - 16); g.lineTo(16 + len, h - 16); g.lineTo(16 + len, h - 22); g.stroke();
     g.font = `500 12px ${ink('--font-mono')}`; g.fillText(step < 1000 ? `${step} m` : `${step / 1000} km`, 16 + len / 2, h - 30); g.fillText('N', w - 22, 36); g.beginPath(); g.moveTo(w - 22, 10); g.lineTo(w - 16, 25); g.lineTo(w - 28, 25); g.closePath(); g.fill();

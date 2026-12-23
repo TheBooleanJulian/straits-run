@@ -37,7 +37,7 @@ export function onRoad(car: Car) {
 export function driveAll(strips: Strip[], say: (line: string) => void): string[] {
   const at = setup(), { world, car } = at, failed: string[] = [];
   for (const st of strips) {
-    const v = st.kind === 'carriageway' ? 38 : st.kind === 'ramp' ? 22 : 10, end = st.s[st.n - 1] - (st.shut[1] ? 26 : 6); let worst = 0, last = '', far = 0, stuck = 0;
+    const v = st.kind === 'carriageway' ? 38 : st.junction ? 8 /* a U-turn across a street */ : st.kind === 'ramp' ? 22 : 10, end = st.s[st.n - 1] - (st.shut[1] ? 26 : 6); let worst = 0, last = '', far = 0, stuck = 0;
     start(at, st, st.shut[0] ? 22 : 5, Math.min(v, 16));
     for (let i = 0; i < 120 * 1500; i++) {
       const p = car.body.translation(); if (i % 30 === 0) at.near(p.x, p.z);
@@ -46,7 +46,7 @@ export function driveAll(strips: Strip[], say: (line: string) => void): string[]
       if (i % 12 === 0 && !onRoad(car)) { last = `left the road at s=${far.toFixed(0)}`; break; }
       stuck = i > 400 && car.telemetry.speed < 1 ? stuck + 1 : 0; if (stuck > 120) { if (st.shut[1] && far > st.s[st.n - 1] - 42) { last = 'done'; break; } last = `stuck at s=${far.toFixed(0)}`; break; }
     }
-    if (last !== 'done') { const f = frameAt(st, far); failed.push(`${st.id} ${last || 'did not finish'} of ${st.s[st.n - 1].toFixed(0)} (${f.x.toFixed(0)}, ${f.y.toFixed(1)}, ${f.z.toFixed(0)})`); } else if (worst > 2.5) failed.push(`${st.id} wandered ${worst.toFixed(1)} m`);
+    if (last !== 'done') { const f = frameAt(st, far); failed.push(`${st.id} ${last || 'did not finish'} of ${st.s[st.n - 1].toFixed(0)} (${f.x.toFixed(0)}, ${f.y.toFixed(1)}, ${f.z.toFixed(0)})`); } else if (worst > (st.junction ? 3 : 2.5)) failed.push(`${st.id} wandered ${worst.toFixed(1)} m`); // links across streets have tight turns
     say(`${st.id}: worst offset ${worst.toFixed(2)} m`);
   }
   return failed;

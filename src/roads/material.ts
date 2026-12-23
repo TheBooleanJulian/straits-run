@@ -21,6 +21,7 @@ float paint = 0.0, stud = 0.0;
   float lx = (vRoad.x - ${MARGIN.toFixed(1)} - x) / laneW, inLane = step(0.0, lx) * step(lx, lanes), across = abs(fract(lx) - 0.5);
   float wear = fbm(vec2(x * 0.35, s * 0.035)), grit = vnoise(vPos * 26.0) * 0.6 + vnoise(vPos * 11.0) * 0.4;
   float leftOpen = step(0.5, vMark.x) * step(vMark.x, 1.5), rightOpen = step(0.5, vMark.y) * step(vMark.y, 1.5), from = vRoad.x - ${MARGIN.toFixed(1)};
+  float leftBare = step(2.5, vMark.x), rightBare = step(2.5, vMark.y); // the road this one joins draws the line instead
   diffuseColor.rgb *= 0.82 + 0.36 * wear;                                                  // long streaks of wear
   diffuseColor.rgb *= 1.0 + near * (grit - 0.5) * 0.45;                                    // stone chips
   diffuseColor.rgb *= 1.0 - inLane * 0.13 * smoothstep(0.13, 0.0, abs(across - 0.23));     // polished wheel tracks
@@ -31,8 +32,8 @@ float paint = 0.0, stud = 0.0;
   diffuseColor.rgb *= 1.0 + 0.10 * (1.0 - inLane) * (1.0 - leftOpen * step(x, 4.0));                                         // paler, dustier shoulder
   // Edge lines turn into short dashes where traffic joins or leaves, then a hatched nose where the roads part.
   float sw = fwidth(s), shortDash = mix(smoothstep(0.0, max(sw, 0.01), mod(s, 2.0)) * smoothstep(1.0 + max(sw, 0.01), 1.0, mod(s, 2.0)), 0.5, smoothstep(0.6, 2.0, sw));
-  paint = max(line(x, ${SHOULDER.toFixed(1)}, mix(0.2, 0.3, leftOpen)) * mix(1.0, shortDash, leftOpen), line(x, from, mix(0.2, 0.3, rightOpen)) * mix(1.0, shortDash, rightOpen));
-  float nose = step(1.5, vMark.x) * step(x, ${SHOULDER.toFixed(1)}) + step(1.5, vMark.y) * step(from, x), slant = mod(s + (vMark.x > 1.5 ? x : -x), 4.0), haze = smoothstep(0.8, 3.0, sw);
+  paint = max(line(x, ${SHOULDER.toFixed(1)}, mix(0.2, 0.3, leftOpen)) * mix(1.0, shortDash, leftOpen) * (1.0 - leftBare), line(x, from, mix(0.2, 0.3, rightOpen)) * mix(1.0, shortDash, rightOpen) * (1.0 - rightBare));
+  float nose = step(1.5, vMark.x) * (1.0 - leftBare) * step(x, ${SHOULDER.toFixed(1)}) + step(1.5, vMark.y) * (1.0 - rightBare) * step(from, x), slant = mod(s + (vMark.x > 1.5 ? x : -x), 4.0), haze = smoothstep(0.8, 3.0, sw);
   paint = max(paint, nose * mix(smoothstep(0.0, max(sw, 0.02), slant) * smoothstep(1.1 + max(sw, 0.02), 1.1, slant), 0.27, haze));
   float k = floor(lx + 0.5), sf = fwidth(s), d = mod(s, 12.0), at = vRoad.x - ${MARGIN.toFixed(1)} - k * laneW;
   float dash = mix(smoothstep(0.0, max(sf, 0.01), d) * smoothstep(4.0 + max(sf, 0.01), 4.0, d), 0.33, smoothstep(3.0, 9.0, sf));
@@ -65,6 +66,22 @@ export function concreteMaterial(): THREE.Material {
 { float run = vWorld.x * 0.8 + vWorld.z * 0.6, n = fbm(vec2(run * 0.25, vWorld.y * 0.7)), drip = fbm(vec2(run * 1.6, vWorld.y * 0.12));
   diffuseColor.rgb *= 0.74 + 0.30 * n + 0.18 * drip; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.74, 0.66), smoothstep(0.5, 0.75, drip) * 0.55); }`)
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * 0.16 * night;\n#include <opaque_fragment>');
+  };
+  return m;
+}
+
+/** Seconds, for the moving stripes on the fence. */
+export const FENCE_TIME = { value: 0 };
+/** The glowing screen where the drivable area ends: brightest at the foot, with slow stripes rising through it. */
+export function fenceMaterial(color: THREE.ColorRepresentation): THREE.Material {
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.time = FENCE_TIME;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFence;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvFence = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFence; uniform float time;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ float up = vFence.y, base = pow(1.0 - up, 2.2), lines = smoothstep(0.42, 0.5, abs(fract(up * 6.0 - time * 0.6) - 0.5)), grid = smoothstep(0.46, 0.5, abs(fract(vFence.x * 0.5) - 0.5));
+  diffuseColor.a = clamp(0.10 + 0.55 * base + 0.22 * lines * (1.0 - up) + 0.12 * grid * (1.0 - up), 0.0, 1.0) * smoothstep(1.0, 0.85, up); }`);
   };
   return m;
 }

@@ -21,11 +21,12 @@ export function buildNetwork(buffer: ArrayBuffer): Network {
     const a = at; at += h.n; const st = makeStrip(h.id, h.parts.find(p => p.road)?.road ?? '', h.kind, 0, Array.from({ length: h.n }, (_, i) => ({ x: c.x[a + i], y: c.y[a + i], z: c.z[a + i], half: c.half[a + i] })));
     st.flags = c.flags.slice(a, at); st.phase = c.phase.slice(a, at); st.median = c.median.slice(a, at); st.parts = h.parts; st.arrows = h.arrows; st.shut = [h.from < 0, h.to < 0]; return st;
   });
-  // A slip road is dead when it only ever reaches a street, where an unseen barrier stops the player.
-  const dead = head.strips.map(h => h.to < 0); for (let again = true; again;) { again = false; head.strips.forEach((h, k) => { if (!dead[k] && h.kind === 'ramp' && dead[h.to]) dead[k] = again = true; }); }
+  // A slip road is dead when every way on from it, straight on or by a slip road that leaves it, only reaches a street, where a barrier stops the player.
+  const leaves = head.strips.map(() => [] as number[]); for (const e of head.exits) leaves[e.strip].push(e.to);
+  const dead = head.strips.map(h => h.kind === 'ramp'); for (let again = true; again;) { again = false; head.strips.forEach((h, k) => { if (dead[k] && ((h.to >= 0 && !dead[h.to]) || leaves[k].some(m => !dead[m]))) { dead[k] = false; again = true; } }); }
   const quiet = head.strips.map((h, k) => dead[k] || !!h.quiet); for (let again = true; again;) { again = false; head.strips.forEach((h, k) => { if (!quiet[k] && h.kind === 'ramp' && quiet[h.to] && head.strips[h.to].kind === 'ramp') quiet[k] = again = true; }); }
-  strips.forEach((st, k) => { const h = head.strips[k]; st.dead = dead[k]; st.quiet = quiet[k]; if (h.from >= 0) st.from = strips[h.from]; if (h.to >= 0) st.to = strips[h.to]; });
-  return { strips, index: new StripIndex(strips), source: head.source, shift: head.shift, exits: head.exits.map(e => ({ ...e, strip: strips[e.strip], to: strips[e.to] })), gantries: head.gantries };
+  strips.forEach((st, k) => { const h = head.strips[k]; st.dead = dead[k]; st.quiet = quiet[k]; st.junction = !!h.junction; if (h.from >= 0) st.from = strips[h.from]; if (h.to >= 0) st.to = strips[h.to]; });
+  return { strips, index: new StripIndex(strips), source: head.source, shift: head.shift, exits: head.exits.map(e => ({ ...e, strip: strips[e.strip], to: strips[e.to], closed: dead[e.to] })), gantries: head.gantries };
 }
 /** The file is stored compressed. */
 export async function loadNetwork(url: string): Promise<Network> {
@@ -46,6 +47,7 @@ export function describe(net: Network, st: Strip, i: number): { code: string; na
   const p = partAt(st, i);
   if (st.kind === 'turnaround') return { code: p.road === 'LBR' ? '' : p.road, name: NAMES[p.road], heading: 'End of the map: turning back' };
   if (p.road) return { code: p.road === 'LBR' ? '' : p.road, name: NAMES[p.road], heading: `${BOUND[p.id.slice(-1)]}, towards ${TOWARDS[p.id] ?? '…'}` };
+  if (st.junction) { const [kind, rest] = p.id.split('>'), to = rest?.split(' ')[0] ?? '', road = to.split('-')[0]; return { code: '', name: kind === 'U-turn' ? 'U-turn' : 'Junction', heading: road ? `Back onto the ${road === 'LBR' ? 'main road' : road}${TOWARDS[to] ? `, towards ${TOWARDS[to]}` : ''}` : 'Back onto the expressway' }; }
   const e = net.exits.find(o => o.to === st), next = st.parts.find(q => q.at > i && q.road)?.road ?? into(st);
   if (e) return { code: '', name: e.num ? `Exit ${e.num}` : 'Slip road', heading: `Towards ${e.lines.filter(Boolean).join(', ')}` };
   return { code: '', name: 'Slip road', heading: next ? `Joining the ${next === 'LBR' ? 'main road' : next}` : 'Leaving the expressway' };

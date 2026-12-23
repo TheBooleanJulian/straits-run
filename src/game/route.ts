@@ -12,7 +12,7 @@ export function plan(net: Network, from: Place, to: Place): Route {
   const start = find(net, ...from), goal = find(net, ...to); if (!start || !goal) throw new Error(`No such place: ${start ? to : from}`);
   interface Step { strip: Strip; a: number; cost: number; back?: Step; left?: number; exit?: Turnoff }
   const open: Step[] = [{ strip: start.strip, a: start.s, cost: 0 }], best = new Map<string, number>();
-  const push = (from: Step, left: number, strip: Strip, a: number | undefined, exit?: Turnoff) => { if (a === undefined || strip.dead || left < from.a) return; const cost = from.cost + left - from.a, k = `${strip.id}@${Math.round(a)}`; if (cost < (best.get(k) ?? Infinity)) { best.set(k, cost); open.push({ strip, a, cost, back: from, left, exit }); } };
+  const push = (from: Step, left: number, strip: Strip, a: number | undefined, exit?: Turnoff) => { if (a === undefined || strip.dead || strip.junction /* races keep to the expressways and the links between them */ || left < from.a) return; const cost = from.cost + left - from.a, k = `${strip.id}@${Math.round(a)}`; if (cost < (best.get(k) ?? Infinity)) { best.set(k, cost); open.push({ strip, a, cost, back: from, left, exit }); } };
   let done: Step | undefined; while (open.length) { open.sort((p, q) => q.cost - p.cost); const p = open.pop()!, st = p.strip; if (st === goal.strip && p.a < 0) { done = p; break; }
     if (st === goal.strip && goal.s > p.a) open.push({ strip: st, a: -1, cost: p.cost + goal.s - p.a, back: p, left: goal.s });
     for (const e of net.exits) if (e.strip === st && !e.closed) push(p, landing(net, e.to, 0, st) ?? e.s, e.to, 0, e);

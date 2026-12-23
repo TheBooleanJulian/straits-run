@@ -36,6 +36,8 @@ export interface Strip {
   dead: boolean;
   /** Other traffic keeps off: it crosses another road on the level, or leads to a street or to a road that does. */
   quiet: boolean;
+  /** A link across a street junction, from an exit back up to the expressway. A game device. */
+  junction: boolean;
   from?: Strip; to?: Strip;
 }
 
@@ -47,7 +49,7 @@ export function makeStrip(id: string, road: string, kind: Strip['kind'], lanes: 
   const n = pts.length;
   const make = () => new Float64Array(n);
   const st: Strip = { id, road, kind, lanes, n, x: make(), y: make(), z: make(), tx: make(), tz: make(), s: make(), half: make(),
-    flags: new Uint16Array(n), phase: make(), median: new Uint8Array(n).fill(255), parts: [{ at: 0, id, road }], arrows: [], shut: [false, false], dead: false, quiet: false };
+    flags: new Uint16Array(n), phase: make(), median: new Uint8Array(n).fill(255), parts: [{ at: 0, id, road }], arrows: [], shut: [false, false], dead: false, quiet: false, junction: false };
   pts.forEach((p, i) => { st.x[i] = p.x; st.y[i] = p.y; st.z[i] = p.z; st.half[i] = p.half; });
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
