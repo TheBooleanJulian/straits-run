@@ -16,9 +16,9 @@ export interface VehicleSpec {
   engine: string;
 }
 
-/** The first car: sized like a current Corolla-class compact saloon. The body is our own drawing and carries no maker's name or badge. */
+/** The player's car, the Doyoda Aldis: sized like a current Corolla Altis. The game shows only the made-up name; no maker's badge is drawn. */
 export const TUNER: VehicleSpec = {
-  id: 'tuner', name: 'Compact saloon (working name)', mass: 1260,
+  id: 'tuner', name: 'Doyoda Aldis', mass: 1260,
   wheelbase: 2.73, track: 1.57, wheelRadius: 0.33, cgHeight: 0.46,
   body: { width: 1.8, height: 0.66, length: 4.6 },
   spring: 46000, damper: 4200, travel: 0.3,

@@ -45,6 +45,12 @@ export function engineLoop(rate: number, rpm: number, load: number, engine: Engi
   }
   return level(out, 0.24, 1 + load * 1.6);
 }
+/** The motor whine of an electric car going past: a few steady tones, one second long so it loops without a click. */
+export function whineLoop(rate: number): Float32Array<ArrayBuffer> {
+  const n = rate, out = new Float32Array(n), rnd = noiseSource(11);
+  for (let i = 0; i < n; i++) { const t = i / rate; out[i] = Math.sin(6.28318 * 440 * t) * 0.5 + Math.sin(6.28318 * 880 * t + 1) * 0.25 + Math.sin(6.28318 * 1320 * t + 2) * 0.12 + Math.sin(6.28318 * 3100 * t) * 0.06 + rnd() * 0.05; }
+  return level(out, 0.12, 1);
+}
 /** How many times a second an engine fires at this speed: half the cylinders every turn of the crank. */
 export const firingRate = (engine: Engine, rpm: number) => (rpm / 60) * engine.firing.length / 2;
 

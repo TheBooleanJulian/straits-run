@@ -1,9 +1,13 @@
-import { echo, engineLoop, ENGINES, mix, noiseLoop, squealLoop, type Drive, type Engine } from './synth.ts';
+import type { Power } from '../traffic/designs.ts';
+import { echo, engineLoop, ENGINES, mix, noiseLoop, squealLoop, whineLoop, type Drive, type Engine } from './synth.ts';
 
 interface Loop { src: AudioBufferSourceNode; gain: GainNode }
 const LOW = 1800, HIGH = 4800;
 
 /** The player's car as heard from the chase camera. Create it inside a click or key press: browsers block sound before one. */
+/** Which passing-engine loop: 0 petrol, 1 diesel, 2 electric. A hybrid runs on its motor below about 45 km/h. */
+export function humFor(power: Power, speed: number): number { return power === 'diesel' ? 1 : power === 'ev' || (power === 'hybrid' && speed < 12.5) ? 2 : 0; }
+
 export class CarSound {
   readonly ctx: AudioContext;
   readonly out: GainNode;
@@ -29,7 +33,7 @@ export class CarSound {
     const loop = (b: AudioBuffer, to: AudioNode): Loop => { const src = c.createBufferSource(), g = gain(to); src.buffer = b; src.loop = true; src.connect(g); src.start(0, Math.random() * b.duration); return { src, gain: g }; };
     this.engineGain = gain(this.bus); this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.Q.value = 0.5; this.tone.connect(this.engineGain);
     for (const ref of [LOW, HIGH]) for (const load of [0, 1]) this.engine.push({ ref, load, loop: loop(buffer(engineLoop(c.sampleRate, ref, load, engine)), this.tone) });
-    this.hums = [buffer(engineLoop(c.sampleRate, 2400, 0.4, ENGINES.i4)), buffer(engineLoop(c.sampleRate, 1300, 0.6, ENGINES.diesel6))]; // passing cars and lorries
+    this.hums = [buffer(engineLoop(c.sampleRate, 2400, 0.4, ENGINES.i4)), buffer(engineLoop(c.sampleRate, 1300, 0.6, ENGINES.diesel6)), buffer(whineLoop(c.sampleRate))]; // passing petrol cars, diesels and electric cars
     this.hiss = buffer(noiseLoop(c.sampleRate, 2.5, 0, 4)); this.rumble = buffer(noiseLoop(c.sampleRate, 3.1, 1, 9));
     const shaped = (b: AudioBuffer, type: BiquadFilterType, f: number, q: number) => { const filter = c.createBiquadFilter(); filter.type = type; filter.frequency.value = f; filter.Q.value = q; filter.connect(this.bus); return { ...loop(b, filter), filter }; };
     this.road = shaped(this.rumble, 'lowpass', 300, 0.4); this.wind = shaped(this.hiss, 'bandpass', 520, 0.45); this.squeal = shaped(buffer(squealLoop(c.sampleRate, 2.7, 6)), 'bandpass', 1300, 0.5); this.scrape = shaped(this.hiss, 'bandpass', 2100, 1.4);
@@ -61,7 +65,7 @@ export class CarSound {
   }
   private voices: { id: number; loop: Loop; filter: BiquadFilterNode; pan: StereoPannerNode; hum: Loop[] }[] = [];
   /** Nearby vehicles: side -1 (left) to 1 (right), closing = how fast they approach in m/s. */
-  passing(near: { id: number; dist: number; side: number; closing: number; speed: number; heavy: boolean }[]) {
+  passing(near: { id: number; dist: number; side: number; closing: number; speed: number; heavy: boolean; power?: Power }[]) {
     const c = this.ctx, t = c.currentTime;
     while (this.voices.length < 3) { const pan = c.createStereoPanner(), filter = c.createBiquadFilter(); pan.connect(this.bus); filter.type = 'bandpass'; filter.Q.value = 0.5; filter.connect(pan); const g = c.createGain(); g.gain.value = 0; g.connect(filter); const src = c.createBufferSource(); src.buffer = this.voices.length % 2 ? this.hiss : this.rumble; src.loop = true; src.connect(g); src.start(0, this.voices.length * 0.7);
       const hum = this.hums.map(b => { const h = c.createBufferSource(), hg = c.createGain(); hg.gain.value = 0; hg.connect(pan); h.buffer = b; h.loop = true; h.connect(hg); h.start(0, Math.random() * b.duration); return { src: h, gain: hg }; });
@@ -70,8 +74,10 @@ export class CarSound {
     for (const n of near) { const v = this.voices.find(o => o.id === n.id) ?? this.voices.find(o => o.id < 0); if (!v) continue; v.id = n.id;
       v.loop.gain.gain.setTargetAtTime(Math.min(1.1, ((n.heavy ? 5.5 : 3.6) * Math.min(1, (n.speed + Math.abs(n.closing)) / 45)) / Math.max(3, n.dist)) * Math.max(0, 1 - n.dist / 70), t, 0.05);
       v.pan.pan.setTargetAtTime(n.side, t, 0.05); v.filter.frequency.setTargetAtTime((n.heavy ? 260 : 520) * (1 + n.closing / 120), t, 0.06); v.loop.src.playbackRate.setTargetAtTime(343 / Math.max(200, 343 - n.closing), t, 0.05);
-      // Each kind has its own engine: a petrol four in cars, a big diesel six in lorries, both shifted by the Doppler effect.
-      const near1 = Math.max(0, 1 - n.dist / 55) / Math.max(4, n.dist) * 2.2, doppler = 343 / Math.max(200, 343 - n.closing); v.hum.forEach((h, k) => { h.gain.gain.setTargetAtTime((k === 1) === n.heavy ? near1 : 0, t, 0.06); h.src.playbackRate.setTargetAtTime(doppler * (0.75 + Math.min(1, n.speed / 30) * 0.45), t, 0.08); }); }
+      // Each vehicle sounds like what drives it: a petrol four, a diesel, or an electric motor's whine (a hybrid at low speed too),
+      // all shifted by the Doppler effect.
+      const near1 = Math.max(0, 1 - n.dist / 55) / Math.max(4, n.dist) * 2.2, doppler = 343 / Math.max(200, 343 - n.closing), voice = humFor(n.power ?? (n.heavy ? 'diesel' : 'petrol'), n.speed);
+      v.hum.forEach((h, k) => { h.gain.gain.setTargetAtTime(k === voice ? near1 * (k === 2 ? 0.55 : 1) : 0, t, 0.06); h.src.playbackRate.setTargetAtTime(doppler * (k === 2 ? 0.6 + Math.min(1, n.speed / 30) * 0.8 : 0.75 + Math.min(1, n.speed / 30) * 0.45), t, 0.08); }); }
   }
   private shiftUntil = 0;
   private busy(t: number) { return t < this.shiftUntil; }

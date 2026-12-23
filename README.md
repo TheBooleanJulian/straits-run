@@ -82,7 +82,13 @@ as long as the game is public; the game's credits link to them. **Keep our own c
 
 All models, textures and sounds are made in code, so there are no asset files to load or license. Engine sound is built from the
 engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `src/audio/synth.ts`, chosen per car in
-`src/vehicle/spec.ts`). The player's car has the proportions of a Corolla-class saloon but no maker's name, badge or styling.
+`src/vehicle/spec.ts`). The player's car is the Doyoda Aldis, sized like a Corolla Altis.
+
+Traffic has 60 models, ten in each group (saloons and hatchbacks, SUVs, MPVs, vans and pick-ups, lorries, buses), picked from what is
+most common on Singapore's roads. Each is a close look-alike under a made-up name (Doyoda Aldis, Honta Vesel, Tezla Modal Y and so on),
+with no real maker's name, badge or logo. Each model is a few lines of numbers in `src/traffic/designs.ts`, built by `src/traffic/bodies.ts`.
+`npm run render:fleet` draws them all into [docs/fleet.png](docs/fleet.png) without a browser. Passing electric cars whine instead of
+growl, and hybrids do too below about 45 km/h. Names this close to the real ones may still carry trademark risk in a commercial release.
 
 Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
 Node's built-in runner (Node 22.12 or newer).
