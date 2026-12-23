@@ -15,7 +15,8 @@
     "import:island": "node tools/import-island.mjs",
     "build:network": "node --experimental-strip-types --no-warnings tools/build-network.ts",
     "build:buildings": "node --experimental-strip-types --no-warnings tools/build-buildings.ts",
-    "check:roads": "node --experimental-strip-types --no-warnings tools/check-roads.ts"
+    "check:roads": "node --experimental-strip-types --no-warnings tools/check-roads.ts",
+    "render:fleet": "node --experimental-strip-types --no-warnings tools/render-fleet.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

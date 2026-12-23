@@ -51,6 +51,20 @@ Everything below passes the tests, but most of it is visual and needs a drive to
       deducted. Rates are a simplified schedule ($1 to $4) from LTA's car rates of 23 Nov 2026, not each gantry's own.
       *Open:* match each gantry to its real rates.
 
+## Traffic line-up, 2026-12-23
+
+Worked on in the pull request "feat: sixty Singapore traffic models" (branch `feature/sg-fleet`).
+
+- [ ] *Needs Julian:* drive and look at the traffic up close. Each model should be recognisable from its outline, lamps and grille;
+      [docs/fleet.png](docs/fleet.png) shows all 60 from front and back. Say which ones don't read as their real car.
+- [ ] *Needs Julian:* the names are sound-alikes of the real ones, as asked. Before a commercial release, have them checked for
+      trademark risk along with the OpenStreetMap licence.
+- [ ] *Needs Julian:* listen to passing electric cars and hybrids (a motor whine in place of the engine).
+- [x] Where a lane ends, a car stopped behind now lets the waiting car in. This fixed jams that the random-traffic test found with
+      other seeds. The BKE southbound to KJE merge still lets cars overlap with some seeds (it did before too).
+- [ ] Not in this change: motorcycles (15% of Singapore's vehicles) and taxis in their liveries. Both need their own traffic rules.
+- [ ] Prime movers carry a 20-foot container as one rigid body; a 40-foot trailer would need to bend round corners.
+
 ## Next for the code
 
 - [ ] Extract the shared folders into a versioned package once handling and phone results are settled. First move what `src/roads/` uses from `src/game/netfile.ts` (flags and part names) into `src/roads/`.
