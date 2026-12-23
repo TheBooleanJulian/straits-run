@@ -79,7 +79,10 @@ Worked on in the pull request "feat: sixty Singapore traffic models" (branch `fe
 
 - [ ] Extract the shared folders into a versioned package once handling and phone results are settled. First move what `src/roads/` uses from `src/game/netfile.ts` (flags and part names) into `src/roads/`.
 - [ ] Map: hills; buildings mapped as relations (some landmarks); block numbers on flats.
-- [ ] Car damage: parts that dent, come loose and affect driving.
+- [x] Car damage (2026-12-23): by corner. A knock at the front costs engine power and adds drag, a damaged corner loses grip, a
+      front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
+      hit. Repair is in the pause menu, and every race starts repaired. *Needs Julian:* a crash or two; pins on the map.
+- [ ] Car damage, later: parts that come loose, smoke, and a slower repair.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).
 - [ ] Races: tune how fast the rivals are after some real play (`RIVALS` in `src/game/race.ts`); more courses in `src/game/routes.ts`.

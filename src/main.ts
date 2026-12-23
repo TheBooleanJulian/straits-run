@@ -65,7 +65,11 @@ async function boot() {
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
   const gantries = placeGantries(net), erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
-  const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
+  const car = new Car(physics, TUNER), model = new CarModel(TUNER);
+  // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
+  car.damage.onImpact = i => { model.dent(i.point, i.dir, i.depth); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
+  const repair = () => { car.damage.clear(); model.repair(); dented = true; };
+  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
@@ -81,6 +85,7 @@ async function boot() {
 
   /** Near the closed end of an exit, going back means the main road; anywhere else it is this very spot. */
   const closing = () => !!here && here.strip.dead && here.strip.shut[1] && here.strip.s[here.strip.n - 1] - here.s < 160, back = () => race ? race.back : closing() ? wayBack(net, here!.strip, here!.s) : last;
+  let dented = false;
   let sound: CarSound | null = null, muted = false, hit = 0, scrape = false, joint = 0;
   let playing = false, paused = true, debug = params.has('debug');
   const menu = $<HTMLDialogElement>('menu');
@@ -111,7 +116,7 @@ async function boot() {
   const trace = (r: Route) => { const p = new Path2D(); for (let d = 0; d <= r.length; d += 25) { const o = spotAt(r, d), f = frameAt(o.strip, o.s); if (d) p.lineTo(f.x, f.z); else p.moveTo(f.x, f.z); } return p; };
   const leave = () => { race = null; traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); $('again').hidden = $('leave').hidden = true; $('races').hidden = $('home').hidden = false; apply(); };
   const enter = (c: Course) => {
-    leave(); const r = new Race(net, c, traffic), a = spotAt(r.route, 5 * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140);
+    leave(); repair(); const r = new Race(net, c, traffic), a = spotAt(r.route, 5 * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140);
     gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); $('again').hidden = $('leave').hidden = false; $('races').hidden = $('home').hidden = true;
     for (const d of [menu, pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
   };
@@ -149,7 +154,7 @@ async function boot() {
   full.onchange = () => { settings.full = full.checked; saveSettings(settings); if (settings.full) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } };
   const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
   volume.oninput = () => { settings.volume = Number(volume.value); muted = false; saveSettings(settings); sound?.setVolume(settings.volume); };
-  $('pause').onclick = pause; $('resume').onclick = () => { goFull(); menu.close(); }; $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(back());
+  $('pause').onclick = pause; $('resume').onclick = () => { goFull(); menu.close(); }; $('home').onclick = () => { putAt(spawn); menu.close(); }; $('repair').onclick = () => { repair(); menu.close(); }; $('reset').onclick = () => putAt(back());
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
 
@@ -172,7 +177,7 @@ async function boot() {
       while (acc >= STEP) {
         old.p.copy(now.p); old.q.copy(now.q);
         car.update(STEP, auto && here ? follow(car, here.strip, net.index, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 10, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : input.controls);
-        skids.update(car.telemetry); traffic.step(STEP, player()); const was = car.body.linvel(); physics.step(); traffic.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); read(); acc -= STEP;
+        skids.update(car.telemetry); traffic.step(STEP, player()); const was = car.body.linvel(); physics.step(); traffic.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); if (car.collide(was)) dented = true; read(); acc -= STEP;
         if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + TUNER.cgHeight - now.p.y) < 1.5); race.step(STEP, under); }
       }
       if (race?.finish != null && !result.open) { raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
@@ -210,7 +215,7 @@ async function boot() {
     renderer.render(scene, chase.camera); skids.drawn();
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
+      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); if (dented) { dented = false; hud.damage(car.damage.zones); } hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);
