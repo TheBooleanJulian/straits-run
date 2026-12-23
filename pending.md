@@ -11,12 +11,51 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Playtest of the live version, 2026-12-23 (Julian)
+
+Worked on in the pull request "fix: junctions, exits, walls, lamps, ERP, engine sound and car" (branch `fix/playtest-2026-12-23`).
+Everything below passes the tests, but most of it is visual and needs a drive to confirm.
+
+### Bugs
+
+- [x] **Street lamps go through flyovers.** Edge lamps on a raised road now stand on its barrier wherever another road passes
+      below. `tests/lamps.test.ts` checks every lamp on the map. *Needs Julian:* look at the PIE/TPE and KJE/BKE flyovers.
+- [~] **Expressway junctions.** Slip roads that split off another slip road were wrongly treated as closed, so many real links
+      (for example PIE eastbound to the CTE and the KPE) were shut. They are open now: 44 movements between expressways, and
+      `tests/junctions.test.ts` drives every one, except BKE southbound to KJE westbound by Woodlands Road, where the car loses its
+      way where slip roads cross on the level. Some real movements are still missing from the map data itself, where the
+      OpenStreetMap extract stops a link short (for example TPE eastbound exit 1 to the PIE, PIE westbound exit 12 to the KPE, AYE
+      exit 22 to the PIE). *Needs:* a fresh Overpass extract in `data/source/`, which this environment couldn't download.
+- [x] **Mouse pointer disappears on the map.** Not reproduced; the map now draws its own crosshair under a mouse, and the cursor
+      changes while dragging. *Needs Julian:* confirm on Windows.
+- [~] **Merge lane markings.** Where a slip road lies inside the lanes of the road it joins or leaves, its edge line is no longer
+      drawn, so only one line shows. Arrows that would not fit inside a lane are left out (51). *Needs Julian:* TPE eastbound
+      before exit 7, KPE southbound before exit 6.
+- [~] **Walls.** A barrier used to run one sample (4 m) past the point where another road begins, into that road's lanes. Barriers
+      now stop where the neighbouring surface starts and get a plain end. *Needs Julian:* the TPE slip road under the flyover and
+      the KPE southbound exit 6 split.
+
+### Changes
+
+- [~] **Exits must not just stop.** 126 links across street junctions (26 U-turns) from 118 of the 283 exits that stopped at a
+      street; with the junction fix, 140 of 374 exits are still closed (307 before). The rest stop at a glowing screen. A link is
+      left out where it would cross another road or a building, or turn tighter than 6 m.
+- [x] **Make invisible walls visible:** a glowing, translucent screen in the accent colour wherever the drivable area ends.
+- [x] **Corolla-sized car.** Proportions of a current Corolla-class saloon (roof 1.43 m, steeper windscreen, roof peak over the
+      front seats, short boot). No Toyota name, badge or styling, because of the commercial licence. Handling unchanged.
+      *Needs Julian:* a look; a licensed asset is still an open question.
+- [x] **Engine sound from the engine type.** `ENGINES` in `src/audio/synth.ts`: three, four, flat four, six, V6, cross-plane V8 and a
+      diesel six. The player's car now has a 2.0 litre turbo four (it was a generic six); passing cars and lorries have their own.
+      *Needs Julian:* a listen, since the sound approved on 2026-12-23 has changed.
+- [x] **ERP gantries.** All 32 drawn on their roads, with a rate panel. Morning and evening peaks beep and show a charge; nothing is
+      deducted. Rates are a simplified schedule ($1 to $4) from LTA's car rates of 23 Nov 2026, not each gantry's own.
+      *Open:* match each gantry to its real rates.
+
 ## Next for the code
 
 - [ ] Extract the shared folders into a versioned package once handling and phone results are settled. First move what `src/roads/` uses from `src/game/netfile.ts` (flags and part names) into `src/roads/`.
-- [ ] Map: hills; buildings mapped as relations (some landmarks); block numbers on flats; ERP gantries (positions are already in `island.json`).
+- [ ] Map: hills; buildings mapped as relations (some landmarks); block numbers on flats.
 - [ ] Car damage: parts that dent, come loose and affect driving.
-- [ ] Engine sound per vehicle type.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).
 - [ ] Races: tune how fast the rivals are after some real play (`RIVALS` in `src/game/race.ts`); more courses in `src/game/routes.ts`.

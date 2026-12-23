@@ -22,5 +22,9 @@ export class Hud {
     const key = [code, name, heading, next].join('|'); if (key === this.shown) return; this.shown = key;
     $('code').textContent = code; $('code').hidden = !code; $('road').textContent = name; $('heading').textContent = heading; $('next').textContent = next; $('next').hidden = !next;
   }
+  private erpUntil = 0;
+  /** A short note after passing under an ERP gantry. */
+  erp(text: string, now: number) { const e = $('erp'); e.textContent = text; e.hidden = false; this.erpUntil = now + 4500; }
+  tick(now: number) { if (this.erpUntil && now > this.erpUntil) { $('erp').hidden = true; this.erpUntil = 0; } }
   signals(left: boolean, right: boolean) { $('sig-left').classList.toggle('on', left); $('sig-right').classList.toggle('on', right); }
 }

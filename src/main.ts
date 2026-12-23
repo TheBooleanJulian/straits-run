@@ -2,6 +2,7 @@ import './ui/style.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CarSound } from './audio/carsound.ts';
+import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
@@ -16,6 +17,8 @@ import { Ground } from './game/ground.ts';
 import { Signs } from './game/signs.ts';
 import { describe, find, loadNetwork, wayBack } from './game/network.ts';
 import { Scenery } from './game/scenery.ts';
+import { CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
+import { ErpGantries } from './game/gantries.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input } from './input/input.ts';
 import { FLAG } from './game/netfile.ts';
@@ -50,6 +53,7 @@ async function boot() {
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
+  const gantries = placeGantries(net), erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
   const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
@@ -61,7 +65,7 @@ async function boot() {
   const putAt = (at: typeof last, lane = -1) => {
     /* Not on top of a rival. */ for (let k = 0; k < 6 && traffic.cars.some(c => { const g = frameAt(at.strip, at.s); return c.racer && Math.hypot(c.x - g.x, c.z - g.z) < 9; }) && lane < 0 && at.s > 20; k++) at = { ...at, s: at.s - 12 };
     const f = frameAt(at.strip, at.s), draw = QUALITY[settings.quality].draw; world.update(f.x, f.z, 0, 0, draw, 0); physics.step();
-    const lat = lane < 0 ? 0 : laneAt(at.strip, at.s, lane); car.place(f.x - f.tz * lat, f.y, f.z + f.tx * lat, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0;
+    const lat = lane < 0 ? 0 : laneAt(at.strip, at.s, lane); car.place(f.x - f.tz * lat, f.y, f.z + f.tx * lat, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0; toll.reset();
   };
 
   /** Near the closed end of an exit, going back means the main road; anywhere else it is this very spot. */
@@ -101,7 +105,7 @@ async function boot() {
     const rush = RUSH[settings.time]; traffic.pace = rush.pace; traffic.tide(rush.tide);
     traffic.target = Math.round((race ? Math.min(rush.cars, 60) * 0.7 : rush.cars) * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
   };
-  const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); fleet.night(n); };
+  const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
   addEventListener('resize', resize);
   const touch = (on: boolean) => document.documentElement.classList.toggle('touch', on);
@@ -148,6 +152,8 @@ async function boot() {
       const kept = hits.find(h => h.strip === here?.strip && h.s < h.strip.s[h.strip.n - 1] - 7), found = kept ?? hits.find(h => h.strip !== here?.strip) ?? hits[0];
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
       if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(race ? race.back : last);
+      // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
+      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { hud.erp(paid.amount ? `ERP ${dollars(paid.amount)}, peak hour. Not deducted. Today: ${dollars(toll.total)}` : 'ERP gantry: no charge at this hour', t); sound?.beep(paid.amount ? 2 : 1); } }
     } else world.update(now.p.x, now.p.z, 0, 0, q.draw, 6);
 
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
@@ -174,7 +180,7 @@ async function boot() {
     renderer.render(scene, chase.camera); skids.drawn();
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.signals(left, right); if (race) raceHud.update(race);
+      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);
@@ -189,7 +195,7 @@ async function boot() {
   if (import.meta.env.DEV) Object.assign(window, { game: { find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
-  const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
+  const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume, ENGINES[TUNER.engine]); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
   const begin = () => { $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
   $('status').hidden = true; $('start').hidden = $('start-race').hidden = false; $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();

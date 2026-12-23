@@ -53,7 +53,7 @@ test('no road has lost part of its length, such as a loop', () => {
 test('roads are drivable: no kinks, tight bends, steep slopes or steps', () => {
   const bad = new Map<string, string>();
   for (const st of net.strips) {
-    const minRadius = st.kind === 'carriageway' ? 45 /* several expressways end in a real one-lane loop */ : st.kind === 'ramp' ? 10 : 17; let tightest = Infinity;
+    const minRadius = st.kind === 'carriageway' ? 45 /* several expressways end in a real one-lane loop */ : st.junction ? 6 /* a U-turn across a street, taken slowly */ : st.kind === 'ramp' ? 10 : 17; let tightest = Infinity;
     for (let i = 1; i < st.n; i++) {
       const d = st.s[i] - st.s[i - 1], slope = Math.abs(st.y[i] - st.y[i - 1]) / d, turn = Math.abs(Math.atan2(st.tx[i - 1] * st.tz[i] - st.tz[i - 1] * st.tx[i], st.tx[i - 1] * st.tx[i] + st.tz[i - 1] * st.tz[i])), here = `s=${st.s[i].toFixed(0)}/${st.s[st.n - 1].toFixed(0)}`;
       if (d < 1 || d > 7) bad.set(`${st.id} spacing`, `${d.toFixed(1)} ${here}`);

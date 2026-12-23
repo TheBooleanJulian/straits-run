@@ -12,9 +12,11 @@ export interface VehicleSpec {
   steerMax: number; steerRate: number;
   /** 0 = none, 1 = strong. Steadies the car when it turns more or less than the wheels ask for. */
   stability: number;
+  /** Which engine it has, from ENGINES in audio/synth.ts: only the sound reads this. */
+  engine: string;
 }
 
-/** The first car: sized like a modern Japanese compact saloon. The body is our own drawing and carries no maker's name or badge. */
+/** The first car: sized like a current Corolla-class compact saloon. The body is our own drawing and carries no maker's name or badge. */
 export const TUNER: VehicleSpec = {
   id: 'tuner', name: 'Compact saloon (working name)', mass: 1260,
   wheelbase: 2.73, track: 1.57, wheelRadius: 0.33, cgHeight: 0.46,
@@ -25,4 +27,5 @@ export const TUNER: VehicleSpec = {
   gears: [3.4, 2.15, 1.55, 1.2, 0.98, 0.8], reverse: 3.3, finalDrive: 4.0, efficiency: 0.88, driveRear: 1,
   brakeForce: 14500, brakeFront: 0.62, dragArea: 0.78, downforce: 0.55,
   steerMax: 0.58, steerRate: 3.2, stability: 0.55,
+  engine: 'i4t',
 };
