@@ -7,6 +7,7 @@ import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
 import { Buildings } from './game/buildings.ts';
+import { nearSpot, placeChecks, type Check, type Spot } from './game/checks.ts';
 import { gate, scrap } from './game/gate.ts';
 import { Race } from './game/race.ts';
 import { plan, type Route } from './game/route.ts';
@@ -36,6 +37,8 @@ import { TUNER } from './vehicle/spec.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const STEP = 1 / 120;
+/** Every list of spots to check, one file per piece of work in src/game/checks/. */
+const CHECK_FILES = import.meta.glob<{ CHECKS: Check[] }>('./game/checks/*.ts', { eager: true });
 const credits = (src: { attributionUrl: string; provider: string; licenceUrl: string; licence: string }) => { for (const id of ['credit', 'credit2']) {
   const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
   $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Road heights, trees, traffic and many building heights are invented. A game, not a guide to real driving.');
@@ -76,6 +79,17 @@ async function boot() {
   const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net);
   const open = (d: HTMLDialogElement) => { if (!playing) return false; if (d.open) { d.close(); return false; } if (document.querySelector('dialog[open]')) return false; paused = true; input.clear(); d.showModal(); return true; };
   const pause = () => { open(menu); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); $('atlas-close').focus(); };
+  // Spots to check: pins on both maps, a list beside the big one, and a note on the display when driving past one.
+  const spots = placeChecks(net, Object.keys(CHECK_FILES).sort().flatMap(k => CHECK_FILES[k].CHECKS)), checkList = $('check-list'), checkPanel = $('checks'), checkButton = $<HTMLButtonElement>('atlas-checks');
+  const markPick = (p: Spot | null) => { for (const li of checkList.children) li.classList.toggle('on', li.getAttribute('data-id') === p?.id); if (p) checkList.querySelector(`[data-id="${p.id}"]`)?.scrollIntoView({ block: 'nearest' }); };
+  const goTo = (p: Spot) => { if (race) leave(); sheet.close(); putAt({ strip: p.strip, s: Math.max(0, p.s - 150) }); };
+  checkList.replaceChildren(...spots.map(p => { const li = document.createElement('li'), go = document.createElement('button'); li.dataset.id = p.id; go.textContent = 'Drive there'; go.onclick = e => { e.stopPropagation(); goTo(p); };
+    li.append(Object.assign(document.createElement('b'), { textContent: String(p.n) }), Object.assign(document.createElement('span'), { textContent: p.look }), Object.assign(document.createElement('small'), { textContent: `${p.at[0]} at ${(p.at[1] / 1000).toFixed(1)} km` }), go);
+    li.onclick = () => { atlas.pick(p, true); markPick(p); }; return li; }));
+  const showChecks = (on: boolean) => { checkPanel.hidden = !on; checkButton.setAttribute('aria-expanded', String(on)); };
+  const useChecks = () => { const on = settings.checks && spots.length > 0; atlas.checks = map.checks = on ? spots : []; checkButton.hidden = !on; checkButton.textContent = `To check (${spots.length})`; if (!on) showChecks(false); };
+  checkButton.onclick = () => showChecks(!!checkPanel.hidden); atlas.onPick = p => { if (p) showChecks(true); markPick(p); }; useChecks();
+  const showSpots = $<HTMLInputElement>('show-checks'); showSpots.checked = settings.checks; showSpots.onchange = () => { settings.checks = showSpots.checked; saveSettings(settings); useChecks(); };
   sheet.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
   for (const d of [menu, sheet]) d.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
@@ -184,6 +198,7 @@ async function boot() {
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);
+      const near = settings.checks ? nearSpot(spots, pos.x, pos.z) : null, note = $('check'); if (near) note.innerHTML = `<b>To check ${near.n}:</b> ${near.look.replace(/[&<>]/g, ch => `&#${ch.charCodeAt(0)};`)}`; note.hidden = !near;
       if (!paused && hintFor > 0 && tel.speed > 3) { hintFor -= 0.066; if (hintFor <= 0) hint.style.opacity = '0'; }
       if (debug) {
         const s = [...frames].sort((a, b) => a - b), mid = s[s.length >> 1] || 0, slow = s[Math.floor(s.length * 0.95)] || 0;

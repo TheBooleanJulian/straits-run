@@ -21,6 +21,7 @@
     <div id="banner" class="hud" role="status" hidden></div>
     <div id="hint" class="hud plate"><kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> handbrake, <kbd>Q</kbd> <kbd>E</kbd> indicators, <kbd>C</kbd> camera, <kbd>R</kbd> back to the road, <kbd>M</kbd> map, <kbd>N</kbd> sound, <kbd>Esc</kbd> pause</div>
     <pre id="debug" class="hud plate" hidden></pre>
+    <div id="check" class="hud plate" role="status" hidden></div>
     <div id="touch"><div id="steer"><i></i></div><button id="gas">Go</button><button id="stop">Brake</button><button id="hand">Handbrake</button></div>
     <div id="tools"><button id="reset" aria-label="Back to the road" title="Back to the road (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg></button><button id="camera" aria-label="Change camera" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 11l6-3.5v9L14 13"/></svg></button><button id="pause" aria-label="Pause and settings" title="Pause and settings (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
   </div>
@@ -38,6 +39,7 @@
     <label>Time of day <select id="time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label>
     <label>Traffic <select id="busy"><option value="off">Off</option><option value="light">Light</option><option value="normal">Normal</option></select></label>
     <label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+    <label>Show spots to check <input id="show-checks" type="checkbox"></label>
     <label>Touch steering sensitivity <input id="sens" type="range" min="0.5" max="1.5" step="0.1"></label>
     <div class="row"><button id="resume" class="go">Keep driving</button><button id="races">Race</button><button id="again" hidden>Restart race</button><button id="leave" hidden>Leave race</button><button id="home">Back to the start point</button></div>
     <p class="credit" id="credit2"></p>
@@ -52,8 +54,9 @@
     <div class="row"><button id="result-again" class="go">Race again</button><button id="result-pick">Another race</button><button id="result-drive">Keep driving</button></div>
   </dialog>
   <dialog id="atlas" aria-labelledby="atlas-title">
-    <div class="head"><h2 id="atlas-title">Map</h2><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-close" class="go">Keep driving</button></div>
-    <canvas id="atlas-view" aria-label="Map of the expressways, north up, with your position"></canvas>
+    <div class="head"><h2 id="atlas-title">Map</h2><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-checks" aria-expanded="false" hidden>To check</button><button id="atlas-close" class="go">Keep driving</button></div>
+    <div class="stage"><canvas id="atlas-view" aria-label="Map of the expressways, north up, with your position"></canvas>
+      <aside id="checks" aria-labelledby="checks-title" hidden><h3 id="checks-title">Spots to check</h3><p>Places to go and look at after the latest changes. Tap a pin or pick one here.</p><ol id="check-list"></ol></aside></div>
   </dialog>
 </div>
 <script type="module" src="/src/main.ts"></script>
