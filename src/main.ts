@@ -19,7 +19,8 @@ import { Ground } from './game/ground.ts';
 import { Signs } from './game/signs.ts';
 import { describe, find, loadNetwork, wayBack } from './game/network.ts';
 import { Scenery } from './game/scenery.ts';
-import { CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
+import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
+import { sourced } from './game/erp-rates.ts';
 import { ErpGantries } from './game/gantries.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input } from './input/input.ts';
@@ -64,7 +65,7 @@ async function boot() {
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
-  const gantries = placeGantries(net), erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
+  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
   const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
@@ -183,7 +184,7 @@ async function boot() {
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
       if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(race ? race.back : last);
       // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
-      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { hud.erp(paid.amount ? `ERP ${dollars(paid.amount)}, peak hour. Not deducted. Today: ${dollars(toll.total)}` : 'ERP gantry: no charge at this hour', t); sound?.beep(paid.amount ? 2 : 1); } }
+      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? `ERP ${dollars(paid.amount)}${guess}, ${where}. Not deducted. Today: ${dollars(toll.total)}` : where ? `ERP, ${where}: no charge at this hour` : 'ERP gantry, not in use', t); sound?.beep(paid.amount ? 2 : 1); } }
     } else world.update(now.p.x, now.p.z, 0, 0, q.draw, 6);
 
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
