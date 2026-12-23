@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#05060d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="description" content="Drive and race on Singapore's expressways in your browser. Early prototype.">
 <title>Straits Run</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305060d'/%3E%3Cpath d='M12 27 15 5h2l3 22' stroke='%2300e5ff' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
@@ -22,7 +26,7 @@
     <div id="hint" class="hud plate"><kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> handbrake, <kbd>Q</kbd> <kbd>E</kbd> indicators, <kbd>C</kbd> camera, <kbd>R</kbd> back to the road, <kbd>M</kbd> map, <kbd>N</kbd> sound, <kbd>Esc</kbd> pause</div>
     <pre id="debug" class="hud plate" hidden></pre>
     <div id="check" class="hud plate" role="status" hidden></div>
-    <div id="touch"><div id="steer"><i></i></div><button id="gas">Go</button><button id="stop">Brake</button><button id="hand">Handbrake</button></div>
+    <div id="touch"><div id="steer"><i></i></div><button id="gas" aria-label="Accelerator"><svg viewBox="0 0 88 124" aria-hidden="true"><rect class="rim" x="8" y="3" width="72" height="118" rx="13"/><rect class="pad" x="15" y="10" width="58" height="104" rx="9"/><path class="ribs" d="M26 24h36M26 34h36M26 44h36M26 54h36M26 64h36M26 74h36M26 84h36M26 94h36"/><rect class="hinge" x="30" y="114" width="28" height="7" rx="3"/></svg></button><button id="stop" aria-label="Brake"><svg viewBox="0 0 88 88" aria-hidden="true"><rect class="rim" x="4" y="8" width="80" height="72" rx="15"/><rect class="pad" x="11" y="15" width="66" height="58" rx="10"/><path class="ribs" d="M22 28h44M22 37h44M22 46h44M22 55h44M22 64h44"/><rect class="hinge" x="36" y="2" width="16" height="9" rx="3"/></svg></button><button id="hand" aria-label="Handbrake"><svg viewBox="0 0 88 48" aria-hidden="true"><g class="lever"><path class="arm" d="M14 38 70 16"/><path class="grip" d="M48 25 72 15"/><circle class="knob" cx="74" cy="14" r="6"/></g><circle class="pivot" cx="14" cy="38" r="7"/></svg></button></div>
     <div id="tools"><button id="reset" aria-label="Back to the road" title="Back to the road (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg></button><button id="camera" aria-label="Change camera" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 11l6-3.5v9L14 13"/></svg></button><button id="pause" aria-label="Pause and settings" title="Pause and settings (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
   </div>
   <div id="cover"><div>
@@ -39,6 +43,8 @@
     <label>Time of day <select id="time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label>
     <label>Traffic <select id="busy"><option value="off">Off</option><option value="light">Light</option><option value="normal">Normal</option></select></label>
     <label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+    <label>Full screen <input id="full" type="checkbox"></label>
+    <p id="full-note" class="note" hidden>This browser can't go full screen from a page. On an iPhone, tap Share, then Add to Home Screen, and start the game from there.</p>
     <label>Show spots to check <input id="show-checks" type="checkbox"></label>
     <label>Touch steering sensitivity <input id="sens" type="range" min="0.5" max="1.5" step="0.1"></label>
     <div class="row"><button id="resume" class="go">Keep driving</button><button id="races">Race</button><button id="again" hidden>Restart race</button><button id="leave" hidden>Leave race</button><button id="home">Back to the start point</button></div>

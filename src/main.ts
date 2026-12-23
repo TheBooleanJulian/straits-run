@@ -1,4 +1,5 @@
 import './ui/style.css';
+import './ui/pedals.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CarSound } from './audio/carsound.ts';
@@ -131,9 +132,17 @@ async function boot() {
   time.onchange = () => { settings.time = time.value as Time; saveSettings(settings); setTime(settings.time); apply(); };
   const busy = $<HTMLSelectElement>('busy'), askedBusy = params.get('traffic') as Busy; if (Object.hasOwn(TRAFFIC, askedBusy ?? '')) settings.traffic = askedBusy; busy.value = settings.traffic;
   busy.onchange = () => { settings.traffic = busy.value as Busy; saveSettings(settings); apply(); };
+  // Full screen: asked for on a tap that starts or resumes driving, because browsers only allow it then. Leaving it (the back
+  // gesture, or Esc) pauses the game, and it comes back with Keep driving. Phones turn sideways where the browser allows it.
+  const page = document.documentElement, canFull = typeof page.requestFullscreen === 'function', full = $<HTMLInputElement>('full'); let ours = false;
+  const goFull = () => { if (!settings.full || !canFull || document.fullscreenElement) return; ours = true;
+    page.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => {}); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ours) { ours = false; if (playing && !paused) pause(); } });
+  full.checked = settings.full && canFull; full.disabled = !canFull; $('full-note').hidden = canFull;
+  full.onchange = () => { settings.full = full.checked; saveSettings(settings); if (settings.full) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } };
   const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
   volume.oninput = () => { settings.volume = Number(volume.value); muted = false; saveSettings(settings); sound?.setVolume(settings.volume); };
-  $('pause').onclick = pause; $('resume').onclick = () => menu.close(); $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(back());
+  $('pause').onclick = pause; $('resume').onclick = () => { goFull(); menu.close(); }; $('home').onclick = () => { putAt(spawn); menu.close(); }; $('reset').onclick = () => putAt(back());
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
 
@@ -211,7 +220,7 @@ async function boot() {
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume, ENGINES[TUNER.engine]); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
-  const begin = () => { $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
+  const begin = () => { goFull(); $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
   $('status').hidden = true; $('start').hidden = $('start-race').hidden = false; $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
 }
