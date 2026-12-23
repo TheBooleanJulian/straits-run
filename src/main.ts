@@ -41,6 +41,13 @@ const credits = (src: { attributionUrl: string; provider: string; licenceUrl: st
   $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Road heights, trees, traffic and many building heights are invented. A game, not a guide to real driving.');
 } };
 
+/** Which build this is, on the start screen and in the pause menu, so it is easy to tell whether the newest version is live. */
+function version() {
+  const when = new Date(__BUILD__.time), text = `Version ${__BUILD__.commit}, built ${Number.isNaN(when.getTime()) ? __BUILD__.time : when.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+  for (const p of document.querySelectorAll<HTMLElement>('[data-version]')) p.textContent = text;
+}
+version();
+
 async function boot() {
   await RAPIER.init();
   const settings = loadSettings(), params = new URLSearchParams(location.search), [net, city] = await Promise.all([loadNetwork('/roads/network.bin'), Buildings.load('/roads/buildings.bin')]); credits(net.source);
