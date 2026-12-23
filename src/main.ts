@@ -12,6 +12,7 @@ import { nearSpot, placeChecks, type Check, type Spot } from './game/checks.ts';
 import { gate, scrap } from './game/gate.ts';
 import { Race } from './game/race.ts';
 import { plan, type Route } from './game/route.ts';
+import { islandBox, roadsPath, routeLayout } from './game/layout.ts';
 import { spotAt } from './roads/route.ts';
 import { COURSES, type Course } from './game/routes.ts';
 import { listCourses, RaceHud, record } from './ui/racing.ts';
@@ -115,7 +116,8 @@ async function boot() {
     gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); $('again').hidden = $('leave').hidden = false; $('races').hidden = $('home').hidden = true;
     for (const d of [menu, pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
   };
-  const choose = () => { for (const d of [menu, result]) if (d.open) d.close(); listCourses(COURSES, c => plan(net, c.from, c.to).length, c => { enter(c); startSound(); }); paused = true; input.clear(); pick.showModal(); };
+  const routes = new Map<string, Route>(), routeOf = (c: Course) => { let r = routes.get(c.id); if (!r) routes.set(c.id, (r = plan(net, c.from, c.to))); return r; }, drawn = { roads: roadsPath(net.strips), island: islandBox(net.strips), of: (c: Course) => routeLayout(routeOf(c)) };
+  const choose = () => { for (const d of [menu, result]) if (d.open) d.close(); listCourses(COURSES, c => routeOf(c).length, c => { enter(c); startSound(); }, drawn); paused = true; input.clear(); pick.showModal(); };
   $('races').onclick = $('start-race').onclick = $('result-pick').onclick = choose; $('pick-close').onclick = () => pick.close(); $('again').onclick = $('result-again').onclick = () => { if (race) enter(race.course); };
   $('leave').onclick = () => { leave(); menu.close(); }; $('result-drive').onclick = () => result.close(); result.addEventListener('close', () => { if (race?.finish != null && !pick.open) leave(); });
   for (const d of [pick, result]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } });
