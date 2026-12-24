@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat';
+import { boxFor, fresh, knock, type Dents } from './dents.ts';
 import { clamp } from '../roads/line.ts';
 import { GROUP } from '../roads/collision.ts';
 import { spotAt, type Route } from '../roads/route.ts';
@@ -68,6 +69,8 @@ export interface Vehicle extends Mover {
   /** Both indicators on: a taxi stopped at the kerb. */
   hazard: boolean;
   trailer?: Trailer;
+  /** Dents from knocks, kept while it is on the road; and the velocity it was given before the last physics step. */
+  dents?: Dents; pre?: { x: number; z: number };
 }
 export interface Player { x: number; y: number; z: number; vx: number; vz: number; length: number; width: number }
 
@@ -325,14 +328,20 @@ export class Traffic {
   private steer(c: Vehicle, x: number, z: number, p: Player) {
     const d = Math.hypot(c.x - p.x, c.z - p.z);
     if (!c.body && d < NEAR) {
-      const k = { ...size(c.model), mass: c.kind.mass * size(c.model).length / c.kind.length }, h = k.height; c.body = this.world!.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setGravityScale(0).enabledRotations(false, true, false).setCanSleep(false).setTranslation(x, c.y, z)
+      c.body = this.world!.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setGravityScale(0).enabledRotations(false, true, false).setCanSleep(false).setTranslation(x, c.y, z)
         .setRotation({ x: 0, y: Math.sin(c.yaw / 2), z: 0, w: Math.cos(c.yaw / 2) }));
-      this.world!.createCollider(RAPIER.ColliderDesc.roundCuboid(k.width / 2 - 0.1, (h - 0.35) / 2 - 0.1, k.length / 2 - 0.1, 0.1).setTranslation(0, 0.35 + (h - 0.35) / 2, 0).setMass(k.mass).setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.1), c.body);
-    } else if (c.body && d > NEAR * 1.3) { this.world!.removeRigidBody(c.body); c.body = null; if (c.trailer?.body) { this.world!.removeRigidBody(c.trailer.body); c.trailer.body = null; } }
+      this.shape(c);
+    } else if (c.body && d > NEAR * 1.3) { this.world!.removeRigidBody(c.body); c.body = null; c.pre = undefined; if (c.trailer?.body) { this.world!.removeRigidBody(c.trailer.body); c.trailer.body = null; } }
     if (!c.body) return;
     c.body.setTranslation({ x, y: c.y, z }, true); c.body.setRotation({ x: 0, y: Math.sin(c.yaw / 2), z: 0, w: Math.cos(c.yaw / 2) }, true);
-    c.body.setLinvel({ x: c.vx, y: 0, z: c.vz }, true); c.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    c.body.setLinvel({ x: c.vx, y: 0, z: c.vz }, true); c.body.setAngvel({ x: 0, y: 0, z: 0 }, true); c.pre = { x: c.vx, z: c.vz };
     if (c.trailer) this.steerTrailer(c.trailer);
+  }
+  /** The vehicle's collision box, cut short at whichever end is crushed. */
+  private shape(c: Vehicle) {
+    const b = c.body!; for (let i = b.numColliders() - 1; i >= 0; i--) this.world!.removeCollider(b.collider(i), false);
+    const k = size(c.model), h = k.height, box = c.dents ? boxFor(c.dents, k.length) : { length: k.length, shift: 0 };
+    this.world!.createCollider(RAPIER.ColliderDesc.roundCuboid(k.width / 2 - 0.1, (h - 0.35) / 2 - 0.1, box.length / 2 - 0.1, 0.1).setTranslation(0, 0.35 + (h - 0.35) / 2, box.shift).setMass(c.kind.mass * k.length / c.kind.length).setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.1), b);
   }
   /** The trailer gets a body of its own, driven to where it is dragged. */
   private steerTrailer(tr: Trailer) {
@@ -343,6 +352,8 @@ export class Traffic {
   }
   /** After world.step(): anything pushed off its path has been hit. */
   after() {
+    // A knock: the body's velocity after the step is not what it was given. Two-wheelers fall over rather than dent.
+    for (const c of this.cars) if (c.body && c.pre && !twoWheel(c.kind)) { const v = c.body.linvel(); if (knock(c.dents ??= fresh(), v.x - c.pre.x, v.z - c.pre.z, c.yaw, c.length)) this.shape(c); }
     for (const c of this.cars) if (c.body && !c.loose) { const v = c.body.linvel(), w = c.body.angvel(), t = c.trailer?.body, tv = t?.linvel(), hit = !!t && !!tv && (Math.hypot(tv.x - c.trailer!.vx, tv.z - c.trailer!.vz) > 0.25 || Math.abs(t.angvel().y) > 0.15);
       if (hit || Math.hypot(v.x - c.vx, v.z - c.vz) > 0.25 || Math.abs(w.y) > 0.15) { c.loose = true; c.still = 0; c.braking = true; c.hazard = false; if (c.taxi) c.taxi.stopAt = null; } }
   }
@@ -350,7 +361,7 @@ export class Traffic {
     const b = c.body!, v = b.linvel(), t = b.translation(), q = b.rotation(); c.yaw = 2 * Math.atan2(q.y, q.w); c.x = t.x; c.z = t.z; c.speed = Math.hypot(v.x, v.z); c.vx = v.x; c.vz = v.z;
     const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), along = v.x * fx + v.z * fz, across = v.x * -fz + v.z * fx, cut = (a: number, by: number) => Math.sign(a) * Math.max(0, Math.abs(a) - by * dt), a = cut(along, 3.6), s = cut(across, 7.5);
     const hit = this.index.at(c.x, c.z, 3).filter(h => Math.abs(h.y - c.y) < 1.5).sort((m, n) => Math.abs(m.y - c.y) - Math.abs(n.y - c.y))[0]; if (hit) c.y = hit.y;
-    b.setTranslation({ x: t.x, y: c.y, z: t.z }, true); b.setLinvel({ x: a * fx - s * fz, y: 0, z: a * fz + s * fx }, true); if (c.trailer) { this.haul(c, dt); if (c.trailer.body) this.steerTrailer(c.trailer); } b.setAngvel({ x: 0, y: b.angvel().y * Math.exp(-2.4 * dt), z: 0 }, true);
+    b.setTranslation({ x: t.x, y: c.y, z: t.z }, true); b.setLinvel({ x: a * fx - s * fz, y: 0, z: a * fz + s * fx }, true); c.pre = { x: a * fx - s * fz, z: a * fz + s * fx }; if (c.trailer) { this.haul(c, dt); if (c.trailer.body) this.steerTrailer(c.trailer); } b.setAngvel({ x: 0, y: b.angvel().y * Math.exp(-2.4 * dt), z: 0 }, true);
     c.still = c.speed < 0.4 ? c.still + dt : 0; if (c.still < (c.racer ? 0.6 : 3)) return;
     // Drive on if it is still pointing roughly the right way; otherwise wait there with its brake lights on.
     const home = this.spots(c.x, c.y, c.z, fx, fz).filter(p => { const f = frameAt(p.strip, p.s); return f.tx * fx + f.tz * fz > 0.93 && Math.abs(p.lat) < f.half - 1.2 && p.strip.s[p.strip.n - 1] - p.s > 20; })[0];
