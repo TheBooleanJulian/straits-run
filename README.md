@@ -1,7 +1,7 @@
 # Straits Run
 
-Browser driving game on Singapore's expressways. Early prototype: one car and all ten expressways (PIE, AYE,
-ECP, CTE, TPE, KPE, SLE, BKE, KJE, MCE), plus Lornie Highway and Braddell Road between the PIE and the CTE. Traffic follows
+Browser driving game on Singapore's expressways. Early prototype: one car, all ten expressways (PIE, AYE,
+ECP, CTE, TPE, KPE, SLE, BKE, KJE, MCE) and about 4,000 km of real streets with their buildings, junctions, water and hills. Traffic on the expressways follows
 the time of day: cars, vans, lorries, buses, motorcycles, taxis and prime movers with bending trailers, plus bicycles and e-scooters on town roads. Five point-to-point races against five rivals. No garage yet.
 Play at [straits-run.thebooleanjulian.dev](https://straits-run.thebooleanjulian.dev).
 
@@ -111,7 +111,9 @@ what to look at); delete the line once the spot is fine.
 
 ![The same expressway at night, with lit windows](docs/screenshots/night.jpg)
 
-![The full map, opened with M: every expressway on the island and the car's position](docs/screenshots/map.png)
+![Shenton Way between its towers, with trees, lamps and the pavement](docs/screenshots/city.jpg)
+
+![The full map, opened with M: the island's coast, reservoirs, woods and main streets, with the expressways on top](docs/screenshots/map-island.jpg)
 
 ![Where Braddell Road dives under the CTE, seen from above](docs/screenshots/interchange.jpg)
 
@@ -137,19 +139,19 @@ numbers and destinations, bridges and tunnels. It takes four steps:
 | `npm run import:island` | Overpass extracts in `data/source/` | `data/roads/island.json`: road lines as mapped |
 | `npm run import:streets` | `data/source/osm-streets.json`, `osm-lanes.json`, `island.json` | `data/roads/streets.json`: ordinary streets within 900 m of an exit |
 | `npm run build:network` (1 min) | `island.json`, `streets.json` | `public/roads/network.bin`: finished shapes, heights, markings and signs, loaded by the game |
-| `npm run build:buildings` | Outlines from `tools/fetch-buildings.sh`, and `network.bin` | `public/roads/buildings.bin`: about 14,000 buildings within 260 m of the roads |
+| `npm run build:map` (1 min, after `build:network`) | `data/source/singapore.osm.pbf`, `terrain-e103.tif`, `terrain-e104.tif`, `network.bin` | `public/map/`: every street, building, traffic light, bus stop, footbridge and viaduct in 2 km squares, with the coast, water, woods and the lie of the land; and `network.bin` again, its slip roads opened onto the streets |
 
-To refresh the map, run the queries in `tools/osm-island-query.txt`, `osm-junctions-query.txt` and `osm-inner-query.txt` at an
+Run `build:network` before every `build:map`, because the second one edits the first one's file. The three source files are too big for the
+repo: an OpenStreetMap extract of Singapore in PBF format, and the two Copernicus DEM GLO-30 tiles N01 E103 and N01 E104.
+To refresh the expressways, run the queries in `tools/osm-island-query.txt`, `osm-junctions-query.txt` and `osm-inner-query.txt` at an
 Overpass server and save the answers as `data/source/osm-island.json`, `osm-junctions.json` and `osm-inner.json` first.
-`npm run fetch:osm` downloads the streets (`tools/osm-streets-query.txt`, `osm-lanes-query.txt`). `npm run check:roads` then drives every road end to end and
-lists any that can't be driven, `npm run audit:roads` lists where every exit leads, and `npm run check:ways` drives the way back
-from every open exit: off the expressway, along the streets and up again.
+`npm run fetch:osm` downloads the streets near the exits. `npm run check:roads` then drives every road end to end and lists any that can't be driven.
 
-Exits between expressways are open, including slip roads that split off another slip road. Where an exit reaches ordinary streets,
-the builder (`tools/streets.ts`) follows the real streets to a slip road that goes back up: a U-turn to the other carriageway, a way
-back on in the same direction, or on to another expressway. Only the streets on those ways are drawn, one lane each way, and there
-are no traffic lights. Exits it can't serve get a short made-up link to a slip road nearby if one fits (`tools/junctions.ts`);
-otherwise the exit stops at a glowing screen, and R goes back to the main road.
+**No road is made up, with one exception.** The two ways out to Malaysia end in a turnaround before the checkpoint. Slip roads that meet a street
+open onto the real street; six that end at a car park or at the border stop at a glowing screen, and R goes back to the road. The game loads the
+squares near the car and lets them go again (`src/game/island.ts`). `src/game/streets.ts` turns the map's streets into roads,
+`src/roads/street-chunk.ts` gives them kerbs, pavements, parapets and tunnels, `src/game/furniture.ts` adds lights, bus shelters and bridges, and
+`src/game/ground.ts` draws the land. You can drive on the grass; water, or falling below the ground, puts you back on the road. Traffic keeps to the expressways for now.
 
 ERP gantries: OpenStreetMap maps 32, and LTA's list of the gantries that charge (`src/game/erp-rates.ts`, our own content) adds the
 ones it lacks. Each charging gantry has its own car rates by half-hour from LTA (its release of 23 November 2026, and the May 2026
@@ -160,13 +162,13 @@ Charging gantries have a rate board, an ERP Charge Zone sign and the blue ERP ov
 LTA's Road Section Line dataset (`data/roads/network.json`, `npm run import:roads`) is an independent second source for the TPE
 and northern KPE. The tests check that our carriageways run either side of its centrelines. It isn't part of the game itself.
 
-**Heights are worked out, not measured.** OpenStreetMap only says which road passes over which, so the builder finds the gentlest
-slopes that keep joins level and crossings clear. Hills are missing. Building outlines are real, but only about a third have a
+**The lie of the land is measured; the heights of roads above it are worked out.** The land comes from the Copernicus elevation model, smoothed to take
+off roofs and treetops. OpenStreetMap only says which road passes over which, so the builders find the gentlest slopes that keep joins level and crossings
+clear, as if the ground were flat, and everything is then raised by the land (`src/roads/land.ts`). Building outlines are real, but only about a third have a
 mapped height or storey count; the rest copy similar neighbours or use a typical height for their type. Windows, colours and roofs are
-invented, and buildings mapped in several pieces (OpenStreetMap relations) are missing. Lane and shoulder widths, trees, lamps, the
-turnarounds at the ends of the map and the junction links at street level are also ours.
+invented. Lane and shoulder widths, trees and lamps are also ours, and the timing of the traffic lights.
 
-`island.json`, `network.bin` and `buildings.bin` all count as OpenStreetMap data under its share-alike terms and must stay publicly downloadable for
+`island.json`, `network.bin` and everything in `public/map/` count as OpenStreetMap data under its share-alike terms and must stay publicly downloadable for
 as long as the game is public; the game's credits link to them. **Keep our own content, such as race routes, in separate files.**
 
 ## Dependencies

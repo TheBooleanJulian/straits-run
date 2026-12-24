@@ -1,8 +1,9 @@
 import type { Spot } from '../game/checks.ts';
+import type { Listener, Square } from '../game/island.ts';
 import type { Network } from '../game/network.ts';
 
 const CELL = 1000;
-export class Minimap {
+export class Minimap implements Listener {
   private g: CanvasRenderingContext2D;
   private cells = new Map<string, Path2D>();
   private size = 0;
@@ -17,13 +18,17 @@ export class Minimap {
     for (const s of net.strips) for (let i = 0; i < s.n - 1; i += 3) { const j = Math.min(i + 3, s.n - 1), k = `${Math.floor(s.x[i] / CELL)},${Math.floor(s.z[i] / CELL)}`; let p = this.cells.get(k); if (!p) this.cells.set(k, (p = new Path2D())); p.moveTo(s.x[i], s.z[i]); p.lineTo(s.x[j], s.z[j]); }
     const css = getComputedStyle(canvas); this.ink = css.getPropertyValue('--ink-muted').trim() || this.ink; this.accent = css.getPropertyValue('--cyan-ink').trim() || this.accent; this.pin = css.getPropertyValue('--magenta').trim() || this.pin;
   }
+  private streets = new Map<string, [Path2D, Path2D]>();
+  add(s: Square) { const big = new Path2D(), small = new Path2D(); for (const st of s.tile.streets) { const p = st.rank < 4 ? big : small; st.pts.forEach((q, i) => { if (i) p.lineTo(q[0], q[1]); else p.moveTo(q[0], q[1]); }); } this.streets.set(s.key, [big, small]); }
+  drop(s: Square) { this.streets.delete(s.key); }
   draw(x: number, z: number, yaw: number) {
     const css = this.canvas.clientWidth, dpr = Math.min(2, devicePixelRatio), size = Math.round(css * dpr);
     if (!size) return; if (size !== this.size) this.canvas.width = this.canvas.height = this.size = size;
     const g = this.g, k = size / 1300, r = size / 2 - 11 * dpr; // about 1.3 km across, car's heading upwards
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, size, size);
     g.translate(size / 2, size * 0.62); g.rotate(yaw); g.scale(k, k); g.translate(-x, -z);
-    g.lineWidth = 16; g.strokeStyle = this.ink; g.lineCap = 'round'; const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) { const p = this.cells.get(`${a},${b}`); if (p) g.stroke(p); } if (this.route) { g.lineWidth = 22; g.lineJoin = 'round'; g.strokeStyle = this.accent; g.stroke(this.route); }
+    g.strokeStyle = this.ink; g.lineCap = 'round'; g.globalAlpha = 0.5; for (const [key, [big, small]] of this.streets) { const [a, b] = key.split('_').map(Number); if (Math.hypot(Math.max(0, a * 2000 - x, x - a * 2000 - 2000), Math.max(0, b * 2000 - z, z - b * 2000 - 2000)) > 1400) continue; g.lineWidth = 6; g.stroke(small); g.lineWidth = 11; g.stroke(big); } g.globalAlpha = 1;
+    g.lineWidth = 16; const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) { const p = this.cells.get(`${a},${b}`); if (p) g.stroke(p); } if (this.route) { g.lineWidth = 22; g.lineJoin = 'round'; g.strokeStyle = this.accent; g.stroke(this.route); }
     g.fillStyle = this.pin; for (const c of this.checks) if (Math.abs(c.x - x) < 900 && Math.abs(c.z - z) < 900) { g.beginPath(); g.arc(c.x, c.z, 34, 0, Math.PI * 2); g.fill(); }
     // North rides round the rim, because the map turns with the car.
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e8ecff'; g.font = `700 ${13 * dpr}px 'Chakra Petch', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', size / 2 + Math.sin(yaw) * r, size / 2 - Math.cos(yaw) * r);

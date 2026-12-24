@@ -15,7 +15,9 @@ export interface StripHead {
   junction?: boolean;
 }
 export interface Exit { strip: number; to: number; s: number; side: -1 | 1; num: string; lines: [string, string]; ahead: [string, string]; closed: boolean }
-export interface Header { version: number; source: Source; shift: [number, number]; strips: StripHead[]; exits: Exit[]; gantries: [number, number][] }
+export interface Header { version: number; source: Source; shift: [number, number]; strips: StripHead[]; exits: Exit[]; gantries: [number, number][];
+  /** Where strips meet the streets: strip, 0 for its start or 1 for its end, and the map's node there. */
+  tips?: [number, number, number, number][] }
 export interface Columns { x: Float64Array; z: Float64Array; y: Float64Array; half: Float64Array; flags: Uint16Array; phase: Float64Array; median: Uint8Array }
 export const FLAG = { wallL: 1, wallR: 2, dashL: 4, goreL: 8, dashR: 16, goreR: 32, roof: 64, deck: 128, median: 256, bareL: 512, bareR: 1024 };
 

@@ -1,4 +1,6 @@
 import type { Spot } from '../game/checks.ts';
+import type { Island } from '../game/island.ts';
+import { LAND } from '../game/mapfile.ts';
 import type { Network } from '../game/network.ts';
 import { frameAt } from '../roads/strip.ts';
 
@@ -20,8 +22,15 @@ export class Atlas {
   /** Where a mouse is over the map. The map draws its own pointer there, so it can never be lost against the roads. */
   private hover: { x: number; y: number } | null = null;
 
-  constructor(canvas: HTMLCanvasElement, net: Network) {
-    this.canvas = canvas; this.g = canvas.getContext('2d')!;
+  private land: { image: HTMLCanvasElement; x: number; z: number; step: number } | null = null; private streets: [Path2D, Path2D] = [new Path2D(), new Path2D()];
+  /** The coast, water and woods as a picture, and the streets worth showing at this size. */
+  private under(island: Island) {
+    const f = island.far, c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const g = c.getContext('2d')!, d = g.createImageData(f.w, f.h), tone: Record<number, [number, number, number]> = { [LAND.water]: [14, 34, 58], [LAND.wood]: [22, 44, 38], [LAND.sand]: [52, 48, 46], [LAND.grass]: [28, 42, 46], [LAND.town]: [36, 40, 58], [LAND.works]: [44, 42, 50], [LAND.paved]: [40, 44, 60] };
+    for (let i = 0; i < f.data.length; i++) { const t = tone[f.data[i]] ?? tone[LAND.water]; d.data.set([t[0], t[1], t[2], 255], i * 4); } g.putImageData(d, 0, 0); this.land = { image: c, x: f.x, z: f.z, step: f.step };
+    for (const s of island.streets) { const p = this.streets[s.rank < 2 ? 0 : 1]; s.pts.forEach((q, i) => { if (i) p.lineTo(q[0], q[1]); else p.moveTo(q[0], q[1]); }); }
+  }
+  constructor(canvas: HTMLCanvasElement, net: Network, island?: Island) {
+    this.canvas = canvas; this.g = canvas.getContext('2d')!; if (island) this.under(island);
     for (const s of net.strips) {
       const p = s.kind === 'carriageway' ? this.main : this.slip;
       for (let i = 0; i < s.n; i++) { if (i % 3 && i < s.n - 1) continue; if (i) p.lineTo(s.x[i], s.z[i]); else p.moveTo(s.x[i], s.z[i]); const b = this.box; b.x0 = Math.min(b.x0, s.x[i]); b.x1 = Math.max(b.x1, s.x[i]); b.z0 = Math.min(b.z0, s.z[i]); b.z1 = Math.max(b.z1, s.z[i]); }
@@ -63,6 +72,7 @@ export class Atlas {
     const css = getComputedStyle(document.documentElement), ink = (n: string) => css.getPropertyValue(n).trim(), at = (x: number, z: number): [number, number] => [(x - v.x) * v.k + w / 2, (z - v.z) * v.k + h / 2];
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = ink('--bg'); g.fillRect(0, 0, w, h);
     g.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * (w / 2 - v.x * v.k), dpr * (h / 2 - v.z * v.k)); g.lineJoin = g.lineCap = 'round';
+    if (this.land) { g.imageSmoothingEnabled = true; g.drawImage(this.land.image, this.land.x, this.land.z, this.land.image.width * this.land.step, this.land.image.height * this.land.step); g.strokeStyle = ink('--ink-muted'); g.globalAlpha = 0.45; g.lineWidth = Math.max(10, 0.9 / v.k); g.stroke(this.streets[0]); if (v.k > this.fit * 1.6) { g.globalAlpha = 0.35; g.lineWidth = Math.max(8, 0.7 / v.k); g.stroke(this.streets[1]); } g.globalAlpha = 1; }
     g.strokeStyle = ink('--ink-muted'); g.lineWidth = Math.max(8, 1.6 / v.k); g.stroke(this.slip);
     g.strokeStyle = ink('--ink'); g.lineWidth = Math.max(12, 2.6 / v.k); g.stroke(this.main); if (this.route) { g.strokeStyle = ink('--cyan'); g.lineWidth = Math.max(16, 4 / v.k); g.stroke(this.route); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textBaseline = 'middle'; g.textAlign = 'center';

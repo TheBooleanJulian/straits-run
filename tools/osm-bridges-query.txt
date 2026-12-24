@@ -1,9 +1,0 @@
-[out:json][timeout:300];
-way(1.20,103.60,1.48,104.05)["highway"="motorway"]->.m;
-(
-  way(around.m:40)["bridge"]["highway"~"^(footway|path|pedestrian|steps|cycleway)$"];
-  way(around.m:40)["bridge"]["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|service|trunk_link|primary_link|secondary_link|tertiary_link)$"];
-  way(around.m:40)["man_made"="bridge"];
-  way(around.m:60)["bridge"]["railway"~"^(subway|light_rail|rail)$"];
-);
-out body geom;

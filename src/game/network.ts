@@ -3,7 +3,7 @@ import { frameAt, makeStrip, StripIndex, type Strip } from '../roads/strip.ts';
 import { unpack, type Exit, type Part, type Source } from './netfile.ts';
 
 export interface Turnoff extends Omit<Exit, 'strip' | 'to'> { strip: Strip; to: Strip }
-export interface Network { strips: Strip[]; index: StripIndex; source: Source; shift: [number, number]; exits: Turnoff[]; gantries: [number, number][] }
+export interface Network { strips: Strip[]; index: StripIndex; /** The expressways and the streets round the player, once there are any. */ all?: StripIndex; source: Source; shift: [number, number]; exits: Turnoff[]; gantries: [number, number][] }
 
 export const NAMES: Record<string, string> = {
   PIE: 'Pan-Island Expressway', AYE: 'Ayer Rajah Expressway', CTE: 'Central Expressway', ECP: 'East Coast Parkway', BKE: 'Bukit Timah Expressway', SLE: 'Seletar Expressway',
@@ -19,12 +19,14 @@ export function buildNetwork(buffer: ArrayBuffer): Network {
   const { head, columns: c } = unpack(buffer); let at = 0;
   const strips = head.strips.map(h => {
     const a = at; at += h.n; const st = makeStrip(h.id, h.parts.find(p => p.road)?.road ?? '', h.kind, 0, Array.from({ length: h.n }, (_, i) => ({ x: c.x[a + i], y: c.y[a + i], z: c.z[a + i], half: c.half[a + i] })));
-    st.flags = c.flags.slice(a, at); st.phase = c.phase.slice(a, at); st.median = c.median.slice(a, at); st.parts = h.parts; st.arrows = h.arrows; st.shut = [h.from < 0, h.to < 0]; return st;
+    st.flags = c.flags.slice(a, at); st.phase = c.phase.slice(a, at); st.median = c.median.slice(a, at); st.parts = h.parts; st.arrows = h.arrows; st.shut = [h.from === -1, h.to === -1]; return st;
   });
+  // -2 is a street that carries on where the network stops. Traffic keeps to the expressways, so it stays off slip roads that only lead there.
   // A slip road is dead when every way on from it, straight on or by a slip road that leaves it, only reaches a street, where a barrier stops the player.
   const leaves = head.strips.map(() => [] as number[]); for (const e of head.exits) leaves[e.strip].push(e.to);
+  const opens = (k: number, seen: Set<number>): boolean => { if (seen.has(k)) return false; seen.add(k); const to = head.strips[k].to; return to === -2 || (to >= 0 && opens(to, seen)) || leaves[k].some(m => opens(m, seen)); };
   const dead = head.strips.map(h => h.kind === 'ramp'); for (let again = true; again;) { again = false; head.strips.forEach((h, k) => { if (dead[k] && ((h.to >= 0 && !dead[h.to]) || leaves[k].some(m => !dead[m]))) { dead[k] = false; again = true; } }); }
-  const quiet = head.strips.map((h, k) => dead[k] || !!h.quiet); for (let again = true; again;) { again = false; head.strips.forEach((h, k) => { if (!quiet[k] && h.kind === 'ramp' && quiet[h.to] && head.strips[h.to].kind === 'ramp') quiet[k] = again = true; }); }
+  const quiet = head.strips.map((h, k) => dead[k] || !!h.quiet); dead.forEach((d, k) => { if (d && opens(k, new Set())) dead[k] = false; }); for (let again = true; again;) { again = false; head.strips.forEach((h, k) => { if (!quiet[k] && h.kind === 'ramp' && quiet[h.to] && head.strips[h.to].kind === 'ramp') quiet[k] = again = true; }); }
   strips.forEach((st, k) => { const h = head.strips[k]; st.dead = dead[k]; st.quiet = quiet[k]; st.junction = !!h.junction; if (h.from >= 0) st.from = strips[h.from]; if (h.to >= 0) st.to = strips[h.to]; });
   return { strips, index: new StripIndex(strips), source: head.source, shift: head.shift, exits: head.exits.map(e => ({ ...e, lines: e.lines.map(l => l.replace('Bradell', 'Braddell')) as typeof e.lines, /* misspelt in the map data */ strip: strips[e.strip], to: strips[e.to], closed: dead[e.to] })), gantries: head.gantries };
 }
@@ -44,6 +46,7 @@ export function find(net: Network, id: string, s: number): { strip: Strip; s: nu
 
 /** What the display says about a place: road badge, name and direction. */
 export function describe(net: Network, st: Strip, i: number): { code: string; name: string; heading: string } {
+  if (st.street) return { code: '', name: st.street.name || (st.street.rank < 5 ? 'Unnamed road' : 'Side road'), heading: st.street.level[i] < 0 ? 'Underpass' : st.street.level[i] > 0 ? 'Flyover' : st.street.one ? 'One way' : '' };
   const p = partAt(st, i);
   if (st.kind === 'turnaround') return { code: p.road === 'LBR' ? '' : p.road, name: NAMES[p.road], heading: 'End of the map: turning back' };
   if (p.road) return { code: p.road === 'LBR' ? '' : p.road, name: NAMES[p.road], heading: `${BOUND[p.id.slice(-1)]}, towards ${TOWARDS[p.id] ?? '…'}` };

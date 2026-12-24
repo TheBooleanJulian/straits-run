@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { matt } from '../core/surface.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLAG } from './netfile.ts';
-import { frameAt, LANE, lanesAt, MARGIN } from '../roads/strip.ts';
+import { frameAt, levelAt, LANE, lanesAt, MARGIN } from '../roads/strip.ts';
 import { charge, dollars, type Gantry } from './erp.ts';
 import { PCU, SLOT } from './erp-rates.ts';
 
@@ -94,7 +94,7 @@ export class ErpGantries {
         // Three ovals in each lane on an expressway, two on a slip road, ending just before the gantry.
         const st = q.strip;
         for (const d of st.kind === 'carriageway' ? [16, 36, 56] : [16, 36]) { const s = q.s - d; if (s < 5) continue; const f = frameAt(st, s), n = lanesAt(st, s); turn.setFromAxisAngle(up, Math.atan2(-f.tx, -f.tz));
-          for (let k = 0; k < n; k++) { const lat = f.half - MARGIN - (k + 0.5) * LANE; marks.push(new THREE.Matrix4().compose(new THREE.Vector3(f.x - f.tz * lat, f.y + 0.03, f.z + f.tx * lat), turn, one)); } }
+          for (let k = 0; k < n; k++) { const lat = f.half - MARGIN - (k + 0.5) * LANE; const mx = f.x - f.tz * lat, mz = f.z + f.tx * lat; marks.push(new THREE.Matrix4().compose(new THREE.Vector3(mx, levelAt(st, f, mx, mz) + 0.04, mz), turn, one)); } }
       }
       g.position.set(q.x, q.y, q.z); g.rotation.y = Math.atan2(-q.tx, -q.tz); this.group.add(g);
     }
@@ -106,6 +106,8 @@ export class ErpGantries {
       const g = new THREE.Group(); for (const [mat, geos] of parts) { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = true; g.add(m); } g.position.set(f.x, f.y, f.z); g.rotation.y = Math.atan2(-f.tx, -f.tz); this.group.add(g); }
     const ovals = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7, 3.6).rotateX(-Math.PI / 2), paint, Math.max(1, marks.length)); ovals.count = marks.length; marks.forEach((x, i) => ovals.setMatrixAt(i, x)); ovals.frustumCulled = false; ovals.renderOrder = 1; this.group.add(ovals);
   }
+  /** Draws only the gantries within `draw` metres. */
+  update(x: number, z: number, draw: number) { for (const g of this.group.children) if (!(g instanceof THREE.InstancedMesh)) g.visible = Math.abs(g.position.x - x) < draw && Math.abs(g.position.z - z) < draw; }
   /** Shows the charges for this time of day, in minutes after midnight. */
   time(minutes: number) {
     // Every ERP box shows the same clock, so they share one picture; each rate board shows its own gantry's rates.

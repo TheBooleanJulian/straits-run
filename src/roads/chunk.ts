@@ -1,6 +1,7 @@
 import { FLAG } from '../game/netfile.ts';
+import { GRASS } from './land.ts';
 import { lerp } from './line.ts';
-import { LANE, MARGIN, type Strip, type StripIndex } from './strip.ts';
+import { headroom, LANE, MARGIN, type Strip, type StripIndex } from './strip.ts';
 
 export interface Mesh { pos: number[]; nor: number[]; idx: number[]; uv: number[]; extra: number[]; mark: number[] }
 export interface ChunkRef { strip: Strip; from: number; to: number; x: number; z: number; radius: number }
@@ -41,7 +42,7 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
   const { strip: st, from, to } = ref;
   const road = mesh(), solid = mesh(), glow = mesh(), paint = mesh(), fence = mesh(), floor = { v: [] as number[], i: [] as number[] }, walls = { v: [] as number[], i: [] as number[] };
   /** Point at sample i, `right` metres right of centre and `up` metres above the surface. */
-  const at = (i: number, right: number, up: number): V => [st.x[i] - st.tz[i] * right - ref.x, st.y[i] + up, st.z[i] + st.tx[i] * right - ref.z];
+  const at = (i: number, right: number, up: number): V => { const x = st.x[i] - st.tz[i] * right, z = st.z[i] + st.tx[i] * right; return [x - ref.x, st.up[i] + st.land.at(x, z) + up, z - ref.z]; };
 
   for (let i = from; i <= to; i++) {
     const h = st.half[i], k = (i - from) * 2, l = at(i, -h, 0), r = at(i, h, 0);
@@ -64,7 +65,7 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
     return a ? [0, Math.max(0.05, (lo + hi) / 2)] : [Math.min(0.95, (lo + hi) / 2), 1];
   };
   for (let i = from; i < to; i++) {
-    const j = i + 1, roofed = (k: number) => k >= 0 && k < st.n - 1 && !!(st.flags[k] & FLAG.roof), tunnel = roofed(i), either = st.flags[i] | st.flags[j], high = st.y[i] > FLYOVER || (!tunnel && !!(st.flags[i] & FLAG.deck));
+    const j = i + 1, roofed = (k: number) => k >= 0 && k < st.n - 1 && !!(st.flags[k] & FLAG.roof), tunnel = roofed(i), either = st.flags[i] | st.flags[j], high = st.up[i] > FLYOVER || (!tunnel && !!(st.flags[i] & FLAG.deck));
     for (const side of [-1, 1] as const) {
       const bit = side < 0 ? FLAG.wallL : FLAG.wallR, need = either & bit;
       // Order corners so each face looks the right way on either side of the road.
@@ -73,7 +74,7 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
         // Where the barrier ends because another road begins beside this one, it stops where that road's surface does, not a sample later inside its lanes.
         const [u0, u1] = reach(i, j, side, bit), p0 = (right: number, up: number) => along(i, u0, right, up), p1 = (right: number, up: number) => along(i, u1, right, up);
         const hi = lerp(st.half[i], st.half[j], u0) * side, hj = lerp(st.half[i], st.half[j], u1) * side;
-        const lip = (u: number) => tunnel ? TUNNEL_H : Math.max(WALL_H, 0.9 - lerp(st.y[i], st.y[j], u)), top = lip(u0), topJ = lip(u1), t = WALL_T * side; // below ground the wall holds back the earth
+        const lid = !tunnel && Math.min(st.up[i], st.up[j]) < 0 ? Math.min(headroom(index, st, i, st.half[i] * side), headroom(index, st, j, st.half[j] * side)) - 0.4 : Infinity, lip = (u: number) => tunnel ? TUNNEL_H : Math.min(lid, Math.max(WALL_H, GRASS + 0.9 - lerp(st.up[i], st.up[j], u))), top = lip(u0), topJ = lip(u1), t = WALL_T * side; // below ground the wall holds back the earth
         face(p1(hj, -0.05), p0(hi, -0.05), p0(hi, top), p1(hj, topJ), tunnel ? 0.8 : 0.72);
         if (!tunnel) {
           face(p1(hj, topJ), p0(hi, top), p0(hi + t, top), p1(hj + t, topJ), 0.85);
@@ -86,16 +87,16 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
         walls.i.push(...(side < 0 ? [k + 1, k, k + 3, k + 1, k + 3, k + 2] : [k, k + 1, k + 2, k, k + 2, k + 3]));
       }
       const hi = st.half[i] * side, hj = st.half[j] * side;
-      const out = WALL_T * side, drop = high ? DECK : Math.max(0.3, st.y[i] + 0.3), dropJ = high ? DECK : Math.max(0.3, st.y[j] + 0.3);
+      const out = WALL_T * side, drop = high ? DECK : Math.max(0.3, st.up[i] + 0.3), dropJ = high ? DECK : Math.max(0.3, st.up[j] + 0.3);
       if (need || high) face(at(i, hi + out, -drop), at(j, hj + out, -dropJ), at(j, hj + out, 0), at(i, hi + out, 0), high ? 0.62 : 0.4);
       if (tunnel) face(at(i, hi + out, -drop), at(j, hj + out, -dropJ), at(j, hj + out, TUNNEL_H + 0.8), at(i, hi + out, TUNNEL_H + 0.8), 0.45);
     }
     const h = st.half[i], g = st.half[j];
     if (high) quad(solid, at(i, h, -DECK), at(i, -h, -DECK), at(j, -g, -DECK), at(j, g, -DECK), 0.45);
-    if (st.y[i] > FLYOVER && i % 8 === 0 && !index.at(st.x[i], st.z[i], 3).some(o => o.y < st.y[i] - 1)) {
-      for (const [a, b, c, d] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) {
+    if (st.up[i] > FLYOVER && i % 8 === 0 && !index.at(st.x[i], st.z[i], 3).some(o => o.y < st.y[i] - 1)) {
+      const foot = st.land.at(st.x[i], st.z[i]) - 0.5; for (const [a, b, c, d] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) {
         const p = (u: number, v: number, y: number): V => [st.x[i] - st.tz[i] * u * 1.3 + st.tx[i] * v * 0.7 - ref.x, y, st.z[i] + st.tx[i] * u * 1.3 + st.tz[i] * v * 0.7 - ref.z];
-        const f = [p(a, b, -0.3), p(c, d, -0.3), p(c, d, st.y[i] - DECK), p(a, b, st.y[i] - DECK)];
+        const f = [p(a, b, foot), p(c, d, foot), p(c, d, st.y[i] - DECK), p(a, b, st.y[i] - DECK)];
         quad(solid, f[1], f[0], f[3], f[2], 0.6); quad(solid, f[0], f[1], f[2], f[3], 0.6);
       }
     }

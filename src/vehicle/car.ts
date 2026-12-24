@@ -38,6 +38,9 @@ export class Car {
   readonly damage = new Damage();
   /** How wet the road is, 0 to 1: a soaked road has about a quarter less grip. */
   wet = 0;
+  /** Off the road: grass gives a third less grip and holds the wheels back. */
+  grass = false;
+  private get slip() { return (1 - 0.26 * this.wet) * (this.grass ? 0.66 : 1); }
   /** The body's collision shape: the car's own outline, made again whenever a crumple zone gives, so a crushed nose is really shorter. */
   private collider: RAPIER.Collider;
 
@@ -125,7 +128,7 @@ export class Car {
     if (t.gear < 0) [throttle, brake] = [forward < -12 ? 0 : brake, throttle];
 
     // At speed, full lock asks for roughly what the tyres can give, so a tap doesn't spin the car.
-    const v2 = Math.max(forward * forward, 1), limit = Math.min(sp.steerMax, Math.atan((sp.wheelbase * 9.81 * sp.gripFront * (1 - 0.26 * this.wet)) / v2) + 0.055);
+    const v2 = Math.max(forward * forward, 1), limit = Math.min(sp.steerMax, Math.atan((sp.wheelbase * 9.81 * sp.gripFront * this.slip) / v2) + 0.055);
     const target = clamp(input.steer, -1, 1) * limit + this.damage.pull() * clamp(forward / 8, -1, 1), rate = sp.steerRate * dt * (Math.abs(target) < Math.abs(t.steer) ? 1.6 : 1) * clamp(12 / (speed + 1), 0.22, 1);
     t.steer += clamp(target - t.steer, -rate, rate);
 
@@ -148,11 +151,11 @@ export class Car {
       const st = front ? t.steer : 0, dir = add({ x: fwd.x * Math.cos(st), y: fwd.y * Math.cos(st), z: fwd.z * Math.cos(st) }, right, Math.sin(st));
       const along = unit(add(dir, n, -dot(dir, n))), across = cross(along, n);
       const vx = dot(vel, along), vy = dot(vel, across), slip = Math.atan2(vy, Math.abs(vx) + 0.6);
-      const grip = (front ? sp.gripFront : sp.gripRear) * load * this.damage.grip(i) * (1 - 0.26 * this.wet), hand = !front && input.handbrake;
+      const grip = (front ? sp.gripFront : sp.gripRear) * load * this.damage.grip(i) * this.slip, hand = !front && input.handbrake;
 
       let fx = driveForce * (front ? 1 - sp.driveRear : sp.driveRear) * 0.5;
       const hold = Math.abs(vx) * share / dt; // never brake past a standstill
-      const stop = brake * sp.brakeForce * (front ? sp.brakeFront : 1 - sp.brakeFront) * 0.5 + (hand ? grip * 0.55 : 0) + load * 0.012;
+      const stop = brake * sp.brakeForce * (front ? sp.brakeFront : 1 - sp.brakeFront) * 0.5 + (hand ? grip * 0.55 : 0) + load * (this.grass ? 0.13 : 0.012);
       const spinning = Math.abs(fx) / (grip * 0.94 || 1), lock = Math.min(stop, hold) / (grip * 0.94 || 1), part = (a: number, b: number, x: number) => clamp((x - a) / (b - a), 0, 1);
       t.contacts[i] = contact;
       t.skid[i] = load < sp.mass ? 0 : Math.max(part(0.13, 0.4, Math.abs(slip)) * part(3, 9, speed), part(1.15, 1.9, spinning) * 0.9 * (1 - part(4, 10, speed)), part(1.05, 1.5, lock) * part(3, 9, speed), hand && speed > 3 ? 0.85 : 0);
@@ -172,7 +175,7 @@ export class Car {
     const drag = 0.5 * 1.2 * sp.dragArea * this.damage.drag() * speed;
     b.applyImpulse({ x: -v.x * drag * dt, y: (-v.y * drag - sp.downforce * forward * forward) * dt, z: -v.z * drag * dt }, true);
     if (t.grounded >= 3 && speed > 4 && !input.handbrake) {
-      const most = (sp.gripFront * (1 - 0.26 * this.wet) * 9.81) / Math.max(speed, 1), want = clamp((-forward * Math.tan(t.steer)) / sp.wheelbase, -most, most);
+      const most = (sp.gripFront * this.slip * 9.81) / Math.max(speed, 1), want = clamp((-forward * Math.tan(t.steer)) / sp.wheelbase, -most, most);
       const j = (want - dot(w, up)) * this.yawInertia * sp.stability * 3 * dt;
       b.applyTorqueImpulse({ x: up.x * j, y: up.y * j, z: up.z * j }, true);
     }

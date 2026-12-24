@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FLAG } from '../src/game/netfile.ts';
-import { DT, net, place, setup, start } from './helpers.ts';
+import { DT, island, net, place, setup, start } from './helpers.ts';
 
 test('first gear revs right up from a standstill without spinning the car', () => {
   const at = setup(), { world, car } = at, { strip: st, s } = place('TPE-E', 3000); start(at, st, s); let early = 0, low = Infinity, turned = 0;
@@ -11,8 +11,9 @@ test('first gear revs right up from a standstill without spinning the car', () =
 });
 
 test('no barrier is missing between the two directions', () => {
+  const { all } = island(); // a street may open onto an expressway's end
   for (const st of net.strips.filter(s => s.kind === 'carriageway')) for (let i = 0; i < st.n; i++) if (!(st.flags[i] & FLAG.wallR)) {
-    const d = st.half[i] + 0.4, by = net.index.at(st.x[i] - st.tz[i] * d, st.z[i] + st.tx[i] * d).filter(h => h.strip !== st && Math.abs(h.y - st.y[i]) < 0.5);
-    assert.ok(by.some(h => h.strip.tx[h.i] * st.tx[i] + h.strip.tz[h.i] * st.tz[i] > 0), `${st.id} is open to oncoming traffic at s=${st.s[i].toFixed(0)}`);
+    const d = st.half[i] + 0.4, by = all.at(st.x[i] - st.tz[i] * d, st.z[i] + st.tx[i] * d, 0.4).filter(h => h.strip !== st && Math.abs(h.y - st.y[i]) < 0.7 /* it leans with the land */);
+    assert.ok(by.some(h => h.strip.street || h.strip.tx[h.i] * st.tx[i] + h.strip.tz[h.i] * st.tz[i] > 0), `${st.id} is open to oncoming traffic at s=${st.s[i].toFixed(0)}`);
   }
 });
