@@ -1,3 +1,5 @@
+import { busShape } from './buses.ts';
+import { FITTED, loadOf } from './loads.ts';
 import { riderShape } from './riders.ts';
 import { eased, egg, lens, tube, turned, tyre, at as stationAt } from './round.ts';
 import * as THREE from 'three';
@@ -12,7 +14,11 @@ export type G = THREE.BufferGeometry;
 /** paint takes each vehicle's colour; trim carries its own colours; tail and head light up. */
 export interface Shape { paint: G; trim: G; tail: G; head: G;
   /** Number plates with texture coordinates, in the detailed version only: each vehicle shows one plate from a shared sheet. */
-  plate?: G }
+  plate?: G;
+  /** Buses: the service number and destination, as pieces of the sign sheet (services.ts). */
+  sign?: G;
+  /** Vans and box lorries: where an advertisement can go on each side, shown only on some of them. */
+  ad?: G }
 
 /** A lamp, grille, plate or trim panel on the front or back. x: outer edges in metres from the centre line; an x that starts below 0
  * is one panel across the middle, any other is a pair. It follows the body's curve round the corners. */
@@ -56,7 +62,7 @@ export interface LorryBody {
   cab: { L: number; W: number; H: number; screen: number; slope: number; pod?: number; round?: number };
   axles: number[];
   /** fifth: a prime mover's coupling, for a trailer drawn on its own (TrailerBody). */
-  load: 'box' | 'canvas' | 'flat' | 'crane' | 'tipper' | 'mixer' | 'container' | 'fifth';
+  load: 'box' | 'canvas' | 'flat' | 'crane' | 'tipper' | 'mixer' | 'container' | 'fifth' | 'dump' | 'refuse' | 'tanker' | 'fire' | 'tow' | 'bucket' | 'stake' | 'ambulance';
   loadH: number; loadTone: number;
   front: Panel[]; rear: Panel[];
   stripe?: number;
@@ -68,6 +74,8 @@ export interface BusBody {
   axles: number[];
   /** Two decks, an engine pod on the roof at the back or front, a coach's high floor. */
   decks: 1 | 2; pod?: [number, number, number]; coach?: boolean;
+  /** Which sign it shows when it is on no public service. */
+  school?: boolean; hire?: boolean;
   /** How far back the windscreen leans at the top, and how round the corners are. */
   rake: number; round: number;
   doors: [number, number][];
@@ -109,7 +117,7 @@ const merge = (gs: (G | null)[]) => { const ok = gs.filter((g): g is G => !!g &&
 
 /** Marks a part as turning with a wheel whose axle is at height y, z along the body: the fleet's shader spins it (HUB in fleet.ts). Everything else has a hub of 0, 0. */
 export function onHub(g: G, y: number, z: number): G { const n = g.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) a.set([y, z], i * 2); g.setAttribute('hub', new THREE.BufferAttribute(a, 2)); return g; }
-function wheels(xOut: number, r: number, at: number[], rim: Tone = 'silver', width = 0.22, twin: number[] = []): G[] {
+export function wheels(xOut: number, r: number, at: number[], rim: Tone = 'silver', width = 0.22, twin: number[] = []): G[] {
   return at.flatMap(z => [-1, 1].flatMap(s => { const x = s * (xOut - width / 2), out = [cyl(r, width, x, r, z, 0x161719, 'x', 20), cyl(r * 0.64, 0.02, x + s * (width / 2 + 0.004), r, z, TONES[rim as keyof typeof TONES] ?? TONES.grey, 'x', 14), cyl(r * 0.22, 0.03, x + s * (width / 2 + 0.012), r, z, TONES.dark, 'x', 8),
     ...[0, 1].map(k => box(0.008, k ? r * 0.17 : r * 1.12, k ? r * 1.12 : r * 0.17, x + s * (width / 2 + 0.015), r, z, TONES.dark))]; // gaps between spokes, so it can be seen turning
     if (twin.includes(z)) out.push(cyl(r, width, x - s * (width + 0.03), r, z, 0x161719, 'x', 16)); return out.map(g => onHub(g, r, z)); }));
@@ -119,7 +127,7 @@ function wheels(xOut: number, r: number, at: number[], rim: Tone = 'silver', wid
  * (cars), or a dished steel disc with hand holes, nuts and a hub (spokes 0: lorries and buses, whose front hubs stand out and whose back
  * ones sit deep). They are merged with the rest of the trim and turned by the shader.
  */
-function fineWheels(xOut: number, r: number, places: number[], rim: Tone = 'silver', width = 0.22, spokes = 5, twin: number[] = []): { g: G; c: Tone }[] {
+export function fineWheels(xOut: number, r: number, places: number[], rim: Tone = 'silver', width = 0.22, spokes = 5, twin: number[] = []): { g: G; c: Tone }[] {
   const out: { g: G; c: Tone }[] = [], rc = TONES[rim as keyof typeof TONES] ?? TONES.grey, bead = r * 0.69, seg = spokes ? 24 : 20;
   for (const z of places) for (const s of [-1, 1]) {
     const x = s * (xOut - width / 2), h = width / 2, put = (g: G, hex: number, c: Tone = 'dark') => { g.translate(x, r, z); out.push({ g: onHub(bare(g, hex), r, z), c }); };
@@ -160,7 +168,7 @@ function lampWrap(z0: number, z1: number, y0: number, y1: number, side: number, 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 /** The close-up extras for a lamp, grille or plate panel on a car's front (end -1) or back (end 1). */
-function finePanel(p: Panel, end: -1 | 1, faceAt0: (x: number, y: number) => number, edge: number, tip: number, out: (z: number, y: number) => number, add: (g: G | G[] | null, c: Tone, hex?: number) => void, plates: G[]) {
+export function finePanel(p: Panel, end: -1 | 1, faceAt0: (x: number, y: number) => number, edge: number, tip: number, out: (z: number, y: number) => number, add: (g: G | G[] | null, c: Tone, hex?: number) => void, plates: G[]) {
   let faceAt = faceAt0; const d = p.d ?? 0.012, sub = (x0: number, x1: number, y0: number, y1: number, c: Tone, dd: number) => panel({ x: [x0, x1], y: [y0, y1], c, d: dd }, end, faceAt);
   const [x0, x1] = p.x, [y0, y1] = p.y, hgt = y1 - y0, wid = x1 - x0;
   if (p.c === 'plate') { add(panel({ ...p, x: [p.x[0] - 0.012, p.x[1] + 0.012], y: [y0 - 0.012, y1 + 0.012], c: 'black', d: Math.max(0.004, d - 0.004) }, end, faceAt), 'black'); plates.push(plateQuad(p, end, faceAt)); return; }
@@ -184,7 +192,7 @@ function finePanel(p: Panel, end: -1 | 1, faceAt0: (x: number, y: number) => num
   if (p.c === 'black' && hgt >= 0.08 && wid >= 0.2 && end < 0) for (let y = y0 + 0.022; y < y1 - 0.015; y += 0.036) add(sub(x0 < 0 ? x0 + 0.02 : x0 + 0.015, x1 - 0.02, y, y + 0.011, 'dark', d + 0.005), 'dark', 0x2c3036);
 }
 /** A panel that hugs the front (end -1) or back (end 1) of a body whose width along the car is `wide(z)`. */
-function panel(p: Panel, end: -1 | 1, faceAt: (x: number, y: number) => number): G[] {
+export function panel(p: Panel, end: -1 | 1, faceAt: (x: number, y: number) => number): G[] {
   const one = p.x[0] < 0, sides = one ? [1] : [-1, 1], d = p.d ?? 0.012, segs = 6, out: G[] = [];
   for (const side of sides) {
     const v: number[] = [], xs = Array.from({ length: segs + 1 }, (_, i) => p.x[0] + ((p.x[1] - p.x[0]) * i) / segs), [y0, y1] = p.y;
@@ -242,12 +250,16 @@ function carShape(b: CarBody, fine = false): Shape {
   const r0 = b.roof[0][0], r1 = b.roof[b.roof.length - 1][0], keys = b.roof.map(([f, y], i): [number, number] => [f, i === 0 ? deck(Z(r0)) - 0.01 : i === b.roof.length - 1 ? deck(Z(r1)) - 0.01 : y]);
   const roofY = (z: number) => spline(keys, F(z)), cut = new Set<number>([r0, r1, b.s, b.e, ...b.windows.flat()]);
   for (let f = r0; f < r1; f += 0.035) cut.add(f);
+  // On a tall van the side glass stops at the driver's eye line and the windscreen at a painted header, as nobody needs to see out higher than that.
+  const roomy = Math.max(...keys.map(k => k[1])) - deck(Z(0.4)) > 0.68, screenTop = deck(Z(r0)) + 0.82; if (roomy) { let f = r0; while (f < b.s && spline(keys, f) < screenTop) f += 0.002; cut.add(f); f = r1; while (f > b.e && spline(keys, f) < deck(Z(r1)) + 0.72) f -= 0.002; cut.add(f); }
   const cz = [...cut].filter(f => f >= r0 && f <= r1).sort((p, q) => p - q).map(Z), tumble = b.tumble ?? 0.16, top = Math.max(...keys.map(k => k[1]));
   const cabin = cz.map(z => { const y = roofY(z), sill = deck(z) - 0.012, q = Math.min(1, Math.max(0, (y - sill) / Math.max(0.3, top - sill))), foot = wide(z) - 0.035, wt = foot - tumble * q - 0.015;
-    return mirror([[foot, sill], [wt + 0.015, y - 0.045 * q], [wt - 0.05 * q, y], [wt * 0.5, y + 0.02 * q], [0, y + 0.026 * q]], z); });
+    const hi = y - 0.045 * q, lit = roomy ? Math.min(hi - 0.002 * q, sill + 0.6) : sill + (hi - sill) * 0.6, k = hi - sill > 1e-6 ? (lit - sill) / (hi - sill) : 0;
+    return mirror([[foot, sill], [foot + (wt + 0.015 - foot) * k, lit], [wt + 0.015, hi], [wt - 0.05 * q, y], [wt * 0.5, y + 0.02 * q], [0, y + 0.026 * q]], z); });
   const pillar = b.pillars === 'black' ? 2 : 0, roofT = b.roofTone === 'black' ? 2 : b.roofTone === 'glass' ? 1 : 0;
   const inWindow = (f: number) => b.windows.some(([p, q]) => f > p + 1e-4 && f < q - 1e-4);
-  const cab = skin(cabin, (i, j) => { const f = (F(cz[i]) + F(cz[i + 1])) / 2, col = Math.min(j, 7 - j); if (col === 0) return inWindow(f) ? 1 : pillar; if (col === 1) return f < b.s || f > b.e ? pillar : roofT === 1 ? 2 : roofT; return f < b.s || f > b.e ? 1 : roofT; }, [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()]);
+  const cab = skin(cabin, (i, j) => { const f = (F(cz[i]) + F(cz[i + 1])) / 2, col = Math.min(j, 9 - j), yy = roofY((cz[i] + cz[i + 1]) / 2), header = roomy && (f < b.s ? yy > screenTop : f > b.e && yy > deck(Z(r1)) + 0.72);
+    if (col === 0) return inWindow(f) ? 1 : pillar; if (col === 1) return !roomy && inWindow(f) ? 1 : pillar; if (header) return pillar; if (col === 2) return f < b.s || f > b.e ? pillar : roofT === 1 ? 2 : roofT; return f < b.s || f > b.e ? 1 : roofT; }, [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()]);
   add(part(cab, 0), 'paint'); add(part(cab, 1), 'glass'); add(part(cab, 2), 'black');
 
   // The front and back faces, for the lamps and grilles to sit on. A panel wider than the body stops at its widest point rather than wandering down the side.
@@ -265,7 +277,13 @@ function carShape(b: CarBody, fine = false): Shape {
   if (b.slide) for (const s of [-1, 1]) { const z0 = Z(b.windows[1]?.[0] ?? 0.5), z1 = Z(b.windows[b.windows.length - 1][1]); add(box(0.02, 0.03, z1 - z0, s * (wide((z0 + z1) / 2) + 0.004), deck((z0 + z1) / 2) - 0.05, (z0 + z1) / 2, TONES.black), 'black'); }
   if (b.rails) for (const s of [-1, 1]) { const z0 = Z(b.s) + 0.1, z1 = Z(b.e) - 0.05; add(box(0.035, 0.04, z1 - z0, s * (wide((z0 + z1) / 2) - tumble - 0.12), roofY((z0 + z1) / 2) + 0.02, (z0 + z1) / 2, TONES.black), 'black'); }
   if (b.bed) { const z0 = Z(b.bed) + 0.05, z1 = Z(1) - 0.06, w = wide((z0 + z1) / 2) * 2 - 0.16; add(box(w, 0.04, z1 - z0, 0, deck(z0) + 0.01, (z0 + z1) / 2, TONES.black), 'black'); add(box(w + 0.1, 0.06, 0.05, 0, deck(z0) + 0.03, z0 - 0.02, TONES.black), 'black'); }
-  if (!fine) { add(wheels(W / 2 - 0.015, r, [fa, ra], b.rim ?? 'silver'), 'dark'); return sort(parts); }
+  // The high brake light, at the top of the rear window, lying on the glass.
+  { const f = Math.min(b.e + 0.018, (b.e + r1) / 2), z = Z(f), dz = 0.02, slope = Math.atan2(roofY(z + dz) - roofY(z - dz), 2 * dz), steep = Math.abs(slope) > 1.1, y = roomy ? Math.min(roofY(z), deck(Z(r1)) + 0.8) : roofY(z); add(box(0.36, 0.032, 0.03, 0, steep ? y - 0.02 : y + 0.026 + 0.012, steep ? Z(1) - (1 - r1) * L + 0.005 : z, undefined, 0, -slope), 'tail'); }
+  // Underneath: a floor pan, the exhaust and its box, the fuel tank or battery, and the axles.
+  if (fine) { add(box(W * 0.62, 0.04, b.wb * 0.86, 0, low - 0.02, (fa + ra) / 2, 0x1b1d20), 'dark'); for (const c of [fa, ra]) add(cyl(0.04, W - 0.45, 0, r, c, TONES.grey, 'x', 8), 'grey'); if (b.ev) add(box(W * 0.7, 0.09, b.wb * 0.7, 0, low - 0.05, (fa + ra) / 2, TONES.grey), 'grey'); else { add(cyl(0.032, ra + h - 0.9, 0.18, low - 0.03, (fa + Z(1)) / 2 + 0.1, TONES.grey, 'z', 8), 'grey'); add(box(0.42, 0.13, 0.5, 0.1, low - 0.03, Math.min(Z(1) - 0.4, ra + 0.6), TONES.silver), 'silver'); } }
+  // A van without rear side windows has room for an advertisement on each side.
+  const flat = b.slide && b.windows[b.windows.length - 1][1] < 0.6 && !b.bed, ad = flat ? (() => { const a = Z(b.windows[b.windows.length - 1][1] + 0.05), e = Z(1) - 0.12, z = (a + e) / 2, long = Math.min(e - a, 2.6), y = deck(z) + Math.max(0.3, (roofY(z) - deck(z)) * 0.48), q = 1, foot = wide(z) - 0.035, wt = foot - tumble * q - 0.015, at = (v: number) => foot + (wt + 0.015 - foot) * Math.min(1, Math.max(0, (v - deck(z)) / (roofY(z) - 0.045 - deck(z)))) + 0.012; return advert(z, long, y, at(y - long / 8), at(y + long / 8)); })() : undefined;
+  if (!fine) { add(wheels(W / 2 - 0.015, r, [fa, ra], b.rim ?? 'silver'), 'dark'); return { ...sort(parts), ad }; }
   for (const x of fineWheels(W / 2 - 0.015, r, [fa, ra], b.rim ?? 'silver', 0.22, b.spokes ?? 5)) parts.push(x);
   // Close up: dark wheel arches, door shut lines and handles, mirrors with glass and a repeater, wipers, a high brake lamp, an aerial and a tailpipe.
   for (const c of [fa, ra]) for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(R + 0.005, R + 0.005, 0.34, 14, 1, true, 0, Math.PI); g.rotateZ(Math.PI / 2); g.translate(s * (W / 2 - 0.2), r, c); add(g, 'black', TONES.black); }
@@ -279,10 +297,9 @@ function carShape(b: CarBody, fine = false): Shape {
   for (const end of [-1, 1]) { const z = end < 0 ? Z(0) + 0.34 : Z(1) - 0.34, list = (end < 0 ? b.front : b.rear).filter(p => p.c === (end < 0 ? 'head' : 'tail')).map(p => p.y[0]), up = Math.min(0.7, ...list) - 0.03; if (up > low + 0.15) for (const s of [-1, 1]) add(sideStrip(z - 0.004, z + 0.004, Math.max(low + 0.08, arch(z) + 0.02), up, s, out, 0.003, 1), 'black', 0x0a0b0d); }
   for (const s of [-1, 1]) { add(box(0.15, 0.095, 0.006, s * (wide(mz) + 0.05), deck(mz) + 0.1, mz + 0.102, TONES.glass), 'glass'); add(box(0.05, 0.03, 0.1, s * (wide(mz) - 0.02), deck(mz) + 0.06, mz + 0.02, TONES.black), 'black'); add(box(0.02, 0.025, 0.08, s * (wide(mz) + 0.106), deck(mz) + 0.08, mz - 0.02), 'amber'); }
   const sw = Z(r0) + 0.06; for (const x of [-0.32, 0.18]) add(box(0.6, 0.015, 0.03, x, deck(sw) + 0.02, sw, TONES.black, 0.12), 'black');
-  if (r1 > b.e) { const z = Z(b.e) + 0.06; add(box(0.42, 0.03, 0.03, 0, roofY(z) - 0.03, z + 0.01), 'tail'); }
   if (b.roofTone !== 'glass') { const z = Z(b.e) - 0.12; add(box(0.05, 0.05, 0.16, 0, roofY(z) + 0.045, z, TONES.black), 'black'); }
   if (!b.ev) add(cyl(0.035, 0.18, 0, 0, 0, TONES.chrome, 'z', 10).translate(W * 0.28, low + 0.06, Z(1) - 0.04), 'chrome');
-  return sort(parts, plates);
+  return { ...sort(parts, plates), ad };
 }
 
 /** A side profile (z, y) extruded across the vehicle with rounded edges. */
@@ -299,6 +316,12 @@ export function slab(profile: [number, number][], width: number, round: number, 
 /** Mirroring with a negative scale turns faces inside out; swap two corners of every triangle back. */
 function flip(g: G): G { const p = g.attributes.position.array as Float32Array; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; } g.computeVertexNormals(); return g; }
 
+/** An advertisement panel on each side, four times as long as it is high, `x0` out from the middle at its foot and `x1` at its head. */
+function advert(z: number, long: number, y: number, x0: number, x1: number): G {
+  const h = long / 8, v: number[] = [], uv: number[] = []; for (const s of [-1, 1]) { const q = (u: number, up: number): [P, [number, number]] => [[s * (up ? x1 : x0), y + (up ? h : -h), z + -s * (u - 0.5) * long], [u, up]]; for (const [u, w] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const [p, t] = q(u, w); v.push(...p); uv.push(...t); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+
 function lorryShape(b: LorryBody, fine = false): Shape {
   const { L, W, r } = b, h = L / 2, c = b.cab, zf = -h, zc = -h + c.L, parts: { g: G; c: Tone }[] = [], add = (g: G | G[] | null, t: Tone, hex?: number) => { for (const x of [g].flat()) if (x) parts.push({ g: hex === undefined ? x : bare(x, hex), c: t }); }, plates: G[] = [];
   const floor = r + 0.38, sc = c.screen, top = c.H;
@@ -313,7 +336,7 @@ function lorryShape(b: LorryBody, fine = false): Shape {
   if (b.stripe) for (const s of [-1, 1]) add(box(0.015, 0.1, c.L - 0.3, s * (c.W / 2 + 0.001), floor + 0.35, zf + c.L / 2 + 0.1, b.stripe), 'grey');
   // Chassis, fuel tank, wheels.
   add(box(1.0, 0.25, L - 0.6, 0, r + 0.12, 0.2, TONES.black), 'black'); add(box(0.5, 0.45, 0.9, -(W / 2 - 0.45), r + 0.05, zc + 0.6, TONES.grey), 'grey');
-  add(box(c.W, 0.25, 0.25, 0, r - 0.02, zf + 0.08, TONES.dark), 'dark');
+  add(box(c.W - 0.02, 0.42, 0.42, 0, r + 0.14, zf + 0.2, TONES.dark), 'dark'); add(box(c.W - 0.3, 0.16, 0.2, 0, r - 0.12, zf + 0.16, TONES.dark), 'dark'); for (const a of b.axles) add(cyl(0.08, W - 0.5, 0, r, -h + a, TONES.dark, 'x', fine ? 10 : 6), 'dark'); if (fine) { add(cyl(0.05, L - 3.2, 0, r + 0.02, 0.6, TONES.grey, 'z', 8), 'grey'); add(cyl(0.12, 0.8, W / 2 - 0.4, r + 0.05, zc + 0.6, TONES.grey, 'z', 12), 'grey'); }
   const twin = b.axles.slice(1), zr = b.axles.map(a => -h + a);
   if (fine) { for (const x of fineWheels(Math.min(W, c.W) / 2 - 0.02, r, zr, 'silver', 0.26, 0, twin.map(a => -h + a))) parts.push(x);
     // Close up: wipers, a step and a door shut line on each side of the cab, mud flaps, side marker lamps and a sun visor.
@@ -328,49 +351,14 @@ function lorryShape(b: LorryBody, fine = false): Shape {
   const z0 = zc + 0.15, z1 = h - 0.05, mid = (z0 + z1) / 2, len = z1 - z0, deck = floor + 0.05, t = b.loadTone;
   const lg = (g: G) => parts.push({ g: bare(g, t), c: 'grey' }), colour = (g: G, hex: number) => parts.push({ g: bare(g, hex), c: 'grey' });
   if (b.load === 'fifth') { colour(box(1.0, 0.1, 0.95, 0, r + 0.78, h - 1.45), TONES.black); colour(box(1.1, 0.25, 0.08, 0, r + 0.62, h - 0.9), TONES.dark); for (const s of [-1, 1]) colour(box(0.3, 0.06, 0.75, s * (W / 2 - 0.15), r + 0.62, h - 0.55), TONES.black); }
-  if (b.load !== 'container' && b.load !== 'mixer' && b.load !== 'fifth') colour(box(W, 0.14, len, 0, deck, mid), TONES.dark);
+  if (FITTED.has(b.load)) { const got = loadOf(b, zc, deck, fine); for (const o of got.grey) parts.push({ g: bare(o.g, o.hex), c: 'grey' }); for (const g of got.paint) add(g, 'paint'); for (const g of got.amber) add(g, 'amber', 0xd88210); for (const g of got.blue) add(g, 'grey', 0x1e4fd0); }
+  if (b.load === 'box' || b.load === 'canvas') colour(box(W, 0.14, len, 0, deck, mid), TONES.dark);
   if (b.load === 'box') { lg(box(W, b.loadH, len, 0, deck + b.loadH / 2 + 0.07, mid)); colour(box(W - 0.1, b.loadH - 0.1, 0.02, 0, deck + b.loadH / 2 + 0.07, z1 + 0.005), 0xb8bcbf); for (const s of [-1, 1]) colour(box(0.015, 0.08, len, s * W / 2, deck + 0.25, mid), TONES.grey); }
   if (b.load === 'canvas') { lg(box(W - 0.04, b.loadH - 0.25, len, 0, deck + (b.loadH - 0.25) / 2 + 0.07, mid)); lg(cyl(W / 2 - 0.02, len, 0, deck + b.loadH - 0.25, mid, t, 'z', 12).scale(1, 0.25 / (W / 2), 1).translate(0, (deck + b.loadH - 0.25) * (1 - 0.25 / (W / 2)), 0)); for (let k = 1; k < 5; k++) colour(box(W + 0.01, 0.05, 0.04, 0, deck + b.loadH / 2, z0 + (len * k) / 5), TONES.dark); }
-  if (b.load === 'flat' || b.load === 'crane') { for (const s of [-1, 1]) colour(box(0.05, 0.45, len, s * (W / 2 - 0.025), deck + 0.3, mid), 0x9aa0a4); colour(box(W, 0.45, 0.05, 0, deck + 0.3, z1), 0x9aa0a4); colour(box(W, 0.45, 0.05, 0, deck + 0.3, z0), 0x9aa0a4); }
-  if (b.load === 'crane') { colour(box(0.45, 0.9, 0.5, 0, deck + 0.6, z0 + 0.35), t); colour(box(0.28, 0.28, len * 0.82, 0, deck + 1.2, z0 + len * 0.41 + 0.2), t); colour(box(0.2, 0.2, 0.6, 0, deck + 1.05, z1 - 0.3), TONES.black); for (const s of [-1, 1]) colour(box(0.1, 0.1, 0.8, s * (W / 2 + 0.1), floor - 0.15, z0 + 0.3), 0xd8a020); }
-  if (b.load === 'tipper') { const tub = slab([[z0, deck + 0.07], [z1, deck + 0.07], [z1 + 0.05, deck + b.loadH], [z0 - 0.05, deck + b.loadH + 0.25]], W, 0.04); parts.push({ g: bare(tub, t), c: 'grey' }); colour(box(W - 0.2, 0.05, len - 0.2, 0, deck + b.loadH + 0.02, mid), 0x3a3530); }
-  if (b.load === 'mixer') { const drum = new THREE.CylinderGeometry(0.95, 1.15, len * 0.86, 18, 1); drum.rotateX(Math.PI / 2 - 0.15); drum.translate(0, deck + 1.0, mid); parts.push({ g: bare(drum, t), c: 'grey' }); for (let k = 0; k < 4; k++) { const ring = new THREE.TorusGeometry(1.02 + k * 0.03, 0.035, 6, 20); ring.rotateX(-0.15); ring.translate(0, deck + 1.0 + (k - 1.5) * len * 0.2 * 0.15, mid + (k - 1.5) * len * 0.2); parts.push({ g: bare(ring, 0xd04020), c: 'grey' }); }
-    colour(box(0.7, 0.2, 0.6, 0, deck + 1.8, z1 - 0.3), TONES.grey); colour(box(0.3, 0.12, 0.8, 0, deck + 1.0, z1 - 0.3, undefined, 0, -0.5), TONES.grey); colour(box(W - 0.2, 0.2, len, 0, deck - 0.05, mid), TONES.dark); }
   if (b.load === 'container') { colour(box(W - 0.15, 0.18, len + 0.1, 0, r + 0.5, mid + 0.05), TONES.black); const ch = 2.59, cl = Math.min(6.06, len); lg(box(2.44, ch, cl, 0, r + 0.62 + ch / 2, z1 - cl / 2)); for (let k = 0; k <= 22; k++) for (const s of [-1, 1]) colour(box(0.03, ch - 0.12, 0.05, s * 1.225, r + 0.62 + ch / 2, z1 - cl + 0.15 + (k * (cl - 0.3)) / 22), new THREE.Color(t).multiplyScalar(0.72).getHex()); colour(box(2.3, ch - 0.15, 0.02, 0, r + 0.62 + ch / 2, z1 + 0.01), new THREE.Color(t).multiplyScalar(0.8).getHex()); }
   for (const p of b.rear) if (fine) finePanel(p, 1, () => h - 0.02, W / 2, h, () => W / 2, add, plates); else add(panel(p, 1, () => h - 0.02), p.c);
-  return sort(parts, plates);
-}
-
-function busShape(b: BusBody, fine = false): Shape {
-  const { L, W, H, r } = b, h = L / 2, parts: { g: G; c: Tone }[] = [], add = (g: G | G[] | null, t: Tone, hex?: number) => { for (const x of [g].flat()) if (x) parts.push({ g: hex === undefined ? x : bare(x, hex), c: t }); }, plates: G[] = [];
-  const floor = b.coach ? 0.55 : 0.3, R = b.round;
-  add(slab([[-h, floor], [-h, 1.0], [-h + b.rake * (H - 1.15) / (H - 1.0), H - 0.15], [-h + b.rake + 0.25, H], [h - 0.2, H], [h, H - 0.2], [h, floor]], W, R), 'paint');
-  if (b.pod) add(box(W - 0.4, b.pod[2], b.pod[1] - b.pod[0], 0, H + b.pod[2] / 2, -h + (b.pod[0] + b.pod[1]) / 2), 'paint');
-  const lean = Math.atan2(b.rake, H - 1.0), dz = (y: number) => -h + b.rake * Math.max(0, (y - 1.0) / (H - 1.0)) - 0.02;
-  // Windscreens and the destination sign.
-  const scr = (y0: number, y1: number) => add(box(W - 2 * R - 0.06, y1 - y0, 0.03, 0, (y0 + y1) / 2, dz((y0 + y1) / 2), TONES.glass, 0, lean), 'glass');
-  if (b.decks === 2) { scr(1.05, 2.25); scr(2.55, H - 0.45); add(box(W - 0.6, 0.24, 0.03, 0, 2.4, dz(2.4) - 0.01, TONES.orange, 0, lean), 'orange'); }
-  else { scr(1.0, H - 0.45); add(box(W - 0.8, 0.24, 0.03, 0, H - 0.3, dz(H - 0.3) - 0.01, TONES.orange, 0, lean), 'orange'); }
-  // Side windows in bands, broken by pillars and doors.
-  const band = (y0: number, y1: number, from: number) => { for (const s of [-1, 1]) { add(box(0.02, y1 - y0, L - from - 0.5, s * (W / 2 + 0.003), (y0 + y1) / 2, (-h + from + h - 0.3) / 2, TONES.glass), 'glass'); for (let z = -h + from + 1.3; z < h - 0.6; z += 1.45) add(box(0.025, y1 - y0 + 0.02, 0.1, s * (W / 2 + 0.006), (y0 + y1) / 2, z), 'paint'); } };
-  if (b.decks === 2) { band(1.15, 2.2, 0.9); band(2.65, H - 0.35, 0.5); } else band(b.coach ? 1.6 : 1.1, H - 0.35, 0.9);
-  for (const [d0, d1] of b.doors) add(box(0.025, (b.coach ? 2.6 : 2.25) - floor, d1 - d0, -(W / 2 + 0.008), (floor + (b.coach ? 2.6 : 2.25)) / 2 + 0.02, -h + (d0 + d1) / 2, TONES.glass), 'glass');
-  if (b.skirt) for (const s of [-1, 1]) add(box(0.015, 0.5, L - 0.2, s * (W / 2 + 0.002), floor + 0.25, 0, b.skirt), 'grey');
-  if (b.band) for (const s of [-1, 1]) add(box(0.016, 0.16, L - 1.0, s * (W / 2 + 0.002), b.decks === 2 ? 2.42 : 1.0, 0.3, b.band), 'grey');
-  for (const p of b.front) if (fine) finePanel(p, -1, (_x, y) => dz(Math.max(0, y)), W / 2, -h, () => W / 2, add, plates); else add(panel(p, -1, (_x, y) => dz(Math.max(0, y)) - 0.0), p.c);
-  for (const p of b.rear) if (fine) finePanel(p, 1, () => h - 0.01, W / 2, h, () => W / 2, add, plates); else add(panel(p, 1, () => h - 0.01), p.c);
-  for (const s of [-1, 1]) add(box(0.05, 0.42, 0.05, s * (W / 2 + 0.28), 2.0, -h + 0.25, TONES.black), 'black');
-  add(box(W - 0.4, 0.2, L - 1, 0, r, 0, TONES.black), 'black');
-  if (!fine) { add(wheels(W / 2 - 0.03, r, b.axles.map(a => -h + a), 'grey', 0.3, b.axles.slice(1).map(a => -h + a)), 'dark'); return sort(parts); }
-  for (const x of fineWheels(W / 2 - 0.03, r, b.axles.map(a => -h + a), 'silver', 0.3, 0, b.axles.slice(1).map(a => -h + a))) parts.push(x);
-  // Close up: wipers, door frames and seams, black wheel arches, side marker lamps and a grille over the engine at the back.
-  for (const x of [-0.55, 0.45]) add(box(0.9, 0.025, 0.04, x, 1.08, dz(1.08) - 0.03, TONES.black, 0.08, lean), 'black');
-  const top = b.coach ? 2.6 : 2.25;
-  for (const [d0, d1] of b.doors) { for (const z of [d0, d1, (d0 + d1) / 2]) add(box(0.02, top - floor, 0.035, -(W / 2 + 0.012), (floor + top) / 2 + 0.02, -h + z, z === (d0 + d1) / 2 ? 0x0a0b0d : TONES.black), 'black'); add(box(0.02, 0.05, d1 - d0 + 0.04, -(W / 2 + 0.012), top + 0.03, -h + (d0 + d1) / 2, TONES.black), 'black'); }
-  for (const a of b.axles) for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(r + 0.06, r + 0.06, 0.36, 14, 1, true, 0, Math.PI); g.rotateZ(Math.PI / 2); g.translate(s * (W / 2 - 0.2), r, -h + a); add(g, 'black', TONES.black); }
-  for (const s of [-1, 1]) for (let z = -h + 1.5; z < h - 1; z += 2.4) add(box(0.03, 0.05, 0.1, s * (W / 2 + 0.008), floor + 0.1, z, TONES.amber), 'amber');
-  for (let y = floor + 0.25; y < floor + 0.85; y += 0.06) add(box(W - 0.7, 0.02, 0.02, 0, y, h + 0.01, 0x2c3036), 'dark');
-  return sort(parts, plates);
+  const done = sort(parts, plates); if (b.load === 'box' || b.load === 'canvas') done.ad = advert(z0 + len / 2, Math.min(len * 0.82, 4.8), deck + b.loadH * 0.55, W / 2 + 0.012, W / 2 + 0.012);
+  return done;
 }
 
 /** A skeletal trailer with its container: rails, a gooseneck at the front, wheels at the back, lamps on the rear bar. The container takes
@@ -388,8 +376,22 @@ export function buildTrailer(b: TrailerBody): Shape {
   add(box(2.44, ch, cl, 0, cy, cz), 'paint');
   for (let k = 0, n = Math.round(cl / 0.27); k <= n; k++) for (const s of [-1, 1]) add(box(0.03, ch - 0.14, 0.05, s * 1.225, cy, cz - cl / 2 + 0.12 + (k * (cl - 0.24)) / n, 0x3a3d40), 'grey');
   for (const s of [-1, 1]) add(box(0.03, ch - 0.2, 0.03, s * 0.3, cy, cz + cl / 2 + 0.02, 0x3a3d40), 'grey'); for (const s of [-1, 1]) add(box(0.08, 0.08, cl, s * 1.18, deck + 0.13 + ch, cz, 0x3a3d40), 'grey');
-  return sort(parts);
+  const done = sort(parts); done.paint = finer(done.paint, 1.2); done.trim = finer(done.trim, 1.6); return done;
 }
 
-/** fine: the close-up version, drawn for the few vehicles nearest the camera. */
-export function build(b: Body, fine = false): Shape { return b.type === 'car' ? carShape(b, fine) : b.type === 'lorry' ? lorryShape(b, fine) : b.type === 'rider' ? riderShape(b, fine) : busShape(b, fine); }
+/** Splits every edge longer than `most`, so a big flat panel has points in it for a dent to move. Edges are split by length alone, so neighbours always agree. */
+export function finer(g: G, most: number): G {
+  const names = Object.keys(g.attributes), size = names.map(n => g.attributes[n].itemSize), src = g.index ? g.toNonIndexed() : g, at = names.map(n => src.attributes[n]), pi = names.indexOf('position'), stack: number[][][] = [], out: number[][] = names.map(() => []);
+  for (let i = 0; i < src.attributes.position.count; i += 3) stack.push([0, 1, 2].map(k => at.flatMap((a, m) => Array.from({ length: size[m] }, (_, c) => a.getComponent(i + k, c)))));
+  const off = size.slice(0, pi).reduce((a, b) => a + b, 0), dist = (a: number[], b: number[]) => Math.hypot(a[off] - b[off], a[off + 1] - b[off + 1], a[off + 2] - b[off + 2]), half = (a: number[], b: number[]) => a.map((v, i) => (v + b[i]) / 2);
+  while (stack.length) { const [a, b, c] = stack.pop()!, long = [dist(a, b), dist(b, c), dist(c, a)].map(d => d > most), n = long.filter(Boolean).length;
+    if (!n) { for (const v of [a, b, c]) { let q = 0; size.forEach((w, m) => { for (let k = 0; k < w; k++) out[m].push(v[q++]); }); } continue; }
+    if (n === 3) { const x = half(a, b), y = half(b, c), z = half(c, a); stack.push([a, x, z], [x, b, y], [z, y, c], [x, y, z]); continue; }
+    const t = [[a, b, c], [b, c, a], [c, a, b]][n === 1 ? long.indexOf(true) : (long.indexOf(false) + 1) % 3], [p, q, r] = t, m = half(p, q); if (n === 1) stack.push([p, m, r], [m, q, r]); else { const w = half(q, r); stack.push([p, m, r], [m, w, r], [m, q, w]); } }
+  const g2 = new THREE.BufferGeometry(); names.forEach((n, m) => g2.setAttribute(n, new THREE.Float32BufferAttribute(out[m], size[m]))); return g2;
+}
+/** fine: the close-up version, drawn for the few vehicles nearest the camera. Heavy vehicles are cut finer, as their panels are large and flat. */
+export function build(b: Body, fine = false): Shape {
+  if (b.type === 'car') return carShape(b, fine); if (b.type === 'rider') return riderShape(b, fine); const s = b.type === 'lorry' ? lorryShape(b, fine) : busShape(b, fine), most = fine ? 1.0 : 2.2;
+  s.paint = finer(s.paint, most); s.trim = finer(s.trim, most); for (const k of ['sign', 'ad'] as const) if (s[k]) s[k] = finer(s[k]!, 0.8); return s;
+}

@@ -5,6 +5,7 @@ import { clamp } from '../roads/line.ts';
 import { GROUP } from '../roads/collision.ts';
 import { spotAt, type Route } from '../roads/route.ts';
 import { frameAt, LANE, lanesAt, MARGIN, type Strip, type StripIndex } from '../roads/strip.ts';
+import { HIRE, OFF, SCHOOL, signFor } from './services.ts';
 import { DESIGNS, FIFTH, pick as pickModel, size, TAXI_COLOURS, TAXI_MODELS, TRAILERS, weighted, type Design } from './designs.ts';
 
 /** speed: how fast this kind likes to go in the left lane, in m/s. Each lane further right adds a little. */
@@ -28,13 +29,15 @@ export const RIDERS = {
 } satisfies Record<string, Kind>;
 /** Bicycles and e-scooters to keep on town roads near the player, per vehicle of traffic; and the share of saloons that are taxis. */
 const TOWN_RIDERS = 0.08, TAXIS = 0.1;
+/** How many of the vans and box lorries carry an advertisement. */
+const AD_SHARE = 0.35;
 const EXPRESSWAYS = new Set(['PIE', 'AYE', 'CTE', 'ECP', 'BKE', 'SLE', 'KJE', 'KPE', 'MCE', 'TPE']);
 /** A road where bicycles and e-scooters may ride: anything that isn't an expressway or its slip roads, and the links across junctions, where riders give way to each other where the links cross. */
 export const isTown = (st: Strip) => st.junction || (st.kind === 'carriageway' && !EXPRESSWAYS.has(st.road));
 const twoWheel = (k: Kind) => k.id === 'motorcycle' || k.id === 'bicycle' || k.id === 'pmd';
 /** A prime mover's semi-trailer, which follows its coupling as a real one does, so it cuts the inside of a bend.
  * x, z: middle of the trailer; ax, az: middle of its axles. */
-export interface Trailer { box: 20 | 40; x: number; y: number; z: number; ax: number; az: number; yaw: number; pitch: number; vx: number; vz: number; body: RAPIER.RigidBody | null }
+export interface Trailer { box: 20 | 40; x: number; y: number; z: number; ax: number; az: number; yaw: number; pitch: number; vx: number; vz: number; body: RAPIER.RigidBody | null; dents?: Dents }
 /** Race rivals drive saloons. */
 const RIVAL_MODELS = DESIGNS.filter(d => d.group === 'saloon' && d.power !== 'ev');
 /** Where a vehicle is along one strip. A vehicle on a merge has a spot on both roads, so each side sees the other. */
@@ -69,6 +72,8 @@ export interface Vehicle extends Mover {
   roll: number;
   /** A taxi's paint, whether it's hired, and where it will stop at the kerb for a fare. */
   taxi?: { paint: number; hired: boolean; stopAt: number | null; wait: number };
+  /** A bus's sign (a row of SIGNS in services.ts), and which advertisement a van or lorry carries (0: none). */
+  sign?: number; ad?: number;
   /** Both indicators on: a taxi stopped at the kerb. */
   hazard: boolean;
   trailer?: Trailer;
@@ -169,6 +174,7 @@ export class Traffic {
       const tint = this.rnd(), cab = kind.id === 'saloon' && this.rnd() < TAXIS, model = cab ? DESIGNS.find(d => d.id === weighted(TAXI_MODELS, tint).id)! : pickModel(moto ? 'moto' : kind.id as Design['group'], tint), dims = size(model);
       const c: Vehicle = { id: ++this.ids, kind, model, tint, eager: 0.92 + this.rnd() * 0.18, length: dims.length, width: dims.width, spots: [{ strip: w.strip, s, lat }], speed: 0, strip: w.strip, s, lat, lane, want: lane, accel: 0, braking: false, signal: 0,
         x: 0, y: 0, z: 0, yaw: 0, pitch: 0, loose: false, still: 0, body: null, vx: 0, vz: 0, nextLook: this.rnd() * 4, seen: new Set(), exit: this.rnd() < 0.4, pinned: false, ride, filter: false, town: false, roll: 0, hazard: false };
+      if (model.body.type === 'bus') c.sign = model.body.school ? SCHOOL : model.body.hire ? HIRE : (tint * 37.7) % 1 < 0.06 ? OFF : signFor(w.strip.road, (tint * 613.7) % 1); if (kind.id === 'van' || kind.id === 'lorry') c.ad = (tint * 421.3) % 1 < AD_SHARE ? 1 + Math.floor(((tint * 87.1) % 1) * 3) : 0;
       if (cab) { c.taxi = { paint: weighted(TAXI_COLOURS, (tint * 7919) % 1).hex, hired: this.rnd() < 0.45, stopAt: null, wait: 0 }; c.eager = 1.05 + this.rnd() * 0.12; }
       if (model.trailer) c.back = this.hitch(model) + TRAILERS[model.trailer].L - TRAILERS[model.trailer].kingpin - dims.length / 2;
       const a = this.nearest(c, w.strip, s, lat, 1, 60), b = this.nearest(c, w.strip, s, lat, -1, 60); if ((a && a.gap < 32) || (b && b.gap < 32)) continue;
@@ -383,7 +389,8 @@ export class Traffic {
   /** After world.step(): anything pushed off its path has been hit. */
   after() {
     // A knock: the body's velocity after the step is not what it was given. Two-wheelers fall over rather than dent.
-    for (const c of this.cars) if (c.body && c.pre && !twoWheel(c.kind)) { const v = c.body.linvel(), d = (c.dents ??= fresh()), had = [d.frontOff, d.rearOff]; if (knock(d, v.x - c.pre.x, v.z - c.pre.z, c.yaw, c.length)) { if (c.model.body.type === 'car') { if (d.frontOff && !had[0]) this.shed.push({ car: c, end: -1 }); if (d.rearOff && !had[1]) this.shed.push({ car: c, end: 1 }); } this.shape(c); if (Math.hypot(this.at.x - c.x, this.at.z - c.z) < (c.length + this.at.length) / 2 + 2.5) c.struck = true; } }
+    for (const c of this.cars) if (c.body && c.pre && !twoWheel(c.kind)) { const v = c.body.linvel(), d = (c.dents ??= fresh()), had = [d.frontOff, d.rearOff]; if (knock(d, v.x - c.pre.x, v.z - c.pre.z, c.yaw, c.length, c.kind.mass)) { if (c.model.body.type === 'car') { if (d.frontOff && !had[0]) this.shed.push({ car: c, end: -1 }); if (d.rearOff && !had[1]) this.shed.push({ car: c, end: 1 }); } this.shape(c); if (Math.hypot(this.at.x - c.x, this.at.z - c.z) < (c.length + this.at.length) / 2 + 2.5) c.struck = true; } }
+    for (const c of this.cars) { const tr = c.trailer; if (tr?.body) { const v = tr.body.linvel(); knock((tr.dents ??= fresh()), v.x - tr.vx, v.z - tr.vz, tr.yaw, TRAILERS[tr.box].L, 9000); } }
     for (const c of this.cars) if (c.body && !c.loose) { const v = c.body.linvel(), w = c.body.angvel(), t = c.trailer?.body, tv = t?.linvel(), hit = !!t && !!tv && (Math.hypot(tv.x - c.trailer!.vx, tv.z - c.trailer!.vz) > 0.25 || Math.abs(t.angvel().y) > 0.15);
       if (hit || Math.hypot(v.x - c.vx, v.z - c.vz) > 0.25 || Math.abs(w.y) > 0.15) { c.loose = true; c.still = 0; c.braking = true; c.hazard = false; if (c.taxi) c.taxi.stopAt = null; } }
   }

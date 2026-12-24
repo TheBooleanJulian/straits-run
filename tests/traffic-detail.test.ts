@@ -11,7 +11,7 @@ test('every traffic model has a close-up version with more detail, kept within a
   for (const d of DESIGNS) {
     const far = build(d.body), near = build(d.body, true);
     assert.ok(count(near) > count(far), `${d.id}: close-up has no more detail than far away`);
-    assert.ok(count(near) < 15000, `${d.id}: close-up has ${count(near)} triangles`);
+    assert.ok(count(near) < (d.group === 'bus' || d.group === 'lorry' ? 30000 : 16000), `${d.id}: close-up has ${count(near)} triangles`);
     for (const g of [near.paint, near.trim, near.tail, near.head]) assert.ok([...(g.attributes.position.array as Float32Array)].every(Number.isFinite), `${d.id}: a point is not a number`);
   }
 });
@@ -27,7 +27,7 @@ test('close-up cars, lorries, buses and motorcycles carry number plates that rea
 });
 
 test('the far-away version stays as light as before, and phones on low draw no close-ups', () => {
-  for (const d of DESIGNS) assert.ok(count(build(d.body)) < 3300, `${d.id}: far-away version grew`);
+  for (const d of DESIGNS) assert.ok(count(build(d.body)) < (d.group === 'bus' || d.group === 'lorry' ? 5800 : 3500), `${d.id}: far-away version grew`);
   assert.equal(QUALITY.low.close, 0);
   assert.ok(QUALITY.medium.close <= QUALITY.high.close && QUALITY.high.close <= QUALITY.ultra.close);
 });

@@ -8,8 +8,8 @@ import { KINDS } from '../src/traffic/traffic.ts';
 
 const GROUPS: Group[] = ['saloon', 'suv', 'mpv', 'van', 'lorry', 'bus'];
 
-test('ten models in every traffic group, each with its own name', () => {
-  for (const g of GROUPS) assert.equal(DESIGNS.filter(d => d.group === g).length, 10, g);
+test('at least ten models in every traffic group, each with its own name', () => {
+  for (const g of GROUPS) assert.ok(DESIGNS.filter(d => d.group === g).length >= 10, g);
   assert.deepEqual(KINDS.map(k => k.id).sort(), [...GROUPS].sort());
   assert.equal(new Set(DESIGNS.map(d => d.id)).size, DESIGNS.length); assert.equal(new Set(DESIGNS.map(d => d.name)).size, DESIGNS.length);
   assert.ok(Math.abs(KINDS.reduce((a, k) => a + k.share, 0) - 1) < 1e-9);
@@ -25,7 +25,7 @@ test('the names are made up: no real maker or model name appears', () => {
 test('every model builds a clean body of about its real size', () => {
   for (const d of DESIGNS) {
     const s = build(d.body), dims = size(d), box = new THREE.Box3();
-    for (const [k, g] of Object.entries(s)) {
+    for (const [k, g] of Object.entries(s)) { if (!g) continue;
       const p = g.attributes.position; assert.ok(p.count > 0, `${d.id} has no ${k}`);
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); assert.ok(Number.isFinite(x + y + z), `${d.id} ${k} has a bad point`); box.expandByPoint(new THREE.Vector3(x, y, z)); }
       if (k !== 'paint' && k !== 'trim') assert.ok(!g.attributes.color, `${d.id} ${k} should take its colour from the material`);
