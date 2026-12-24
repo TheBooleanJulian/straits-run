@@ -4,7 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { lightAt, TURN } from '../src/game/furniture.ts';
 import { ACROSS, LAND, packTile, unpackTile, type Tile } from '../src/game/mapfile.ts';
 import { solids } from '../src/roads/collision.ts';
-import { BLOCKS, buildStreets, cut, type Run } from '../src/roads/street-chunk.ts';
+import { BLOCKS, buildStreets, cut, shared, type Run } from '../src/roads/street-chunk.ts';
 import { frameAt, type Strip } from '../src/roads/strip.ts';
 import { follow } from '../src/vehicle/autopilot.ts';
 import { rotate } from '../src/vehicle/car.ts';
@@ -64,4 +64,11 @@ test('streets all over the island can be driven', () => {
   const failed: string[] = [], at = city(), { world, car } = at; let k = 0;
   for (const st of streets) { if (st.s[st.n - 1] < 120 || k++ % 60) continue; const end = st.s[st.n - 1]; at.placed(st, 4, 8); let why = 'stuck', was = 0; for (let i = 0; i < 120 * 120; i++) { const p = car.body.translation(); if (i % 60 === 0) at.near(p.x, p.z); const c = follow(car, st, all, 8); car.update(DT, c); world.step(); if (c.done || c.s > end - 6) { why = ''; break; } if (i % 12 === 0 && !at.over()) { why = 'left the road'; break; } if (i % 600 === 599) { if (Math.abs(c.s - was) < 4) break; was = c.s; } } if (why) { const p = car.body.translation(); failed.push(`${st.street!.name || st.id} ${why} (${p.x.toFixed(0)}, ${p.y.toFixed(1)}, ${p.z.toFixed(0)})`); } }
   assert.ok(k > 1500); /* two streets fold back beside themselves, which loses the test's driver, not a player */ assert.deepEqual(failed.filter(f => !/^(Edgefield Plains|Tagore Drive) /.test(f)), []);
+});
+
+test('where a slip road runs into a street, only one of the two paints its lines', () => {
+  const { streets, all } = island(); let both = 0, one = 0;
+  for (const st of streets) if (Math.hypot(st.x[0] - 9800, st.z[0] + 6200) < 900) for (let i = 0; i < st.n; i++) for (const u of [-0.5, 0, 0.5]) { if (shared(all, st, i, u * st.half[i]) !== 1) continue; one++;
+    const x = st.x[i] - st.tz[i] * u * st.half[i], z = st.z[i] + st.tx[i] * u * st.half[i], h = all.at(x, z).filter(o => o.strip !== st && o.strip.street && Math.abs(o.strip.tx[o.i] * st.tx[i] + o.strip.tz[o.i] * st.tz[i]) > 0.97 && o.strip.half[o.i] - Math.abs(o.lateral) > 1.6 && o.s > 6 && o.s < o.strip.s[o.strip.n - 1] - 6)[0]; if (h && shared(all, h.strip, h.i, h.lateral) === 1) both++; }
+  assert.ok(one > 50, `${one} shared spots`); assert.ok(both < one * 0.05, `${both} of ${one} painted twice`);
 });

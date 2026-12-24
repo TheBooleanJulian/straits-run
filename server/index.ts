@@ -7,7 +7,7 @@
 //   POST   /api/run     { course, name }     a race begins
 //   POST   /api/time    { run, ms, ride }    a race ends
 import { DurableObject } from 'cloudflare:workers';
-import { cleanName, KEY, parseClient, RIDE, type ToClient } from '../shared/online.ts';
+import { cleanName, isClass, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
 import { withDb } from './board.ts';
 import { BEAT, MOST, World } from './world.ts';
 
@@ -71,12 +71,12 @@ export default {
     if (!db) return path === 'PUT /api/me' ? yes({ name }) : path === 'DELETE /api/me' ? yes({ ok: true }) : no(503, 'The leaderboards are not open yet');
     try {
       return await withDb(db, p => ctx.waitUntil(p), async times => {
-        if (reading) { const found = await times.board(url.searchParams.get('course') ?? '', player); return found ? yes(found) : no(404, 'No such race'); }
+        if (reading) { const found = await times.board(url.searchParams.get('course') ?? '', player, isClass(url.searchParams.get('class')) ? url.searchParams.get('class') as Class : null); return found ? yes(found) : no(404, 'No such race'); }
         if (path === 'DELETE /api/me') { await times.forget(player!); return yes({ ok: true }); }
         if (path === 'PUT /api/me') { await times.name(player!, name!); return yes({ name }); }
         if (path === 'POST /api/run') { if (!name) return no(400, 'That name cannot be used'); const run = typeof b.course === 'string' ? await times.start(player!, name, b.course) : null; return run ? yes({ run }) : no(404, 'No such race'); }
         if (typeof b.run !== 'string' || typeof b.ms !== 'number' || !Number.isFinite(b.ms) || b.ms > 6 * 3600_000 || typeof b.ride !== 'string' || !RIDE.test(b.ride)) return no(400, 'Not understood');
-        const r = await times.finish(player!, b.run, b.ms, b.ride); return r.ok ? yes(r) : no(409, r.why);
+        const r = await times.finish(player!, b.run, b.ms, b.ride, isClass(b.class) ? b.class : null); return r.ok ? yes(r) : no(409, r.why);
       });
     } catch (e) { console.error('database', e instanceof Error ? e.message : e); return no(503, 'The leaderboards cannot be reached. Try again in a moment.'); }
   },

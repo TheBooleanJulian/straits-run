@@ -1,4 +1,10 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.22.0", "type": "release", "version": "0.22.0", "date": "2026-12-25", "title": { "en": "The garage at Punggol Road" }, "changes": [
+    { "kind": "new", "text": { "en": "A garage beside Punggol Road, just south of TPE exit 9. Everyone starts there, and you can stop there to change vehicles (G)." } },
+    { "kind": "new", "text": { "en": "Versus: open a public room or join one, and race up to seven other players." } },
+    { "kind": "new", "text": { "en": "Five more expressway races, on the CTE, PIE, AYE, BKE and northbound KPE." } },
+    { "kind": "new", "text": { "en": "Leaderboards by kind of vehicle: cars, electric, lorries and buses, two wheels, and race cars. They count from this release." } },
+    { "kind": "fixed", "text": { "en": "Road markings no longer cross each other where slip roads join a street." } } ] },
   { "id": "0.21.0", "type": "release", "version": "0.21.0", "date": "2026-12-25", "title": { "en": "Chat, paint and photos" }, "changes": [
     { "kind": "new", "text": { "en": "Chat with everyone online (T). See who is online (O), go straight to them, or mute them. Other players are magenta on the map, with their names." } },
     { "kind": "new", "text": { "en": "Paint any vehicle any colour, in gloss, metallic, matte or pearl. Each one is rated out of 10. Every vehicle is unlocked for now, during alpha testing." } },

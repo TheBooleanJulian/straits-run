@@ -1,4 +1,5 @@
 // One shared world: who is in it, where they are, and who needs to hear about whom. No sockets here, so it can be tested on its own.
+import { Rooms } from './rooms.ts';
 import { cleanChat, type State, type ToClient, type ToServer } from '../shared/online.ts';
 
 export const MOST = 40;
@@ -11,27 +12,27 @@ interface Player { id: number; name: string; ride: string; at: State | null; hea
 const card = (p: Player): [number, string, string, number, number] => [p.id, p.name, p.ride, p.colour, p.finish];
 
 export class World {
-  private players = new Map<number, Player>(); private beat = 0; private say: (id: number, m: ToClient) => void;
-  constructor(say: (id: number, m: ToClient) => void) { this.say = say; }
+  private players = new Map<number, Player>(); private rooms: Rooms; private beat = 0; private say: (id: number, m: ToClient) => void;
+  constructor(say: (id: number, m: ToClient) => void) { this.say = say; this.rooms = new Rooms(say, () => this.players.keys(), id => this.players.get(id)?.name ?? ''); }
   get size() { return this.players.size; }
   join(m: Extract<ToServer, { t: 'join' }>, now: number, id: number): boolean {
     if (this.players.size >= MOST) return false; const p: Player = { id, name: m.name, ride: m.ride, at: null, heard: now, news: false, colour: m.colour, finish: m.finish, lines: LINES, lineAt: now };
-    this.players.set(p.id, p); this.say(p.id, { t: 'welcome', id: p.id, most: MOST }); const rest = [...this.players.values()].filter(q => q !== p); if (rest.length) this.say(p.id, { t: 'who', list: rest.map(card) }); this.tell(p); return true;
+    this.players.set(p.id, p); this.say(p.id, { t: 'welcome', id: p.id, most: MOST }); const rest = [...this.players.values()].filter(q => q !== p); if (rest.length) this.say(p.id, { t: 'who', list: rest.map(card) }); this.tell(p); this.rooms.greet(p.id); return true;
   }
   private tell(p: Player) { for (const q of this.players.values()) if (q !== p) this.say(q.id, { t: 'who', list: [card(p)] }); }
-  hear(id: number, m: ToServer, now: number) { const p = this.players.get(id); if (!p) return; p.heard = now; if (m.t === 'at') { p.at = m.s; p.news = true; } else if (m.t === 'ride' && (m.ride !== p.ride || m.colour !== p.colour || m.finish !== p.finish)) { p.ride = m.ride; p.colour = m.colour; p.finish = m.finish; this.tell(p); } else if (m.t === 'say') this.pass(p, m.text, now); }
+  hear(id: number, m: ToServer, now: number) { const p = this.players.get(id); if (!p) return; p.heard = now; if (m.t === 'at') { p.at = m.s; p.news = true; } else if (m.t === 'ride' && (m.ride !== p.ride || m.colour !== p.colour || m.finish !== p.finish)) { p.ride = m.ride; p.colour = m.colour; p.finish = m.finish; this.tell(p); } else if (m.t === 'say') this.pass(p, m.text, now); else if (m.t !== 'ride' && m.t !== 'join') this.rooms.hear(id, m, now); }
   /** Passes a chat line on to everyone, its writer included. Nothing is kept. */
   private pass(p: Player, raw: string, now: number) {
     p.lines = Math.min(LINES, p.lines + (now - p.lineAt) / LINE_EVERY); p.lineAt = now; if (p.lines < 1) return this.say(p.id, { t: 'unsaid', why: 'fast' }); p.lines--;
     const text = cleanChat(raw); if (!text) return this.say(p.id, { t: 'unsaid', why: 'words' }); for (const q of this.players.values()) this.say(q.id, { t: 'said', id: p.id, text });
   }
-  leave(id: number) { if (this.players.delete(id)) for (const q of this.players.values()) this.say(q.id, { t: 'gone', id }); }
+  leave(id: number) { this.rooms.leave(id); if (this.players.delete(id)) for (const q of this.players.values()) this.say(q.id, { t: 'gone', id }); }
   /** One beat: sends each player what moved near them, and now and then where everyone else is. Returns those who went quiet, to be cut off. */
   tick(now: number): number[] {
     const far = ++this.beat % FAR_EVERY === 0, all = [...this.players.values()], here = all.filter(p => p.at);
     for (const p of here) { const near: [number, ...State][] = [], dots: [number, number, number][] = [];
       for (const q of here) if (q !== p) { const d = Math.hypot(q.at![0] - p.at![0], q.at![2] - p.at![2]); if (d < NEAR) { if (q.news) near.push([q.id, ...q.at!]); } else if (far) dots.push([q.id, Math.round(q.at![0]), Math.round(q.at![2])]); }
       if (near.length) this.say(p.id, { t: 'near', list: near }); if (dots.length) this.say(p.id, { t: 'far', list: dots }); }
-    for (const p of here) p.news = false; return all.filter(p => now - p.heard > QUIET).map(p => p.id);
+    for (const p of here) p.news = false; this.rooms.tick(now); return all.filter(p => now - p.heard > QUIET).map(p => p.id);
   }
 }

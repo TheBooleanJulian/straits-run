@@ -10,9 +10,9 @@ export function streetMaterial(): THREE.Material {
   const m = matt({ color: 0x4d4d4d, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   m.onBeforeCompile = sh => {
     sh.uniforms.night = LIGHT.night; sh.uniforms.horizon = LIGHT.horizon; sh.uniforms.wet = LIGHT.wet; sh.uniforms.rain = LIGHT.rain; sh.uniforms.clock = LIGHT.clock;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 lane; attribute vec4 join; varying vec4 vLane; varying vec4 vJoin; varying vec2 vAt; varying vec2 vLand;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvLane = lane; vJoin = join; vAt = uv; vLand = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 lane; attribute vec4 join; attribute float open; varying float vOpen; varying vec4 vLane; varying vec4 vJoin; varying vec2 vAt; varying vec2 vLand;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvLane = lane; vJoin = join; vOpen = open; vAt = uv; vLand = (modelMatrix * vec4(position, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vLane; varying vec4 vJoin; varying vec2 vAt; varying vec2 vLand; uniform float night, wet, rain, clock; uniform vec3 horizon; ${NOISE} ${RICH_PARS}
+varying vec4 vLane; varying vec4 vJoin; varying float vOpen; varying vec2 vAt; varying vec2 vLand; uniform float night, wet, rain, clock; uniform vec3 horizon; ${NOISE} ${RICH_PARS}
 float line(float x, float at, float w) { float f = fwidth(x) * 0.75; return smoothstep(w * 0.5 + f, w * 0.5 - f, abs(x - at)) * min(1.0, w / (f * 1.5)); }
 float dashes(float s, float every, float on) { float f = fwidth(s), d = mod(s, every); return mix(smoothstep(0.0, max(f, 0.01), d) * smoothstep(on + max(f, 0.01), on, d), on / every, smoothstep(every * 0.25, every * 0.75, f)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -29,7 +29,7 @@ float soaked = 0.0;
   float mine = step(left, middle), stopB = vJoin.z, stopA = vJoin.y; white = max(white, inLane * mine * line(stopB, 0.0, 0.35)); if (b > 0.5) white = max(white, inLane * (1.0 - mine) * line(stopA, 0.0, 0.35));
   if (b < 0.5) white *= step(-0.3, stopB); // no lane lines past the stop line
   float yellow = rank < 4.5 ? max(line(abs(x), half0 - 0.18, 0.07), line(abs(x), half0 - 0.36, 0.07)) : 0.0;
-  float worn = 1.0 - 0.35 * near * step(0.62, vnoise(vLand * 9.0)); white *= clean * worn; yellow *= clean * worn;
+  float worn = 1.0 - 0.35 * near * step(0.62, vnoise(vLand * 9.0)); white *= clean * worn; yellow *= clean * worn * (1.0 - smoothstep(0.15, 0.4, vOpen));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.78, 0.75), white * 0.9); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.52, 0.08), yellow * 0.9);
   rRough = mix(0.93 - 0.1 * clean * inLane * smoothstep(0.15, 0.0, abs(across - 0.23)) + 0.12 * (wear - 0.5), 0.62, white * 0.8); rBump = near * ((grit - 0.5) * 0.0045 + white * 0.002);
   soaked = wet * vJoin.w; float pool = smoothstep(0.42, 0.7, wear * 0.8 + vnoise(vLand * 0.23) * 0.45) * smoothstep(0.35, 1.0, soaked);
