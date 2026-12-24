@@ -4,6 +4,7 @@ import type { VehicleSpec } from './spec.ts';
 import { matt } from '../core/surface.ts';
 import { Interior } from './interior.ts';
 import { pool } from '../core/glow.ts';
+import { cutBumper } from './cut.ts';
 
 /**
  * An original compact saloon, modelled in code, with the proportions of a current Corolla-class saloon (about 4.6 m long, 1.8 m wide,
@@ -34,6 +35,8 @@ export class CarModel {
   private bits: { m: THREE.Object3D; first: THREE.Vector3; push: THREE.Vector3 }[] = [];
   /** Crumple zones: how far the nose and the tail have been crushed in, in metres, and which side took more of it (-1 left to 1 right). */
   private crush = [0, 0]; private lean = [0, 0]; private floor: THREE.Mesh[] = []; private size = { h: 0, w: 0, top: 0 };
+  /** The bumpers, front and back: the parts that come away with each, and what shows behind once it has gone. */
+  private bumpers: { parts: THREE.Mesh[]; behind: THREE.Mesh[]; off: boolean }[] = [];
   /** Lamps broken in a crash: front, back. */
   private broken = [false, false];
 
@@ -72,7 +75,7 @@ export class CarModel {
       for (let i = 0; i < p.length; i++) { const [ax, ay] = p[i], [bx, by] = p[(i + 1) % p.length], d = (bx - ax) * (my - ay) - (mx - ax) * (by - ay); if (!d) continue;
         const wa = ((bx - x) * (my - yy) - (mx - x) * (by - yy)) / d, wbb = ((mx - x) * (ay - yy) - (ax - x) * (my - yy)) / d, wm = 1 - wa - wbb; if (wa >= -1e-6 && wbb >= -1e-6 && wm >= -1e-6) return e + (front ? -0.035 : 0.03) * wm; }
       return e; };
-    const skinZ = (front: boolean, x: number, yy: number) => { const e = front ? -h : h, s = front ? 1 : -1; if (within(e, x, yy)) return faceZ(front, x, yy); let a = e, b = e + s * 0.6; if (!within(b, x, yy)) return b; for (let k = 0; k < 22; k++) { const m = (a + b) / 2; if (within(m, x, yy)) b = m; else a = m; } return b; };
+    const skinZ = (front: boolean, x: number, yy: number) => { const e = front ? -h : h, s = front ? 1 : -1; if (within(e, x, yy)) return faceZ(front, x, yy); let a = e, b = e + s * 0.45; /* short of the wheel arch */ if (!within(b, x, yy)) return b; for (let k = 0; k < 22; k++) { const m = (a + b) / 2; if (within(m, x, yy)) b = m; else a = m; } return b; };
     /** A thin panel lying on the skin, for one side (sign 1 right, -1 left): at each (u, v) in 0..1 the point gives a place seen from the end ([x, y]) or from the side ([z, y], with side true). */
     const patch = (at: (u: number, v: number) => { x?: number; z?: number; y: number }, front: boolean, mat: THREE.Material, sign: number, lift = 0.01, nu = 18, nv = 3) => {
       const v3: number[] = [], idx: number[] = [];
@@ -150,6 +153,17 @@ this.sideMirror(x, base, W, body, trim, dark, amber);
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.9, L + 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: contact(), transparent: true, depthWrite: false, color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.position.y = base + 0.035; blob.renderOrder = 1; this.group.add(blob);
     this.beam.position.set(0, base + 0.7, -h + 0.1); this.beam.target.position.set(0, base - 0.4, -h - 22); this.beam.visible = false; this.group.add(this.beam, this.beam.target);
     this.interior = new Interior(spec); this.interior.group.add(shell); this.group.add(this.interior.group);
+    // Cut the bumpers free of the body, below the lamps, so a hard knock can tear them off. Behind each is a steel beam in a dark hollow.
+    for (const end of [-1, 1] as const) {
+      const zc = end * (h - 0.4), yc = base + (end < 0 ? 0.6 : 0.63), parts: THREE.Mesh[] = [], beyond = (z: number) => (end < 0 ? z < zc : z > zc);
+      for (const o of [...this.group.children]) { if (!(o instanceof THREE.Mesh) || o === blob) continue; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox!, mid = b.getCenter(new THREE.Vector3()).add(o.position);
+        const painted = o.material === body || (Array.isArray(o.material) && o.material[0] === body && b.max.y < base + 1.1);
+        if (painted && o.position.lengthSq() === 0) { if (!(beyond(b.min.z) || beyond(b.max.z)) || b.min.y > yc) continue; const { bumper, rest } = cutBumper(o.geometry, end, zc, yc); if (!bumper.attributes.position.count) continue;
+          const mats = [o.material].flat(); this.group.remove(o); rest.forEach((g, k) => { if (!g.attributes.position.count) return; const m = new THREE.Mesh(g, mats[k]); m.castShadow = true; this.group.add(m); }); const m = new THREE.Mesh(bumper, body); m.castShadow = true; this.group.add(m); parts.push(m); }
+        else if (beyond(mid.z) && mid.y < yc) parts.push(o); }
+      const steel = new THREE.MeshStandardMaterial({ color: 0x7d838a, metalness: 0.7, roughness: 0.5 }), behind = [box(W * 0.76, 0.1, 0.06, 0, 0.47, end * (h - 0.13), steel), box(W * 0.84, 0.36, 0.02, 0, 0.42, end * (h - 0.36), dark), ...[-1, 1].map(s => box(0.08, 0.09, 0.16, s * 0.48, 0.47, end * (h - 0.2), steel))];
+      for (const m of behind) m.visible = false; this.bumpers.push({ parts, behind, off: false });
+    }
     // Remember the shapes a dent can change: skinned panels are in the car's own axes; boxes, lamps and pipes move as a whole.
     for (const o of this.group.children) { if (!(o instanceof THREE.Mesh) || o === blob) continue; const p = o.geometry.attributes.position as THREE.BufferAttribute;
       if (o.position.lengthSq() === 0 && !(o.geometry instanceof THREE.BoxGeometry)) { o.geometry = o.geometry.clone(); const g = o.geometry; this.panels.push({ g, first: Float32Array.from((g.attributes.position as THREE.BufferAttribute).array), push: new Float32Array(p.count * 3) }); }
@@ -213,10 +227,20 @@ this.sideMirror(x, base, W, body, trim, dark, amber);
       out[1] -= y <= top ? c * 0.08 * w * (1 - across) : 0; }
     return out;
   }
+  /**
+   * Tears a bumper off (0 front, 1 back), as dented as it is now. Returns the loose piece, centred on its own middle, with that middle in the
+   * car's own axes and its size; or null if it has already gone.
+   */
+  shed(k: 0 | 1): { look: THREE.Group; middle: THREE.Vector3; size: THREE.Vector3 } | null {
+    const b = this.bumpers[k]; if (b.off) return null; b.off = true; const look = new THREE.Group(), box = new THREE.Box3();
+    for (const m of b.parts) { const g = m.geometry.clone(); m.updateMatrix(); g.applyMatrix4(m.matrix); g.computeBoundingBox(); box.union(g.boundingBox!); const o = new THREE.Mesh(g, m.material === this.amber[0] || m.material === this.amber[1] ? this.amber[0].clone() : m.material); o.castShadow = true; look.add(o); m.visible = false; }
+    for (const m of b.behind) m.visible = true; const middle = box.getCenter(new THREE.Vector3()); for (const o of look.children) (o as THREE.Mesh).geometry.translate(-middle.x, -middle.y, -middle.z);
+    return { look, middle, size: box.getSize(new THREE.Vector3()) };
+  }
   /** Lamps at the front or back go dark once that end is badly damaged. */
   smash(front: boolean, rear: boolean) { this.broken = [front, rear]; this.night(this.dark); }
   /** As new: every dent out and every lamp working. */
-  repair() { this.crush = [0, 0]; this.lean = [0, 0]; for (const f of this.floor) { f.scale.z = 1; f.position.z = 0; } for (const b of this.bits) b.push.set(0, 0, 0); for (const p of this.panels) { (p.g.attributes.position as THREE.BufferAttribute).array.set(p.first); p.push.fill(0); p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); } for (const b of this.bits) b.m.position.copy(b.first); this.smash(false, false); }
+  repair() { for (const b of this.bumpers) { b.off = false; for (const m of b.parts) m.visible = true; for (const m of b.behind) m.visible = false; } this.crush = [0, 0]; this.lean = [0, 0]; for (const f of this.floor) { f.scale.z = 1; f.position.z = 0; } for (const b of this.bits) b.push.set(0, 0, 0); for (const p of this.panels) { (p.g.attributes.position as THREE.BufferAttribute).array.set(p.first); p.push.fill(0); p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); } for (const b of this.bits) b.m.position.copy(b.first); this.smash(false, false); }
 
   /** n: 0 by day, 1 at night. */
   night(n: number) { this.dark = n; this.beam.visible = n > 0 && !this.broken[0]; this.lamps(); }

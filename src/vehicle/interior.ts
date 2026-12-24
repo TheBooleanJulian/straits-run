@@ -25,7 +25,7 @@ export class Interior {
 
   constructor(spec: VehicleSpec) {
     const base = -spec.cgHeight, at = (h: number) => base + h;
-    const parts: Record<'plastic' | 'soft' | 'trim' | 'lining' | 'metal' | 'glow' | 'red', THREE.BufferGeometry[]> = { plastic: [], soft: [], trim: [], lining: [], metal: [], glow: [], red: [] };
+    const parts: Record<'plastic' | 'soft' | 'hide' | 'trim' | 'lining' | 'metal' | 'glow' | 'red', THREE.BufferGeometry[]> = { plastic: [], soft: [], hide: [], trim: [], lining: [], metal: [], glow: [], red: [] };
     const put = (to: keyof typeof parts, g: THREE.BufferGeometry, x: number, y: number, z: number, pitch = 0, yaw = 0, roll = 0) => { g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ'))); g.translate(x, at(y), z); parts[to].push(g.index ? g.toNonIndexed() : g); };
     const box = (to: keyof typeof parts, w: number, h: number, d: number, x: number, y: number, z: number, pitch = 0, yaw = 0, roll = 0) => put(to, new THREE.BoxGeometry(w, h, d), x, y, z, pitch, yaw, roll);
     const disc = (to: keyof typeof parts, r: number, d: number, x: number, y: number, z: number, seg = 16) => put(to, new THREE.CylinderGeometry(r, r, d, seg).rotateX(Math.PI / 2), x, y, z);
@@ -34,7 +34,7 @@ export class Interior {
 
     // Dashboard: a long top that runs under the windscreen, a soft-touch band across the front with a seam under it, a lower face, and the
     // glovebox on the passenger's side.
-    box('plastic', 1.46, 0.2, 0.36, 0, 0.86, -0.78, -0.22); box('soft', 1.44, 0.11, 0.07, 0, 0.75, -0.6, 0.12); box('trim', 1.44, 0.008, 0.075, 0, 0.705, -0.596, 0.12);
+    box('plastic', 1.46, 0.2, 0.36, 0, 0.86, -0.78, -0.22); box('hide', 1.44, 0.11, 0.07, 0, 0.75, -0.6, 0.12); box('trim', 1.44, 0.008, 0.075, 0, 0.705, -0.596, 0.12);
     box('plastic', 1.4, 0.3, 0.06, 0, 0.56, -0.63); box('trim', 0.46, 0.006, 0.01, -0.33, 0.63, -0.598); box('trim', 0.006, 0.16, 0.01, -0.56, 0.55, -0.598); box('trim', 0.006, 0.16, 0.01, -0.1, 0.55, -0.598); box('metal', 0.08, 0.015, 0.012, -0.33, 0.61, -0.597);
     // Instrument cluster under a hood, behind the wheel: two round dials either side of a small screen.
     box('plastic', 0.35, 0.028, 0.17, D, 1.05, -0.63, -0.06); box('plastic', 0.34, 0.19, 0.03, D, 0.962, -0.606, -0.15); for (const s of [-1, 1]) box('plastic', 0.012, 0.18, 0.15, D + s * 0.169, 0.965, -0.625);
@@ -44,18 +44,18 @@ export class Interior {
     for (const x of [-0.07, 0.07]) { box('plastic', 0.1, 0.06, 0.02, x, 0.81, -0.588); for (const y of [0.795, 0.81, 0.825]) box('metal', 0.09, 0.004, 0.022, x, y, -0.585); }
     for (const x of [-0.63, 0.63]) { disc('plastic', 0.04, 0.02, x, 0.81, -0.585); disc('metal', 0.028, 0.025, x, 0.81, -0.583); }
     // The screen that stands on the dashboard, and the climate controls under it: two knobs, a row of buttons and the hazard switch.
-    box('plastic', 0.26, 0.155, 0.025, 0, 1.01, -0.69, -0.12); box('glow', 0.24, 0.135, 0.008, 0, 1.01, -0.675, -0.12);
+    box('plastic', 0.26, 0.155, 0.025, 0, 1.01, -0.69, -0.12); this.group.add(screen(at(1.01)));
     box('trim', 0.34, 0.1, 0.03, 0, 0.7, -0.585); for (const x of [-0.12, 0.12]) { disc('metal', 0.026, 0.03, x, 0.7, -0.565); disc('plastic', 0.018, 0.035, x, 0.7, -0.562); }
     for (let k = 0; k < 4; k++) box('plastic', 0.03, 0.018, 0.012, -0.05 + k * 0.033, 0.72, -0.566); box('red', 0.03, 0.018, 0.012, 0, 0.68, -0.566);
     // Centre console: gear selector in a trimmed surround, cup holders, the parking brake switch and an arm rest.
     box('plastic', 0.24, 0.26, 0.95, 0, 0.5, -0.08); box('trim', 0.22, 0.012, 0.3, 0, 0.635, -0.25); box('metal', 0.022, 0.1, 0.022, 0, 0.69, -0.22, 0.15); box('soft', 0.05, 0.06, 0.07, 0, 0.75, -0.215);
-    for (const z of [-0.02, 0.07]) put('plastic', new THREE.CylinderGeometry(0.035, 0.035, 0.02, 14), 0.04, 0.635, z); box('plastic', 0.03, 0.012, 0.04, -0.06, 0.64, 0.02); box('soft', 0.2, 0.07, 0.3, 0, 0.66, 0.28);
+    for (const z of [-0.02, 0.07]) put('plastic', new THREE.CylinderGeometry(0.035, 0.035, 0.02, 14), 0.04, 0.635, z); box('plastic', 0.03, 0.012, 0.04, -0.06, 0.64, 0.02); box('hide', 0.2, 0.07, 0.3, 0, 0.66, 0.28);
     // Seats: two in front with side bolsters and a head rest on posts, a bench behind with three head rests.
-    for (const x of [-D, D]) { box('soft', 0.5, 0.13, 0.52, x, 0.43, 0.22); for (const s of [-1, 1]) box('soft', 0.07, 0.07, 0.48, x + s * 0.22, 0.5, 0.22);
-      box('soft', 0.5, 0.62, 0.13, x, 0.79, 0.52, -0.22); for (const s of [-1, 1]) box('soft', 0.07, 0.5, 0.15, x + s * 0.22, 0.79, 0.5, -0.22); box('soft', 0.26, 0.17, 0.09, x, 1.22, 0.63, -0.12); for (const s of [-1, 1]) box('metal', 0.012, 0.08, 0.012, x + s * 0.07, 1.12, 0.6); }
-    box('soft', 1.32, 0.13, 0.5, 0, 0.45, 1.05); box('soft', 1.32, 0.55, 0.13, 0, 0.77, 1.33, -0.25); for (const x of [-0.46, 0, 0.46]) box('soft', 0.24, 0.13, 0.08, x, 1.14, 1.4, -0.15);
+    for (const x of [-D, D]) { box('hide', 0.5, 0.13, 0.52, x, 0.43, 0.22); for (const s of [-1, 1]) box('hide', 0.07, 0.07, 0.48, x + s * 0.22, 0.5, 0.22);
+      box('hide', 0.5, 0.62, 0.13, x, 0.79, 0.52, -0.22); for (const s of [-1, 1]) box('hide', 0.07, 0.5, 0.15, x + s * 0.22, 0.79, 0.5, -0.22); box('hide', 0.26, 0.17, 0.09, x, 1.22, 0.63, -0.12); for (const s of [-1, 1]) box('metal', 0.012, 0.08, 0.012, x + s * 0.07, 1.12, 0.6); }
+    box('hide', 1.32, 0.13, 0.5, 0, 0.45, 1.05); box('hide', 1.32, 0.55, 0.13, 0, 0.77, 1.33, -0.25); for (const x of [-0.46, 0, 0.46]) box('hide', 0.24, 0.13, 0.08, x, 1.14, 1.4, -0.15);
     // Door cards: an arm rest, the pull handle, window switches, a door pocket, a speaker and a chrome opening lever.
-    for (const s of [-1, 1]) { box('trim', 0.05, 0.48, 2.05, s * 0.73, 0.69, 0.18); box('soft', 0.035, 0.12, 1.9, s * 0.705, 0.82, 0.18); box('plastic', 0.09, 0.05, 0.9, s * 0.69, 0.75, -0.1);
+    for (const s of [-1, 1]) { box('trim', 0.05, 0.48, 2.05, s * 0.73, 0.69, 0.18); box('hide', 0.035, 0.12, 1.9, s * 0.705, 0.82, 0.18); box('plastic', 0.09, 0.05, 0.9, s * 0.69, 0.75, -0.1);
       for (const z of [-0.35, 0.75]) { box('metal', 0.02, 0.025, 0.11, s * 0.7, 0.86, z); box('plastic', 0.05, 0.02, 0.15, s * 0.68, 0.775, z + 0.25); }
       box('plastic', 0.06, 0.12, 0.7, s * 0.69, 0.5, -0.12); for (const z of [-0.55, 0.68]) put('plastic', new THREE.CylinderGeometry(0.07, 0.07, 0.02, 18).rotateZ(Math.PI / 2), s * 0.705, 0.59, z); }
     // Sun visors folded up against the roof lining, a grab handle over each door, and the floor.
@@ -63,7 +63,7 @@ export class Interior {
     box('plastic', 1.4, 0.02, 2.1, 0, 0.3, 0.18);
     // Accelerator and brake under the dashboard.
     box('metal', 0.07, 0.11, 0.015, D + 0.08, 0.42, -0.55, -0.6); box('metal', 0.12, 0.06, 0.015, D - 0.08, 0.44, -0.55, -0.6);
-    const mats = { plastic: matt({ color: 0x26272b }), soft: matt({ color: 0x36373c }), trim: matt({ color: 0x47484d }), lining: matt({ color: 0xc4c0b8 }),
+    const mats = { plastic: matt({ color: 0x34353a }), hide: matt({ color: 0xb79f7a }, 0.6), soft: matt({ color: 0x45464c }), trim: matt({ color: 0x47484d }), lining: matt({ color: 0xc4c0b8 }),
       metal: new THREE.MeshStandardMaterial({ color: 0x9aa0a7, metalness: 0.8, roughness: 0.35 }), glow: new THREE.MeshBasicMaterial({ color: 0x1a4a6e }), red: new THREE.MeshBasicMaterial({ color: 0xb02020 }) };
     for (const k of Object.keys(parts) as (keyof typeof parts)[]) if (parts[k].length) { const g = mergeGeometries(parts[k]); g.computeVertexNormals(); this.group.add(new THREE.Mesh(g, mats[k])); }
 
@@ -111,6 +111,14 @@ export class Interior {
   }
 }
 
+/** The centre screen: a clock, a radio station and a row of buttons, drawn once. */
+function screen(y: number): THREE.Mesh {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 288; const g = c.getContext('2d')!; g.fillStyle = '#0b1626'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#16304f'; g.fillRect(16, 16, 230, 196); g.fillRect(262, 16, 234, 196);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eaf2ff'; g.font = '700 58px "Chakra Petch", Arial, sans-serif'; g.fillText('98.5', 131, 92); g.font = '500 24px "IBM Plex Sans", Arial, sans-serif'; g.fillStyle = '#8fb4dd'; g.fillText('STRAITS FM', 131, 150);
+  g.strokeStyle = '#19e6ff'; g.lineWidth = 7; g.beginPath(); g.moveTo(290, 180); g.lineTo(350, 128); g.lineTo(404, 138); g.lineTo(470, 48); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(404, 138, 11, 0, Math.PI * 2); g.fill();
+  for (let k = 0; k < 5; k++) { g.fillStyle = k ? '#1c3350' : '#19e6ff'; g.fillRect(16 + k * 98, 230, 86, 42); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.135), new THREE.MeshBasicMaterial({ map: t })); m.position.set(0, y, -0.6745); m.rotation.x = -0.12; return m;
+}
 /** A dial's face: ticks and numbers round 240 degrees from the bottom left, the red zone, and a small label. */
 function dialFace(max: number, step: number, red: number, label: string): THREE.Texture {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')!, mid = 128, a = (v: number) => Math.PI * (5 / 6) + (v / max) * (4 / 3) * Math.PI;

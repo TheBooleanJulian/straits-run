@@ -1,11 +1,14 @@
+import { tears } from '../vehicle/damage.ts';
 // Dents on traffic: the same idea as the player's crumple zones, kept as a few numbers per vehicle so thousands cost nothing. A knock at
 // an end shortens that end, most on the side it landed; a knock on a flank pushes the side in around where it struck. The fleet's
 // shader bends each instance by these numbers, and the vehicle's collision box is cut to match.
 
 /** front and rear: how far that end is crushed in (metres); frontLean, rearLean: which side took more (-1 left to 1 right).
  * left and right: how far that flank is pushed in (metres), at leftAt and rightAt metres along the body from its middle (negative is forward). */
-export interface Dents { front: number; rear: number; frontLean: number; rearLean: number; left: number; leftAt: number; right: number; rightAt: number }
-export const fresh = (): Dents => ({ front: 0, rear: 0, frontLean: 0, rearLean: 0, left: 0, leftAt: 0, right: 0, rightAt: 0 });
+export interface Dents { front: number; rear: number; frontLean: number; rearLean: number; left: number; leftAt: number; right: number; rightAt: number;
+  /** Whether the front or rear bumper has come off. */
+  frontOff: boolean; rearOff: boolean }
+export const fresh = (): Dents => ({ front: 0, rear: 0, frontLean: 0, rearLean: 0, left: 0, leftAt: 0, right: 0, rightAt: 0, frontOff: false, rearOff: false });
 
 /** Below this change of speed in one step (m/s), a knock leaves no mark. */
 export const SOFT = 0.8;
@@ -21,6 +24,7 @@ export function knock(d: Dents, dvx: number, dvz: number, yaw: number, length: n
   if (Math.abs(along) > 0.45) { const lean = Math.max(-1, Math.min(1, across * 2));
     if (along > 0) { d.front = Math.min(most, d.front + depth * 2.2 * along); d.frontLean = d.frontLean * 0.6 + lean * 0.4; }
     else { d.rear = Math.min(most, d.rear + depth * 2.2 * -along); d.rearLean = d.rearLean * 0.6 + lean * 0.4; } }
+  if (Math.abs(along) > 0.6) { if (along > 0) d.frontOff ||= tears(dv, d.front); else d.rearOff ||= tears(dv, d.rear); }
   if (Math.abs(across) > 0.45) { const at = Math.max(-length / 2, Math.min(length / 2, -along * length * 0.4)), push = Math.min(0.35, depth * 1.6 * Math.abs(across));
     if (across > 0) { d.rightAt = d.right ? (d.rightAt * d.right + at * push) / (d.right + push) : at; d.right = Math.min(0.35, d.right + push); }
     else { d.leftAt = d.left ? (d.leftAt * d.left + at * push) / (d.left + push) : at; d.left = Math.min(0.35, d.left + push); } }
