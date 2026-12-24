@@ -117,10 +117,11 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
   // Where a slip road reaches a street the network stops at a barrier.
   for (const [shut, i] of [[st.shut[0], 3], [st.shut[1], st.n - 5]] as [boolean, number][]) if (shut && i >= from && i < to) {
     // Leave room for any road that shares this surface and carries on.
-    const free = (r: number) => !index.at(st.x[i] - st.tz[i] * r, st.z[i] + st.tx[i] * r, 0.3).some(o => o.strip !== st && Math.abs(o.y - st.y[i]) < 1 && !(o.strip.shut[0] && o.i < 12) && !(o.strip.shut[1] && o.strip.n - o.i < 12));
-    for (let r = -st.half[i]; r < st.half[i]; r += 1) { if (!free(r + 0.5)) continue; const e = Math.min(r + 1, st.half[i]), k = walls.v.length / 3; walls.v.push(...at(i, r, -0.4), ...at(i, e, -0.4), ...at(i, e, BLOCK_H), ...at(i, r, BLOCK_H)); walls.i.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 1, k, k + 3, k + 1, k + 3, k + 2);
+    // Where one only cuts the corner, the barrier stands at the very end of the road instead.
+    const last = i === 3 ? 0 : st.n - 1, free = (r: number, i: number) => !index.at(st.x[i] - st.tz[i] * r, st.z[i] + st.tx[i] * r, 0.3).some(o => o.strip !== st && Math.abs(o.y - st.y[i]) < 1 && !(o.strip.shut[0] && o.i < 12) && !(o.strip.shut[1] && o.strip.n - o.i < 12));
+    for (const w of [i, last]) for (let r = -st.half[w]; r < st.half[w]; r += 1) { if (!free(r + 0.5, w) || (w === last && free(r + 0.5, i))) continue; const e = Math.min(r + 1, st.half[w]), k = walls.v.length / 3; walls.v.push(...at(w, r, -0.4), ...at(w, e, -0.4), ...at(w, e, BLOCK_H), ...at(w, r, BLOCK_H)); walls.i.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 1, k, k + 3, k + 1, k + 3, k + 2);
       // ...which the player now sees: a glowing screen across the road.
-      const q = fence.pos.length / 3, nx = st.tx[i], nz = st.tz[i]; for (const [p, u, v] of [[at(i, r, 0), r, 0], [at(i, e, 0), e, 0], [at(i, e, FENCE_H), e, 1], [at(i, r, FENCE_H), r, 1]] as [V, number, number][]) { fence.pos.push(...p); fence.nor.push(-nx, 0, -nz); fence.uv.push(u, v); }
+      const q = fence.pos.length / 3, nx = st.tx[w], nz = st.tz[w]; for (const [p, u, v] of [[at(w, r, 0), r, 0], [at(w, e, 0), e, 0], [at(w, e, FENCE_H), e, 1], [at(w, r, FENCE_H), r, 1]] as [V, number, number][]) { fence.pos.push(...p); fence.nor.push(-nx, 0, -nz); fence.uv.push(u, v); }
       fence.idx.push(q, q + 1, q + 2, q, q + 2, q + 3); }
   }
   return { ref, road, solid, glow, paint, fence, floor, walls };

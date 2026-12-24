@@ -72,11 +72,11 @@ function fits(c: Strip, index: StripIndex, taken: Link[], blocks: Blocks, from: 
  * ends: slip roads that stop at a street. starts: strips that begin at a street. into: what each start leads to, so that two
  * links from one exit never go the same way. back: the road each end left, to tell a U-turn from a way back on.
  */
-export function joinStreets(strips: Strip[], ends: number[], starts: number[], into: (k: number) => string, back: (k: number) => string, blocks: Blocks): Link[] {
+export function joinStreets(strips: Strip[], ends: number[], starts: number[], into: (k: number) => string, back: (k: number) => string, blocks: Blocks, skip: (k: number, where: string) => boolean = () => false): Link[] {
   const index = new StripIndex(strips), links: Link[] = [];
   for (const k of ends) { const a = strips[k], e = a.n - 1, made = new Set<string>();
     const near = starts.filter(m => m !== k && Math.hypot(strips[m].x[0] - a.x[e], strips[m].z[0] - a.z[e]) < REACH && Math.abs(strips[m].y[0] - a.y[e]) < 8).sort((p, q) => Math.hypot(strips[p].x[0] - a.x[e], strips[p].z[0] - a.z[e]) - Math.hypot(strips[q].x[0] - a.x[e], strips[q].z[0] - a.z[e]));
-    for (const m of near) { const where = into(m); if (!where || made.has(where) || made.size >= 3) continue; const b = strips[m], from = back(k), uTurn = !!from && where.slice(0, -1) === from.slice(0, -1) && where !== from;
+    for (const m of near) { const where = into(m); if (!where || skip(k, where) || made.has(where) || made.size >= 3) continue; const b = strips[m], from = back(k), uTurn = !!from && where.slice(0, -1) === from.slice(0, -1) && where !== from;
       if (Math.hypot(b.x[0] - a.x[e], b.z[0] - a.z[e]) < 1.5 && Math.abs(b.y[0] - a.y[e]) < 0.3 && a.tx[e] * b.tx[0] + a.tz[e] * b.tz[0] > 0.97) { links.push({ strip: null, from: k, to: m, uTurn }); made.add(where); continue; }
       const id = `${uTurn ? 'U-turn' : 'junction'}>${where} ${links.length + 1}`, c = shapes(id, a, b).find(s => fits(s, index, links, blocks, k, m)); if (!c) continue;
       links.push({ strip: c, from: k, to: m, uTurn }); made.add(where); } }

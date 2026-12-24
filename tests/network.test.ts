@@ -90,7 +90,7 @@ test('every road leads somewhere or ends at a closed barrier', () => {
 
 test('closed exits stop a car at full speed', () => {
   const ends = net.strips.filter(s => s.shut[1] && s.s[s.n - 1] > 260), failed: string[] = [];
-  for (let k = 0; k < ends.length; k += Math.ceil(ends.length / 24)) { const st = ends[k], at = setup(), { world, car } = at; start(at, st, st.s[st.n - 1] - 90, 50);
+  for (let k = 0; k < ends.length; k++) { const st = ends[k], at = setup(), { world, car } = at; start(at, st, st.s[st.n - 1] - 90, 50);
     for (let i = 0; i < 480; i++) { car.update(DT, { steer: 0, throttle: 1, brake: 0, handbrake: false }); world.step(); }
     const p = car.body.translation(); if (!net.index.at(p.x, p.z, 1).some(h => p.y > h.y - 0.4 && p.y < h.y + 2.5)) failed.push(`${st.id}: y=${p.y.toFixed(1)}`); world.free(); }
   assert.deepEqual(failed, []);
