@@ -122,13 +122,13 @@ numbers and destinations, bridges and tunnels. It takes four steps:
 | Step | Reads | Writes |
 |---|---|---|
 | `npm run import:island` | Overpass extracts in `data/source/` | `data/roads/island.json`: road lines as mapped |
-| `npm run import:streets` | `data/source/osm-streets.json`, `island.json` | `data/roads/streets.json`: ordinary streets within 900 m of an exit |
+| `npm run import:streets` | `data/source/osm-streets.json`, `osm-lanes.json`, `island.json` | `data/roads/streets.json`: ordinary streets within 900 m of an exit |
 | `npm run build:network` (1 min) | `island.json`, `streets.json` | `public/roads/network.bin`: finished shapes, heights, markings and signs, loaded by the game |
 | `npm run build:buildings` | Outlines from `tools/fetch-buildings.sh`, and `network.bin` | `public/roads/buildings.bin`: about 14,000 buildings within 260 m of the roads |
 
 To refresh the map, run the queries in `tools/osm-island-query.txt`, `osm-junctions-query.txt` and `osm-inner-query.txt` at an
 Overpass server and save the answers as `data/source/osm-island.json`, `osm-junctions.json` and `osm-inner.json` first.
-`npm run fetch:osm` downloads the streets (`tools/osm-streets-query.txt`). `npm run check:roads` then drives every road end to end and
+`npm run fetch:osm` downloads the streets (`tools/osm-streets-query.txt`, `osm-lanes-query.txt`). `npm run check:roads` then drives every road end to end and
 lists any that can't be driven, `npm run audit:roads` lists where every exit leads, and `npm run check:ways` drives the way back
 from every open exit: off the expressway, along the streets and up again.
 
