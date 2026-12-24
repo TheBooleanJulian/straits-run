@@ -7,3 +7,4 @@ data/source/
 desktop.ini
 *.log
 .wrangler/
+.pgdata/

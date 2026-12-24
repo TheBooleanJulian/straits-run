@@ -19,5 +19,5 @@ export async function setName(raw: string) {
 /** Deletes the name and every time from the server, then from this browser. */
 export async function forgetMe() { await call('DELETE', 'me'); me = null; try { localStorage.removeItem(STORE); } catch { /* nothing kept */ } }
 export const board = (course: string) => call<Board>('GET', `board?course=${encodeURIComponent(course)}`);
-export const startRun = async (course: string) => (await call<{ run: string }>('POST', 'run', { course })).run;
+export const startRun = async (course: string) => (await call<{ run: string }>('POST', 'run', { course, name: me?.name })).run;
 export const postTime = (run: string, ms: number, ride: string) => call<{ best: boolean; place: number }>('POST', 'time', { run, ms: Math.round(ms), ride });

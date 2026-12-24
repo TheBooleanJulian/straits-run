@@ -203,12 +203,12 @@ async function boot() {
   const trace = (r: Route) => { const p = new Path2D(); for (let d = 0; d <= r.length; d += 25) { const o = spotAt(r, d), f = frameAt(o.strip, o.s); if (d) p.lineTo(f.x, f.z); else p.moveTo(f.x, f.z); } return p; };
   const leave = () => { race = null; guide?.dispose(); guide = null; hud.guide(null); traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); apply(); };
   /** The run the server opened for this race, if the player has a name there. */
-  let run: Promise<string | null> | null = null;
+  let run: Promise<string | null> | null = null, closed = false;
   const post = (time: number) => { const e = $('result-online'), r = run, mine = race; run = null; if (!r) { e.textContent = myName() ? '' : 'Choose a name under Leaderboards to post your times.'; return; } e.textContent = 'Posting your time…';
-    void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = 'This time could not be posted to the leaderboard.'; }); };
+    void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = closed ? 'The leaderboards are not open yet.' : 'This time could not be posted to the leaderboard.'; }); };
   const enter = (c: Course) => {
     leave(); repair(); const r = new Race(net, c, traffic), a = spotAt(r.route, 5 * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140);
-    run = myName() ? startRun(c.id).catch(() => null) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
+    run = myName() ? startRun(c.id).catch((e: Error) => { closed = e.message.includes('not open'); return null; }) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
     const ink = getComputedStyle(document.documentElement); scene.add((guide = new Guidance(net, r.route, ink.getPropertyValue('--cyan').trim() || '#00e5ff', ink.getPropertyValue('--magenta').trim() || '#ff2bd6')).group);
     for (const d of [pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
   };
