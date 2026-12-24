@@ -1,44 +1,46 @@
-// Names and best times. Every line of SQL is here, behind Db, so the tests can run it on plain SQLite and it can move to Postgres later.
+// Names and best times in Postgres (the shared Supabase project, schema `straits_run`; the tables are in db/). Every line of SQL is here.
+import postgres from 'postgres';
 import { LENGTHS, quickest, type Board, type Entry } from '../shared/online.ts';
 
-export interface Db { run(sql: string, ...args: (string | number)[]): Record<string, unknown>[] }
-export type Posted = { ok: true; best: boolean; place: number } | { ok: false; why: 'no-run' | 'too-fast' | 'clock' | 'no-name' };
-const TOP = 20, /** A run left open this long is forgotten. */ STALE = 6 * 3600_000, /** Slack for the network, in ms. */ SLACK = 1500;
+export type Sql = postgres.Sql;
+export type Posted = { ok: true; best: boolean; place: number } | { ok: false; why: 'no-run' | 'too-fast' | 'clock' };
+const TOP = 20, /** Slack for the network, in ms. */ SLACK = 1500, PATIENCE = 6000;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
+/** Opens a connection for one piece of work. Hyperdrive keeps the real ones open, so this is quick. */
+export async function withDb<V>(url: string, later: (p: Promise<unknown>) => void, work: (t: Times) => Promise<V>): Promise<V> {
+  const sql = postgres(url, { max: 1, fetch_types: false, connect_timeout: 5, onnotice: () => {} }); let timer: ReturnType<typeof setTimeout> | null = null;
+  try { return await Promise.race([work(new Times(sql)), new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('The database took too long')), PATIENCE); })]); } finally { if (timer !== null) clearTimeout(timer); later(sql.end({ timeout: 1 }).catch(() => {})); }
+}
+
+interface Row { player: string; name: string; ms: number; ride: string; place: number; total: number }
 export class Times {
-  private db: Db; private now: () => number; private id: () => string;
-  constructor(db: Db, now: () => number, id: () => string) {
-    this.db = db; this.now = now; this.id = id;
-    db.run('CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, name TEXT NOT NULL, since INTEGER NOT NULL)');
-    db.run('CREATE TABLE IF NOT EXISTS times (course TEXT NOT NULL, player TEXT NOT NULL, ms INTEGER NOT NULL, ride TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (course, player))');
-    db.run('CREATE INDEX IF NOT EXISTS times_by_course ON times (course, ms, at)');
-    db.run('CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, player TEXT NOT NULL, course TEXT NOT NULL, started INTEGER NOT NULL)');
-  }
-  name(player: string, name: string) { this.db.run('INSERT INTO players (id, name, since) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name', player, name, this.now()); }
-  /** Everything kept about a player goes. */
-  forget(player: string) { for (const t of ['times', 'runs']) this.db.run(`DELETE FROM ${t} WHERE player = ?`, player); this.db.run('DELETE FROM players WHERE id = ?', player); }
+  private sql: Sql;
+  constructor(sql: Sql) { this.sql = sql; }
+  async name(player: string, name: string) { await this.sql`insert into straits_run.players (id, name) values (${player}, ${name}) on conflict (id) do update set name = excluded.name`; }
+  /** Everything kept about a player goes: their times and any run go with the name. */
+  async forget(player: string) { await this.sql`delete from straits_run.players where id = ${player}`; }
   /** A race begins. One open run per player: a new one takes the place of the last. */
-  start(player: string, course: string): string | null {
-    if (!Object.hasOwn(LENGTHS, course)) return null; const run = this.id(); this.db.run('DELETE FROM runs WHERE player = ? OR started < ?', player, this.now() - STALE); this.db.run('INSERT INTO runs (id, player, course, started) VALUES (?, ?, ?, ?)', run, player, course, this.now()); return run;
+  async start(player: string, name: string, course: string): Promise<string | null> {
+    if (!Object.hasOwn(LENGTHS, course)) return null; await this.name(player, name);
+    const [r] = await this.sql<{ id: string }[]>`insert into straits_run.runs (player, course) values (${player}, ${course}) on conflict (player) do update set id = gen_random_uuid(), course = excluded.course, started = now() returning id`; return r.id;
   }
-  /** A race ends. The run must be this player's and can be used once; the time can't be quicker than any vehicle, nor longer than has passed since it began. */
-  finish(player: string, run: string, ms: number, ride: string): Posted {
-    if (!this.db.run('SELECT 1 FROM players WHERE id = ?', player).length) return { ok: false, why: 'no-name' };
-    const r = this.db.run('SELECT course, started FROM runs WHERE id = ? AND player = ?', run, player)[0]; if (!r) return { ok: false, why: 'no-run' }; this.db.run('DELETE FROM runs WHERE id = ?', run);
-    const course = String(r.course), t = Math.round(ms); if (t < quickest(course)) return { ok: false, why: 'too-fast' }; if (t > this.now() - Number(r.started) + SLACK) return { ok: false, why: 'clock' };
-    const old = this.db.run('SELECT ms FROM times WHERE course = ? AND player = ?', course, player)[0], best = !old || t < Number(old.ms);
-    if (best) this.db.run('INSERT INTO times (course, player, ms, ride, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (course, player) DO UPDATE SET ms = excluded.ms, ride = excluded.ride, at = excluded.at', course, player, t, ride, this.now());
-    return { ok: true, best, place: this.place(course, player)! };
+  /** A race ends. The run must be this player's and is used up by asking; the time can't be quicker than any vehicle, nor longer than has passed since it began. */
+  async finish(player: string, run: string, ms: number, ride: string): Promise<Posted> {
+    if (!UUID.test(run)) return { ok: false, why: 'no-run' };
+    const [r] = await this.sql<{ course: string; passed: number }[]>`delete from straits_run.runs where id = ${run} and player = ${player} returning course, (extract(epoch from now() - started) * 1000)::float8 as passed`; if (!r) return { ok: false, why: 'no-run' };
+    const t = Math.round(ms); if (!(t >= quickest(r.course))) return { ok: false, why: 'too-fast' }; if (t > r.passed + SLACK) return { ok: false, why: 'clock' };
+    const best = await this.sql`insert into straits_run.times as old (course, player, ms, ride) values (${r.course}, ${player}, ${t}, ${ride}) on conflict (course, player) do update set ms = excluded.ms, ride = excluded.ride, at = now() where excluded.ms < old.ms returning 1`;
+    return { ok: true, best: best.length > 0, place: (await this.ranked(r.course, player)).find(q => q.player === player)!.place };
   }
-  private place(course: string, player: string): number | null {
-    const me = this.db.run('SELECT ms, at FROM times WHERE course = ? AND player = ?', course, player)[0]; if (!me) return null; const ms = Number(me.ms), at = Number(me.at);
-    return 1 + Number(this.db.run('SELECT COUNT(*) AS n FROM times WHERE course = ? AND (ms < ? OR (ms = ? AND at < ?))', course, ms, ms, at)[0].n);
+  /** The best times on a course in order, and the asking player's own wherever it stands. */
+  private ranked(course: string, player: string | null) {
+    return this.sql<Row[]>`select * from (select t.player, p.name, t.ms, t.ride, (row_number() over (order by t.ms, t.at, t.player))::int as place, (count(*) over ())::int as total
+      from straits_run.times t join straits_run.players p on p.id = t.player where t.course = ${course}) r where place <= ${TOP} or player = ${player ?? ''} order by place`;
   }
-  /** The best times on a course, and the asking player's own. Ids never leave the server. */
-  board(course: string, player: string | null): Board | null {
-    if (!Object.hasOwn(LENGTHS, course)) return null; const list = this.db.run('SELECT t.player, p.name, t.ms, t.ride FROM times t JOIN players p ON p.id = t.player WHERE t.course = ? ORDER BY t.ms, t.at LIMIT ?', course, TOP);
-    const top = list.map((r, i): Entry => ({ place: i + 1, name: String(r.name), ms: Number(r.ms), ride: String(r.ride), ...(r.player === player ? { you: true as const } : {}) })); let you = top.find(e => e.you) ?? null;
-    if (!you && player) { const r = this.db.run('SELECT p.name, t.ms, t.ride FROM times t JOIN players p ON p.id = t.player WHERE t.course = ? AND t.player = ?', course, player)[0]; if (r) you = { place: this.place(course, player)!, name: String(r.name), ms: Number(r.ms), ride: String(r.ride), you: true }; }
-    return { course, top, you, total: Number(this.db.run('SELECT COUNT(*) AS n FROM times WHERE course = ?', course)[0].n) };
+  /** Ids never leave the server. */
+  async board(course: string, player: string | null): Promise<Board | null> {
+    if (!Object.hasOwn(LENGTHS, course)) return null; const rows = await this.ranked(course, player), all = rows.map((r): Entry => ({ place: r.place, name: r.name, ms: r.ms, ride: r.ride, ...(r.player === player ? { you: true as const } : {}) }));
+    return { course, top: all.filter(e => e.place <= TOP), you: all.find(e => e.you) ?? null, total: rows[0]?.total ?? 0 };
   }
 }

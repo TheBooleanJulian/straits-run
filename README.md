@@ -16,8 +16,9 @@ npx wrangler deploy # builds and deploys to Cloudflare Workers
 
 For the leaderboards and online driving, run `npm run dev:server` as well (Cloudflare's local server on port 8787; the dev page passes `/api` to it). Restart it after changing `server/`.
 
-The server is one Worker (`server/index.ts`) with three Durable Objects: names and best times (`server/board.ts`), the shared worlds (`server/world.ts`, in memory
-only) and a request limit per visitor address. Messages and checks both sides share are in `shared/online.ts`; the game's side is in `src/online/`. A player is a random
+The server is one Worker (`server/index.ts`) with two Durable Objects: the shared worlds (`server/world.ts`, in memory only) and a request limit per
+visitor address. Names and best times are in Postgres (Supabase, schema `straits_run`; tables in `db/`, SQL in `server/board.ts`), and the leaderboards stay closed without that binding.
+Their tests need a local Postgres and are skipped without one: `npm run db:local` starts it and prints the `TEST_DATABASE_URL` to set. Messages and checks both sides share are in `shared/online.ts`; the game's side is in `src/online/`. A player is a random
 key in the browser and a chosen name; the server keeps a hash of the key, the name and one best time per race. Driving happens in the browser, so times are checked for
 being possible, not proven. The plan and its limits are in [docs/plans](docs/plans/2026-12-24-multiplayer-and-leaderboards.md).
 

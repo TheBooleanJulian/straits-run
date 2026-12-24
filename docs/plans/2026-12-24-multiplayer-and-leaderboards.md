@@ -11,10 +11,13 @@ Worker that serves the game and `/api/*`, Durable Objects for live rooms, a smal
 - **Drive online:** one shared Singapore that is always open. Players see each other's vehicles, names, lights and dots on the map. Up to 40 in a world; a second world opens when the first is full.
 - **A player** is a random key kept in the browser and a name they choose. No email, no password. The server keeps a SHA-256 hash of the key. "Delete my times" removes the name and every time.
 
-## Decision for Julian: where the times are kept
-The house rule is Supabase for data. That needs a schema, a role and a Hyperdrive binding, none of which could be made from the session that wrote this.
-This stage keeps names and times in the SQLite storage of one Durable Object instead, which needs no new account or secret. All the SQL is in
-`server/board.ts`, behind a small interface, so it can move to a `straits_run` schema later. Release to `main` waits for his answer.
+## Where the times are kept
+Decided by Julian on 25 December 2026: the shared Supabase project, schema `straits_run`, reached through Hyperdrive as Wingmates does. The tables are in
+`db/`, with a copy in `thebooleanjulian-db`; all the SQL the game runs is in `server/board.ts`. Until the Worker has its `HYPERDRIVE` binding, the
+leaderboards answer "not open yet" and online driving works without them.
+
+To open them: apply the migration and run `provision.mjs` in `thebooleanjulian-db`, then add the printed Hyperdrive id to `wrangler.jsonc`:
+`"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "..." }]`.
 
 ## Known limits
 - The driving happens in the player's browser, so the server cannot prove a time. It refuses times faster than any vehicle here can go, times longer than the
