@@ -3,7 +3,7 @@ import type { Check } from '../checks.ts';
 export const CHECKS: Check[] = [
   { id: 'lamps-pie-tpe', at: ['PIE-E', 38550], look: 'Street lamps at the PIE and TPE flyovers: none should stand in a road below or come through a deck.' },
   { id: 'lamps-kje-bke', at: ['BKE-N', 4300], look: 'Street lamps at the BKE and KJE flyovers: none should stand in a road below or come through a deck.' },
-  { id: 'bke-kje-west', at: ['BKE-S', 5050], look: 'BKE southbound, exit 5 to the KJE westbound: the slip roads cross on the level and the car can lose its way. Still broken.' },
+  { id: 'bke-kje-west', at: ['BKE-S', 5050], look: 'BKE southbound, exit 5 to the KJE westbound: the map data has no way through. The only route the game found ran backwards along a slip road, so it is now left out. Is there a real link here?' },
   { id: 'merge-tpe-7', at: ['TPE-E', 7250], look: 'Merge markings before TPE exit 7: only one line where the slip road lies inside the lanes, and no arrows outside a lane.' },
   { id: 'merge-kpe-6', at: ['KPE-S', 4400], look: 'Markings before KPE exit 6: only one line where the slip road leaves, and no arrows outside a lane.' },
   { id: 'walls-kpe-6', at: ['KPE-S', 4560], look: 'Walls where KPE exit 6 splits off: the barrier should end where the slip road starts, with a plain end.' },

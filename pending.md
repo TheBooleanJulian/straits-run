@@ -32,10 +32,11 @@ Everything below passes the tests, but most of it is visual and needs a drive to
       below. `tests/lamps.test.ts` checks every lamp on the map. *Needs Julian:* look at the PIE/TPE and KJE/BKE flyovers.
 - [~] **Expressway junctions.** Slip roads that split off another slip road were wrongly treated as closed, so many real links
       (for example PIE eastbound to the CTE and the KPE) were shut. They are open now: 44 movements between expressways, and
-      `tests/junctions.test.ts` drives every one, except BKE southbound to KJE westbound by Woodlands Road, where the car loses its
-      way where slip roads cross on the level. Some real movements are still missing from the map data itself, where the
-      OpenStreetMap extract stops a link short (for example TPE eastbound exit 1 to the PIE, PIE westbound exit 12 to the KPE, AYE
-      exit 22 to the PIE). *Needs:* a fresh Overpass extract in `data/source/`, which this environment couldn't download.
+      `tests/junctions.test.ts` drives every one. BKE southbound to KJE westbound by Woodlands Road was only ever found by running
+      backwards along a slip road, so movements may no longer do that (43 now; `src/game/moves.ts`). Some real movements are missing
+      from the map data itself, where the OpenStreetMap extract stops a link short (TPE eastbound exit 1 to the PIE, PIE westbound
+      exit 12 to the KPE, AYE exit 22 to the PIE, and BKE southbound exit 5 to the KJE); each has a pin on the map.
+      *Needs:* a fresh Overpass extract in `data/source/`, which this environment couldn't download.
 - [x] **Mouse pointer disappears on the map.** Not reproduced; the map now draws its own crosshair under a mouse, and the cursor
       changes while dragging. *Needs Julian:* confirm on Windows.
 - [~] **Merge lane markings.** Where a slip road lies inside the lanes of the road it joins or leaves, its edge line is no longer

@@ -5,8 +5,8 @@ import { follow } from '../src/vehicle/autopilot.ts';
 import { DT, net, onRoad, setup, start } from './helpers.ts';
 
 const all = moves(net);
-/** Known to fail, listed so that a new one is noticed. BKE to KJE by Woodlands Road crosses other slip roads on the level, where the car loses its way. */
-const KNOWN = new Set(['BKE-S>KJE-W>BKE>exit 5']);
+/** Known to fail, listed so that a new one is noticed. Empty: BKE southbound to KJE westbound was only ever found by running backwards along a slip road. */
+const KNOWN = new Set<string>([]);
 test('interchanges link the expressways', () => {
   const pairs = new Set(all.map(m => `${m.from}>${m.to}`));
   // A few that were shut before slip roads splitting off other slip roads counted as open.
