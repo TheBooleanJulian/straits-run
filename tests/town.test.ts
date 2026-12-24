@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import RAPIER from '@dimforge/rapier3d-compat';
 import { island } from './helpers.ts';
 import { lightAt } from '../src/game/furniture.ts';
 import { Town, type Block } from '../src/traffic/town.ts';
-import { streetStrip } from '../src/game/streets.ts';
-void RAPIER; void streetStrip;
+import { DESIGNS, pick } from '../src/traffic/designs.ts';
+import { cabinOf, rideOf, RIDES, specOf } from '../src/vehicle/garage.ts';
+import { kilowatts, sprint, topSpeed } from '../src/vehicle/ratings.ts';
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const isl = island(), byId = new Map(isl.streets.map(s => [s.id, s])), blocks: Block[] = [...isl.tiles].map(([key, tile]) => ({ key, tile, strips: tile.streets.map(s => byId.get(`street ${s.id}`)!) }));
 const near = (x: number, z: number) => blocks.filter(b => { const [a, c] = b.key.split('_').map(Number); return Math.hypot(Math.max(0, a * 2000 - x, x - a * 2000 - 2000), Math.max(0, c * 2000 - z, z - c * 2000 - 2000)) < 900; });
@@ -20,3 +20,9 @@ for (const [name, x, z] of [['Punggol Road', 9794, -6200], ['Orchard Road', 2741
   const moved = [...start].map(([id, [a, b]]) => { const c = t.cars.find(o => o.id === id); return c ? Math.hypot(c.x - a, c.z - b) : 999; }).filter(d => d > 60).length; console.log(`${name}: ${t.cars.length} cars, ${moved} of ${start.size} went on, red ${ran}, waiting ${(waited / looks * 100).toFixed(0)}%, touching ${touching}, off ${off} of ${looks}, long stuck ${slow}, jumps ${jump}`);
   assert.ok(moved > start.size * 0.85, `${moved} of ${start.size} went on`); assert.ok(ran <= 2, `${ran} ran a red light`); assert.ok(waited / looks < 0.6); assert.ok(waited > 0, 'some wait at lights'); assert.ok(touching < looks * 0.004, `${touching} touching`); assert.ok(off < looks * 0.01, `${off} off the road`); assert.ok(slow < looks * 0.02, `${slow} stuck`); assert.equal(jump, 0);
 });
+
+test('sports cars are met now and then, never often, and go like it', () => {
+  const list = DESIGNS.filter(d => d.sport); assert.equal(list.length, 10); let met = 0; for (let i = 0; i < 20000; i++) if (pick('saloon', (i + 0.5) / 20000).sport) met++; assert.ok(met / 20000 > 0.01 && met / 20000 < 0.05, `${met} in 20000`);
+  for (const d of list) { const r = rideOf(d.id), s = specOf(r); assert.equal(r.group, 'sport'); assert.ok(Math.abs(kilowatts(s) - d.sport!.power) < d.sport!.power * 0.12, `${d.id} makes ${kilowatts(s).toFixed(0)} kW`); assert.ok(topSpeed(s) * 3.6 > 230); assert.ok(sprint(s) < 3.6, `${d.id} ${sprint(s)}`); }
+});
+test('every vehicle has a cabin of its kind', () => { const seen = new Set(RIDES.map(cabinOf)); assert.deepEqual([...seen].sort(), ['bus', 'car', 'cycle', 'electric', 'hybrid', 'lorry', 'moto', 'race', 'sport', 'van']); });

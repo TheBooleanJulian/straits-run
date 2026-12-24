@@ -61,7 +61,7 @@ import { PLACES, placeOf } from './game/places.ts';
 import { DoorMirrors, RearMirror } from './ui/mirror.ts';
 import { TUNER } from './vehicle/spec.ts';
 import { Sparks } from './vehicle/sparks.ts';
-import { classOf, kindOf, rideOf, specOf, standIn, twoWheeled, type Ride } from './vehicle/garage.ts';
+import { cabinOf, classOf, kindOf, rideOf, specOf, standIn, twoWheeled, type Ride } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
 import { Boards, askName } from './ui/online.ts';
 import { myName, postTime, startRun } from './online/player.ts';
@@ -70,6 +70,7 @@ import { Crowd } from './online/crowd.ts';
 import { CameraPosts, readCameras, Watch } from './game/cameras.ts';
 import { size, type Design } from './traffic/designs.ts';
 import { topSpeed } from './vehicle/ratings.ts';
+import type { Cabin } from './vehicle/interior.ts';
 import { Town } from './traffic/town.ts';
 import { bay as bayFor, covers, DEPOT, Depot, PLOT } from './game/depot.ts';
 import { Lobby } from './online/lobby.ts';
@@ -179,9 +180,10 @@ async function boot() {
   };
   /** The paint chosen for a vehicle, and putting it on. Taxis and race cars keep their own colour until one is chosen. */
   const coatOf = (r: Ride): Coat => settings.coats[r.id] ?? { colour: -1, finish: 0 }, wear = (c: Coat) => { model.paint(c.colour, c.finish); if (body) { body.paint = c.colour < 0 ? ride.paint : c.colour; body.finish = c.finish; } };
+  let cabin: Cabin = 'car';
   /** Changes what the player drives. The new one starts as good as new; put it on the road with putAt() afterwards. */
   const takeRide = (r: Ride) => {
-    ride = r; body = r.design ? standIn(r) : null; wear(coatOf(r)); car.swap(specOf(r)); model.bare(!!body); repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
+    ride = r; body = r.design ? standIn(r) : null; wear(coatOf(r)); car.swap(specOf(r)); { const c = cabinOf(r); if (c !== cabin) { cabin = c; model.interior.dress(c, car.spec); } } model.bare(!!body); repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
     // The Aldis's dashboard serves every cab: raised to where that vehicle's driver sits, and moved up to the front in a lorry or a bus.
     const eye = !b ? 1.17 : b.type === 'lorry' ? b.cab.H * 0.7 : sort === 'bus' ? 1.95 : twoWheeled(sort!) ? 1.5 : Math.max(1.05, s.body.height * 0.815); seat.set(0, eye - 1.17 + TUNER.cgHeight - s.cgHeight, sort === 'lorry' || sort === 'bus' ? 0.95 - s.body.length / 2 : 0); if (!body) seat.set(0, 0, 0);
     chase.size = { length: s.body.length, height: r.design ? s.body.height : 1.45 }; chase.snap(); hud.fit(topOf(), s.redline, s.motor); voice(); if (online) peers.drive(r.id, coatOf(r));
@@ -376,7 +378,7 @@ async function boot() {
       body.x = pos.x - up.x * low; body.y = pos.y - up.y * low; body.z = pos.z - up.z * low; body.rolled = (body.rolled ?? 0) + (inGarage || (paused && !onMenu) ? 0 : (onMenu ? cruise.speed : tel.forward) * dt); body.braking = braking; body.lit = flash; body.hazard = both; body.signal = lean; body.beams = beaming; } if (!paused && input.horn && !honking) { traffic.nudge(player(), fwd.x, fwd.z); } honking = input.horn;
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !onMenu && !!here && !!(here.strip.flags[here.i] & FLAG.roof);
-    model.cockpit(playing && !photo.on && chase.view === 'driver' && !(body && twoWheeled(ride.design!.group))); if (inGarage) showCamera(); else if (photo.on) photo.aim(chase.camera, pos, pos.y - car.spec.cgHeight, ride.design ? car.spec.body.height : 1.45); else if (!playing) chase.pose(pos, yaw, shell.motion() ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: seatEye.copy(model.interior.eye).add(model.interior.group.position) });
+    model.cockpit(playing && !photo.on && chase.view === 'driver'); if (inGarage) showCamera(); else if (photo.on) photo.aim(chase.camera, pos, pos.y - car.spec.cgHeight, ride.design ? car.spec.body.height : 1.45); else if (!playing) chase.pose(pos, yaw, shell.motion() ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: seatEye.copy(model.interior.eye).add(model.interior.group.position) });
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); 
     const storm = WEATHER[settings.weather], open = covered ? 0 : 1, wetFor = paused && playing ? 0 : dt, bolt = lightning.step(wetFor, storm.thunder && playing); if (bolt) sound?.thunder(bolt.delay, bolt.level); sky.flash = shell.motion() ? 0 : lightning.flash; LIGHT.rain.value = storm.rain;
     const bright = (1 - sky.look.night * 0.8) * (0.4 + 0.6 * light.now) + sky.flash * 0.5; sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw)); erp.update(pos.x, pos.z, Math.min(1200, q.draw));
@@ -425,7 +427,7 @@ async function boot() {
     if (t - hudAt > 66 && playing) {
       hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, car.spec.redline, car.charge);
       // Speed cameras: the limit shows on the way to one, and it flashes if it is passed too fast. Nothing is charged.
-      { posts.update(pos.x, pos.z); const w = paused || covered ? null : watch.step(pos.x, pos.z, yaw, tel.speed * 3.6, !!here && !here.strip.street, t / 1000), e = $('limit'); e.hidden = !w?.ahead; if (w?.ahead) { e.firstElementChild!.textContent = String(w.limit); e.lastElementChild!.textContent = `Camera ${Math.max(0, Math.round(w.far / 10) * 10)} m`; e.classList.toggle('over', tel.speed * 3.6 > w.limit); } if (w?.flash) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); sound?.beep(3); hud.erp('Speeding', `Caught at ${Math.round(tel.speed * 3.6)} km/h. A game: nothing is charged`, t); } } hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges(tel.speed, tel.rpm); if (dented) { dented = false; hud.damage(car.damage.zones); lamps.set(lit()); model.interior.lamps(lit(), redOn); const st = $('stall'), e = car.engine; st.hidden = !e.stalled; st.textContent = ride.design?.power === 'ev' ? 'Motor cut out. Press the accelerator to restart' : 'Engine stalled. Press the accelerator to restart'; }
+      { posts.update(pos.x, pos.z); const w = paused || covered ? null : watch.step(pos.x, pos.z, yaw, tel.speed * 3.6, !!here && !here.strip.street, t / 1000), e = $('limit'); e.hidden = !w?.ahead; if (w?.ahead) { e.firstElementChild!.textContent = String(w.limit); e.lastElementChild!.textContent = `Camera ${Math.max(0, Math.round(w.far / 10) * 10)} m`; e.classList.toggle('over', tel.speed * 3.6 > w.limit); } if (w?.flash) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); sound?.beep(3); hud.erp('Speeding', `Caught at ${Math.round(tel.speed * 3.6)} km/h. A game: nothing is charged`, t); } } hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges({ speed: tel.speed, rpm: tel.rpm, gear: tel.gear, charge: car.charge }); if (dented) { dented = false; hud.damage(car.damage.zones); lamps.set(lit()); model.interior.lamps(lit(), redOn); const st = $('stall'), e = car.engine; st.hidden = !e.stalled; st.textContent = ride.design?.power === 'ev' ? 'Motor cut out. Press the accelerator to restart' : 'Engine stalled. Press the accelerator to restart'; }
       // The cluster's red lamps flash; the strip on the display does the same in its style sheet.
       { const on = shell.motion() || t % 900 < 520; if (on !== redOn) { redOn = on; if (chase.view === 'driver') { const l = lit(); if (l.temp || l.oil || l.battery || l.airbag) model.interior.lamps(l, on); } } } hud.tick(t); hud.signals(left, right); if (race && guide) { raceHud.update(race, ahead(race.route, guide.forks, race.d)); const c = cue(race.route, guide.forks, race.d); hud.guide(race.lost > 1 ? null : c); if (c.soon && race.d + c.left > chimed + 5) { chimed = race.d + c.left; sound?.chime(); } }
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);

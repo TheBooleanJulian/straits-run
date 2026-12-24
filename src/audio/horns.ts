@@ -18,6 +18,7 @@ const MAKES: Record<string, { pitch: number; chord: number[]; bright?: number; w
   'Merzedes-Bens': { pitch: 0.84, chord: [1.25], wave: 'sawtooth' }, BWM: { pitch: 0.8, chord: [1.2], wave: 'sawtooth', bright: 1.2 }, Fourd: { pitch: 0.86, chord: [1.335], bright: 0.95 }, Mitsubashi: { pitch: 1.0, chord: [1.26], bright: 0.8 },
   Izuzu: { pitch: 0.92, chord: [1.2], bright: 0.75 }, Maksus: { pitch: 1.17, chord: [1.2] }, Hyno: { pitch: 1.0, chord: [1.26] }, Fuzo: { pitch: 1.08, chord: [1.2] }, Skania: { pitch: 0.76, chord: [1.26, 1.5], bright: 1.1 }, Volvoe: { pitch: 0.82, chord: [1.335] },
   MAAN: { pitch: 0.88, chord: [1.19, 1.5] }, 'Alexandre Denis': { pitch: 1.14, chord: [1.335] }, Yootong: { pitch: 1.2, chord: [1.2], bright: 0.85 }, Yamahar: { pitch: 1.0, chord: [] }, Kawasaky: { pitch: 0.9, chord: [], bright: 1.25 },
+  Porsha: { pitch: 1.06, chord: [1.26], bright: 1.25 }, Ferrary: { pitch: 1.19, chord: [1.26, 1.5], bright: 1.35 }, Lambogina: { pitch: 1.12, chord: [1.19, 1.5], wave: 'sawtooth', bright: 1.3 }, MacLarren: { pitch: 1.16, chord: [1.335], bright: 1.3 }, 'Astin Martyn': { pitch: 0.87, chord: [1.25, 1.5], bright: 1.15 }, Lotas: { pitch: 1.22, chord: [1.25], bright: 1.1 },
 };
 /** The make in a model's made-up name: "Alexandre Denis Envyro 500" is an Alexandre Denis. */
 export const makeOf = (name: string): string => Object.keys(MAKES).filter(m => name.startsWith(`${m} `)).sort((a, b) => b.length - a.length)[0] ?? '';

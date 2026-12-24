@@ -18,7 +18,7 @@ test('at least ten models in every traffic group, each with its own name', () =>
 test('the names are made up: no real maker or model name appears', () => {
   const real = ['Toyota', 'Honda', 'Mercedes', 'Benz', 'BMW', 'Tesla', 'BYD', 'Mazda', 'Hyundai', 'Kia', 'Nissan', 'Isuzu', 'Hino', 'Mitsubishi', 'Fuso', 'Scania', 'Volvo', 'MAN', 'Ford', 'Maxus', 'Yutong', 'Alexander Dennis',
     'Corolla', 'Altis', 'Civic', 'Prius', 'Jazz', 'Fit', 'Dolphin', 'Seal', 'Sealion', 'Atto', 'Model', 'Avante', 'Elantra', 'Vezel', 'Harrier', 'Kona', 'Sienta', 'Freed', 'Alphard', 'Noah', 'Wish', 'Serena', 'Odyssey',
-    'Carnival', 'Staria', 'Hiace', 'Urvan', 'Caravan', 'TownAce', 'Hilux', 'D-Max', 'Triton', 'Ranger', 'Sprinter', 'eDeliver', 'Elf', 'Dutro', 'Canter', 'Dyna', 'Forward', 'Fighter', 'Giga', 'Citaro', 'Enviro', 'Coaster', 'CX-5', 'X1', 'GLC'];
+    'Carnival', 'Staria', 'Hiace', 'Urvan', 'Caravan', 'TownAce', 'Hilux', 'D-Max', 'Triton', 'Ranger', 'Sprinter', 'eDeliver', 'Elf', 'Dutro', 'Canter', 'Dyna', 'Forward', 'Fighter', 'Giga', 'Citaro', 'Enviro', 'Coaster', 'CX-5', 'X1', 'GLC', 'Porsche', 'Carrera', 'Cayman', 'Taycan', 'Ferrari', 'Tributo', 'Roma', 'Lamborghini', 'Huracan', 'McLaren', '720S', 'Aston', 'Martin', 'Vantage', 'Lotus', 'Emira', 'AMG'];
   for (const d of DESIGNS) for (const w of real) assert.ok(!new RegExp(`(^|[^A-Za-z])${w}([^A-Za-z]|$)`, 'i').test(d.name), `${d.name} contains ${w}`);
 });
 

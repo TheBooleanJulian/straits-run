@@ -11,6 +11,15 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Release 0.23.0, 2026-12-25
+
+- [ ] *Needs Julian:* frame rate on a busy street, and whether street traffic is thick enough. The numbers are in `share` in `src/main.ts`.
+- [ ] *Needs Julian:* the ten sports cars and the cockpits. Say which cars to swap.
+- [ ] Traffic that leaves the expressways onto the streets and joins from them.
+- [ ] Bus numbers on streets from the map's real routes.
+- [ ] Rarely, two street vehicles overlap for a while where a queue jams, or one is caught over the line as a light turns red (about one in twenty three-minute runs, and a few cars per run).
+- [ ] Right-turning street traffic doesn't wait for oncoming cars at a green light; it only avoids what is in its path.
+
 ## Release 0.22.0, 2026-12-25
 
 - [ ] *Needs Julian:* a versus race with a second person, start to finish.
@@ -33,7 +42,7 @@ The whole plan is in `docs/plans/2026-12-25-online-places-and-cars.md`.
       The made-up junction links are gone. `tests/island.test.ts` drives every slip road onto its street and back up, and about 280 streets.
 - [ ] *Needs Julian:* frame rate in the city (Orchard Road, Shenton Way) and on the TPE, with F3.
 - [ ] *Needs Julian:* pavements, lights, shelters, water and hills against the real places, and how grass and kerbs feel.
-- [ ] Traffic, buses and riders on the streets, stopping at the lights. Until then the streets are empty. Bus numbers can then come from the map's real routes.
+- [x] Traffic, buses and riders on the streets, stopping at the lights (0.23.0).
 - [ ] Steep spots, where the map gives no room to climb: Marina Boulevard and Marina Link into the MCE, Airport Road at the KPE, Tuas West Drive, Lorong 2 Toa Payoh.
 - [ ] Low bridges, between 1 and 3 m over a slip road: PIE exits 17D and 38, AYE exit 6, CTE exit 1B. `net` and `island()` in `tests/helpers.ts` find them.
 - [ ] Bukit Timah Hill and other steep hills come out gentler than they are, because the elevation is smoothed.

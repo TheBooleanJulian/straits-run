@@ -3,14 +3,14 @@
 /** Races with a leaderboard and their length in metres (tests/online.test.ts checks them against the map). */
 export const LENGTHS: Record<string, number> = { sengkang: 5650, coast: 10900, west: 11432, north: 12157, tunnel: 17240, central: 14200, tuas: 13000, airport: 12500, forest: 12001, northeast: 12809 };
 /** Kinds of vehicle with a leaderboard of their own on each race, beside the one for everything. */
-export const CLASSES = { car: 'Cars', electric: 'Electric', heavy: 'Lorries and buses', two: 'Two wheels', race: 'Race cars' } as const;
+export const CLASSES = { car: 'Cars', electric: 'Electric', heavy: 'Lorries and buses', two: 'Two wheels', race: 'Race and sports cars' } as const;
 export type Class = keyof typeof CLASSES;
 export const isClass = (c: unknown): c is Class => typeof c === 'string' && Object.hasOwn(CLASSES, c);
 /** A versus room as everyone sees it. home: who has finished the race under way, and in how long (ms). last: how the race before ended. */
 export interface Room { id: number; course: string; host: number; in: number[]; racing: boolean; home: [id: number, ms: number][]; last: [name: string, ms: number | null][] }
 export const ROOM_MOST = 8;
 /** Faster than any vehicle in the game can go, in m/s. */
-export const FASTEST = 80;
+export const FASTEST = 105;
 export const quickest = (course: string) => (LENGTHS[course] / FASTEST) * 1000;
 
 export const KEY = /^[0-9a-f]{48}$/, RIDE = /^[a-z0-9-]{1,32}$/;

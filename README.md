@@ -32,8 +32,16 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 
 The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `src/traffic/designs.ts`, the taxis and the race cars. The player's own
 Aldis has a model and interior of its own; every other vehicle is drawn by the traffic's fleet, with driving figures worked out from its size and type, and
-borrows the Aldis's dashboard in the driver's view. From a quarter damage the engine knocks and may cut out (`src/vehicle/breakdown.ts`): the car coasts
+a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`src/vehicle/breakdown.ts`): the car coasts
 until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`src/vehicle/airbag.ts`), seen from the driver's seat.
+
+## Streets and cockpits
+
+`src/traffic/town.ts` is the traffic on ordinary streets. Each vehicle lays its own path: the lane its next turn needs, a curve round the corner, and the light, give-way line or bus stop it may have to stop for. It shares bodies, crashes and drivers' tempers
+with the expressway traffic (`src/traffic/traffic.ts`), but street vehicles don't collide with each other: they keep apart by looking. Buses there show services of the nearest expressway, which is a guess, not that street's real routes. The two kinds of traffic don't mix yet: nobody leaves an expressway onto a street.
+
+Sports cars are in `src/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
+Cabins are in `src/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
 
 ## The garage by the road, and versus
 
