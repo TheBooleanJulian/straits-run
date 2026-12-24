@@ -1,17 +1,26 @@
-// Cloudflare Workers static assets for https://straits-run.thebooleanjulian.dev.
+// The game (dist/) and its small server (server/index.ts, /api/*) for https://straits-run.thebooleanjulian.dev.
 // `npx wrangler deploy` runs the build below first, then uploads dist/.
 // Once Workers Builds is connected to the repository, pushes to main deploy automatically.
 {
   "name": "straits-run",
   "account_id": "c580c4403524273d1bece674117472dd",
+  "main": "server/index.ts",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   // Runs on every `wrangler deploy` (Workers Builds included), so the dashboard build command can stay blank.
   "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
   },
+  // Names and best times are in the shared Supabase project (schema straits_run, thebooleanjulian-db), reached through a Hyperdrive binding called HYPERDRIVE.
+  // WorldObject is a shared world, in memory only; DoorObject limits requests per visitor address.
+  "durable_objects": { "bindings": [{ "name": "WORLDS", "class_name": "WorldObject" }, { "name": "DOORS", "class_name": "DoorObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WorldObject", "DoorObject"] }],
+  "observability": { "enabled": true },
   "routes": [
     {
       "pattern": "straits-run.thebooleanjulian.dev",

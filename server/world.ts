@@ -1,0 +1,29 @@
+// One shared world: who is in it, where they are, and who needs to hear about whom. No sockets here, so it can be tested on its own.
+import type { State, ToClient, ToServer } from '../shared/online.ts';
+
+export const MOST = 40;
+/** Vehicles this close (metres) are sent every beat; everyone else is a dot on the map, sent every FAR_EVERY beats. */
+const NEAR = 900, FAR_EVERY = 12, /** Someone who has said nothing for this long has gone (ms). */ QUIET = 20_000;
+export const BEAT = 125;
+interface Player { id: number; name: string; ride: string; at: State | null; heard: number; news: boolean }
+
+export class World {
+  private players = new Map<number, Player>(); private beat = 0; private say: (id: number, m: ToClient) => void;
+  constructor(say: (id: number, m: ToClient) => void) { this.say = say; }
+  get size() { return this.players.size; }
+  join(m: Extract<ToServer, { t: 'join' }>, now: number, id: number): boolean {
+    if (this.players.size >= MOST) return false; const p: Player = { id, name: m.name, ride: m.ride, at: null, heard: now, news: false };
+    this.players.set(p.id, p); this.say(p.id, { t: 'welcome', id: p.id, most: MOST }); const rest = [...this.players.values()].filter(q => q !== p); if (rest.length) this.say(p.id, { t: 'who', list: rest.map(q => [q.id, q.name, q.ride]) }); this.tell(p); return true;
+  }
+  private tell(p: Player) { for (const q of this.players.values()) if (q !== p) this.say(q.id, { t: 'who', list: [[p.id, p.name, p.ride]] }); }
+  hear(id: number, m: ToServer, now: number) { const p = this.players.get(id); if (!p) return; p.heard = now; if (m.t === 'at') { p.at = m.s; p.news = true; } else if (m.t === 'ride' && m.ride !== p.ride) { p.ride = m.ride; this.tell(p); } }
+  leave(id: number) { if (this.players.delete(id)) for (const q of this.players.values()) this.say(q.id, { t: 'gone', id }); }
+  /** One beat: sends each player what moved near them, and now and then where everyone else is. Returns those who went quiet, to be cut off. */
+  tick(now: number): number[] {
+    const far = ++this.beat % FAR_EVERY === 0, all = [...this.players.values()], here = all.filter(p => p.at);
+    for (const p of here) { const near: [number, ...State][] = [], dots: [number, number, number][] = [];
+      for (const q of here) if (q !== p) { const d = Math.hypot(q.at![0] - p.at![0], q.at![2] - p.at![2]); if (d < NEAR) { if (q.news) near.push([q.id, ...q.at!]); } else if (far) dots.push([q.id, Math.round(q.at![0]), Math.round(q.at![2])]); }
+      if (near.length) this.say(p.id, { t: 'near', list: near }); if (dots.length) this.say(p.id, { t: 'far', list: dots }); }
+    for (const p of here) p.news = false; return all.filter(p => now - p.heard > QUIET).map(p => p.id);
+  }
+}

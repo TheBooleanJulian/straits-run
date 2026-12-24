@@ -6,3 +6,5 @@ data/source/
 !.env.example
 desktop.ini
 *.log
+.wrangler/
+.pgdata/

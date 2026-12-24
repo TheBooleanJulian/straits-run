@@ -63,6 +63,10 @@ import { TUNER } from './vehicle/spec.ts';
 import { Sparks } from './vehicle/sparks.ts';
 import { kindOf, rideOf, specOf, standIn, twoWheeled, type Ride } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
+import { Boards, askName } from './ui/online.ts';
+import { myName, postTime, startRun } from './online/player.ts';
+import { Link as Peers } from './online/link.ts';
+import { Crowd } from './online/crowd.ts';
 import { Showroom } from './game/showroom.ts';
 import { fresh, knock } from './traffic/dents.ts';
 import type { Vehicle } from './traffic/traffic.ts';
@@ -108,7 +112,7 @@ async function boot() {
   // The splash, menus, settings, news and pause menu come from the shell every TheBooleanJulian game shares: docs/shell.md.
   const best = () => shell.settings.quality === 'auto' ? recommended() : shell.settings.quality; settings.quality = best();
   shell.progress(0.25); const net = await loadNetwork('/roads/network.bin'); shell.progress(0.5); const island = await Island.load(net), city = new Buildings(island.ground); shell.progress(0.7);
-  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser only.')];
+  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser. If you choose a name for the leaderboards or to drive online, the server keeps that name and your best time on each race, and while you drive online other players see your name, vehicle and position. Leaderboards has a button that deletes it all.')];
   const canvas = $<HTMLCanvasElement>('view'); RICH.on = QUALITY[settings.quality].rich; if (RICH.on) softFog(); // before any material is made
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -164,7 +168,7 @@ async function boot() {
     ride = r; body = r.design ? standIn(r) : null; car.swap(specOf(r)); model.bare(!!body); repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
     // The Aldis's dashboard serves every cab: raised to where that vehicle's driver sits, and moved up to the front in a lorry or a bus.
     const eye = !b ? 1.17 : b.type === 'lorry' ? b.cab.H * 0.7 : sort === 'bus' ? 1.95 : twoWheeled(sort!) ? 1.5 : Math.max(1.05, s.body.height * 0.815); seat.set(0, eye - 1.17 + TUNER.cgHeight - s.cgHeight, sort === 'lorry' || sort === 'bus' ? 0.95 - s.body.length / 2 : 0); if (!body) seat.set(0, 0, 0);
-    chase.size = { length: s.body.length, height: r.design ? s.body.height : 1.45 }; chase.snap(); hud.fit(topOf(), s.redline); voice();
+    chase.size = { length: s.body.length, height: r.design ? s.body.height : 1.45 }; chase.snap(); hud.fit(topOf(), s.redline); voice(); if (online) peers.drive(r.id);
   };
   const voice = () => { if (!sound) return; sound.setEngine(car.spec.engine); sound.own = hornVoice(ride.design ? hornFor(kindOf(ride.design).id) : 'car', ride.design?.name ?? TUNER.name); };
 
@@ -198,9 +202,13 @@ async function boot() {
   let race: Race | null = null, guide: Guidance | null = null, chimed = 0, gates: THREE.Group[] = []; const raceHud = new RaceHud(), pick = $<HTMLDialogElement>('pick'), result = $<HTMLDialogElement>('result');
   const trace = (r: Route) => { const p = new Path2D(); for (let d = 0; d <= r.length; d += 25) { const o = spotAt(r, d), f = frameAt(o.strip, o.s); if (d) p.lineTo(f.x, f.z); else p.moveTo(f.x, f.z); } return p; };
   const leave = () => { race = null; guide?.dispose(); guide = null; hud.guide(null); traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); apply(); };
+  /** The run the server opened for this race, if the player has a name there. */
+  let run: Promise<string | null> | null = null, closed = false;
+  const post = (time: number) => { const e = $('result-online'), r = run, mine = race; run = null; if (!r) { e.textContent = myName() ? '' : 'Choose a name under Leaderboards to post your times.'; return; } e.textContent = 'Posting your time…';
+    void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = closed ? 'The leaderboards are not open yet.' : 'This time could not be posted to the leaderboard.'; }); };
   const enter = (c: Course) => {
     leave(); repair(); const r = new Race(net, c, traffic), a = spotAt(r.route, 5 * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140);
-    gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
+    run = myName() ? startRun(c.id).catch((e: Error) => { closed = e.message.includes('not open'); return null; }) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
     const ink = getComputedStyle(document.documentElement); scene.add((guide = new Guidance(net, r.route, ink.getPropertyValue('--cyan').trim() || '#00e5ff', ink.getPropertyValue('--magenta').trim() || '#ff2bd6')).group);
     for (const d of [pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
   };
@@ -274,6 +282,13 @@ async function boot() {
     drive: r => { settings.ride = r.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); void drive(); }, close: () => { settings.ride = garage.at.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); shell.menu(); } });
   const shutGarage = () => { sound?.hold(false); garage.close(); hazard = false; blinker = 0; }, openGarage = (id = ride.id) => { fleet.close = Math.max(1, fleet.close); shell.hideMenu(); spinning = 3.5; garage.open(rideOf(id)); };
 
+  // Online: the other players in the shared world, once the player has chosen to join it.
+  const peers = new Peers(), crowd = new Crowd(peers); scene.add(crowd.group); map.others = atlas.others = { [Symbol.iterator]: () => peers.others.values() }; let online = false, crowdNow: Vehicle[] = [];
+  peers.onChange = () => { const e = $('online'), n = peers.others.size; e.hidden = peers.state === 'off'; e.classList.toggle('off', peers.state !== 'on'); e.textContent = peers.state === 'on' ? (n ? `Online with ${n} other${n > 1 ? 's' : ''}` : 'Online. Nobody else yet') : peers.state === 'joining' ? 'Joining…' : peers.state === 'full' ? 'Every world is full' : 'Connection lost'; };
+  const goOnline = async () => { const name = await askName(); if (!name) return playing ? undefined : shell.menu(); online = true; peers.join(name, ride.id); if (!playing) hooks.play!(); }, goOffline = () => { online = false; peers.leave(); };
+  document.addEventListener('visibilitychange', () => { const name = myName(); if (!document.hidden && online && peers.state === 'lost' && name) peers.join(name, ride.id); });
+  const boards = new Boards(() => { if (!playing && !result.open) shell.menu(); }); $('result-board').onclick = () => boards.open(race?.course.id);
+
   let script = 0, counts = { calls: 0, triangles: 0 };
   const frame = (t: number) => {
     requestAnimationFrame(frame);
@@ -294,7 +309,7 @@ async function boot() {
         skids.update(car.telemetry); traffic.step(STEP, player()); const was = car.body.linvel(); physics.step(); traffic.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); { const i = car.collide(was); if (i) { dented = true; struck(i, was, is); } } read(); acc -= STEP;
         if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5); race.step(STEP, under); }
       }
-      if (race?.finish != null && !result.open) { raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
+      if (race?.finish != null && !result.open) { raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); post(race.finish); paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
       work = performance.now() - t0;
       scrape = false; grind = 0; const shell = car.body.collider(0), going = car.body.linvel(); physics.contactPairsWith(shell, o => physics.contactPair(shell, o, m => { if (!m.numContacts()) return; scrape = true;
         // Metal dragged along something hard throws sparks back along its path.
@@ -333,7 +348,8 @@ async function boot() {
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); 
     const storm = WEATHER[settings.weather], open = covered ? 0 : 1, wetFor = paused && playing ? 0 : dt, bolt = lightning.step(wetFor, storm.thunder && playing); if (bolt) sound?.thunder(bolt.delay, bolt.level); sky.flash = shell.motion() ? 0 : lightning.flash; LIGHT.rain.value = storm.rain;
     const bright = (1 - sky.look.night * 0.8) * (0.4 + 0.6 * light.now) + sky.flash * 0.5; sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw)); erp.update(pos.x, pos.z, Math.min(1200, q.draw));
-    scenery.update(pos.x, pos.z, q.draw, q.scenery * pace.now.plants); city.update(pos.x, pos.z, q.draw); { const t = onMenu ? cruise.traffic : traffic; fleet.update(inGarage ? (body ? [body] : []) : body && !(playing && chase.view === 'driver') ? [...t.cars, body] : t.cars, onMenu ? 0 : (1 - k) * STEP, chase.camera.position, t.clock); }
+    if (online && !onMenu) { const e = turnOf.setFromQuaternion(rot, 'YXZ'), low = car.spec.cgHeight; peers.tell([pos.x, pos.y - low, pos.z, e.y, e.x, Math.max(0, tel.forward), (both || lean < 0 ? 1 : 0) | (both || lean > 0 ? 2 : 0) | (braking ? 4 : 0) | (beaming ? 8 : 0)], t); } crowdNow = online && !onMenu ? crowd.update(t, dt, chase.camera.position) : []; crowd.group.visible = crowdNow.length > 0;
+    scenery.update(pos.x, pos.z, q.draw, q.scenery * pace.now.plants); city.update(pos.x, pos.z, q.draw); { const t = onMenu ? cruise.traffic : traffic; fleet.update(inGarage ? (body ? [body] : []) : body && !(playing && chase.view === 'driver') ? [...t.cars, body, ...crowdNow] : crowdNow.length ? [...t.cars, ...crowdNow] : t.cars, onMenu ? 0 : (1 - k) * STEP, chase.camera.position, t.clock); }
     // Bumpers off traffic: a plain one in the vehicle's paint, sized to it.
     for (const { car: c, end } of traffic.shed.splice(0)) { const top = bumperTops(c.model)[end < 0 ? 0 : 1], tall = top - 0.2, out = new THREE.Vector3(-Math.sin(c.yaw) * -end, 0, -Math.cos(c.yaw) * -end), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), c.yaw);
       fling(plainBumper(c.width * 0.97, tall, fleet.paintOf(c), end), { x: c.width * 0.97, y: tall, z: 0.3 }, new THREE.Vector3(c.x, c.y + 0.2 + tall / 2, c.z).addScaledVector(out, c.length / 2 + 0.1), q, { x: c.vx, z: c.vz }, out); }
@@ -390,7 +406,7 @@ async function boot() {
     }
   };
   requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { game: { island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, garage, sparks, takeRide, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, peers, crowd, garage, sparks, takeRide, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
@@ -400,11 +416,11 @@ async function boot() {
   const drive = async () => { begin(); startSound(); paused = true; await shell.coach(); if (playing && !document.querySelector('dialog[open]')) { paused = false; canvas.focus(); } };
   hooks.play = () => { if (driven) putAt(spawn); void drive(); };
   hooks.continue = () => driven ? { label: here ? describe(net, here.strip, here.i).name : undefined, run: () => void drive() } : null;
-  hooks.menu = () => [{ id: 'race', label: 'Race', run: choose }, { id: 'garage', label: 'Garage', run: () => { startSound(); openGarage(); } }];
-  hooks.onMenu = () => { playing = false; paused = true; $('play').hidden = true; input.clear(); };
+  hooks.menu = () => [{ id: 'race', label: 'Race', run: choose }, { id: 'garage', label: 'Garage', run: () => { startSound(); openGarage(); } }, { id: 'online', label: 'Drive online', run: () => void goOnline() }, { id: 'boards', label: 'Leaderboards', run: () => boards.open() }];
+  hooks.onMenu = () => { playing = false; paused = true; $('play').hidden = true; input.clear(); goOffline(); };
   hooks.pause = { can: () => playing, stop: () => { paused = true; input.clear(); }, go: () => { if (!playing) return; goFull(); paused = false; canvas.focus(); }, quit: () => { leave(); traffic.clear(now.p.x, now.p.z, 30); if (shell.bare) location.href = '/'; else shell.menu(); },
     get restart() { return race ? () => { if (race) enter(race.course); } : undefined; },
-    extra: () => [...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Back to the start point', run: () => putAt(spawn) }]), { label: 'Repair the car', run: repair }] };
+    extra: () => [online ? { label: 'Leave online', run: goOffline } : { label: 'Drive online', run: () => { paused = true; void goOnline().then(() => { paused = false; canvas.focus(); }); } }, ...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Back to the start point', run: () => putAt(spawn) }]), { label: 'Repair the car', run: repair }] };
   const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
   place.onchange = () => { settings.start = place.value; saveSettings(settings); const id = place.value; void inTown(id).then(at => { if (settings.start !== id || playing) return; spawn = at; putAt(at); settle(); traffic.populate(player(), true); driven = false; }); };
   hooks.aside = () => [setup, para('For entertainment purposes only. Drive with care on real roads.'), para(...map0())];

@@ -1,0 +1,65 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+import postgres from 'postgres';
+import { net } from './helpers.ts';
+import { plan } from '../src/game/route.ts';
+import { COURSES } from '../src/game/routes.ts';
+import { Link, placeAt } from '../src/online/link.ts';
+import { Times, withDb, type Posted } from '../server/board.ts';
+import { MOST, World } from '../server/world.ts';
+import { cleanName, LENGTHS, parseClient, quickest, RIDE, type State, type ToClient } from '../shared/online.ts';
+import { RIDES } from '../src/vehicle/garage.ts';
+
+// The leaderboard's own tests need a Postgres: `npm run db:local` starts one and prints the address to put in TEST_DATABASE_URL.
+const url = process.env.TEST_DATABASE_URL, skip = !url && 'needs TEST_DATABASE_URL', sql = url ? postgres(url, { max: 8, fetch_types: false }) : null!, t = new Times(sql); after(() => sql?.end());
+const C = 'sengkang', good = Math.ceil(quickest(C)) + 30_000, someone = () => randomBytes(32).toString('hex');
+/** A run that began long enough ago for a time of ms. */
+const begin = async (p: string, name: string, ms: number) => { const run = (await t.start(p, name, C))!; await sql`update straits_run.runs set started = now() - make_interval(secs => ${ms / 1000}) where id = ${run}`; return run; }, empty = () => sql`delete from straits_run.players`;
+const why = (r: Posted) => (r.ok ? 'ok' : r.why);
+
+test('every race has a leaderboard, with the length it has on the map', () => { assert.deepEqual(Object.keys(LENGTHS).sort(), COURSES.map(c => c.id).sort()); for (const c of COURSES) assert.ok(Math.abs(plan(net, c.from, c.to).length - LENGTHS[c.id]) < 60, c.id); assert.ok(RIDES.every(r => RIDE.test(r.id))); });
+
+test('names are kept short, plain and friendly', () => {
+  assert.equal(cleanName('  Mei   Ling '), 'Mei Ling'); assert.equal(cleanName('美玲'), '美玲'); for (const bad of ['', 'x', 'a'.repeat(17), '<b>hi</b>', 'sh1t head', 'F.u.c.k', 5, null, '\u202Eevil']) assert.equal(cleanName(bad), null, String(bad));
+});
+
+test('the leaderboard keeps each player\'s best, in order, and shows nobody\'s id', { skip }, async () => {
+  await empty(); const [a, b] = [someone(), someone()], race = async (p: string, name: string, ms: number) => t.finish(p, await begin(p, name, ms), ms, 'cyvic');
+  assert.deepEqual(await race(a, 'Ann', good + 5000), { ok: true, best: true, place: 1 }); assert.deepEqual(await race(b, 'Ben', good), { ok: true, best: true, place: 1 }); assert.deepEqual(await race(a, 'Ann', good + 9000), { ok: true, best: false, place: 2 }); assert.deepEqual(await race(a, 'Anna', good - 1000), { ok: true, best: true, place: 1 });
+  const board = (await t.board(C, b))!; assert.deepEqual(board.top.map(e => [e.place, e.name, e.ms]), [[1, 'Anna', good - 1000], [2, 'Ben', good]]); assert.equal(board.you!.place, 2); assert.equal(board.total, 2); assert.ok(!JSON.stringify(board).includes(a)); assert.equal(await t.board('constructor', null), null);
+  for (let k = 0; k < 22; k++) await race(someone(), 'Quick one', good - 5000 - k); const far = (await t.board(C, b))!; assert.equal(far.top.length, 20); assert.equal(far.you!.place, 24, 'your own place shows however far down'); assert.equal((await t.board(C, null))!.you, null);
+});
+
+test('a time needs a run the server opened, for that player, once, and must be possible', { skip }, async () => {
+  const [a, b] = [someone(), someone()]; await t.name(b, 'Ben'); assert.equal(why(await t.finish(a, 'made-up', good, 'x')), 'no-run'); assert.equal(why(await t.finish(a, randomUUID(), good, 'x')), 'no-run');
+  let r = await begin(a, 'Ann', good); assert.equal(why(await t.finish(b, r, good, 'x')), 'no-run', 'not someone else\'s'); const both = await Promise.all([t.finish(a, r, good, 'x'), t.finish(a, r, good, 'x')]); assert.deepEqual(both.map(why).sort(), ['no-run', 'ok'], 'once, even when asked twice at the same moment');
+  r = await begin(a, 'Ann', good); assert.equal(why(await t.finish(a, r, quickest(C) - 1, 'x')), 'too-fast'); r = await begin(a, 'Ann', good - 20_000); assert.equal(why(await t.finish(a, r, good, 'x')), 'clock'); assert.equal(await t.start(a, 'Ann', 'nowhere'), null);
+});
+
+test('deleting a player removes the name and every time, and leaves the others', { skip }, async () => {
+  await empty(); const [a, b] = [someone(), someone()]; for (const p of [a, b]) await t.finish(p, await begin(p, p === a ? 'Ann' : 'Ben', good), good, 'x'); await begin(a, 'Ann', 5); await t.forget(a);
+  const left = (await t.board(C, a))!; assert.equal(left.total, 1); assert.equal(left.you, null); assert.equal(left.top[0].name, 'Ben'); for (const table of ['players', 'times', 'runs']) assert.equal((await sql.unsafe(`select 1 from straits_run.${table} where ${table === 'players' ? 'id' : 'player'} = '${a}'`)).length, 0, table);
+});
+
+test('a database that cannot be reached is an error, not a wait', async () => { await assert.rejects(withDb('postgres://x@127.0.0.1:1/x', () => {}, q => q.board(C, null))); });
+
+const at = (x: number, z = 0): State => [x, 0, z, 0, 0, 10, 0];
+test('players in a world hear about those near them often and the rest as dots, and about who comes and goes', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { const l = box.get(id) ?? []; l.push(m); box.set(id, l); }), take = (id: number, t: string) => { const l = (box.get(id) ?? []).filter(m => m.t === t); box.set(id, []); return l; };
+  for (const [id, x] of [[1, 0], [2, 100], [3, 9000]]) { w.join({ t: 'join', name: `P${id}`, ride: 'cyvic' }, 0, id); w.hear(id, { t: 'at', s: at(x) }, 0); } assert.deepEqual(take(3, 'who')[0], { t: 'who', list: [[1, 'P1', 'cyvic'], [2, 'P2', 'cyvic']] }); box.clear();
+  w.tick(10); assert.deepEqual(take(1, 'near'), [{ t: 'near', list: [[2, ...at(100)]] }]); w.tick(20); assert.deepEqual(take(1, 'near'), [], 'nothing new, nothing sent'); for (let k = 0; k < 12; k++) w.tick(30); assert.deepEqual(take(1, 'far'), [{ t: 'far', list: [[3, 9000, 0]] }]);
+  w.leave(2); assert.deepEqual(take(1, 'gone'), [{ t: 'gone', id: 2 }]); w.hear(1, { t: 'at', s: at(5) }, 30_000); assert.deepEqual(w.tick(30_001), [3], 'the quiet one is cut off');
+  for (let id = 10; w.size < MOST; id++) assert.ok(w.join({ t: 'join', name: 'Name', ride: 'x' }, 0, id)); assert.equal(w.join({ t: 'join', name: 'Name', ride: 'x' }, 0, 999), false);
+});
+
+test('the server takes only well-formed messages', () => {
+  assert.ok(parseClient('{"t":"at","s":[1,2,3,0,0,10,5]}')); for (const bad of ['', '{', 'null', '{"t":"at","s":[1,2,3]}', '{"t":"at","s":[1,2,3,0,0,1e9,0]}', '{"t":"at","s":["1",2,3,0,0,1,0]}', '{"t":"join","name":"<x>","ride":"cyvic"}', '{"t":"join","name":"Ann","ride":"../x"}', '{"t":"other"}', `"${'x'.repeat(500)}"`, 7]) assert.equal(parseClient(bad), null, String(bad));
+});
+
+test('others are drawn moving smoothly between reports, a little on when news is late, and not at all when it stops', () => {
+  const trail = [{ t: 0, s: at(0, 0) }, { t: 100, s: at(2, -1) }], s = placeAt(trail, 50)!; assert.equal(s[0], 1); assert.equal(s[2], -0.5); assert.ok(Math.abs(placeAt(trail, 200)![2] + 2) < 1e-9, 'carried on at 10 m/s'); assert.equal(placeAt(trail, 9000), null); assert.equal(placeAt([], 0), null);
+  assert.equal(placeAt([{ t: 0, s: at(0) }, { t: 100, s: at(500) }], 50)![0], 500, 'a jump is a jump');
+  const round = placeAt([{ t: 0, s: [0, 0, 0, 3.1, 0, 0, 0] }, { t: 100, s: [0, 0, 0, -3.1, 0, 0, 0] }], 50)!; assert.ok(Math.abs(Math.abs(round[3]) - Math.PI) < 0.01, 'turns the short way');
+  const l = new Link(); l.hear({ t: 'who', list: [[4, 'Ann', 'cyvic']] }, 0); l.hear({ t: 'near', list: [[4, ...at(7)]] }, 10); assert.equal(l.others.get(4)!.x, 7); l.hear({ t: 'gone', id: 4 }, 20); assert.equal(l.others.size, 0);
+});
