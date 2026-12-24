@@ -15,7 +15,7 @@ not shaped closer to real cars, and real taxi or bus liveries are not copied. Th
 ![Buses with their service numbers](vehicles-buses.jpg)
 
 Buses show a real service that uses the expressway they are on (`src/traffic/services.ts`, with its sources). About one van or box lorry in three
-carries "Your ad here. Contact TheBooleanJulian". Tow trucks, fire engines and ambulances are drawn from the trade, not from any one service.
+carries "Your ad here. Contact TheBooleanJulian". Tow trucks and fire engines are drawn from the trade, not from any one service. The ambulance is the Sprynter van, as real ones here are, with markings of our own: green and yellow squares and a green cross, no service's name or colours.
 
 ## Race rivals
 
@@ -106,6 +106,7 @@ own horn, voiced by us and not copied from a real one.
 | Nisson NV202 | Van | Petrol | 4.40 | 18% | 390 + 492 |
 | Doyoda Taunace | Van | Petrol | 4.07 | 13% | 415 + 498 |
 | Merzedes-Bens Sprynter | Van | Diesel | 5.93 | 7% | 349 + 436 |
+| Merzedes-Bens Sprynter Ambulance | Ambulance, same van | Diesel | 5.93 | 1% | 349 + 436 |
 | Maksus eDelyver 3 | Van | Electric | 4.55 | 7% | 486 + 583 |
 | Doyoda Hylux | Pick-up | Diesel | 5.33 | 2% | 415 + 498 |
 | Izuzu D-Maks | Pick-up | Diesel | 5.26 | 2% | 382 + 458 |
@@ -133,7 +134,6 @@ own horn, voiced by us and not copied from a real one.
 | Mitsubashi Stake Truck | Slatted sides | Diesel | 6.80 | 3% | 233 + 294 |
 | Izuzu Recovery Truck | Recovery flatbed | Diesel | 7.60 | 3% | 214 + 257 |
 | Hyno Lift Truck | Work platform | Diesel | 7.20 | 2% | 233 + 294 |
-| Merzedes-Bens Ambulance | Ambulance | Diesel | 6.00 | 1% | 196 + 245 |
 | MAAN Fire Engine | Fire engine | Diesel | 8.20 | 1% | 205 + 244 + 308 |
 
 ### Buses and coaches
