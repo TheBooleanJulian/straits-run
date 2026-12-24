@@ -1,4 +1,6 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.23.2", "type": "release", "version": "0.23.2", "date": "2026-12-25", "title": { "en": "New ambulance" }, "changes": [
+    { "kind": "improved", "text": { "en": "The ambulance is now a Sprynter van, with light bars, a window in the sliding door and a roof unit." } } ] },
   { "id": "0.23.1", "type": "release", "version": "0.23.1", "date": "2026-12-25", "title": { "en": "Better bonnets" }, "changes": [
     { "kind": "improved", "text": { "en": "Bonnets on cars, vans and MPVs now rise smoothly to the windscreen instead of curling up behind the headlamps." } },
     { "kind": "fixed", "text": { "en": "It no longer rains inside the garage, and the black trim on some SUVs stops at the wheels." } } ] },

@@ -54,6 +54,8 @@ export interface CarBody {
   rim?: Tone;
   /** Spokes in each wheel, in the close-up version. ev: no tailpipe. */
   spokes?: number; ev?: boolean;
+  /** An ambulance: light bars, a roof unit, a chequered band and green crosses. */
+  rescue?: boolean;
   /** A race rival's kit. */
   race?: RaceKit;
 }
@@ -64,7 +66,7 @@ export interface LorryBody {
   cab: { L: number; W: number; H: number; screen: number; slope: number; pod?: number; round?: number };
   axles: number[];
   /** fifth: a prime mover's coupling, for a trailer drawn on its own (TrailerBody). */
-  load: 'box' | 'canvas' | 'flat' | 'crane' | 'tipper' | 'mixer' | 'container' | 'fifth' | 'dump' | 'refuse' | 'tanker' | 'fire' | 'tow' | 'bucket' | 'stake' | 'ambulance';
+  load: 'box' | 'canvas' | 'flat' | 'crane' | 'tipper' | 'mixer' | 'container' | 'fifth' | 'dump' | 'refuse' | 'tanker' | 'fire' | 'tow' | 'bucket' | 'stake';
   loadH: number; loadTone: number;
   front: Panel[]; rear: Panel[];
   stripe?: number;
@@ -331,8 +333,24 @@ function carShape(b: CarBody, fine = false): Shape {
   // Underneath: a floor pan, the exhaust and its box, the fuel tank or battery, and the axles.
   if (fine) { add(box(W * 0.62, 0.04, b.wb * 0.86, 0, low - 0.02, (fa + ra) / 2, 0x1b1d20), 'dark'); for (const c of [fa, ra]) add(cyl(0.04, W - 0.45, 0, r, c, TONES.grey, 'x', 8), 'grey'); if (b.ev) add(box(W * 0.7, 0.09, b.wb * 0.7, 0, low - 0.05, (fa + ra) / 2, TONES.grey), 'grey'); else { add(cyl(0.032, ra + h - 0.9, 0.18, low - 0.03, (fa + Z(1)) / 2 + 0.1, TONES.grey, 'z', 8), 'grey'); add(box(0.42, 0.13, 0.5, 0.1, low - 0.03, Math.min(Z(1) - 0.4, ra + 0.6), TONES.silver), 'silver'); } }
   if (b.race) raceParts(b, b.race, { fine, Z, deck, roofY, out, wide, low, fa, ra, R, r0, r1, tumble }, add);
+  if (b.rescue) {
+    const BLUE = 0x3f8cff, GREEN = 0x128a4a, LIME = 0xd3e021, skinAt = (z: number, y: number) => { if (y <= deck(z)) return out(z, y); const sill = deck(z) - 0.012, foot = wide(z) - 0.035, hi = roofY(z) - 0.045; return foot - tumble * Math.min(1, (y - sill) / Math.max(0.1, hi - sill)); };
+    const a = Z(0.31), e = Z(0.965), n = fine ? 17 : 9, w = (e - a) / n; for (const s of [-1, 1]) {
+      // Two rows of squares below the waist, a green line at the roof, and a cross behind the window.
+      for (let k = 0; k < n; k++) for (const row of [0, 1]) if (fine || (k + row) % 2 === 0) add(sideStrip(a + k * w, a + (k + 1) * w, 0.795 + row * 0.12, 0.915 + row * 0.12, s, out, 0.008, fine ? 2 : 1), 'white', (k + row) % 2 ? GREEN : LIME);
+      if (!fine) add(sideStrip(a, e, 0.795, 1.035, s, out, 0.005, 4), 'white', GREEN); /* far away: a green band with yellow squares on it */
+      add(sideStrip(Z(0.4), Z(0.97), 2.28, 2.36, s, skinAt, 0.014, fine ? 6 : 2), 'white', GREEN); const c = Z(0.8); add(sideStrip(c - 0.1, c + 0.1, 1.44, 2.04, s, skinAt, 0.016, 1), 'white', GREEN); add(sideStrip(c - 0.3, c + 0.3, 1.64, 1.84, s, skinAt, 0.018, 1), 'white', GREEN);
+      if (fine) { add(box(0.05, 0.09, 0.3, s * (skinAt(Z(0.93), 2.44) + 0.015), 2.44, Z(0.93)), 'white', BLUE); add(box(0.03, 0.06, 0.14, s * (out(Z(0.075), 0.8) + 0.004), 0.8, Z(0.075)), 'white', BLUE); add(box(0.13, 0.05, 0.03, s * 0.2, 0.79, Z(0) - 0.022), 'white', BLUE); } }
+    // A yellow bonnet panel, lying on the curve of the metal.
+    const v: number[] = [], pt = (i: number, j: number): P => { const z = Z(0.03 + (0.115 * j) / 6), x = (i / 4 - 0.5) * 2 * wide(z) * 0.8; return [x, deck(z) + 0.034 - 0.026 * (Math.abs(x) / (wide(z) * 0.8)) ** 2, z]; }; const step = fine ? 1 : 2; for (let i = 0; i < 4; i += step) for (let j = 0; j < 6; j += step) for (const [p, q] of [[i, j], [i, j + step], [i + step, j + step], [i, j], [i + step, j + step], [i + step, j]]) v.push(...pt(p, q)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); add(g, 'white', LIME);
+    // On the roof: the main light bar over the cab, a cooling unit, and two lamps at the back.
+    const bar = Z(0.365), up = roofY(bar); add(!fine ? box(W * 0.72, 0.13, 0.4, 0, up + 0.05, bar + 0.1) : eased(slab([[bar - 0.16, up - 0.12], [bar + 0.3, up + 0.02], [bar + 0.3, up + 0.13], [bar - 0.05, up + 0.13], [bar - 0.16, up + 0.03]], W * 0.72, 0.03)), 'white', 0xe6e6e1); for (const x of [-0.48, 0.48]) add(box(0.42, 0.1, 0.08, x, up + 0.045, bar - 0.13), 'white', BLUE); if (fine) add(box(0.42, 0.07, 0.06, 0, up + 0.04, bar - 0.13), 'white', 0xf4f7ff);
+    add(!fine ? box(W * 0.62, 0.15, Z(0.75) - Z(0.49), 0, b.H + 0.07, Z(0.62)) : eased(slab([[Z(0.47), b.H - 0.02], [Z(0.76), b.H - 0.02], [Z(0.75), b.H + 0.14], [Z(0.5), b.H + 0.16]], W * 0.62, 0.05)), 'white', 0xdfe1df); for (const x of [-0.6, 0.6]) add(box(0.3, 0.09, 0.14, x, b.H + 0.05, Z(0.95)), 'white', BLUE);
+    // The back doors: the gap between them, and a cross on each.
+    if (fine) for (const x of [-0.42, 0.42]) { add(box(0.1, 0.32, 0.012, x, 0.93, Z(1) + 0.008), 'white', GREEN); add(box(0.32, 0.1, 0.012, x, 0.93, Z(1) + 0.01), 'white', GREEN); } if (fine) add(box(0.014, 1.5, 0.012, 0, 1.35, Z(1) + 0.008), 'black', 0x0a0b0d);
+  }
   // A van without rear side windows has room for an advertisement on each side.
-  const flat = b.slide && b.windows[b.windows.length - 1][1] < 0.6 && !b.bed, ad = flat ? (() => { const a = Z(b.windows[b.windows.length - 1][1] + 0.05), e = Z(1) - 0.12, z = (a + e) / 2, long = Math.min(e - a, 2.6), y = deck(z) + Math.max(0.3, (roofY(z) - deck(z)) * 0.48), q = 1, foot = wide(z) - 0.035, wt = foot - tumble * q - 0.015, at = (v: number) => foot + (wt + 0.015 - foot) * Math.min(1, Math.max(0, (v - deck(z)) / (roofY(z) - 0.045 - deck(z)))) + 0.012; return advert(z, long, y, at(y - long / 8), at(y + long / 8)); })() : undefined;
+  const flat = b.slide && !b.rescue && b.windows[b.windows.length - 1][1] < 0.6 && !b.bed, ad = flat ? (() => { const a = Z(b.windows[b.windows.length - 1][1] + 0.05), e = Z(1) - 0.12, z = (a + e) / 2, long = Math.min(e - a, 2.6), y = deck(z) + Math.max(0.3, (roofY(z) - deck(z)) * 0.48), q = 1, foot = wide(z) - 0.035, wt = foot - tumble * q - 0.015, at = (v: number) => foot + (wt + 0.015 - foot) * Math.min(1, Math.max(0, (v - deck(z)) / (roofY(z) - 0.045 - deck(z)))) + 0.012; return advert(z, long, y, at(y - long / 8), at(y + long / 8)); })() : undefined;
   if (!fine) { add(wheels(W / 2 - 0.015, r, [fa, ra], b.rim ?? 'silver'), 'dark'); return { ...sort(parts), ad }; }
   for (const x of fineWheels(W / 2 - 0.015, r, [fa, ra], b.rim ?? 'silver', 0.22, b.spokes ?? 5)) parts.push(x);
   // Close up: dark wheel arches, door shut lines and handles, mirrors with glass and a repeater, wipers, a high brake lamp, an aerial and a tailpipe.
