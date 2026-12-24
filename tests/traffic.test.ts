@@ -39,7 +39,7 @@ test('new traffic never appears close to a moving player', () => {
 test('hitting traffic knocks it aside and leaves both on the road', () => {
   const { strip: st, s } = place('TPE-E', 3000), room = setup(), { world, car } = room, t = new Traffic(net.index, world, dice(9)); start(room, st, s, 50, laneAt(st, s, 1)); t.target = 30;
   const at = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; }; t.populate(at(), true);
-  const c = t.cars[0], lat = laneAt(st, s + 60, 1), g = frameAt(st, s + 60); Object.assign(c, { strip: st, s: s + 60, lat, lane: 1, want: 1, speed: 20, x: g.x - g.tz * lat, z: g.z + g.tx * lat }); let hit = false, top = 0;
+  const c = t.cars.find(o => !o.town && o.kind.id === 'saloon')!, lat = laneAt(st, s + 60, 1), g = frameAt(st, s + 60); Object.assign(c, { strip: st, s: s + 60, lat, lane: 1, want: 1, speed: 20, x: g.x - g.tz * lat, z: g.z + g.tx * lat }); let hit = false, top = 0;
   for (let i = 0; i < 6 / DT; i++) { if (i % 30 === 0) room.near(at().x, at().z); car.update(DT, { steer: 0, throttle: 0.3, brake: 0, handbrake: false }); t.step(DT, at()); world.step(); t.after(); hit ||= c.loose; top = Math.max(top, car.body.translation().y); }
   assert.ok(hit, 'the crash was noticed'); assert.ok(top < 6, `player was thrown to ${top.toFixed(1)} m`);
   // Hit from behind: its tail is crushed, and its collision box is shorter to match (dents.ts).
