@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { build, buildTrailer, type Shape } from './bodies.ts';
 import { CONTAINERS, DESIGNS, TRAILERS, type Design, type Group } from './designs.ts';
 import type { Vehicle } from './traffic.ts';
+import { isOn } from './temper.ts';
 
 const COMMON = [0xe8e9e8, 0xe8e9e8, 0xe8e9e8, 0xaeb3b8, 0xaeb3b8, 0x55595e, 0x1a1c1f, 0x1a1c1f, 0x7d1518, 0x24416e, 0x5b4a3a], WORK = [0xeeeeea, 0xeeeeea, 0xeeeeea, 0xb9bdc0];
 const TINTS: Record<Group, number[]> = { saloon: COMMON, suv: COMMON, mpv: COMMON, van: WORK, lorry: WORK, bus: [0x4a9e3c], moto: COMMON, cycle: COMMON, pmd: COMMON };
@@ -65,6 +66,8 @@ export class Fleet {
   private wanted = new Set<Design>(); private kit!: (s: Shape, room: number) => Kit;
   /** How many of the nearest vehicles get the detailed version (0 turns it off), and how close they must be. */
   close = 12; private reach = 60;
+  /** The glare of headlamps on high beam, as a driver flashes them: a bright disc at each lamp, turned to face the camera. */
+  private glare: THREE.InstancedMesh;
   private shade: THREE.InstancedMesh; private beam: THREE.InstancedMesh; private blink: THREE.InstancedMesh; private headMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); private dark = 0;
   /** Semi-trailers by container size, and the taxis' roof signs. */
   private trailers = new Map<20 | 40, { meshes: THREE.InstancedMesh[]; paint: THREE.InstancedMesh; tail: THREE.InstancedMesh }>(); private signs: THREE.InstancedMesh;
@@ -85,8 +88,9 @@ export class Fleet {
     for (const d of DESIGNS) { const room = d.group === 'lorry' || d.group === 'bus' ? Math.ceil(most / 2) : most, body = d.body.type === 'car' ? { ...d.body, ev: d.power === 'ev' } : d.body;
       this.sets.set(d, { far: kit(build(body), room), near: null, room: Math.min(room, 6), tints: (d.tints ?? TINTS[d.group]).map(c => new THREE.Color(c)) }); }
     const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), ground = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-    this.shade = inst(flat, new THREE.MeshBasicMaterial({ ...ground, color: 0x000000, map: pool('rgba(0,0,0,.75)', 'rgba(0,0,0,0)') }), false, most * 2); this.beam = inst(flat, new THREE.MeshBasicMaterial({ ...ground, map: pool('rgba(255,235,200,.32)', 'rgba(255,235,200,0)'), blending: THREE.AdditiveBlending, fog: false }), false);
+    this.shade = inst(flat, new THREE.MeshBasicMaterial({ ...ground, color: 0x000000, map: pool('rgba(0,0,0,.75)', 'rgba(0,0,0,0)') }), false, most * 2); this.beam = inst(flat, new THREE.MeshBasicMaterial({ ...ground, map: pool('rgba(255,235,200,.32)', 'rgba(255,235,200,0)'), blending: THREE.AdditiveBlending, fog: false }), false, most * 2);
     this.blink = inst(new THREE.BoxGeometry(0.16, 0.12, 0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.9, 0.05) }), false, most * 4);
+    this.glare = inst(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ map: pool('rgba(255,255,250,1)', 'rgba(255,250,235,0)'), color: new THREE.Color(2.2, 2.2, 2.1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }), false, most); this.glare.renderOrder = 3;
     this.shade.renderOrder = this.beam.renderOrder = 1;
     for (const box of [20, 40] as const) { const s = buildTrailer(TRAILERS[box]), room = Math.ceil(most / 3); for (const g of [s.paint, s.trim, s.tail, s.head]) unbent(g, room); const p = inst(s.paint, paint, true, room), t = inst(s.tail, tail, false, room); for (const o of [p, t]) o.setColorAt(0, new THREE.Color());
       this.trailers.set(box, { paint: p, tail: t, meshes: [p, inst(s.trim, trim, true, room), t, inst(s.head, this.headMat, false, room)] }); }
@@ -94,8 +98,8 @@ export class Fleet {
   }
   night(n: number) { this.dark = n; this.headMat.color.setScalar(0.8 + n * 3); }
   /** back: seconds between the last physics step and the picture being drawn. */
-  update(cars: Vehicle[], back: number, eye?: { x: number; z: number }) {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), s = new THREE.Vector3(), c = new THREE.Color(), on = performance.now() % 760 < 400; let all = 0, lit = 0, blinks = 0;
+  update(cars: Vehicle[], back: number, eye?: { x: number; y?: number; z: number }, clock = 0) {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), s = new THREE.Vector3(), c = new THREE.Color(), on = performance.now() % 760 < 400; let all = 0, lit = 0, blinks = 0, glares = 0; const look = new THREE.Matrix4(), seat = new THREE.Vector3(), to = new THREE.Vector3(eye?.x ?? 0, eye?.y ?? 1.5, eye?.z ?? 0), up = new THREE.Vector3(0, 1, 0);
     // The nearest few, within reach of the camera, get the detailed version while there is room for them.
     const close = new Set<Vehicle>(); if (eye && this.close > 0) { const d2 = (a: Vehicle) => (a.x - eye.x) ** 2 + (a.z - eye.z) ** 2; for (const a of cars.filter(a => d2(a) < this.reach ** 2).sort((p, q) => d2(p) - d2(q)).slice(0, this.close)) close.add(a); }
     const used = new Map<Kit, number>(), hauled = new Map<20 | 40, number>(), local = new THREE.Matrix4(), q2 = new THREE.Quaternion(); let cabs = 0;
@@ -117,6 +121,11 @@ export class Fleet {
       const small = a.kind.id === 'motorcycle' || a.kind.id === 'bicycle' || a.kind.id === 'pmd';
       this.shade.setMatrixAt(all++, m.compose(v.set(x, a.y + 0.03, z), q, s.set(a.width * 1.45, 1, a.length * 1.25)));
       if (on && !small && (a.signal || a.loose || a.hazard)) for (const side of a.loose || a.hazard ? [-1, 1] : [a.signal]) for (const end of [-1, 1]) { const r = side * (a.width / 2 - 0.14), d = end * (a.length / 2 + 0.03), y = a.y + (a.kind.slow ? 0.95 : 0.74); this.blink.setMatrixAt(blinks++, m.compose(v.set(x - fz * r - fx * d, y - Math.sin(a.pitch) * d, z + fx * r - fz * d), q, one)); }
+      // High beams flashed: a glare disc at each headlamp facing the camera, and a long bright pool on the road ahead.
+      const flashing = !!a.flash && isOn(a.flash.pattern, clock - a.flash.at); if (a.flash && clock - a.flash.at > 6) a.flash = undefined;
+      if (flashing && eye) { const lamps = small ? [0] : [-1, 1], y = a.y + (a.kind.slow ? 1.0 : 0.72); for (const side of lamps) { if (glares >= this.glare.instanceMatrix.count) break; const r = side * (a.width / 2 - 0.32), d = a.length / 2 + 0.05; seat.set(x - fz * r + fx * d, y, z + fx * r + fz * d);
+        look.lookAt(to, seat, up); q2.setFromRotationMatrix(look); const k = 0.9 + 0.6 * Math.min(1, Math.hypot(seat.x - to.x, seat.z - to.z) / 40); this.glare.setMatrixAt(glares++, m.compose(seat, q2, s.set(k, k, k))); }
+        const d = a.length / 2 + 12; if (lit < this.beam.instanceMatrix.count) this.beam.setMatrixAt(lit++, m.compose(v.set(x + fx * d, a.y + 0.05, z + fz * d), q, s.set(7, 1, 26))); }
       if (this.dark > 0 && a.kind.id !== 'bicycle') { const d = a.length / 2 + (small ? 5 : 7); this.beam.setMatrixAt(lit++, m.compose(v.set(x + fx * d, a.y + 0.04 + Math.sin(a.pitch) * d, z + fz * d), q, small ? s.set(2.6, 1, 10) : s.set(6, 1, 17))); }
     }
     for (const set of this.sets.values()) for (const o of set.near ? [set.far, set.near] : [set.far]) { const n = used.get(o) ?? 0; for (const g of o.meshes) { g.count = n; g.visible = n > 0; if (n) { g.instanceMatrix.needsUpdate = true; if (g.instanceColor) g.instanceColor.needsUpdate = true; } } if (n && o.plate) o.plate.geometry.attributes.plate.needsUpdate = true; if (n) o.dent.needsUpdate = o.flank.needsUpdate = o.size.needsUpdate = true; }
@@ -124,6 +133,7 @@ export class Fleet {
     for (const [box, o] of this.trailers) { const n = hauled.get(box) ?? 0; for (const g of o.meshes) { g.count = n; g.visible = n > 0; if (n) { g.instanceMatrix.needsUpdate = true; if (g.instanceColor) g.instanceColor.needsUpdate = true; } } }
     this.signs.count = cabs; this.signs.visible = cabs > 0; if (cabs) { this.signs.instanceMatrix.needsUpdate = true; if (this.signs.instanceColor) this.signs.instanceColor.needsUpdate = true; }
     for (const g of [this.blink, this.shade, this.beam]) g.visible = true;
+    this.glare.count = glares; this.glare.visible = glares > 0; if (glares) this.glare.instanceMatrix.needsUpdate = true;
     this.blink.count = blinks; this.blink.instanceMatrix.needsUpdate = true; this.shade.count = all; this.beam.count = lit; this.shade.instanceMatrix.needsUpdate = this.beam.instanceMatrix.needsUpdate = true;
   }
 }

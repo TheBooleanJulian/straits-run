@@ -36,6 +36,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 #steer { left: 0; bottom: 0; width: 38%; height: 62%; } #steer i { position: absolute; left: max(96px, calc(env(safe-area-inset-left) + 88px)); bottom: 44px; width: 76px; height: 76px; border-radius: 50%; border: 2px solid var(--line-strong); background: color-mix(in srgb, var(--surface) 45%, transparent); }
 #steer::before { content: ''; position: absolute; left: max(56px, calc(env(safe-area-inset-left) + 48px)); bottom: 80px; width: 156px; height: 4px; border-radius: 2px; background: var(--line-strong); opacity: .7; }
 #touch button { padding: 0; background: color-mix(in srgb, var(--surface) 50%, transparent); } #touch button.held { background: var(--cyan-tint); border-color: var(--cyan-ink); }
+/* The horn, beside the steering pad's top right, where the left thumb reaches it without letting go of the wheel for long. */
+#horn { left: calc(max(96px, calc(env(safe-area-inset-left) + 88px)) + 132px); bottom: 150px; width: 58px; height: 58px; }
 #gas { right: max(20px, env(safe-area-inset-right)); bottom: 26px; width: 88px; height: 124px; } #stop { right: calc(max(20px, env(safe-area-inset-right)) + 102px); bottom: 26px; width: 88px; height: 88px; } #hand { right: calc(max(20px, env(safe-area-inset-right)) + 102px); bottom: 128px; width: 88px; height: 48px; font-size: 13px; }
 .touch #touch { display: block; } .touch #hint { display: none; }
 .touch #debug { top: 132px; }

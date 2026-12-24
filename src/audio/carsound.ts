@@ -3,6 +3,21 @@ import { echo, engineLoop, ENGINES, mix, noiseLoop, squealLoop, whineLoop, type 
 
 interface Loop { src: AudioBufferSourceNode; gain: GainNode }
 const LOW = 1800, HIGH = 4800;
+/** Positions relative to the listener: metres right, up and behind (forward is -z). */
+export type At = { x: number; y: number; z: number };
+/** Where a placed sound is at full level; beyond it the level falls as 1 / distance (6 dB each time the distance doubles). */
+const REF = 4, VOICES = 5;
+/** The id of the player's own horn. */
+export const PLAYER = -1;
+/** Speed of sound in air at 30 degrees C, in m/s. */
+export const SOUND = 349;
+/** The Doppler shift for a source approaching at closing m/s (negative when it goes away): f' = f c / (c - v). Kept below a sonic boom. */
+export const dopplerShift = (closing: number) => SOUND / Math.max(SOUND * 0.55, SOUND - closing);
+/** How high a note still carries over d metres of air: a gentle low-pass that closes with distance, as air and the ground soak up the treble. */
+export const airCut = (d: number) => Math.max(900, 18000 * Math.exp(-d / 140));
+export type HornKind = 'car' | 'moto' | 'air';
+/** The notes of each horn, in Hz: a car's paired high and low horns, a motorcycle's single one, a lorry's or bus's deep air horn. */
+const HORNS: Record<HornKind, number[]> = { car: [415, 498], moto: [560], air: [233, 294] };
 
 /** The player's car as heard from the chase camera. Create it inside a click or key press: browsers block sound before one. */
 /** Which passing-engine loop: 0 petrol, 1 diesel, 2 electric. A hybrid runs on its motor below about 45 km/h. */
@@ -63,22 +78,65 @@ export class CarSound {
     set(this.squeal.gain.gain, m.squeal, 0.05); set(this.squeal.src.playbackRate, m.squealTone, 0.06); set(this.scrape.gain.gain, m.scrape, 0.03); set(this.wet.gain, m.echo, 0.25);
     if (hit > 0.9 && t - this.lastHit > 0.14) { this.lastHit = t; const k = Math.min(1, hit / 9); this.puff(this.rumble, 'lowpass', 260 + 500 * k, 0.8, 0.5 + 1.1 * k, 0.003, 0.09 + 0.1 * k); this.puff(this.hiss, 'bandpass', 1500, 0.8, 0.5 * k, 0.002, 0.05 + 0.08 * k); }
   }
-  private voices: { id: number; loop: Loop; filter: BiquadFilterNode; pan: StereoPannerNode; hum: Loop[] }[] = [];
-  /** Nearby vehicles: side -1 (left) to 1 (right), closing = how fast they approach in m/s. */
-  passing(near: { id: number; dist: number; side: number; closing: number; speed: number; heavy: boolean; power?: Power }[]) {
-    const c = this.ctx, t = c.currentTime;
-    while (this.voices.length < 3) { const pan = c.createStereoPanner(), filter = c.createBiquadFilter(); pan.connect(this.bus); filter.type = 'bandpass'; filter.Q.value = 0.5; filter.connect(pan); const g = c.createGain(); g.gain.value = 0; g.connect(filter); const src = c.createBufferSource(); src.buffer = this.voices.length % 2 ? this.hiss : this.rumble; src.loop = true; src.connect(g); src.start(0, this.voices.length * 0.7);
-      const hum = this.hums.map(b => { const h = c.createBufferSource(), hg = c.createGain(); hg.gain.value = 0; hg.connect(pan); h.buffer = b; h.loop = true; h.connect(hg); h.start(0, Math.random() * b.duration); return { src: h, gain: hg }; });
-      this.voices.push({ id: -1, loop: { src, gain: g }, filter, pan, hum }); }
-    for (const v of this.voices) if (!near.some(n => n.id === v.id)) { v.id = -1; v.loop.gain.gain.setTargetAtTime(0, t, 0.08); for (const h of v.hum) h.gain.gain.setTargetAtTime(0, t, 0.08); }
-    for (const n of near) { const v = this.voices.find(o => o.id === n.id) ?? this.voices.find(o => o.id < 0); if (!v) continue; v.id = n.id;
-      v.loop.gain.gain.setTargetAtTime(Math.min(1.1, ((n.heavy ? 5.5 : 3.6) * Math.min(1, (n.speed + Math.abs(n.closing)) / 45)) / Math.max(3, n.dist)) * Math.max(0, 1 - n.dist / 70), t, 0.05);
-      v.pan.pan.setTargetAtTime(n.side, t, 0.05); v.filter.frequency.setTargetAtTime((n.heavy ? 260 : 520) * (1 + n.closing / 120), t, 0.06); v.loop.src.playbackRate.setTargetAtTime(343 / Math.max(200, 343 - n.closing), t, 0.05);
-      // Each vehicle sounds like what drives it: a petrol four, a diesel, or an electric motor's whine (a hybrid at low speed too),
-      // all shifted by the Doppler effect.
-      const near1 = Math.max(0, 1 - n.dist / 55) / Math.max(4, n.dist) * 2.2, doppler = 343 / Math.max(200, 343 - n.closing), voice = humFor(n.power ?? (n.heavy ? 'diesel' : 'petrol'), n.speed);
-      v.hum.forEach((h, k) => { h.gain.gain.setTargetAtTime(k === voice ? near1 * (k === 2 ? 0.55 : 1) : 0, t, 0.06); h.src.playbackRate.setTargetAtTime(doppler * (k === 2 ? 0.6 + Math.min(1, n.speed / 30) * 0.8 : 0.75 + Math.min(1, n.speed / 30) * 0.45), t, 0.08); }); }
+  private voices: { id: number; loop: Loop; filter: BiquadFilterNode; air: BiquadFilterNode; pan: PannerNode; hum: Loop[] }[] = [];
+  /**
+   * A sound placed in the world: a 3D panner (the listener sits at the origin facing -z, so positions are given relative to the camera)
+   * whose level falls off as 1 / distance from REF metres, after a low-pass filter for the air, which soaks up the high notes over distance.
+   */
+  private spatial(hrtf: boolean): { input: BiquadFilterNode; air: BiquadFilterNode; pan: PannerNode } {
+    const c = this.ctx, pan = c.createPanner(), air = c.createBiquadFilter(); pan.panningModel = hrtf ? 'HRTF' : 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = REF; pan.rolloffFactor = 1; pan.maxDistance = 10000;
+    air.type = 'lowpass'; air.Q.value = 0.5; air.frequency.value = 18000; air.connect(pan); pan.connect(this.bus); return { input: air, air, pan };
   }
+  /** Puts a placed sound at (x, y, z) metres from the listener (right, up, back). */
+  private put(pan: PannerNode, air: BiquadFilterNode, at: At, t: number) {
+    pan.positionX.setTargetAtTime(at.x, t, 0.04); pan.positionY.setTargetAtTime(at.y, t, 0.04); pan.positionZ.setTargetAtTime(at.z, t, 0.04);
+    air.frequency.setTargetAtTime(airCut(Math.hypot(at.x, at.y, at.z)), t, 0.1);
+  }
+  /** Nearby vehicles, nearest first: where each is (relative to the listener, as for put), and closing = how fast it approaches in m/s. */
+  passing(near: { id: number; at: At; closing: number; speed: number; heavy: boolean; power?: Power }[]) {
+    const c = this.ctx, t = c.currentTime;
+    while (this.voices.length < VOICES) { const { input, air, pan } = this.spatial(false), filter = c.createBiquadFilter(); filter.type = 'bandpass'; filter.Q.value = 0.5; filter.connect(input); const g = c.createGain(); g.gain.value = 0; g.connect(filter); const src = c.createBufferSource(); src.buffer = this.voices.length % 2 ? this.hiss : this.rumble; src.loop = true; src.connect(g); src.start(0, this.voices.length * 0.7);
+      const hum = this.hums.map(b => { const h = c.createBufferSource(), hg = c.createGain(); hg.gain.value = 0; hg.connect(input); h.buffer = b; h.loop = true; h.connect(hg); h.start(0, Math.random() * b.duration); return { src: h, gain: hg }; });
+      this.voices.push({ id: -1, loop: { src, gain: g }, filter, air, pan, hum }); }
+    const list = near.slice(0, VOICES);
+    for (const v of this.voices) if (!list.some(n => n.id === v.id)) { v.id = -1; v.loop.gain.gain.setTargetAtTime(0, t, 0.08); for (const h of v.hum) h.gain.gain.setTargetAtTime(0, t, 0.08); }
+    for (const n of list) { const v = this.voices.find(o => o.id === n.id) ?? this.voices.find(o => o.id < 0); if (!v) continue; const fresh = v.id !== n.id; v.id = n.id;
+      const d = Math.hypot(n.at.x, n.at.y, n.at.z), doppler = dopplerShift(n.closing), fade = Math.max(0, 1 - d / (n.heavy ? 160 : 110)); // the panner does the 1 / distance; this only lets the farthest go quietly
+      if (fresh) { v.pan.positionX.value = n.at.x; v.pan.positionY.value = n.at.y; v.pan.positionZ.value = n.at.z; } this.put(v.pan, v.air, n.at, t);
+      // Tyre roar and wind, louder with speed; then the engine: a petrol four, a diesel, or an electric motor's whine (a hybrid at low speed too).
+      v.loop.gain.gain.setTargetAtTime(Math.min(1.2, (n.heavy ? 1.5 : 0.95) * Math.min(1, (n.speed + Math.abs(n.closing)) / 45)) * fade, t, 0.05);
+      v.filter.frequency.setTargetAtTime((n.heavy ? 260 : 520) * doppler, t, 0.06); v.loop.src.playbackRate.setTargetAtTime(doppler, t, 0.05);
+      const voice = humFor(n.power ?? (n.heavy ? 'diesel' : 'petrol'), n.speed);
+      v.hum.forEach((h, k) => { h.gain.gain.setTargetAtTime(k === voice ? 0.55 * fade * (k === 2 ? 0.55 : 1) : 0, t, 0.06); h.src.playbackRate.setTargetAtTime(doppler * (k === 2 ? 0.6 + Math.min(1, n.speed / 30) * 0.8 : 0.75 + Math.min(1, n.speed / 30) * 0.45), t, 0.08); }); }
+  }
+  private horns = new Map<number, { tones: OscillatorNode[]; base: number[]; env: GainNode; air: BiquadFilterNode; pan: PannerNode | null; until: number }>();
+  /**
+   * Sounds a horn: pattern is on and off times in seconds (on, off, on...); kind picks the horn (a car's two-note horn, a motorcycle's
+   * thin one, a lorry's or bus's deep air horn); level 0 to 1. id PLAYER is the player's own horn, heard from the car, not placed.
+   * Call place() each frame while it sounds, to move it and shift its pitch as it passes.
+   */
+  horn(id: number, pattern: number[], kind: HornKind, level = 1, at?: At) {
+    const c = this.ctx, t = c.currentTime + 0.01, old = this.horns.get(id); if (old && old.until > t) return;
+    const base = HORNS[kind], placed = id !== PLAYER && at ? this.spatial(true) : null, env = c.createGain(), shape = c.createBiquadFilter(); env.gain.value = 0;
+    shape.type = 'lowpass'; shape.frequency.value = kind === 'air' ? 2200 : 3400; shape.Q.value = 0.9; shape.connect(env); env.connect(placed ? placed.input : this.out);
+    if (placed && at) { placed.pan.positionX.value = at.x; placed.pan.positionY.value = at.y; placed.pan.positionZ.value = at.z; placed.air.frequency.value = airCut(Math.hypot(at.x, at.y, at.z)); }
+    const tones = base.map((f, k) => { const o = c.createOscillator(), g = c.createGain(); o.type = kind === 'air' ? 'sawtooth' : 'square'; o.frequency.value = f; g.gain.value = (k ? 0.8 : 1) / base.length; o.connect(g).connect(shape); return o; });
+    // The envelope: each press rises in a few milliseconds (slower for an air horn) and dies as quickly when let go.
+    const peak = (id === PLAYER ? 0.09 : 0.32) * level * (kind === 'air' ? 1.5 : kind === 'moto' ? 0.6 : 1), rise = kind === 'air' ? 0.05 : 0.008; let when = t;
+    for (let k = 0; k < pattern.length; k += 2) { env.gain.setTargetAtTime(peak, when, rise); when += pattern[k]; env.gain.setTargetAtTime(0, when, 0.015); when += pattern[k + 1] ?? 0; }
+    const until = when + 0.15; for (const o of tones) { o.start(t); o.stop(until); } tones[0].onended = () => { env.disconnect(); placed?.pan.disconnect(); if (this.horns.get(id)?.tones === tones) this.horns.delete(id); };
+    this.horns.set(id, { tones, base, env, air: placed?.air ?? shape, pan: placed?.pan ?? null, until });
+  }
+  /** The player's horn while H is held: on until let go. */
+  hold(on: boolean) {
+    const t = this.ctx.currentTime, h = this.horns.get(PLAYER);
+    if (on && !(h && h.until > t + 1)) { if (h) this.horns.delete(PLAYER); this.horn(PLAYER, [600], 'car'); }
+    if (!on && h && h.until > t + 0.05) { h.env.gain.cancelScheduledValues(t); h.env.gain.setTargetAtTime(0, t, 0.015); for (const o of h.tones) { o.stop(t + 0.15); } h.until = t + 0.15; }
+  }
+  /** Moves a sounding horn and shifts its pitch by the Doppler effect. */
+  place(id: number, at: At, closing: number) { const h = this.horns.get(id), t = this.ctx.currentTime; if (!h || !h.pan) return; this.put(h.pan, h.air, at, t); const k = dopplerShift(closing); h.tones.forEach((o, i) => o.frequency.setTargetAtTime(h.base[i] * k, t, 0.03)); }
+  /** Whether a horn is still sounding. */
+  sounding(id: number) { const h = this.horns.get(id); return !!h && h.until > this.ctx.currentTime; }
   private shiftUntil = 0;
   private busy(t: number) { return t < this.shiftUntil; }
   /** The in-vehicle unit's beep under an ERP gantry: twice for a charge, once when there is none. */
