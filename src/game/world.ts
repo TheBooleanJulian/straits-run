@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { matt } from '../core/surface.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { buildChunk, chunksOf, type ChunkRef, type Mesh } from '../roads/chunk.ts';
 import { addChunkColliders } from '../roads/collision.ts';
@@ -22,7 +23,7 @@ export class RoadWorld {
 
   constructor(net: Network, physics: RAPIER.World) {
     this.net = net; this.physics = physics; this.refs = chunksOf(net.strips);
-    this.mats = { road: roadMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }), paint: new THREE.MeshLambertMaterial({ color: 0xc4c4bc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), fence: fenceMaterial(accent()) };
+    this.mats = { road: roadMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }), paint: matt({ color: 0xc4c4bc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), fence: fenceMaterial(accent()) };
   }
   get count() { return this.live.size; }
 

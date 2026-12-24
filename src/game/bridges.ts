@@ -2,6 +2,7 @@
 // npm run import:bridges). The map gives each one's line on the ground; this works out where it crosses an expressway, how high it
 // must stand to clear it, and where its piers go, then draws them all as one mesh. They are scenery: nothing drives on them.
 import * as THREE from 'three';
+import { matt } from '../core/surface.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Network } from './network.ts';
 
@@ -61,7 +62,7 @@ export class Bridges {
       // A footbridge comes down by a stair tower at each end.
       if (s.kind === 'foot') for (const [x, z] of [s.pts[0], s.pts[s.pts.length - 1]]) { box(3.2, s.deck - s.ground + 2.7, 3.2, x, s.ground + (s.deck - s.ground + 2.7) / 2, z, 0, 0xc2bfb6); box(3.8, 0.15, 3.8, x, s.deck + 2.8, z, 0, 0x5f7380); }
     }
-    if (parts.length) { const g = mergeGeometries(parts); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = m.receiveShadow = true; this.group.add(m); }
+    if (parts.length) { const g = mergeGeometries(parts); g.computeVertexNormals(); const m = new THREE.Mesh(g, matt({ vertexColors: true })); m.castShadow = m.receiveShadow = true; this.group.add(m); }
   }
   /** Fetches the bridges file; before npm run import:bridges has made one, there are simply no bridges. */
   static async load(url: string, net: Network): Promise<Bridges> {

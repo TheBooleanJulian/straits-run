@@ -10,6 +10,7 @@ const W = CW * COLS, H = CH * Math.ceil(VIEWS.length / COLS), img = new Uint8Arr
 const car = new CarModel(TUNER, process.env.PAINT ? Number(process.env.PAINT) : undefined);
 // DENT=1: a few hard knocks to the front left and the back, as a crash would leave them, to look at the crumple zones.
 if (process.env.DENT) { const hw = TUNER.body.width / 2, hl = TUNER.body.length / 2; for (let i = 0; i < 4; i++) car.dent({ x: -hw * 0.45, y: -0.1, z: -hl }, { x: 0.15, y: 0, z: 0.99 }, 0.12); for (let i = 0; i < 2; i++) car.dent({ x: hw * 0.3, y: -0.1, z: hl }, { x: 0, y: 0, z: -1 }, 0.1); }
+if (process.env.BARE) { car.shed(0); car.shed(1); } // BARE=1: with both bumpers off
 car.group.updateMatrixWorld(true);
 const anchors = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: x * TUNER.track / 2, y: -TUNER.cgHeight + TUNER.wheelRadius + TUNER.travel * 0.5, z: z * TUNER.wheelbase / 2 }));
 car.update(anchors, [0, 0, 0, 0], 0, 0, false, 0); car.group.updateMatrixWorld(true);

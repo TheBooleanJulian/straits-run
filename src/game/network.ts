@@ -26,7 +26,7 @@ export function buildNetwork(buffer: ArrayBuffer): Network {
   const dead = head.strips.map(h => h.kind === 'ramp'); for (let again = true; again;) { again = false; head.strips.forEach((h, k) => { if (dead[k] && ((h.to >= 0 && !dead[h.to]) || leaves[k].some(m => !dead[m]))) { dead[k] = false; again = true; } }); }
   const quiet = head.strips.map((h, k) => dead[k] || !!h.quiet); for (let again = true; again;) { again = false; head.strips.forEach((h, k) => { if (!quiet[k] && h.kind === 'ramp' && quiet[h.to] && head.strips[h.to].kind === 'ramp') quiet[k] = again = true; }); }
   strips.forEach((st, k) => { const h = head.strips[k]; st.dead = dead[k]; st.quiet = quiet[k]; st.junction = !!h.junction; if (h.from >= 0) st.from = strips[h.from]; if (h.to >= 0) st.to = strips[h.to]; });
-  return { strips, index: new StripIndex(strips), source: head.source, shift: head.shift, exits: head.exits.map(e => ({ ...e, strip: strips[e.strip], to: strips[e.to], closed: dead[e.to] })), gantries: head.gantries };
+  return { strips, index: new StripIndex(strips), source: head.source, shift: head.shift, exits: head.exits.map(e => ({ ...e, lines: e.lines.map(l => l.replace('Bradell', 'Braddell')) as typeof e.lines, /* misspelt in the map data */ strip: strips[e.strip], to: strips[e.to], closed: dead[e.to] })), gantries: head.gantries };
 }
 /** The file is stored compressed. */
 export async function loadNetwork(url: string): Promise<Network> {

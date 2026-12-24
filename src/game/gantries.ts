@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { matt } from '../core/surface.ts';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { FLAG } from './netfile.ts';
 import { frameAt, LANE, lanesAt, MARGIN } from '../roads/strip.ts';
 import { charge, dollars, type Gantry } from './erp.ts';
 import { PCU, SLOT } from './erp-rates.ts';
@@ -50,6 +53,14 @@ function zone(): THREE.CanvasTexture {
   g.fillStyle = BLUE; g.font = "700 34px 'Chakra Petch', sans-serif"; g.fillText('CHARGE ZONE', 128, 146); return texture(c);
 }
 
+/** Metres from the first gantry, with the charges, to the second, which reads the vehicle again as it leaves. */
+export const SECOND = 14;
+/** Where a gantry's second frame stands: square across the road a little further on. None where the road ends or goes into a tunnel first. */
+export function secondFrame(q: Gantry): { x: number; y: number; z: number; tx: number; tz: number; half: number } | null {
+  const st = q.strip, s = q.s + SECOND; if (s > st.s[st.n - 1] - 4) return null; const roof = (m: number) => (st.flags?.[Math.max(0, st.s.findIndex(v => v >= m))] ?? 0) & FLAG.roof; if (roof(s) && !roof(q.s)) return null;
+  const f = frameAt(st, s); return { x: f.x, y: f.y, z: f.z, tx: f.tx, tz: f.tz, half: f.half };
+}
+
 /** The gantries, after the ones on Singapore's roads: a round grey post outside each barrier, and across the road a deep white beam of
  * box panels over a lower white rail, with a reader hanging over each lane. In the middle, the blue ERP box with its clock, the LED rate
  * board above it and a red R triangle either side. One that charges has a Charge Zone sign and ovals in the lanes before it; one that
@@ -58,7 +69,7 @@ export class ErpGantries {
   readonly group = new THREE.Group();
   private faces: { g: Gantry; box: THREE.MeshBasicMaterial; board: THREE.MeshBasicMaterial }[] = []; private shared?: THREE.Texture;
   constructor(gantries: Gantry[]) {
-    const white = new THREE.MeshLambertMaterial({ color: 0xeef0f0 }), seam = new THREE.MeshLambertMaterial({ color: 0xb4b9be }), grey = new THREE.MeshLambertMaterial({ color: 0x9aa1a8 }), dark = new THREE.MeshLambertMaterial({ color: 0x2a2f36 }), lens = new THREE.MeshBasicMaterial({ color: 0x223044 });
+    const white = matt({ color: 0xeef0f0 }), seam = matt({ color: 0xb4b9be }), grey = matt({ color: 0x9aa1a8 }), dark = matt({ color: 0x2a2f36 }), lens = new THREE.MeshBasicMaterial({ color: 0x223044 });
     const sign = new THREE.MeshBasicMaterial({ map: zone(), toneMapped: false }), warn = new THREE.MeshBasicMaterial({ map: triangle() }), paint = new THREE.MeshBasicMaterial({ map: oval(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false });
     const marks: THREE.Matrix4[] = [], turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     for (const q of gantries) {
@@ -87,6 +98,12 @@ export class ErpGantries {
       }
       g.position.set(q.x, q.y, q.z); g.rotation.y = Math.atan2(-q.tx, -q.tz); this.group.add(g);
     }
+    // The second frame of each pair: the same posts and white beam, no boards, with a reader and a camera over each lane. Merged, so a pair costs little more than one.
+    for (const q of gantries) { const f = secondFrame(q); if (!f) continue; const top = BEAM + 0.95, wide = f.half * 2 + 2.6, parts = new Map<THREE.Material, THREE.BufferGeometry[]>(), put = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z = 0) => { geo.translate(x, y, z); parts.set(mat, [...(parts.get(mat) ?? []), geo]); };
+      for (const x of [-wide / 2 - 0.2, wide / 2 + 0.2]) { put(new THREE.CylinderGeometry(0.32, 0.36, top + 1.0, 14), grey, x, (top + 1.0) / 2 - 0.3); put(new THREE.BoxGeometry(1.0, 0.35, 1.0), dark, x, -0.2); }
+      put(new THREE.BoxGeometry(wide + 0.9, 1.0, 0.8), white, 0, top); for (let x = -wide / 2; x <= wide / 2 + 0.01; x += 2.4) put(new THREE.BoxGeometry(0.06, 1.02, 0.82), seam, x, top);
+      for (let x = -f.half + 1.8; x < f.half - 1; x += LANE) { put(new THREE.BoxGeometry(0.62, 0.28, 0.42), grey, x, top - 0.7); put(new THREE.CylinderGeometry(0.13, 0.15, 0.08, 12), dark, x, top - 0.87); put(new THREE.BoxGeometry(0.2, 0.18, 0.42), dark, x + 0.6, top - 0.66, 0.3); }
+      const g = new THREE.Group(); for (const [mat, geos] of parts) { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = true; g.add(m); } g.position.set(f.x, f.y, f.z); g.rotation.y = Math.atan2(-f.tx, -f.tz); this.group.add(g); }
     const ovals = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7, 3.6).rotateX(-Math.PI / 2), paint, Math.max(1, marks.length)); ovals.count = marks.length; marks.forEach((x, i) => ovals.setMatrixAt(i, x)); ovals.frustumCulled = false; ovals.renderOrder = 1; this.group.add(ovals);
   }
   /** Shows the charges for this time of day, in minutes after midnight. */

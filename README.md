@@ -32,7 +32,7 @@ The car takes damage by corner (`src/vehicle/damage.ts`): a knock at the front c
 grip, a front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
 hit (`CarModel.dent`), and a knock to the nose or tail crushes that end's crumple zone as a whole: the last metre shortens by up to
 half a metre, most on the side that was hit, the bonnet or boot lid folds up in the middle and the wings ripple ([before and after](docs/crumple.png);
-`DENT=1 npm run render:car` draws it). **Repair the car** is in the pause menu, and every race starts repaired.
+`DENT=1 npm run render:car` draws it). A hard enough knock tears a bumper off: it tumbles down the road (`src/vehicle/debris.ts`) and leaves the crash beam showing ([picture](docs/bumpers-off.png)). **Repair the car** is in the pause menu, and every race starts repaired.
 
 ## Driver's seat and mirror
 
@@ -54,6 +54,13 @@ Hold H, the horn button on a phone, or B on a gamepad to sound the horn and flas
 over one lane if there is room. Other drivers answer back (`src/traffic/temper.ts`): cut in close, brake hard in front, block the way or
 hit them and they flash or honk, from a double tap to leaning on it; dawdle in the fast lane and they flash first. Horns and passing
 engines come from where the vehicle is, fade and dull with distance, and shift in pitch as they pass (`src/audio/carsound.ts`).
+
+## Lighting
+
+High and Ultra graphics use physically based lighting ([before and after](docs/lighting.jpg), [sunset](docs/lighting-sunset.jpg)): rough asphalt with polished wheel tracks, window
+glass that mirrors the sky, clear-coated paint, leaves that glow against the sun, and shadows out to about 400 m in two maps (`SunLight`
+from three.js). `src/core/post.ts` adds contact shadows, a glow round lamps, sunlit haze and a light colour grade. Low and Medium keep the
+plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of those. Changing between Medium and High finishes on the next page load.
 
 ## Races
 

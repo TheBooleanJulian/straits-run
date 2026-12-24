@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { matt } from '../core/surface.ts';
 import { frameAt, lanesAt, type Strip } from '../roads/strip.ts';
 const st0 = (o: { exit: Turnoff }): Strip => o.exit.strip;
 import { FLAG } from './netfile.ts';
@@ -39,13 +40,13 @@ function board(lines: [string, string], kind: 'advance' | 'exit' | 'ahead', side
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-interface Spot { exit: Turnoff; s: number; now: boolean; x: number; z: number; group: THREE.Group | null; boards: THREE.MeshLambertMaterial[] }
+interface Spot { exit: Turnoff; s: number; now: boolean; x: number; z: number; group: THREE.Group | null; boards: ReturnType<typeof matt>[] }
 
 /** Overhead gantries before each exit, built as the player comes near. */
 export class Signs {
   readonly group = new THREE.Group();
   private spots: Spot[] = []; private net: Network; private lit = 0.04;
-  private steel = new THREE.MeshLambertMaterial({ color: 0x8f969c }); private back = new THREE.MeshLambertMaterial({ color: 0x6d7378 }); private unit = new THREE.BoxGeometry(1, 1, 1); private face = new THREE.PlaneGeometry(1, 1);
+  private steel = matt({ color: 0x8f969c }); private back = matt({ color: 0x6d7378 }); private unit = new THREE.BoxGeometry(1, 1, 1); private face = new THREE.PlaneGeometry(1, 1);
   constructor(net: Network) {
     this.net = net;
     for (const e of net.exits) for (const now of [true, false]) { const s = e.s - (now ? 40 : 480); if (s < 60 || (!now && e.strip.kind === 'ramp') || this.spots.some(o => o.exit.strip === e.strip && Math.abs(o.s - s) < 90)) continue; const f = frameAt(e.strip, s); this.spots.push({ exit: e, s, now, x: f.x, z: f.z, group: null, boards: [] }); }
@@ -67,7 +68,7 @@ export class Signs {
     const away = Math.max(100, Math.round((e.s - s) / 50) * 50), num = e.num ? `EXIT ${e.num}` : 'EXIT', w = Math.min(6, f.half - 0.4), out = e.side * (f.half - w / 2 - 0.3), all = lanesAt(st0(o), s);
     const side = (e.side < 0 ? -1 : 1) as -1 | 1, boards: [number, THREE.Texture][] = [[out, board(e.lines, o.now ? 'exit' : 'advance', side, num, away, o.now ? 1 : 0)]];
     if (e.ahead[0] && f.half > 5) boards.push([-out, board(e.ahead, 'ahead', side, '', 0, Math.max(1, all - 1))]);
-    for (const [x, t] of boards) { const m = new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: this.lit }), b = new THREE.Mesh(this.face, m); o.boards.push(m); b.scale.set(w, w / 2, 1); b.position.set(x, 7.2, 0.24); g.add(b); box(w + 0.1, w / 2 + 0.1, 0.08, x, 7.2, 0.18, this.back); }
+    for (const [x, t] of boards) { const m = matt({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: this.lit }), b = new THREE.Mesh(this.face, m); o.boards.push(m); b.scale.set(w, w / 2, 1); b.position.set(x, 7.2, 0.24); g.add(b); box(w + 0.1, w / 2 + 0.1, 0.08, x, 7.2, 0.18, this.back); }
     return g;
   }
   /** Steps back up the road until both posts stand clear and nothing passes overhead. */
