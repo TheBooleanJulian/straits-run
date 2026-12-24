@@ -66,19 +66,24 @@ Everything below passes the tests, but most of it is visual and needs a drive to
       the estimates. *Needs Julian:* the gantries we placed ourselves are pins on the map; check each spot, the rate boards, the ERP
       Charge Zone sign and the blue ovals in the lanes against the real ones.
 
+## Bumpers and ERP pairs, 0.8.0 (2026-12-24)
+
+- [x] The second ERP gantry of each pair stands 14 m after the first (`secondFrame` in `src/game/gantries.ts`). *Needs Julian:* is the spacing right?
+- [x] Bumpers, front and back, come off the player's car and traffic cars, SUVs, MPVs and vans in a hard knock: about 25 km/h of sudden change, or less once
+      that end is badly crushed (`BUMPER_OFF` in `src/vehicle/damage.ts`). Lorries, buses and motorcycles keep theirs. *Needs Julian:* too easy or too hard?
+- [x] Cabin in black and beige with a drawn centre screen; rounded door mirrors and bumper gaps on close-up traffic.
+
 ## Lighting, 0.8.0 (2026-12-24)
 
 - [ ] *Needs Julian:* frame rate on High and Ultra on the desktop (F3 shows it). It has only run on a software renderer here, where High took about half as long again per frame.
 - [ ] *Needs Julian:* the look at each time of day, and in a tunnel.
 - [x] Traffic indicators no longer float beside the car: a glow on each model's own lamps, which moves in with a crushed end.
 
-## Traffic model accuracy
+## Traffic models
 
-73 models: 10 each of saloons, SUVs, MPVs, vans, lorries and buses, 9 motorcycles, 3 bicycles and an e-scooter. Size, wheelbase, roofline, windows, lamps and
-grille follow each real vehicle, and the nearest few are drawn with more detail.
-- [ ] Next: body sides (all cars share one smooth side; no creases, shoulder line or sculpted bumpers).
-- [ ] Next: each model's own wheel design, lamp shapes (they are straight-edged panels) and mirrors.
-- [ ] Motorcycles and riders are the crudest up close.
+73 models: 10 each of saloons, SUVs, MPVs, vans, lorries and buses, 9 motorcycles, 3 bicycles and an e-scooter. The bodies are not being matched any more
+closely to real vehicles, and real liveries are not being copied (see the trademark note below).
+- [ ] Next, for every model alike: smoother surfaces, better wheels and lamp lenses, and less blocky motorcycles and riders.
 
 ## Roadside, horns and OBU, 0.7.0 (2026-12-24)
 
@@ -126,7 +131,7 @@ Worked on in the pull request "feat: sixty Singapore traffic models" (branch `fe
 - [x] Car damage (2026-12-23): by corner. A knock at the front costs engine power and adds drag, a damaged corner loses grip, a
       front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
       hit. Repair is in the pause menu, and every race starts repaired. *Needs Julian:* a crash or two; pins on the map.
-- [ ] Car damage, later: parts that come loose, and a slower repair.
+- [ ] Car damage, later: more parts that come loose (bumpers do now), and a slower repair.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).
 - [ ] Races: tune how fast the rivals are after some real play (`RIVALS` in `src/game/race.ts`); more courses in `src/game/routes.ts`.

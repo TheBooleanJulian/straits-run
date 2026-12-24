@@ -235,7 +235,9 @@ function carShape(b: CarBody, fine = false): Shape {
   for (const p of b.rear) if (fine) finePanel(p, 1, face(1), wide(Z(0.94)), Z(1), out, add, plates); else add(panel(p, 1, face(1)), p.c);
   // Bumpers, mirrors, the black underside and wheels.
   add(box(W * 0.9, 0.12, L - 0.4, 0, low + 0.02, 0, TONES.black), 'black');
-  const mz = Z(r0) + 0.28; for (const s of [-1, 1]) { add(box(0.15, 0.11, 0.2, s * (wide(mz) + 0.03), deck(mz) + 0.1, mz), 'paint'); add(box(0.13, 0.085, 0.01, s * (wide(mz) + 0.03), deck(mz) + 0.1, mz + 0.1, TONES.black), 'black'); }
+  // Behind each bumper, out of sight until it comes off: a steel beam on a dark bulkhead.
+  if (fine) for (const e of [-1, 1]) { const z = e < 0 ? Z(0) : Z(1); add(box(W * 0.82, 0.34, 0.02, 0, low + 0.2, z - e * 0.42, TONES.black), 'black'); add(box(W * 0.7, 0.09, 0.05, 0, low + 0.24, z - e * 0.375, TONES.grey), 'grey'); }
+  const mz = Z(r0) + 0.28; if (!fine) for (const s of [-1, 1]) { add(box(0.15, 0.11, 0.2, s * (wide(mz) + 0.03), deck(mz) + 0.1, mz), 'paint'); add(box(0.13, 0.085, 0.01, s * (wide(mz) + 0.03), deck(mz) + 0.1, mz + 0.1, TONES.black), 'black'); }
   if (b.cladding) for (const s of [-1, 1]) { add(box(0.03, 0.12, L * 0.6, s * (W / 2 + 0.005), low + 0.08, (fa + ra) / 2, TONES.black), 'black'); }
   for (const [p, q, y, c] of b.strips ?? []) for (const s of [-1, 1]) { const z0 = Z(p), z1 = Z(q); add(box(0.02, 0.035, z1 - z0, s * (wide((z0 + z1) / 2) + 0.004), y, (z0 + z1) / 2, TONES[c as keyof typeof TONES]), c); }
   if (b.slide) for (const s of [-1, 1]) { const z0 = Z(b.windows[1]?.[0] ?? 0.5), z1 = Z(b.windows[b.windows.length - 1][1]); add(box(0.02, 0.03, z1 - z0, s * (wide((z0 + z1) / 2) + 0.004), deck((z0 + z1) / 2) - 0.05, (z0 + z1) / 2, TONES.black), 'black'); }
@@ -249,7 +251,11 @@ function carShape(b: CarBody, fine = false): Shape {
   if (b.windows.length) { doors.push(Z(b.windows[0][0]) - 0.04); if (b.windows.length > 1) doors.push((Z(b.windows[0][1]) + Z(b.windows[1][0])) / 2); if (b.windows.length > 1 && !b.slide && !b.bed && b.windows[1][1] < b.e + 0.12) doors.push(Z(b.windows[1][1]) + 0.03); }
   for (const z of doors) for (const s of [-1, 1]) { const top = deck(z) - 0.02, bot = Math.max(low + 0.14, arch(z) + 0.02); add(sideStrip(z - 0.006, z + 0.006, bot, top, s, out, 0.003, 1), 'black', 0x0a0b0d); }
   for (let i = 1; i < doors.length; i++) for (const s of [-1, 1]) { const z = doors[i] - 0.14, y = belt(z); add(sideStrip(z - 0.12, z, y - 0.02, y + 0.012, s, out, 0.009, 2), 'paint'); add(sideStrip(z - 0.11, z - 0.01, y - 0.014, y + 0.004, s, out, 0.004, 1), 'black', 0x0a0b0d); }
-  for (const s of [-1, 1]) { add(box(0.12, 0.08, 0.012, s * (wide(mz) + 0.03), deck(mz) + 0.1, mz + 0.104, TONES.glass), 'glass'); add(box(0.05, 0.03, 0.1, s * (wide(mz) - 0.02), deck(mz) + 0.06, mz + 0.02, TONES.black), 'black'); add(box(0.02, 0.025, 0.08, s * (wide(mz) + 0.106), deck(mz) + 0.08, mz - 0.02), 'amber'); }
+  // Door mirrors: a rounded shell cut flat at the back for the glass.
+  for (const s of [-1, 1]) { const g = new THREE.SphereGeometry(1, 16, 10), p = g.attributes.position as THREE.BufferAttribute, soft = (v: number) => Math.sign(v) * Math.abs(v) ** 0.65; for (let i = 0; i < p.count; i++) p.setXYZ(i, soft(p.getX(i)) * 0.095, soft(p.getY(i)) * 0.065, Math.min(0.04, p.getZ(i) * 0.09)); g.computeVertexNormals(); add(bare(g.translate(s * (wide(mz) + 0.05), deck(mz) + 0.1, mz + 0.06)), 'paint'); }
+  // The gap where each bumper meets the wing.
+  for (const end of [-1, 1]) { const z = end < 0 ? Z(0) + 0.34 : Z(1) - 0.34, list = (end < 0 ? b.front : b.rear).filter(p => p.c === (end < 0 ? 'head' : 'tail')).map(p => p.y[0]), up = Math.min(0.7, ...list) - 0.03; if (up > low + 0.15) for (const s of [-1, 1]) add(sideStrip(z - 0.004, z + 0.004, Math.max(low + 0.08, arch(z) + 0.02), up, s, out, 0.003, 1), 'black', 0x0a0b0d); }
+  for (const s of [-1, 1]) { add(box(0.15, 0.095, 0.006, s * (wide(mz) + 0.05), deck(mz) + 0.1, mz + 0.102, TONES.glass), 'glass'); add(box(0.05, 0.03, 0.1, s * (wide(mz) - 0.02), deck(mz) + 0.06, mz + 0.02, TONES.black), 'black'); add(box(0.02, 0.025, 0.08, s * (wide(mz) + 0.106), deck(mz) + 0.08, mz - 0.02), 'amber'); }
   const sw = Z(r0) + 0.06; for (const x of [-0.32, 0.18]) add(box(0.6, 0.015, 0.03, x, deck(sw) + 0.02, sw, TONES.black, 0.12), 'black');
   if (r1 > b.e) { const z = Z(b.e) + 0.06; add(box(0.42, 0.03, 0.03, 0, roofY(z) - 0.03, z + 0.01), 'tail'); }
   if (b.roofTone !== 'glass') { const z = Z(b.e) - 0.12; add(box(0.05, 0.05, 0.16, 0, roofY(z) + 0.045, z, TONES.black), 'black'); }

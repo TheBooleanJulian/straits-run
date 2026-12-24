@@ -88,6 +88,8 @@ export const laneAt = (st: Strip, s: number, lane: number) => frameAt(st, s).hal
 /** Light traffic: follows lanes, keeps its distance, changes lane when stuck, takes exits, and can be hit. */
 export class Traffic {
   readonly cars: Vehicle[] = [];
+  /** Bumpers that have just come off, for whoever draws them to take: end -1 is the front. */
+  readonly shed: { car: Vehicle; end: -1 | 1 }[] = [];
   /** How many vehicles to keep around the player. */
   target = 0;
   /** Scales everyone's speed: below 1 in heavy traffic. */
@@ -381,7 +383,7 @@ export class Traffic {
   /** After world.step(): anything pushed off its path has been hit. */
   after() {
     // A knock: the body's velocity after the step is not what it was given. Two-wheelers fall over rather than dent.
-    for (const c of this.cars) if (c.body && c.pre && !twoWheel(c.kind)) { const v = c.body.linvel(); if (knock(c.dents ??= fresh(), v.x - c.pre.x, v.z - c.pre.z, c.yaw, c.length)) { this.shape(c); if (Math.hypot(this.at.x - c.x, this.at.z - c.z) < (c.length + this.at.length) / 2 + 2.5) c.struck = true; } }
+    for (const c of this.cars) if (c.body && c.pre && !twoWheel(c.kind)) { const v = c.body.linvel(), d = (c.dents ??= fresh()), had = [d.frontOff, d.rearOff]; if (knock(d, v.x - c.pre.x, v.z - c.pre.z, c.yaw, c.length)) { if (c.model.body.type === 'car') { if (d.frontOff && !had[0]) this.shed.push({ car: c, end: -1 }); if (d.rearOff && !had[1]) this.shed.push({ car: c, end: 1 }); } this.shape(c); if (Math.hypot(this.at.x - c.x, this.at.z - c.z) < (c.length + this.at.length) / 2 + 2.5) c.struck = true; } }
     for (const c of this.cars) if (c.body && !c.loose) { const v = c.body.linvel(), w = c.body.angvel(), t = c.trailer?.body, tv = t?.linvel(), hit = !!t && !!tv && (Math.hypot(tv.x - c.trailer!.vx, tv.z - c.trailer!.vz) > 0.25 || Math.abs(t.angvel().y) > 0.15);
       if (hit || Math.hypot(v.x - c.vx, v.z - c.vz) > 0.25 || Math.abs(w.y) > 0.15) { c.loose = true; c.still = 0; c.braking = true; c.hazard = false; if (c.taxi) c.taxi.stopAt = null; } }
   }

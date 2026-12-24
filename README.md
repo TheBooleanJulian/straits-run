@@ -32,7 +32,7 @@ The car takes damage by corner (`src/vehicle/damage.ts`): a knock at the front c
 grip, a front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
 hit (`CarModel.dent`), and a knock to the nose or tail crushes that end's crumple zone as a whole: the last metre shortens by up to
 half a metre, most on the side that was hit, the bonnet or boot lid folds up in the middle and the wings ripple ([before and after](docs/crumple.png);
-`DENT=1 npm run render:car` draws it). **Repair the car** is in the pause menu, and every race starts repaired.
+`DENT=1 npm run render:car` draws it). A hard enough knock tears a bumper off: it tumbles down the road (`src/vehicle/debris.ts`) and leaves the crash beam showing ([picture](docs/bumpers-off.png)). **Repair the car** is in the pause menu, and every race starts repaired.
 
 ## Driver's seat and mirror
 

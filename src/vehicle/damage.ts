@@ -9,6 +9,10 @@ export interface Impact { point: V; dir: V; depth: number; severity: number }
 /** Below this change in speed within one physics step (metres per second), a knock does no harm: kerbs, joints, a light brush. */
 export const HARMLESS = 0.6;
 
+/** A knock at an end this hard (change of speed in m/s, about 25 km/h) tears its bumper off; so does a lighter one once the end is badly crushed. */
+export const BUMPER_OFF = 7;
+export const tears = (dv: number, crush: number) => dv >= BUMPER_OFF || (dv >= 3 && crush >= 0.4);
+
 /** The warning lamps on the instrument cluster that damage can light, each with its colour on a real car: amber to see to soon, red to stop. */
 export const LAMPS = ['engine', 'temp', 'oil', 'battery', 'abs', 'steering', 'tyre', 'airbag'] as const;
 export type Lamp = typeof LAMPS[number];
