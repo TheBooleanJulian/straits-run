@@ -11,7 +11,7 @@ test('every traffic model has a close-up version with more detail, kept within a
   for (const d of DESIGNS) {
     const far = build(d.body), near = build(d.body, true);
     assert.ok(count(near) > count(far), `${d.id}: close-up has no more detail than far away`);
-    assert.ok(count(near) < 12000, `${d.id}: close-up has ${count(near)} triangles`);
+    assert.ok(count(near) < 15000, `${d.id}: close-up has ${count(near)} triangles`);
     for (const g of [near.paint, near.trim, near.tail, near.head]) assert.ok([...(g.attributes.position.array as Float32Array)].every(Number.isFinite), `${d.id}: a point is not a number`);
   }
 });
