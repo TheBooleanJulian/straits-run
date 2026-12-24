@@ -126,7 +126,11 @@ engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINE
 Traffic has 60 models, ten in each group (saloons and hatchbacks, SUVs, MPVs, vans and pick-ups, lorries, buses), picked from what is
 most common on Singapore's roads. Each is a close look-alike under a made-up name (Doyoda Aldis, Honta Vesel, Tezla Modal Y and so on),
 with no real maker's name, badge or logo. Each model is a few lines of numbers in `src/traffic/designs.ts`, built by `src/traffic/bodies.ts`.
-`npm run render:fleet` draws them all into [docs/fleet.png](docs/fleet.png) without a browser. Passing electric cars whine instead of
+`npm run render:fleet` draws them all into [docs/fleet.png](docs/fleet.png) without a browser (`FINE=1` draws the close-up versions). Each model also
+has a close-up version, built the first time it comes near: lamps with dark surrounds that wrap round the corners, slatted grilles, number plates,
+rounded tyres with spoked or steel wheels, door shut lines, handles, mirrors with glass, wipers and more ([far and close compared](docs/fleet-close.png)).
+Only the nearest few vehicles use it: none on Low graphics, 6 on Medium, 12 on High and 20 on Ultra, within 60 m. A close-up car is about 7,700
+triangles against 2,900 far away. Passing electric cars whine instead of
 growl, and hybrids do too below about 45 km/h. Names this close to the real ones may still carry trademark risk in a commercial release.
 
 Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use

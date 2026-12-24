@@ -7,7 +7,7 @@ import { build, buildTrailer, type G } from '../src/traffic/bodies.ts';
 import { DESIGNS as ALL, FIFTH, TRAILERS } from '../src/traffic/designs.ts';
 const only = process.argv[3]?.split(","), DESIGNS = only ? ALL.filter(d => only.includes(d.group) || only.includes(d.id)) : ALL;
 
-const BIG = !!process.env.BIG, CELL_W = BIG ? 600 : 300, CELL_H = BIG ? 330 : 170, COLS = BIG ? 2 : 4, VIEWS = [[-0.75, 0.22], [Math.PI - 0.85, 0.22]] as const;
+const BIG = !!process.env.BIG, HUGE = !!process.env.HUGE, CELL_W = HUGE ? 1100 : BIG ? 600 : 300, CELL_H = HUGE ? 620 : BIG ? 330 : 170, COLS = BIG || HUGE ? 2 : 4, VIEWS = [[-0.75, 0.22], [Math.PI - 0.85, 0.22]] as const;
 const VIEW_SET = process.env.FRONT ? [[Math.PI, 0.08], [0, 0.08]] as const : VIEWS;
 const PAINT = [0x2f62a8, 0xb02a2a, 0xd8d8d4, 0x404448, 0x3f8f3a];
 const rows = Math.ceil(DESIGNS.length * 2 / COLS), W = CELL_W * COLS, H = CELL_H * rows + 20;
@@ -42,8 +42,8 @@ function draw(list: { p: THREE.Vector3[]; c: THREE.Color }[], ox: number, oy: nu
 }
 depth.fill(-1e9);
 DESIGNS.forEach((d, i) => {
-  const shape = build(d.body), list: { p: THREE.Vector3[]; c: THREE.Color }[] = [];
-  const tints = d.tints ?? PAINT; tris(shape.paint, tints[i % tints.length], list); tris(shape.trim, null, list); tris(shape.tail, 0xc01020, list); tris(shape.head, 0xfafaf0, list);
+  const shape = build(process.env.FINE ? { ...d.body, ev: d.power === 'ev' } as typeof d.body : d.body, !!process.env.FINE), list: { p: THREE.Vector3[]; c: THREE.Color }[] = [];
+  const tints = d.tints ?? PAINT; tris(shape.paint, tints[i % tints.length], list); tris(shape.trim, null, list); tris(shape.tail, 0xc01020, list); tris(shape.head, 0xfafaf0, list); if (shape.plate) tris(shape.plate, 0xe8e8e8, list);
   // A prime mover is drawn with its trailer, bent a little at the coupling to show that it turns.
   if (d.trailer) { const T = TRAILERS[d.trailer], t = buildTrailer(T), k = -d.body.L / 2 + FIFTH, bend = new THREE.Matrix4().makeTranslation(0, 0, k).multiply(new THREE.Matrix4().makeRotationY(0.25)).multiply(new THREE.Matrix4().makeTranslation(0, 0, T.L / 2 - T.kingpin)), more: typeof list = [];
     tris(t.paint, 0xc8622a, more); tris(t.trim, null, more); tris(t.tail, 0xc01020, more); tris(t.head, 0xfafaf0, more); for (const x of more) { x.p.forEach(v => v.applyMatrix4(bend)); list.push(x); } }

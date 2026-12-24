@@ -1,11 +1,13 @@
 export type Preset = 'low' | 'medium' | 'high' | 'ultra';
-export interface Quality { pixelRatio: number; antialias: boolean; shadows: number; draw: number; scenery: number }
+export interface Quality { pixelRatio: number; antialias: boolean; shadows: number; draw: number; scenery: number;
+  /** How many of the nearest traffic vehicles are drawn in full detail. */
+  close: number }
 /** Visual settings only. Physics and collision never read these. */
 export const QUALITY: Record<Preset, Quality> = {
-  low: { pixelRatio: 0.8, antialias: false, shadows: 0, draw: 700, scenery: 0.35 },
-  medium: { pixelRatio: 1.25, antialias: true, shadows: 0, draw: 1100, scenery: 0.65 },
-  high: { pixelRatio: 1.5, antialias: true, shadows: 2048, draw: 1800, scenery: 1 },
-  ultra: { pixelRatio: 2, antialias: true, shadows: 4096, draw: 2800, scenery: 1 },
+  low: { pixelRatio: 0.8, antialias: false, shadows: 0, draw: 700, scenery: 0.35, close: 0 },
+  medium: { pixelRatio: 1.25, antialias: true, shadows: 0, draw: 1100, scenery: 0.65, close: 6 },
+  high: { pixelRatio: 1.5, antialias: true, shadows: 2048, draw: 1800, scenery: 1, close: 12 },
+  ultra: { pixelRatio: 2, antialias: true, shadows: 4096, draw: 2800, scenery: 1, close: 20 },
 };
 export const PRESETS = Object.keys(QUALITY) as Preset[];
 
