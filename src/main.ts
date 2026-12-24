@@ -24,6 +24,8 @@ import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.t
 import { sourced } from './game/erp-rates.ts';
 import { ErpGantries } from './game/gantries.ts';
 import { Bridges } from './game/bridges.ts';
+import { LampStrip } from './ui/lamps.ts';
+import { Smoke } from './vehicle/smoke.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input } from './input/input.ts';
 import { FLAG } from './game/netfile.ts';
@@ -76,10 +78,11 @@ async function boot() {
   const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group); void Bridges.load('/roads/bridges.json', net).then(b => scene.add(b.group));
   const car = new Car(physics, TUNER), model = new CarModel(TUNER);
   // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
-  car.damage.onImpact = i => { model.dent(i.point, i.dir, i.depth); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
-  const repair = () => { car.damage.clear(); model.repair(); dented = true; };
+  car.damage.onImpact = i => { model.dent(i.point, i.dir, i.depth); car.reshape(model.ends.crush, model.ends.lean); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
+  const lamps = new LampStrip($('lamps')), lit = () => car.damage.lamps(); lamps.check(lit);
+  const repair = () => { car.damage.clear(); model.repair(); smoke.clear(); car.reshape([0, 0], [0, 0]); dented = true; lamps.check(lit); };
   const mirror = new RearMirror(), mirrorBox = $('mirror'), glass = model.interior.mirror.material as THREE.MeshBasicMaterial;
-  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
+  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(), smoke = new Smoke(), bay = new THREE.Vector3(); scene.add(model.group, skids.mesh, smoke.points); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
@@ -228,11 +231,14 @@ async function boot() {
     const inside = chase.view === 'driver', mirrorOn = settings.mirror && playing; document.documentElement.classList.toggle('mirror-on', mirrorOn && !inside);
     if (mirrorOn) { mirror.aim(model.group, model.interior.eye.y + 0.27, 0.7); mirror.draw(renderer, scene); }
     if (!!glass.map !== mirrorOn) { glass.map = mirrorOn ? mirror.texture : null; glass.color.setHex(mirrorOn ? 0xffffff : 0x5a6670); glass.needsUpdate = true; }
+    // Steam, then smoke, from the shut line at the back of the bonnet; it lingers and drifts while the car moves on.
+    { const v = car.body.linvel(), cam = chase.camera; bay.set(0, 0.92 - TUNER.cgHeight, -TUNER.body.length / 2 + 1.0); model.group.localToWorld(bay);
+      smoke.update(paused ? 0 : dt, car.damage.smoke(), bay, v, renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), 0.35 + 0.65 * (1 - sky.look.night) * light.now, Math.min(1, tel.rpm / TUNER.redline)); }
     renderer.render(scene, chase.camera); skids.drawn();
     if (mirrorOn && !inside) mirror.show(renderer, mirrorBox);
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges(tel.speed, tel.rpm); if (dented) { dented = false; hud.damage(car.damage.zones); } hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
+      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges(tel.speed, tel.rpm); if (dented) { dented = false; hud.damage(car.damage.zones); lamps.set(lit()); model.interior.lamps(lit()); } hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);

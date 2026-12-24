@@ -170,6 +170,8 @@ export class CarModel {
     // The underbody shortens with the ends, so it does not poke out of a crushed nose or tail.
     for (const f of this.floor) { const len = (f.geometry as THREE.BoxGeometry).parameters.depth; f.scale.z = Math.max(0.5, (len - 0.85 * (this.crush[0] + this.crush[1])) / len); f.position.z = 0.85 * (this.crush[0] - this.crush[1]) / 2; }
   }
+  /** How far the nose and the tail are crushed in (metres), and which side took more of each (-1 left to 1 right). */
+  get ends() { return { crush: this.crush as readonly number[], lean: this.lean as readonly number[] }; }
   /** Where the crumple zones move a point of the body built at (x, y, z). */
   private crumple(x: number, y: number, z: number): [number, number, number] {
     const { h, w: half, top } = this.size, out: [number, number, number] = [0, 0, 0], zone = 1.05;

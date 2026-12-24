@@ -111,3 +111,14 @@ dialog .row { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: v
 #dash { right: calc(var(--edge-r) + 336px); }
 .touch #obu { right: calc(max(20px, env(safe-area-inset-right)) + 202px); width: min(270px, 30vw); padding: 6px; border-radius: 8px; }
 .touch .obu-screen { padding: 4px 8px 5px; } .touch .obu-bar { font-size: 11px; gap: 6px; } .touch #code { font-size: 13px; line-height: 18px; } .touch #road { font-size: 13px; } .touch #heading { font-size: 10px; } .touch .obu-erp { width: 44px; height: 28px; font-size: 13px; } .touch #erp-amount { font-size: 18px; } .touch #erp-note { font-size: 10px; }
+
+/* Warning lamps: the lit ones in a dark strip just above the dial (under it on a phone), in amber or red, as on a real cluster. */
+#lamps { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); display: none; gap: 6px; padding: 4px 8px; border-radius: var(--radius-sm); background: color-mix(in srgb, #05070a 88%, transparent); border: 1px solid var(--line); }
+#lamps:has(svg:not([hidden])) { display: flex; }
+#lamps svg { width: 24px; height: 24px; fill: none; stroke: var(--lamp); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--lamp)); }
+#lamps svg[hidden] { display: none; }
+#lamps text { fill: var(--lamp); stroke: none; font: 700 6px var(--font-display); text-anchor: middle; }
+#lamps svg.new { animation: lamp-new 0.3s steps(1) 4; }
+@keyframes lamp-new { 50% { opacity: 0.15; } }
+@media (prefers-reduced-motion: reduce) { #lamps svg.new { animation: none; } }
+.touch #lamps { bottom: auto; top: calc(100% + 4px); gap: 3px; padding: 2px 5px; } .touch #lamps svg { width: 16px; height: 16px; }
