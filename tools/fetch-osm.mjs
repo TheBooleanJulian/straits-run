@@ -1,6 +1,6 @@
 // Downloads the OpenStreetMap extracts the road build needs into data/source/, one Overpass query at a time. Node 18 or newer, no packages.
 // Usage: npm run fetch:osm   (then npm run import:island and npm run build:network)
-// osm-streets.json: the streets within 350 m of every slip road, so exits can lead to real junctions where you can U-turn.
+// osm-streets.json: the streets within 900 m of every slip road (the first place to turn is often that far), so exits can lead to real junctions where you can U-turn.
 // osm-bridges.json: footbridges, road and rail bridges that cross the expressways.
 // Overpass servers get busy. Each query tries the main server and two public mirrors, a few times with pauses, and a file already
 // downloaded is kept, so running it again picks up where it stopped.

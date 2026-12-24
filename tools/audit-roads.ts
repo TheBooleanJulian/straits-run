@@ -16,7 +16,7 @@ const landing = (net: Network, st: Strip, on: Strip) => net.index.at(st.x[st.n -
 /** The expressway directions reachable from the start of a slip road by slip roads, junction links and turnarounds only. */
 export function reach(net: Network, first: Strip): Set<string> {
   const got = new Set<string>(), seen = new Set<string>(), queue: [Strip, number, number][] = [[first, 0, 0]];
-  while (queue.length) { const [st, at, depth] = queue.shift()!, key = `${st.id}@${Math.round(at / 20)}`; if (seen.has(key) || depth > 14) continue; seen.add(key);
+  while (queue.length) { const [st, at, depth] = queue.shift()!, key = `${st.id}@${Math.round(at / 20)}`; if (seen.has(key) || depth > 80) continue; seen.add(key);
     // A carriageway can start with a stretch of slip road (its part is named like in>PIE): drive on to the first expressway part, taking turn-offs before it.
     let until = Infinity; if (st.kind === 'carriageway') { const i = Math.max(0, st.s.findIndex(v => v >= at)), here = partAt(st, i), next = isExpressway(here.id) ? here : st.parts.find(q => q.at > i && isExpressway(q.id));
       if (next) { got.add(next.id); until = next === here ? at : st.s[next.at]; } }

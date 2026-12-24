@@ -1,4 +1,4 @@
 [out:json][timeout:300];
 way(1.20,103.60,1.48,104.05)["highway"="motorway_link"]->.l;
-way(around.l:350)["highway"~"^(trunk|primary|secondary|tertiary|unclassified|trunk_link|primary_link|secondary_link|tertiary_link)$"];
+way(around.l:900)["highway"~"^(trunk|primary|secondary|tertiary|unclassified|trunk_link|primary_link|secondary_link|tertiary_link)$"];
 out body geom;
