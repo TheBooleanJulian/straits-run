@@ -1,9 +1,12 @@
 { "schema": 1, "game": "straits-run", "entries": [
-  { "id": "0.11.0", "type": "release", "version": "0.11.0", "date": "2026-12-24", "title": { "en": "New menus, your own keys" }, "changes": [
+  { "id": "0.12.0", "type": "release", "version": "0.12.0", "date": "2026-12-24", "title": { "en": "New menus, your own keys" }, "changes": [
     { "kind": "new", "text": { "en": "Change any key in Settings." } },
     { "kind": "new", "text": { "en": "A short tour the first time you drive. Watch it again under How to play." } },
     { "kind": "new", "text": { "en": "Text size and reduced motion, and this news page." } },
     { "kind": "improved", "text": { "en": "One menu for everything, and the logo on startup." } } ] },
+  { "id": "0.11.0", "type": "release", "version": "0.11.0", "date": "2026-12-24", "title": { "en": "Exits that lead somewhere" }, "changes": [
+    { "kind": "new", "text": { "en": "Most exits now follow the real streets, so you can turn round or get back on the expressway." } },
+    { "kind": "fixed", "text": { "en": "A flyover ramp that had no barrier at its end." } } ] },
   { "id": "0.10.0", "type": "release", "version": "0.10.0", "date": "2026-12-24", "title": { "en": "Rounder vehicles" }, "changes": [
     { "kind": "improved", "text": { "en": "Rounder motorcycles, bicycles and riders, and new wheels." } },
     { "kind": "new", "text": { "en": "Each make of vehicle has its own horn, and the indicators tick." } } ] },
