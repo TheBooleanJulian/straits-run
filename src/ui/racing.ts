@@ -1,4 +1,5 @@
 import { clockText, type Race, type Standing } from '../game/race.ts';
+import type { Layout } from '../game/layout.ts';
 import type { Course } from '../game/routes.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T, KEY = 'straits-run.best.v1';
@@ -8,8 +9,24 @@ const best = (id: string): number | null => { const t = bests()[id]; return type
 /** Saves the time if it beats the old one. */
 export function record(id: string, time: number): boolean { const old = best(id); if (old !== null && old <= time) return false; try { localStorage.setItem(KEY, JSON.stringify({ ...bests(), [id]: time })); } catch { /* not essential */ } return true; }
 
-export function listCourses(courses: Course[], length: (c: Course) => number, pick: (c: Course) => void) {
-  $('courses').replaceChildren(...courses.map(c => { const b = el('button', '', 'course'), t = best(c.id); b.append(el('b', c.name), el('span', c.about), el('small', `${(length(c) / 1000).toFixed(1)} km${t ? ` · best ${clockText(t)}` : ''}`)); b.onclick = () => pick(c); return b; }));
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag: string, at: Record<string, string | number> = {}) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, String(at[k])); return e; };
+/** Once per page: every expressway as a shape the pictures can reuse. */
+function roadsOnce(roads: string) { if (document.getElementById('route-roads')) return; const s = svg('svg', { width: 0, height: 0, 'aria-hidden': 'true' }); s.style.position = 'absolute'; const defs = svg('defs'); defs.append(svg('path', { id: 'route-roads', d: roads })); s.append(defs); document.body.append(s); }
+/** A picture of a route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the finish, a dot where
+ * it changes road, and a small map of the island in the corner showing where it is. */
+function picture(l: Layout, island: [number, number, number, number]): SVGSVGElement {
+  const [x, y, w, h] = l.view, out = svg('svg', { viewBox: l.view.join(' '), class: 'layout', 'aria-hidden': 'true' }) as SVGSVGElement, u = w / 160; // u: one picture pixel in map metres
+  out.append(svg('use', { href: '#route-roads', class: 'roads' }), svg('path', { d: l.path, class: 'line' }));
+  for (const [a, b] of l.turns) out.append(svg('circle', { cx: a, cy: b, r: 2.2 * u, class: 'turn' }));
+  out.append(svg('circle', { cx: l.start[0], cy: l.start[1], r: 4.5 * u, class: 'start', 'stroke-width': 2.5 * u }));
+  const [fx, fy] = l.finish, flag = svg('g', { class: 'finish' }); flag.append(svg('path', { d: `M${fx} ${fy}v${-14 * u}`, 'stroke-width': 1.6 * u }), svg('path', { d: `M${fx} ${fy - 14 * u}h${9 * u}l${-2 * u} ${3 * u}l${2 * u} ${3 * u}h${-9 * u}z` })); out.append(flag);
+  const mini = svg('svg', { x: x + w * 0.74, y: y + h * 0.66, width: w * 0.24, height: h * 0.31, viewBox: island.join(' ') }); mini.append(svg('rect', { x: island[0], y: island[1], width: island[2], height: island[3], class: 'inset' }), svg('use', { href: '#route-roads', class: 'roads' }), svg('rect', { x, y, width: w, height: h, class: 'here' })); out.append(mini);
+  return out;
+}
+export function listCourses(courses: Course[], length: (c: Course) => number, pick: (c: Course) => void, layout?: { roads: string; island: [number, number, number, number]; of: (c: Course) => Layout }) {
+  if (layout) roadsOnce(layout.roads);
+  $('courses').replaceChildren(...courses.map(c => { const b = el('button', '', 'course'), t = best(c.id); if (layout) { b.classList.add('drawn'); b.append(picture(layout.of(c), layout.island)); } b.append(el('b', c.name), el('span', c.about), el('small', `${(length(c) / 1000).toFixed(1)} km${t ? ` · best ${clockText(t)}` : ''}`)); b.onclick = () => pick(c); return b; }));
 }
 const away = (m: number) => m > 950 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(m / 10) * 10)} m`;
 /** The race panel, the countdown and the overtaking banner. */

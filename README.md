@@ -22,6 +22,11 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 `?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
 `?traffic=off` (or `light`, `normal`).
 
+## Races
+
+The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the
+finish, a dot wherever it changes road, and a small map of the island showing where it is (`src/game/layout.ts`).
+
 ## Spots to check
 
 While the game is being built, the map (M) shows numbered pink pins where a change needs someone to go and look, such as a junction
