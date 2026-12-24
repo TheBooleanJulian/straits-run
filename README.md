@@ -22,6 +22,10 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 `?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
 `?traffic=off` (or `light`, `normal`).
 
+## Safety
+
+The start screen and the race picker remind players that this is a game and that real roads call for the speed limit, the Highway Code and care for others.
+
 ## Damage
 
 The car takes damage by corner (`src/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
