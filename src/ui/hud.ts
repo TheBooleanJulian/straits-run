@@ -1,3 +1,5 @@
+import type { Cue } from '../game/forks.ts';
+
 /** The driving display: road and next exit at the top, rev counter and speed bottom right. */
 const NS = 'http://www.w3.org/2000/svg', R = 92, FROM = 200, SWEEP = 220; // degrees, clockwise from the right, starting bottom left
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
@@ -21,6 +23,12 @@ export class Hud {
   road(code: string, name: string, heading: string, next: string) {
     const key = [code, name, heading, next].join('|'); if (key === this.shown) return; this.shown = key;
     $('code').textContent = code; $('code').hidden = !code; $('road').textContent = name; $('heading').textContent = heading; $('next').textContent = next; $('next').hidden = !next;
+  }
+  private told = '';
+  /** Directions on the OBU during a race: an arrow, how far, and what to do. Null: back to the usual screen. */
+  guide(c: Cue | null) {
+    const far = c ? (c.left > 950 ? `${(c.left / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(c.left / 10) * 10)} m`) : '', key = c ? [c.turn, c.title, c.text, far, c.soon].join('|') : ''; if (key === this.told) return; this.told = key; const e = $('obu-turn'); e.hidden = !c; if (!c) return;
+    $('turn-arrow').setAttribute('d', c.turn ? 'M13 45V25q0-8 8-8h9V7l13 14-13 14V25h-7q-2 0-2 2v18z' : 'M24 3 38 19h-9v26H19V19h-9z'); $('turn-arrow').setAttribute('transform', c.turn < 0 ? 'matrix(-1 0 0 1 48 0)' : ''); $('turn-left').textContent = far; $('turn-title').textContent = c.title; $('turn-text').textContent = c.text; e.classList.toggle('soon', c.soon);
   }
   private erpUntil = 0;
   /** The OBU's notice after passing under an ERP gantry: the amount in large type, and a line on where it was. */

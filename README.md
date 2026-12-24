@@ -85,6 +85,10 @@ Its files are in `public/shell/` and are copies: change them in `thebooleanjulia
 The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the
 finish, a dot wherever it changes road, and a small map of the island showing where it is (`src/game/layout.ts`).
 
+During a race, arrows on and over the road lead to each turn and see-through walls close off the wrong roads (`src/game/guidance.ts`); nothing
+there can be hit. The on-board unit gives the same directions, with a chime before each turn (`src/game/forks.ts`). The five rivals, with
+their body kits, numbers, speed and nerve, are in `src/traffic/rivals.ts`.
+
 ## Spots to check
 
 While the game is being built, the map (M) shows numbered pink pins where a change needs someone to go and look, such as a junction

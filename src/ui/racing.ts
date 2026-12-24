@@ -34,8 +34,8 @@ export class RaceHud {
   private shown = ''; private big = '';
   show(on: boolean) { $('race').hidden = !on; if (!on) this.banner(''); this.shown = ''; }
   private banner(text: string, cls = '') { const k = text + cls; if (k === this.big) return; this.big = k; const b = $('banner'); b.textContent = text; b.className = `hud ${cls}`; b.hidden = !text; }
-  update(r: Race) {
-    const n = r.next, all = r.standings, rows = all.map(s => `${s.name}|${s.you ? '' : this.gap(s, r)}`).join(), key = `${r.position}${rows}${n.text}${away(n.left)}${r.lost > 1}`; $('race-time').textContent = clockText(r.clock);
+  update(r: Race, n: { text: string; left: number } = r.next) {
+    const all = r.standings, rows = all.map(s => `${s.name}|${s.you ? '' : this.gap(s, r)}`).join(), key = `${r.position}${rows}${n.text}${away(n.left)}${r.lost > 1}`; $('race-time').textContent = clockText(r.clock);
     this.banner(!r.started ? String(Math.ceil(-r.clock)) : r.clock < 0.9 ? 'Go' : r.overtook && r.clock - r.overtook < 1.4 ? 'Overtake' : '', !r.started || r.clock < 0.9 ? 'count' : 'pass');
     if (key === this.shown) return; this.shown = key; $('race-place').textContent = String(r.position); $('race-of').textContent = `/${all.length}`;
     $('race-next').textContent = r.lost > 1 ? 'Off the route. Go back to the road to rejoin.' : `${n.text}, ${away(n.left)}`; $('race-next').classList.toggle('lost', r.lost > 1);
