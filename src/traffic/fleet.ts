@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { build, buildTrailer, type Shape } from './bodies.ts';
+import { build, buildTrailer, type Panel, type Shape } from './bodies.ts';
 import { CONTAINERS, DESIGNS, TRAILERS, type Design, type Group } from './designs.ts';
 import type { Vehicle } from './traffic.ts';
 import { isOn } from './temper.ts';
 import { pool } from '../core/glow.ts';
+import { RICH } from '../core/surface.ts';
 
 const COMMON = [0xe8e9e8, 0xe8e9e8, 0xe8e9e8, 0xaeb3b8, 0xaeb3b8, 0x55595e, 0x1a1c1f, 0x1a1c1f, 0x7d1518, 0x24416e, 0x5b4a3a], WORK = [0xeeeeea, 0xeeeeea, 0xeeeeea, 0xb9bdc0];
 const TINTS: Record<Group, number[]> = { saloon: COMMON, suv: COMMON, mpv: COMMON, van: WORK, lorry: WORK, bus: [0x4a9e3c], moto: COMMON, cycle: COMMON, pmd: COMMON };
@@ -12,6 +13,14 @@ const TINTS: Record<Group, number[]> = { saloon: COMMON, suv: COMMON, mpv: COMMO
 function taxiSign(): THREE.Texture { const c = document.createElement('canvas'); c.width = 128; c.height = 48; const g = c.getContext('2d')!; g.fillStyle = '#101010'; g.fillRect(0, 0, 128, 48); g.fillStyle = '#ffffff'; g.font = "700 34px 'Chakra Petch', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TAXI', 64, 26); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 /** Where a taxi's roof is highest, as a fraction from the nose and a height. */
 function roofTop(d: Design): [number, number] { const b = d.body; if (b.type !== 'car') return [0.5, 1.5]; return b.roof.reduce((best, k) => (k[1] > best[1] ? k : best), [0.5, 0] as [number, number]); }
+
+/** Where a model's outer lamps are at the front (-1) or back (1): how far out from the middle and how high, in metres. */
+const clusters = new Map<Design, [number, number][]>();
+function cluster(d: Design, end: number): [number, number] {
+  let c = clusters.get(d); if (!c) { const b = d.body as { W?: number; front?: Panel[]; rear?: Panel[] }, half = (b.W ?? 2.3) / 2;
+    c = [b.front, b.rear].map((list, k): [number, number] => { const p = list?.filter(o => o.c === (k ? 'tail' : 'head')).sort((m, n) => n.x[1] - m.x[1])[0]; return p ? [Math.min(half - 0.08, p.x[0] * 0.35 + p.x[1] * 0.65), (p.y[0] + p.y[1]) / 2] : [half - 0.16, d.group === 'lorry' || d.group === 'bus' ? 0.95 : 0.74]; }); clusters.set(d, c); }
+  return c[end < 0 ? 0 : 1];
+}
 
 /** Sixteen made-up number plates, one under another, in the Singapore style: white letters on black. Each vehicle shows one of them. */
 const PLATES = 16;
@@ -51,6 +60,10 @@ function bendable(m: THREE.Material, key: string) {
   m.onBeforeCompile = (sh, r) => { before(sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 dent;\nattribute vec4 flank;\nattribute vec2 size;').replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n${BEND}\n#endif`); };
   const old = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => `${old()}-bend-${key}`;
 }
+/** Rich lighting: the parts of the trim in the window colour (bluer than any black plastic, see TONES) shine like glass, and chrome like metal. */
+function glazed(m: THREE.Material) {
+  if (!RICH.on) return; m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float glass = step(vColor.r * 2.2, vColor.b) * step(vColor.b, 0.02), shiny = step(0.5, vColor.b) * step(vColor.r, vColor.b * 0.97); float roughnessFactor = mix(mix(roughness, 0.05, glass), 0.18, shiny);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(metalness, 0.9, shiny);'); };
+}
 /** Gives a geometry the dent attributes it needs to be drawn with a bendable material (all zero: not bent). */
 function unbent(g: THREE.BufferGeometry, room: number) { g.setAttribute('dent', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); g.setAttribute('flank', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2)); }
 
@@ -74,8 +87,8 @@ export class Fleet {
 
   constructor(most: number) {
     // Double-sided, so a panel built facing the wrong way still shows; the models are small enough that it costs little.
-    const side = THREE.DoubleSide, paint = new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.35, side }), trim = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.45, side }), tail = new THREE.MeshBasicMaterial({ side });
-    this.headMat.side = side;
+    const side = THREE.DoubleSide, paint = RICH.on ? new THREE.MeshPhysicalMaterial({ metalness: 0.25, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.05, side }) : new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.35, side }), trim = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.45, side }), tail = new THREE.MeshBasicMaterial({ side });
+    this.headMat.side = side; glazed(trim);
     const plates = plateMaterial(); bendable(paint, 'paint'); bendable(trim, 'trim'); bendable(tail, 'tail'); bendable(this.headMat, 'head'); bendable(plates, 'plate');
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, shadow: boolean, room = most) => { const o = new THREE.InstancedMesh(g, m, room); o.frustumCulled = false; o.castShadow = shadow; o.count = 0; o.visible = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(o); return o; };
     const kit = this.kit = (s: Shape, room: number): Kit => {
@@ -89,7 +102,7 @@ export class Fleet {
       this.sets.set(d, { far: kit(build(body), room), near: null, room: Math.min(room, 6), tints: (d.tints ?? TINTS[d.group]).map(c => new THREE.Color(c)) }); }
     const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), ground = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
     this.shade = inst(flat, new THREE.MeshBasicMaterial({ ...ground, color: 0x000000, map: pool('rgba(0,0,0,.75)', 'rgba(0,0,0,0)') }), false, most * 2); this.beam = inst(flat, new THREE.MeshBasicMaterial({ ...ground, map: pool('rgba(255,235,200,.32)', 'rgba(255,235,200,0)'), blending: THREE.AdditiveBlending, fog: false }), false, most * 2);
-    this.blink = inst(new THREE.BoxGeometry(0.16, 0.12, 0.07), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.9, 0.05) }), false, most * 4);
+    this.blink = inst(new THREE.CircleGeometry(0.5, 16), new THREE.MeshBasicMaterial({ map: pool('rgba(255,190,80,1)', 'rgba(255,120,0,0)'), color: new THREE.Color(2.4, 1.5, 0.7), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), false, most * 4); this.blink.renderOrder = 3;
     this.glare = inst(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ map: pool('rgba(255,255,250,1)', 'rgba(255,250,235,0)'), color: new THREE.Color(2.2, 2.2, 2.1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }), false, most); this.glare.renderOrder = 3;
     this.shade.renderOrder = this.beam.renderOrder = 1;
     for (const box of [20, 40] as const) { const s = buildTrailer(TRAILERS[box]), room = Math.ceil(most / 3); for (const g of [s.paint, s.trim, s.tail, s.head]) unbent(g, room); const p = inst(s.paint, paint, true, room), t = inst(s.tail, tail, false, room); for (const o of [p, t]) o.setColorAt(0, new THREE.Color());
@@ -120,7 +133,10 @@ export class Fleet {
         this.shade.setMatrixAt(all++, local.compose(v.set(tr.x, tr.y + 0.03, tr.z), q2, s.set(TRAILERS[tr.box].W * 1.3, 1, TRAILERS[tr.box].L * 1.1))); } }
       const small = a.kind.id === 'motorcycle' || a.kind.id === 'bicycle' || a.kind.id === 'pmd';
       this.shade.setMatrixAt(all++, m.compose(v.set(x, a.y + 0.03, z), q, s.set(a.width * 1.45, 1, a.length * 1.25)));
-      if (on && !small && (a.signal || a.loose || a.hazard)) for (const side of a.loose || a.hazard ? [-1, 1] : [a.signal]) for (const end of [-1, 1]) { const r = side * (a.width / 2 - 0.14), d = end * (a.length / 2 + 0.03), y = a.y + (a.kind.slow ? 0.95 : 0.74); this.blink.setMatrixAt(blinks++, m.compose(v.set(x - fz * r - fx * d, y - Math.sin(a.pitch) * d, z + fx * r - fz * d), q, one)); }
+      if (on && !small && (a.signal || a.loose || a.hazard)) for (const side of a.loose || a.hazard ? [-1, 1] : [a.signal]) for (const end of [-1, 1]) {
+        // A glow on the lamp cluster itself, at that model's own lamp height, facing the camera and pulled in with a crushed end. end: -1 front, 1 back.
+        const [out, high] = cluster(a.model, end), r = side * out, d = end * (a.length / 2 - 0.05 - (end < 0 ? dn?.front ?? 0 : dn?.rear ?? 0)); seat.set(x - fz * r - fx * d, a.y + high - Math.sin(a.pitch) * d, z + fx * r - fz * d);
+        look.lookAt(to, seat, up); q2.setFromRotationMatrix(look); this.blink.setMatrixAt(blinks++, m.compose(seat, q2, s.set(0.42, 0.34, 1))); }
       // High beams flashed: a glare disc at each headlamp facing the camera, and a long bright pool on the road ahead.
       const flashing = !!a.flash && isOn(a.flash.pattern, clock - a.flash.at); if (a.flash && clock - a.flash.at > 6) a.flash = undefined;
       if (flashing && eye) { const lamps = small ? [0] : [-1, 1], y = a.y + (a.kind.slow ? 1.0 : 0.72); for (const side of lamps) { if (glares >= this.glare.instanceMatrix.count) break; const r = side * (a.width / 2 - 0.32), d = a.length / 2 + 0.05; seat.set(x - fz * r + fx * d, y, z + fx * r + fz * d);

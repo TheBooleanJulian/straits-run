@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { matt } from '../core/surface.ts';
 import { frameAt, LANE, lanesAt, MARGIN } from '../roads/strip.ts';
 import { charge, dollars, type Gantry } from './erp.ts';
 import { PCU, SLOT } from './erp-rates.ts';
@@ -58,7 +59,7 @@ export class ErpGantries {
   readonly group = new THREE.Group();
   private faces: { g: Gantry; box: THREE.MeshBasicMaterial; board: THREE.MeshBasicMaterial }[] = []; private shared?: THREE.Texture;
   constructor(gantries: Gantry[]) {
-    const white = new THREE.MeshLambertMaterial({ color: 0xeef0f0 }), seam = new THREE.MeshLambertMaterial({ color: 0xb4b9be }), grey = new THREE.MeshLambertMaterial({ color: 0x9aa1a8 }), dark = new THREE.MeshLambertMaterial({ color: 0x2a2f36 }), lens = new THREE.MeshBasicMaterial({ color: 0x223044 });
+    const white = matt({ color: 0xeef0f0 }), seam = matt({ color: 0xb4b9be }), grey = matt({ color: 0x9aa1a8 }), dark = matt({ color: 0x2a2f36 }), lens = new THREE.MeshBasicMaterial({ color: 0x223044 });
     const sign = new THREE.MeshBasicMaterial({ map: zone(), toneMapped: false }), warn = new THREE.MeshBasicMaterial({ map: triangle() }), paint = new THREE.MeshBasicMaterial({ map: oval(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false });
     const marks: THREE.Matrix4[] = [], turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     for (const q of gantries) {

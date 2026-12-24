@@ -66,6 +66,20 @@ Everything below passes the tests, but most of it is visual and needs a drive to
       the estimates. *Needs Julian:* the gantries we placed ourselves are pins on the map; check each spot, the rate boards, the ERP
       Charge Zone sign and the blue ovals in the lanes against the real ones.
 
+## Lighting, 0.8.0 (2026-12-24)
+
+- [ ] *Needs Julian:* frame rate on High and Ultra on the desktop (F3 shows it). It has only run on a software renderer here, where High took about half as long again per frame.
+- [ ] *Needs Julian:* the look at each time of day, and in a tunnel.
+- [x] Traffic indicators no longer float beside the car: a glow on each model's own lamps, which moves in with a crushed end.
+
+## Traffic model accuracy
+
+73 models: 10 each of saloons, SUVs, MPVs, vans, lorries and buses, 9 motorcycles, 3 bicycles and an e-scooter. Size, wheelbase, roofline, windows, lamps and
+grille follow each real vehicle, and the nearest few are drawn with more detail.
+- [ ] Next: body sides (all cars share one smooth side; no creases, shoulder line or sculpted bumpers).
+- [ ] Next: each model's own wheel design, lamp shapes (they are straight-edged panels) and mirrors.
+- [ ] Motorcycles and riders are the crudest up close.
+
 ## Roadside, horns and OBU, 0.7.0 (2026-12-24)
 
 Branch `feature/obu-roadside`. Looked at in a desktop browser and at phone size (844 x 390); never on a real phone, and nobody has listened to it.

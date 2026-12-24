@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { matt, RICH } from '../core/surface.ts';
 
 export type Random = () => number;
 /** Small repeatable random generator, so the scenery is the same on every visit. */
@@ -15,10 +16,15 @@ function leafTexture(): THREE.Texture {
   g.fillStyle = '#fff'; g.fillRect(0, 0, 30, 30);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t;
 }
-export function foliageMaterial(): THREE.MeshLambertMaterial {
-  const m = new THREE.MeshLambertMaterial({ map: leafTexture(), alphaTest: 0.4, vertexColors: true, side: THREE.DoubleSide });
+export function foliageMaterial(): THREE.Material {
+  const m = matt({ map: leafTexture(), alphaTest: 0.4, vertexColors: true, side: THREE.DoubleSide }, 0.72);
   // Light the whole crown as one rounded mass, whichever way each leaf card faces.
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+    // Rich lighting: sun behind a crown glows through the leaves.
+    if (RICH.on) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#if NUM_SUN_LIGHTS > 0
+  { float through = max(dot(-normal, sunLights[0].direction), 0.0) * 0.4 + 0.12; reflectedLight.directDiffuse += sunLights[0].color * diffuseColor.rgb * vec3(1.0, 1.1, 0.45) * through * 0.3183; }
+#endif`); };
   return m;
 }
 
