@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import { NOISE } from '../core/noise.ts';
 import { LIGHT } from '../core/sky.ts';
+import { matt, RICH, RICH_PARS, richer } from '../core/surface.ts';
 import { JOINT, LAMP_EVERY, LANE, MARGIN, SHOULDER } from './strip.ts';
 
 /** Asphalt with lane lines, wear and lamp light drawn in the shader, so they stay sharp and cost no extra geometry. */
 export function roadMaterial(): THREE.Material {
-  const m = new THREE.MeshLambertMaterial({ color: 0x4a4a4a, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const m = matt({ color: 0x4a4a4a, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   m.onBeforeCompile = sh => {
     sh.uniforms.night = LIGHT.night; sh.uniforms.horizon = LIGHT.horizon;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 road; attribute vec2 mark; varying vec4 vRoad; varying vec2 vMark; varying vec2 vPos;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoad = road; vMark = mark; vPos = uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vRoad; varying vec2 vMark; varying vec2 vPos; uniform float night; uniform vec3 horizon; ${NOISE}
+varying vec4 vRoad; varying vec2 vMark; varying vec2 vPos; uniform float night; uniform vec3 horizon; ${NOISE} ${RICH_PARS}
 float line(float x, float at, float w) { float f = fwidth(x) * 0.75; return smoothstep(w * 0.5 + f, w * 0.5 - f, abs(x - at)) * min(1.0, w / (f * 1.5)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float paint = 0.0, stud = 0.0;
@@ -40,6 +41,10 @@ float paint = 0.0, stud = 0.0;
   if (k > 0.5 && k < lanes - 0.5) { paint = max(paint, line(x, at, 0.16) * dash); stud = line(x, at, 0.12) * smoothstep(0.12 + sf, 0.0, abs(d - 8.0)); }
   paint *= 1.0 - 0.35 * near * step(0.62, vnoise(vPos * 9.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.78, 0.75), paint * 0.92);
+  // Rich lighting: tyres polish the wheel tracks, oil and fresh patches shine a little, dusty edges don't, and the stone chips stand up.
+  float track = inLane * smoothstep(0.15, 0.0, abs(across - 0.23));
+  rRough = mix(0.93 - 0.15 * track - 0.14 * inLane * smoothstep(0.12, 0.0, across) - 0.10 * patchy + 0.12 * (wear - 0.5), 0.62, paint * 0.8);
+  rBump = near * ((grit - 0.5) * 0.0045 * (1.0 - 0.45 * track) + paint * 0.002);
 }`)
       .replace('#include <opaque_fragment>', `
 {
@@ -48,24 +53,25 @@ float paint = 0.0, stud = 0.0;
   outgoingLight += diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * (pool * 1.9 + 0.10 * abs(vRoad.w)) * night;
   outgoingLight += vec3(1.0, 0.75, 0.35) * stud * night * 0.9;
   float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 6.0);
-  outgoingLight = mix(outgoingLight, horizon, graze * 0.2);                                // sheen towards the horizon
+  outgoingLight = mix(outgoingLight, horizon, graze * ${RICH.on ? '0.05' : '0.2'});                                // sheen towards the horizon
 }
-#include <opaque_fragment>`);
+#include <opaque_fragment>`); sh.fragmentShader = richer(sh.fragmentShader);
   };
   return m;
 }
 
 /** Barriers, decks and piers: concrete with stains and panel joints. */
 export function concreteMaterial(): THREE.Material {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const m = matt({ vertexColors: true });
   m.onBeforeCompile = sh => {
     sh.uniforms.night = LIGHT.night;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvWorld = (modelMatrix * vec4(position, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWorld; uniform float night; ${NOISE}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWorld; uniform float night; ${NOISE} ${RICH_PARS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { float run = vWorld.x * 0.8 + vWorld.z * 0.6, n = fbm(vec2(run * 0.25, vWorld.y * 0.7)), drip = fbm(vec2(run * 1.6, vWorld.y * 0.12));
-  diffuseColor.rgb *= 0.74 + 0.30 * n + 0.18 * drip; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.74, 0.66), smoothstep(0.5, 0.75, drip) * 0.55); }`)
-      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * 0.16 * night;\n#include <opaque_fragment>');
+  diffuseColor.rgb *= 0.74 + 0.30 * n + 0.18 * drip; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.74, 0.66), smoothstep(0.5, 0.75, drip) * 0.55);
+  rRough = 0.94 - 0.18 * smoothstep(0.5, 0.75, drip); rBump = (n * 0.012 + vnoise(vec2(run * 9.0, vWorld.y * 9.0)) * 0.0016) * (1.0 - smoothstep(0.02, 0.3, fwidth(run))); }`)
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.0, 0.72, 0.42) * 0.16 * night;\n#include <opaque_fragment>'); sh.fragmentShader = richer(sh.fragmentShader);
   };
   return m;
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { matt } from '../core/surface.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LAMP_EVERY, type Strip } from '../roads/strip.ts';
 import { LAMP_H, lampAt, REACH } from './lamps.ts';
@@ -27,7 +28,7 @@ interface Tile { x: number; z: number; group: THREE.Group; plants: THREE.Instanc
 export class Scenery {
   readonly group = new THREE.Group();
   private tiles = new Map<string, Tile>(); private cells = new Map<string, [Strip, number][]>(); private net: Network;
-  private head = new THREE.MeshBasicMaterial({ color: 0xffffff }); private leaves = foliageMaterial(); private steel = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 });
+  private head = new THREE.MeshBasicMaterial({ color: 0xffffff }); private leaves = foliageMaterial(); private steel = matt({ color: 0x9aa0a6 });
   private glow = new THREE.PointsMaterial({ map: glowTexture(), size: 7, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
   private shapes = { rain: rainTree(), tall: tallTree(), bushes: bush(), double: lampShape(true), single: lampShape(false) }; private heads = { double: headShape(true), single: headShape(false) };
 

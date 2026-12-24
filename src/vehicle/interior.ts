@@ -3,6 +3,7 @@ import { LAMPS, type Lamp } from './damage.ts';
 import { drawLamps } from '../ui/lamps.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleSpec } from './spec.ts';
+import { matt } from '../core/surface.ts';
 
 /**
  * The Aldis from the driver's seat: dashboard with a rev counter and speedometer that work, a centre screen and climate controls, steering
@@ -62,7 +63,7 @@ export class Interior {
     box('plastic', 1.4, 0.02, 2.1, 0, 0.3, 0.18);
     // Accelerator and brake under the dashboard.
     box('metal', 0.07, 0.11, 0.015, D + 0.08, 0.42, -0.55, -0.6); box('metal', 0.12, 0.06, 0.015, D - 0.08, 0.44, -0.55, -0.6);
-    const mats = { plastic: new THREE.MeshLambertMaterial({ color: 0x26272b }), soft: new THREE.MeshLambertMaterial({ color: 0x36373c }), trim: new THREE.MeshLambertMaterial({ color: 0x47484d }), lining: new THREE.MeshLambertMaterial({ color: 0xc4c0b8 }),
+    const mats = { plastic: matt({ color: 0x26272b }), soft: matt({ color: 0x36373c }), trim: matt({ color: 0x47484d }), lining: matt({ color: 0xc4c0b8 }),
       metal: new THREE.MeshStandardMaterial({ color: 0x9aa0a7, metalness: 0.8, roughness: 0.35 }), glow: new THREE.MeshBasicMaterial({ color: 0x1a4a6e }), red: new THREE.MeshBasicMaterial({ color: 0xb02020 }) };
     for (const k of Object.keys(parts) as (keyof typeof parts)[]) if (parts[k].length) { const g = mergeGeometries(parts[k]); g.computeVertexNormals(); this.group.add(new THREE.Mesh(g, mats[k])); }
 

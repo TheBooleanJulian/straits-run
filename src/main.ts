@@ -7,6 +7,8 @@ import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
+import { Finish } from './core/post.ts';
+import { RICH, softFog } from './core/surface.ts';
 import { Buildings } from './game/buildings.ts';
 import { nearSpot, placeChecks, type Check, type Spot } from './game/checks.ts';
 import { gate, scrap } from './game/gate.ts';
@@ -66,11 +68,11 @@ const clockText = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 
 async function boot() {
   await RAPIER.init();
   const settings = loadSettings(), params = new URLSearchParams(location.search), [net, city] = await Promise.all([loadNetwork('/roads/network.bin'), Buildings.load('/roads/buildings.bin')]); credits(net.source);
-  const canvas = $<HTMLCanvasElement>('view');
+  const canvas = $<HTMLCanvasElement>('view'); RICH.on = QUALITY[settings.quality].rich; if (RICH.on) softFog(); // before any material is made
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky, sc = sun.shadow.camera; sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.near = 10; sc.far = 320; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null, heavy = 0, tooSlow = false;
   const ground = new Ground(net.strips); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
@@ -142,6 +144,8 @@ async function boot() {
   const apply = () => {
     const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio)); renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
+    // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
+    if (q.rich && RICH.on && !tooSlow) finish ??= new Finish(); else { finish?.free(); finish = null; } $('quality-note').hidden = q.rich === RICH.on;
     fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; fleet.close = q.close; input.sensitivity = settings.steer; resize();
     const rush = RUSH[settings.time]; traffic.pace = rush.pace; traffic.tide(rush.tide);
     traffic.target = Math.round((race ? Math.min(rush.cars, 60) * 0.7 : rush.cars) * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
@@ -182,6 +186,8 @@ async function boot() {
   const frame = (t: number) => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (t - before) / 1000)); if (t - before > 0) { frames.push(t - before); if (frames.length > 240) frames.shift(); } before = t;
+    // A graphics card that can't keep up (under about 30 frames a second for some seconds) loses the finishing passes, not the lighting.
+    if (finish && !paused && !document.hidden && frames.length >= 120 && ++heavy % 60 === 0) { const mid = [...frames.slice(-120)].sort((a, b) => a - b)[60]; if (mid > 32) { if (heavy > 240) { tooSlow = true; apply(); $('slow-note').hidden = false; } } else heavy = 0; }
     const q = QUALITY[settings.quality]; let work = 0;
     if (!paused) {
       input.update(dt); acc += dt;
@@ -217,7 +223,7 @@ async function boot() {
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !!here && !!(here.strip.flags[here.i] & FLAG.roof);
     model.cockpit(chase.view === 'driver'); chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
-    light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(pos, light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
+    light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
     scenery.update(pos.x, pos.z, q.draw, q.scenery); city.update(pos.x, pos.z, q.draw); fleet.update(traffic.cars, (1 - k) * STEP, chase.camera.position, traffic.clock);
     if (sound) {
       sound.setLive(playing && !paused);
@@ -243,7 +249,7 @@ async function boot() {
     // Steam, then smoke, from the shut line at the back of the bonnet; it lingers and drifts while the car moves on.
     { const v = car.body.linvel(), cam = chase.camera; bay.set(0, 0.92 - TUNER.cgHeight, -TUNER.body.length / 2 + 1.0); model.group.localToWorld(bay);
       smoke.update(paused ? 0 : dt, car.damage.smoke(), bay, v, renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), 0.35 + 0.65 * (1 - sky.look.night) * light.now, Math.min(1, tel.rpm / TUNER.redline), chase.view === 'driver' || chase.view === 'bonnet' ? 0.3 : 1); }
-    renderer.render(scene, chase.camera); skids.drawn();
+    if (finish) finish.render(renderer, scene, chase.camera, sky.from, sun.color, sky.open * (1 - sky.look.night * 0.85) * 1.4); else renderer.render(scene, chase.camera); skids.drawn();
     if (mirrorOn && !inside) mirror.show(renderer, mirrorBox);
 
     if (t - hudAt > 66 && playing) {

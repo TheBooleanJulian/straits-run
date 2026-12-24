@@ -55,6 +55,13 @@ over one lane if there is room. Other drivers answer back (`src/traffic/temper.t
 hit them and they flash or honk, from a double tap to leaning on it; dawdle in the fast lane and they flash first. Horns and passing
 engines come from where the vehicle is, fade and dull with distance, and shift in pitch as they pass (`src/audio/carsound.ts`).
 
+## Lighting
+
+High and Ultra graphics use physically based lighting ([before and after](docs/lighting.jpg), [sunset](docs/lighting-sunset.jpg)): rough asphalt with polished wheel tracks, window
+glass that mirrors the sky, clear-coated paint, leaves that glow against the sun, and shadows out to about 400 m in two maps (`SunLight`
+from three.js). `src/core/post.ts` adds contact shadows, a glow round lamps, sunlit haze and a light colour grade. Low and Medium keep the
+plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of those. Changing between Medium and High finishes on the next page load.
+
 ## Races
 
 The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the
