@@ -1,0 +1,24 @@
+// Draws the view from the Aldis's driver's seat into a PNG, without a browser: node --experimental-strip-types tools/render-cockpit.ts out.png
+import { writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
+(globalThis as any).document = { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };
+import * as THREE from 'three';
+const { CarModel } = await import('../src/vehicle/model.ts');
+const { TUNER } = await import('../src/vehicle/spec.ts');
+const W = 900, H = 500, img = new Uint8Array(W * H * 3), depth = new Float32Array(W * H).fill(1e9);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) img.set(y < H * 0.45 ? [150, 185, 215] : [90, 92, 95], (y * W + x) * 3);
+const car = new CarModel(TUNER); car.cockpit(true); car.update([0, 1, 2, 3].map(i => ({ x: (i % 2 ? 1 : -1) * 0.78, y: -0.46 + 0.33 + 0.15, z: (i < 2 ? -1 : 1) * 1.36 })), [0, 0, 0, 0], 0.15, 0, false, 0); car.group.updateMatrixWorld(true);
+const cam = new THREE.PerspectiveCamera(70, W / H, 0.05, 100); cam.position.copy(car.interior.eye); cam.lookAt(car.interior.eye.x, car.interior.eye.y - 0.6, car.interior.eye.z - 20); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+const light = new THREE.Vector3(-0.4, 0.8, 0.45).normalize();
+car.group.traverseVisible(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material]; if ((mats[0] as any).transparent) return;
+  const g = m.geometry, p = g.attributes.position, idx = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i), groups = g.groups.length ? g.groups : [{ start: 0, count: idx.length, materialIndex: 0 }];
+  for (const gr of groups) { const mat = (mats[gr.materialIndex ?? 0] ?? mats[0]) as any; if (!mat.visible) continue; const c = (mat.color as THREE.Color).clone(); if (mat.map) c.setHex(0x111111);
+    for (let i = gr.start; i + 2 < gr.start + gr.count; i += 3) { const v = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(p, idx[i + k]).applyMatrix4(m.matrixWorld)); const n = new THREE.Vector3().crossVectors(v[1].clone().sub(v[0]), v[2].clone().sub(v[0])).normalize(); const lit = 0.4 + 0.6 * Math.abs(n.dot(light));
+      const col = [c.r, c.g, c.b].map(x => Math.min(255, Math.pow(Math.min(1, x), 1 / 2.2) * 255 * lit)); const s = v.map(q => { const e = q.clone().applyMatrix4(cam.matrixWorldInverse); const pr = e.clone().applyMatrix4(cam.projectionMatrix); return [(pr.x + 1) / 2 * W, (1 - pr.y) / 2 * H, -e.z] as const; });
+      if (s.some(q => q[2] < 0.05)) continue; const area = (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[2][0] - s[0][0]) * (s[1][1] - s[0][1]); if (Math.abs(area) < 1e-9) continue;
+      const x0 = Math.max(0, Math.floor(Math.min(...s.map(a => a[0])))), x1 = Math.min(W - 1, Math.ceil(Math.max(...s.map(a => a[0])))), y0 = Math.max(0, Math.floor(Math.min(...s.map(a => a[1])))), y1 = Math.min(H - 1, Math.ceil(Math.max(...s.map(a => a[1]))));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5, py = y + 0.5, w0 = ((s[1][0] - px) * (s[2][1] - py) - (s[2][0] - px) * (s[1][1] - py)) / area, w1 = ((s[2][0] - px) * (s[0][1] - py) - (s[0][0] - px) * (s[2][1] - py)) / area, w2 = 1 - w0 - w1; if (w0 < 0 || w1 < 0 || w2 < 0) continue; const z = w0 * s[0][2] + w1 * s[1][2] + w2 * s[2][2], k = y * W + x; if (z >= depth[k]) continue; depth[k] = z; img.set(col, k * 3); } } } });
+const raw = Buffer.alloc((W * 3 + 1) * H); for (let y = 0; y < H; y++) Buffer.from(img.buffer, y * W * 3, W * 3).copy(raw, y * (W * 3 + 1) + 1);
+const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }), crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const chunk = (t: string, d: Buffer) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]), c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); }, head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(H, 4); head[8] = 8; head[9] = 2;
+writeFileSync(process.argv[2], Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])); console.log('ok');
