@@ -1,4 +1,4 @@
-// Draws the player's car from four sides into a PNG, without a browser: `npm run render:car` (CLOSE=1 for the nose and tail up close, PAINT=0x... for a colour).
+// Draws the player's car from four sides into a PNG, without a browser: `npm run render:car` (CLOSE=1 for the nose and tail up close, PAINT=0x... for a colour, DENT=1 to crash it first).
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 (globalThis as any).document = { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {} , set: () => true }) }) };
@@ -7,12 +7,15 @@ const { CarModel } = await import('../src/vehicle/model.ts');
 const { TUNER } = await import('../src/vehicle/spec.ts');
 const CLOSE = !!process.env.CLOSE, CW = 640, CH = CLOSE ? 420 : 400, COLS = 2, VIEWS: [number, number, string][] = CLOSE ? [[Math.PI, 0.05, 'front'], [0, 0.05, 'rear']] : [[Math.PI - 0.7, 0.18, 'front three-quarter'], [-0.7, 0.18, 'rear three-quarter'], [Math.PI, 0.04, 'front'], [0, 0.04, 'rear']];
 const W = CW * COLS, H = CH * Math.ceil(VIEWS.length / COLS), img = new Uint8Array(W * H * 3).fill(232), depth = new Float32Array(W * H).fill(-1e9);
-const car = new CarModel(TUNER, process.env.PAINT ? Number(process.env.PAINT) : undefined); car.group.updateMatrixWorld(true);
+const car = new CarModel(TUNER, process.env.PAINT ? Number(process.env.PAINT) : undefined);
+// DENT=1: a few hard knocks to the front left and the back, as a crash would leave them, to look at the crumple zones.
+if (process.env.DENT) { const hw = TUNER.body.width / 2, hl = TUNER.body.length / 2; for (let i = 0; i < 4; i++) car.dent({ x: -hw * 0.45, y: -0.1, z: -hl }, { x: 0.15, y: 0, z: 0.99 }, 0.12); for (let i = 0; i < 2; i++) car.dent({ x: hw * 0.3, y: -0.1, z: hl }, { x: 0, y: 0, z: -1 }, 0.1); }
+car.group.updateMatrixWorld(true);
 const anchors = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: x * TUNER.track / 2, y: -TUNER.cgHeight + TUNER.wheelRadius + TUNER.travel * 0.5, z: z * TUNER.wheelbase / 2 }));
 car.update(anchors, [0, 0, 0, 0], 0, 0, false, 0); car.group.updateMatrixWorld(true);
 type T = { p: THREE.Vector3[]; c: THREE.Color };
 const list: T[] = [];
-car.group.traverse(o => {
+car.group.traverseVisible(o => {
   const m = o as THREE.Mesh; if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material];
   if ((mats[0] as any).transparent) return;
   const g = m.geometry, p = g.attributes.position, idx = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i);
