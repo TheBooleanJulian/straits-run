@@ -11,6 +11,8 @@ export interface Tip { k: number; node: [number, number] }
 export type Ref = { fixed: number } | { piece: number };
 /** wheres: the expressway directions it leads to. used: how many ways use it. over: samples that stand above another road. */
 export interface Piece { strip: Strip; from: Ref; to: Ref; turn: boolean; name: string; wheres: string[]; used: number; over: number[] }
+/** Expressways that meet but have no slip road for this one movement: the shortest way between them by street is laid as well. */
+export const BY_STREET = [['AYE-W', 'CTE-N'], ['MCE-W', 'CTE-N'], ['ECP-W', 'PIE-E'], ['ECP-E', 'PIE-E'], ['PIE-W', 'TPE-E']];
 export interface Way { from: number; to: number; where: string; kind: 'U-turn' | 'rejoin' | 'onward'; metres: number }
 
 const STEP = 4, TRIM = 14, LONG = 45, KEEP_LEFT = 4.2, HALF = widthFor(1) / 2, FAR = 3200, FARTHEST = 6500, CLEAR = 6.4, LEAST = 4.9, SLOPE = 0.085, STEEP = 0.14;
@@ -68,19 +70,21 @@ export function layStreets(file: StreetFile, all: Strip[], ends: Tip[], starts: 
   /** The shortest ways from the end of a slip road: back the other way, back the same way, and to other expressways close by. */
   const find = (t: Tip) => { const near = search(t, FAR, 125); return near.length ? near : search(t, FARTHEST, 175); };
   /** far: how long a way may be. sharp: the sharpest turn, in degrees; an exit without any other way may turn right round. */
-  const search = (t: Tip, far: number, sharp: number) => {
+  const search = (t: Tip, far: number, sharp: number, every = false) => {
     const n0 = nodeOf(t), road = back(t.k), st = all[t.k], e = st.n - 1, X = `X${t.k}`, found: { tokens: (number | string)[]; k: number; where: string; metres: number }[] = [], got = new Set<string>(); if (n0 < 0 || !road) return found;
     const prev = new Map<number, number>(), cost = new Map<number, number>(), done = new Set<number>(), heap: [number, number][] = [];
     const arrive = (n: number, from: number | string, x: number, z: number, d: number) => { for (const k of startsAt.get(n) ?? []) { const where = goes.get(k)!, s = all[k]; if (got.has(where) || turnOf(x, z, s.tx[0], s.tz[0]) > sharp || noTurn.has(`${typeof from === 'number' ? tok(from) : from}>S${k}`) || Math.abs(s.y[0] - st.y[e]) > 40) continue; got.add(where); const tokens: (number | string)[] = [`S${k}`]; for (let q = from; typeof q === 'number'; q = prev.get(q) ?? X) tokens.push(tok(q)); tokens.push(X); found.push({ tokens: tokens.reverse(), k, where, metres: d }); } };
     const step = (n: number, from: number | string, x: number, z: number, d: number) => { for (const g of out[n]) { if (shut.has(g) || done.has(g) || noTurn.has(`${typeof from === 'number' ? tok(from) : from}>${tok(g)}`)) continue; const a = turnOf(x, z, dx[g], dz[g]); if (a > sharp) continue; const c = d + size[g] + (a > 125 ? 200 : a > 40 ? 20 : 0); if (c < (cost.get(g) ?? far)) { cost.set(g, c); if (typeof from === 'number') prev.set(g, from); else prev.delete(g); heap.push([c, g]); } } };
     arrive(n0, X, st.tx[e], st.tz[e], 0); step(n0, X, st.tx[e], st.tz[e], 0);
     while (heap.length) { let b = 0; for (let i = 1; i < heap.length; i++) if (heap[i][0] < heap[b][0]) b = i; const [c, g] = heap[b]; heap[b] = heap[heap.length - 1]; heap.pop(); if (done.has(g)) continue; done.add(g); arrive(B[g], g, ex[g], ez[g], c); step(B[g], g, ex[g], ez[g], c); }
-    const other = found.filter(f => f.where !== road && f.where !== opposite(road) && f.metres < (far > FAR ? far : 2000)).slice(0, 2); return found.filter(f => f.where === road || f.where === opposite(road) || other.includes(f));
+    if (every) return found; const other = found.filter(f => f.where !== road && f.where !== opposite(road) && f.metres < (far > FAR ? far : 2000)).slice(0, 2); return found.filter(f => f.where === road || f.where === opposite(road) || other.includes(f));
   };
 
   const why: Record<string, number> = {}; let pieces: Piece[] = [], ways: Way[] = [];
   for (let pass = 0; pass < 150; pass++) {
-    const paths = ends.flatMap(t => find(t).map(f => ({ ...f, end: t.k }))); ways = paths.map(p => ({ from: p.end, to: p.k, where: p.where, kind: p.where === back(p.end) ? 'rejoin' : p.where === opposite(back(p.end)) ? 'U-turn' : 'onward', metres: Math.round(p.metres) }));
+    const paths = ends.flatMap(t => find(t).map(f => ({ ...f, end: t.k })));
+    for (const [a, b] of BY_STREET) { if (paths.some(p => back(p.end) === a && p.where === b)) continue; const best = ends.filter(t => back(t.k) === a).flatMap(t => search(t, FARTHEST, 125, true).filter(f => f.where === b).map(f => ({ ...f, end: t.k }))).sort((p, q) => p.metres - q.metres)[0]; if (best) paths.push(best); }
+    ways = paths.map(p => ({ from: p.end, to: p.k, where: p.where, kind: p.where === back(p.end) ? 'rejoin' : p.where === opposite(back(p.end)) ? 'U-turn' : 'onward', metres: Math.round(p.metres) }));
     if (!pass) say(`the map has a way back for ${new Set(ways.map(w => w.from)).size} of ${ends.length} exits, ${ways.filter(w => w.kind === 'U-turn').length} with a U-turn`);
     // Runs of edges that are always driven one after another make one stretch.
     const next = new Map<number | string, Set<number | string>>(), last = new Map<number | string, Set<number | string>>(), put = <K, V>(m: Map<K, Set<V>>, k: K, v: V) => { const s = m.get(k); if (s) s.add(v); else m.set(k, new Set([v])); };
@@ -141,6 +145,8 @@ export function layStreets(file: StreetFile, all: Strip[], ends: Tip[], starts: 
         for (const h of index.at(st.x[i], st.z[i], HALF + 0.3)) { if (joins(p, h.strip, i, st)) continue; let l = levelAt(h), mine = lv[a]; if (l === mine && h.strip.kind !== 'ramp') { /* one of them is a bridge whose tag stops short of here */ for (let d = 1; d <= 14 && l === mine; d++) { mine = lines[q][i - d]?.[2] || lines[q][i + d]?.[2] || mine; for (const e of [h.i - d, h.i + d]) if (l === lv[a] && e >= 0 && e < h.strip.n) l = levelAt({ ...h, i: e }) || l; } }
           // A bridge tag may also run a few metres on, to where the street is already level with the slip road beside it.
           if (l !== mine && h.strip.kind === 'ramp' && st.tx[i] * h.strip.tx[h.i] + st.tz[i] * h.strip.tz[h.i] > 0.9) for (let d = -3; d <= 3; d++) if (i + d >= 0 && i + d < st.n && lv[a + d] === l) mine = l;
+          // Side by side at different heights, with no more than the edges touching, is neither over nor under.
+          if (l !== mine && h.strip.kind === 'ramp' && st.tx[i] * h.strip.tx[h.i] + st.tz[i] * h.strip.tz[h.i] > 0.9 && Math.abs(h.lateral) > h.strip.half[h.i] + HALF - 0.6) continue;
           if (l === mine) { if (h.strip.kind === 'carriageway') { if (h.y > 5.6) hi[a] = Math.min(hi[a], h.y - CLEAR); else if (h.y < -5) lo[a] = Math.max(lo[a], h.y + CLEAR); else if (touch(p, i, h.strip)) { if (Number.isNaN(pin[a])) pin[a] = h.y - 0.02; } else blame(a, 'expressway on the level', 50); } else if (Number.isNaN(pin[a])) pin[a] = h.y - 0.02; } else if (mine > l) lo[a] = Math.max(lo[a], h.y + CLEAR); else hi[a] = Math.min(hi[a], h.y - CLEAR); }
         for (const h of own.at(st.x[i], st.z[i], HALF + 1)) { const m = num.get(h.strip)!; if (m === q) continue; const o = pieces[m], b = first[m] + h.i, near = same(p.from, o.from) || same(p.to, o.to) || same(p.from, { piece: m }) || same(p.to, { piece: m }) || same(o.from, { piece: q }) || same(o.to, { piece: q }); if (lv[a] === lv[b] || near) ties.push([a, b]); else if (lv[a] > lv[b]) over.push([a, b]); } } });
     const y = Float64Array.from(want); for (let i = 0; i < n; i++) if (!Number.isNaN(pin[i])) y[i] = pin[i];
