@@ -29,6 +29,8 @@ export function planBridges(net: Network, lines: BridgeLine[]): Span[] {
       if (start < 0) return; const hits = under.slice(start, last + 1).flat(); start = -1; if (!hits.length) return;
       const top = Math.max(...hits.map(h => h.y)), low = Math.min(...hits.map(h => h.y));
       if (top - low > 3) return; // two roads at different levels here: the network already has a bridge, or this is a tangle we leave alone
+      // A street the player can drive over here is already a bridge of its own.
+      let driven = 0; for (let k = first; k <= end; k++) if (net.index.at(pts[k][0], pts[k][1], b.w / 2).some(h => h.strip.junction && h.y > top + 3)) driven++; if (driven > (end - first + 1) * 0.5) return;
       const from = Math.max(0, first - 6), to = Math.min(pts.length - 1, end + 6), line = pts.slice(from, to + 1), piers: [number, number][] = [line[0], line[line.length - 1]];
       // A pier in each gap between carriageways that is wide enough to stand in.
       for (let k = first + 1, gap = -1; k <= end; k++) { const clear = !under[k].length; if (clear && gap < 0) gap = k; if (!clear && gap >= 0) { if (k - gap >= 2) piers.push(pts[Math.floor((gap + k) / 2)]); gap = -1; } }

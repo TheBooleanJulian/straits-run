@@ -47,10 +47,9 @@ Everything below passes the tests, but most of it is visual and needs a drive to
 - [~] **Expressway junctions.** Slip roads that split off another slip road were wrongly treated as closed, so many real links
       (for example PIE eastbound to the CTE and the KPE) were shut. They are open now: 44 movements between expressways, and
       `tests/junctions.test.ts` drives every one. BKE southbound to KJE westbound by Woodlands Road was only ever found by running
-      backwards along a slip road, so movements may no longer do that (43 now; `src/game/moves.ts`). Some real movements are missing
-      from the map data itself, where the OpenStreetMap extract stops a link short (TPE eastbound exit 1 to the PIE, PIE westbound
-      exit 12 to the KPE, AYE exit 22 to the PIE, and BKE southbound exit 5 to the KJE); each has a pin on the map.
-      *Needs:* a fresh Overpass extract in `data/source/`, which this environment couldn't download.
+      backwards along a slip road, so movements may no longer do that (43 now; `src/game/moves.ts`).
+      With the fresh street data (0.11.0) the links the old map cut short are joined. 16 movements between expressways are still
+      missing: `npm run audit:roads` lists them.
 - [x] **Mouse pointer disappears on the map.** Not reproduced; the map now draws its own crosshair under a mouse, and the cursor
       changes while dragging. *Needs Julian:* confirm on Windows.
 - [~] **Merge lane markings.** Where a slip road lies inside the lanes of the road it joins or leaves, its edge line is no longer
@@ -62,9 +61,14 @@ Everything below passes the tests, but most of it is visual and needs a drive to
 
 ### Changes
 
-- [~] **Exits must not just stop.** 126 links across street junctions (26 U-turns) from 118 of the 283 exits that stopped at a
-      street; with the junction fix, 140 of 374 exits are still closed (307 before). The rest stop at a glowing screen. A link is
-      left out where it would cross another road or a building, or turn tighter than 6 m.
+- [~] **Exits must not just stop.** Exits now follow the real streets to a way back up (0.11.0). Of 203 exits off the expressways
+      186 are open (127 before), 138 have a U-turn (31 before) and 147 a way back on in the same direction (90 before).
+      `npm run check:ways` drives the way back from all 165 that have one. *Needs Julian:* the pins at KPE exit 6, TPE exits 5 and 1
+      and PIE exit 31.
+  - [ ] Still closed (17): AYE-W 1A, 15A, 17, 22, 24; BKE-N 10B; CTE-N 7B, 16; ECP-E 2A, 10A; ECP-W 2A, 7A and one without a number;
+        KPE-N 5, 6; PIE-W 16; SLE-E 3.
+  - [ ] Another 20 are open but only lead on to another road, with no way back to the expressway they left.
+  - [ ] BKE-S 9 and PIE-W 20A lost their U-turn; the way back on in the same direction is still there.
 - [x] **Make invisible walls visible:** a glowing, translucent screen in the accent colour wherever the drivable area ends.
 - [x] **Corolla-sized car.** Proportions of a current Corolla-class saloon (roof 1.43 m, steeper windscreen, roof peak over the
       front seats, short boot). No Toyota name, badge or styling, because of the commercial licence. Handling unchanged.
