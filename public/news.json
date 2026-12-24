@@ -1,4 +1,10 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.17.0", "type": "release", "version": "0.17.0", "date": "2026-12-24", "title": { "en": "Rain" }, "changes": [
+    { "kind": "new", "text": { "en": "Six kinds of weather, from clear to a thunderstorm. Wet roads are slippery." } },
+    { "kind": "new", "text": { "en": "Windscreen wipers, and raindrops on the camera that blow away with speed." } },
+    { "kind": "new", "text": { "en": "High and Max traffic." } },
+    { "kind": "improved", "text": { "en": "Overhead signs span the road, with an arrow over each lane. Trees line the middle of the expressways." } },
+    { "kind": "improved", "text": { "en": "Smoke from a damaged car is thinner, and the picture adjusts itself to stay smooth on slower computers." } } ] },
   { "id": "0.16.0", "type": "release", "version": "0.16.0", "date": "2026-12-24", "title": { "en": "Races that show the way" }, "changes": [
     { "kind": "new", "text": { "en": "Arrows on and over the road lead you to every turn in a race, and see-through walls mark the wrong exits." } },
     { "kind": "new", "text": { "en": "Your on-board unit gives directions in a race, with a chime before each turn." } },

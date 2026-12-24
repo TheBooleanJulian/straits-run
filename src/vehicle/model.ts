@@ -1,3 +1,4 @@
+import { Wipers } from './wipers.ts';
 import * as THREE from 'three';
 import { curve, mirror, skin, type P } from './shape.ts';
 import type { VehicleSpec } from './spec.ts';
@@ -40,6 +41,7 @@ export class CarModel {
   /** The bumpers, front and back: the parts that come away with each, and what shows behind once it has gone. */
   private bumpers: { parts: THREE.Mesh[]; behind: THREE.Mesh[]; off: boolean }[] = [];
   /** The door mirrors, left and right: their parts, and the glass that main.ts shows the view behind on. */
+  wipers!: Wipers;
   readonly mirrors: { parts: THREE.Mesh[]; glass: THREE.Mesh; at: THREE.Vector3; off: boolean }[] = [];
   /** Lamps broken in a crash: front, back. */
   private broken = [false, false];
@@ -110,6 +112,9 @@ export class CarModel {
     const cz = [-0.98, -0.91, -0.84, -0.72, -0.6, -0.48, -0.36, -0.24, -0.12, -0.02, 0.08, 0.2, 0.28, 0.39, 0.5, 0.61, 0.72, 0.82, 0.92, 1.02, 1.12, 1.21, 1.3, 1.38, 1.46], roofline = (z: number) => base + spline([[-0.98, 0.92], [-0.12, 1.42], [0.3, 1.435], [0.66, 1.41], [1.46, 1.0]], z);
     const cabin = cz.map(z => { const top = roofline(z), sill = belt(z) - 0.012, k = Math.min(1, Math.max(0, (top - sill) / 0.5)), foot = W / 2 - 0.11 - 0.05 * Math.max(0, z - 0.6), wt = foot - 0.19 * k - 0.02; return mirror([[foot, sill], [wt + 0.02, top - 0.035], [wt - 0.05, top], [wt * 0.5, top + 0.02], [0, top + 0.026]], z); });
     this.group.add(skin(cabin, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j); if (col === 0) return z >= -0.84 && z < 1.12 && z !== 0.2 ? 1 : 0; if (col === 1) return 0; return z < -0.12 || (z >= 0.72 && z < 1.46) ? 1 : 0; }, [body, glass]));
+    // The windscreen's own surface, for the wipers and the rain on it: x metres right of the middle, up metres from its foot.
+    { const z0 = -0.965, z1 = -0.15, tall = Math.hypot(z1 - z0, roofline(z1) - roofline(z0)), zAt = (up: number) => z0 + ((z1 - z0) * up) / tall, half = (up: number) => { const z = zAt(up), top = roofline(z), k = Math.min(1, Math.max(0, (top - belt(z) + 0.012) / 0.5)); return W / 2 - 0.11 - 0.19 * k - 0.02; };
+      this.wipers = new Wipers((x, up) => { const wt = half(up), a = Math.min(1, Math.abs(x) / wt), rise = a < 0.5 ? 0.026 - 0.012 * a : 0.02 - ((a - 0.5) / 0.5) * 0.034; return new THREE.Vector3(x, roofline(zAt(up)) + rise + 0.006, zAt(up)); }, tall, up => half(up) - 0.07); this.group.add(this.wipers.group); }
     // The cabin from inside, for the driver's-seat view: trimmed A, B and C pillars and a roof lining, a little inside the outer skin, open where the glass is.
     const inner = cz.map(z => { const top = roofline(z), sill = belt(z) - 0.012, k = Math.min(1, Math.max(0, (top - sill) / 0.5)), foot = W / 2 - 0.11 - 0.05 * Math.max(0, z - 0.6) - 0.035, wt = foot - 0.19 * k - 0.02;
       return mirror([[foot, sill - 0.01], [wt + 0.015, top - 0.06], [wt - 0.06, top - 0.03], [wt * 0.5, top - 0.012], [0, top - 0.008]], z); });

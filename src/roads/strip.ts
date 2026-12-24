@@ -64,8 +64,9 @@ export interface Frame { x: number; y: number; z: number; tx: number; tz: number
 
 export function frameAt(st: Strip, s: number): Frame {
   s = clamp(s, 0, st.s[st.n - 1]);
-  let lo = 0, hi = st.n - 1;
-  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (st.s[m] <= s) lo = m; else hi = m; }
+  // Samples are nearly evenly spaced, so start from where this one ought to be and step to where it is.
+  const at = st.s, last = st.n - 1; let lo = Math.min(last - 1, Math.floor((s / (at[last] || 1)) * last)); if (!(lo > 0)) lo = 0;
+  while (lo > 0 && at[lo] > s) lo--; while (lo < last - 1 && at[lo + 1] <= s) lo++; const hi = Math.min(last, lo + 1);
   const t = (s - st.s[lo]) / (st.s[hi] - st.s[lo] || 1);
   const tx = lerp(st.tx[lo], st.tx[hi], t), tz = lerp(st.tz[lo], st.tz[hi], t), d = Math.hypot(tx, tz) || 1;
   return { x: lerp(st.x[lo], st.x[hi], t), y: lerp(st.y[lo], st.y[hi], t), z: lerp(st.z[lo], st.z[hi], t),
