@@ -5,6 +5,8 @@ import { matt } from '../core/surface.ts';
 import { Interior } from './interior.ts';
 import { pool } from '../core/glow.ts';
 import { cutBumper } from './cut.ts';
+import { spline } from '../traffic/bodies.ts';
+import { tube, tyre as roundTyre, turned, at as station } from '../traffic/round.ts';
 
 /**
  * An original compact saloon, modelled in code, with the proportions of a current Corolla-class saloon (about 4.6 m long, 1.8 m wide,
@@ -50,30 +52,39 @@ export class CarModel {
     const rim = new THREE.MeshStandardMaterial({ color: 0xa9afb6, metalness: 0.9, roughness: 0.28 }), rubber = new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.92 });
 
     // Lower body. Heights are above the ground; stations bunch up at the nose and tail, where the skin curves fastest, and round the wheels so the arches are round.
-    const zs = [-h, -h + 0.02, -h + 0.05, -h + 0.09, -h + 0.14, -h + 0.21, -h + 0.3, -h + 0.42, -0.62, -0.3, 0, 0.3, 0.6, h - 0.42, h - 0.3, h - 0.2, h - 0.12, h - 0.06, h - 0.025, h];
-    for (const c of [-wb, wb]) { zs.push(c - R - 0.004, c + R + 0.004); for (let k = 0; k <= 12; k++) zs.push(c - R * Math.cos((k / 12) * Math.PI) * 0.9995); }
+    const zs = [-h, -h + 0.02, -h + 0.05, -h + 0.09, -h + 0.14, -h + 0.21, -h + 0.3, -h + 0.42, -0.85, -0.74, -0.62, -0.5, -0.38, -0.26, -0.13, 0, 0.13, 0.26, 0.38, 0.5, 0.6, 0.72, 0.84, h - 0.42, h - 0.3, h - 0.2, h - 0.12, h - 0.06, h - 0.025, h];
+    for (const c of [-wb, wb]) { zs.push(c - R - 0.004, c + R + 0.004); for (let k = 0; k <= 18; k++) zs.push(c - R * Math.cos((k / 18) * Math.PI) * 0.9995); }
     zs.sort((a, b) => a - b);
     // A blunt nose rising to a long bonnet, a waistline that climbs gently to the boot, and a squared-off boot lid that drops sharply to the tail, as on the Corolla Altis.
-    const belt = (z: number) => curve([[-h, 0.62], [-h + 0.07, 0.715], [-h + 0.22, 0.765], [-h + 0.5, 0.79], [-wb, 0.82], [-0.98, 0.9], [-0.6, 0.93], [0.6, 0.96], [wb, 0.99], [h - 0.3, 1.0], [h - 0.09, 0.995], [h - 0.025, 0.965], [h, 0.93]], z) + base;
-    const wide = (z: number) => (W / 2) * curve([[-h, 0.79], [-h + 0.05, 0.86], [-h + 0.14, 0.925], [-h + 0.42, 0.97], [-wb, 0.99], [0, 0.965], [wb, 1], [h - 0.35, 0.98], [h - 0.12, 0.95], [h - 0.03, 0.91], [h, 0.88]], z);
+    const belt = (z: number) => spline([[-h, 0.62], [-h + 0.07, 0.715], [-h + 0.22, 0.765], [-h + 0.5, 0.79], [-wb, 0.82], [-0.98, 0.9], [-0.6, 0.93], [0.6, 0.96], [wb, 0.99], [h - 0.3, 1.0], [h - 0.09, 0.995], [h - 0.025, 0.965], [h, 0.93]], z) + base;
+    const wide = (z: number) => (W / 2) * spline([[-h, 0.79], [-h + 0.05, 0.86], [-h + 0.14, 0.925], [-h + 0.42, 0.97], [-wb, 0.99], [0, 0.965], [wb, 1], [h - 0.35, 0.98], [h - 0.12, 0.95], [h - 0.03, 0.91], [h, 0.88]], z);
     /** Half a cross-section of the lower body at z, from the sill up and over to the centre of the bonnet or boot. */
-    const prof = (z: number): [number, number][] => {
+    const coarse = (z: number): { pts: [number, number][]; arch: number } => {
       const w = wide(z), t = belt(z), near = Math.min(Math.abs(z + wb), Math.abs(z - wb)), flare = 0.028 * Math.exp(-((near / 0.45) ** 2));
-      const arch = near < R ? axle + Math.sqrt(R * R - near * near) : -9, sill = base + curve([[-h, 0.24], [-h + 0.2, 0.17], [h - 0.35, 0.18], [h, 0.34]], z), y = (v: number) => Math.max(v, arch);
-      const deck = t + curve([[-h, 0.005], [-h + 0.5, 0.035], [-0.6, 0.06], [h - 0.3, 0.03], [h, 0.01]], z);
-      return [[w * 0.95 + flare, y(sill)], [w + flare, y(sill + 0.1)], [w + flare, y(sill + (t - sill) * 0.55)], [w * 0.985 + flare, y(t - 0.09)], [w * 0.955 + flare * 0.6, Math.max(t - 0.025, arch + 0.012)], [w * 0.88, t + 0.006], [w * 0.62, deck], [w * 0.3, deck + 0.012], [0, deck + 0.015]];
+      const arch = near < R ? axle + Math.sqrt(R * R - near * near) : -9, sill = base + spline([[-h, 0.24], [-h + 0.2, 0.17], [h - 0.35, 0.18], [h, 0.34]], z), y = (v: number) => Math.max(v, arch);
+      const deck = t + spline([[-h, 0.005], [-h + 0.5, 0.035], [-0.6, 0.06], [h - 0.3, 0.03], [h, 0.01]], z);
+      return { arch, pts: [[w * 0.95 + flare, y(sill)], [w + flare, y(sill + 0.1)], [w + flare, y(sill + (t - sill) * 0.55)], [w * 0.985 + flare, y(t - 0.09)], [w * 0.955 + flare * 0.6, Math.max(t - 0.025, arch + 0.012)], [w * 0.88, t + 0.006], [w * 0.62, deck], [w * 0.3, deck + 0.012], [0, deck + 0.015]] };
     };
+    /** The same with SUB points for each one, on a smooth curve through them, so the sides and the shoulder are rounded and not folded. */
+    const SUB = 3, known = new Map<number, [number, number][]>();
+    const prof = (z: number): [number, number][] => { let out = known.get(z); if (out) return out; const { pts: q, arch } = coarse(z), n = q.length; out = [];
+      for (let i = 0; i < n - 1; i++) for (let k = 0; k < SUB; k++) { const t = k / SUB, a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = i + 2 < n ? q[i + 2] : [-q[n - 2][0], q[n - 2][1]];
+        const on = (m: 0 | 1) => { const v = 0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t * t * t), slack = m ? 0.004 : 0.012; return Math.max(Math.min(b[m], c[m]) - (m ? 0 : slack), Math.min(Math.max(b[m], c[m]) + slack, v)); }; out.push(k ? [on(0), Math.max(on(1), arch)] : b); }
+      out.push(q[n - 1]); known.set(z, out); return out; };
     const rows = zs.map(z => mirror(prof(z), z));
-    const cap = (row: P[], front: boolean) => { const mid: P = [0, (row[0][1] + row[8][1]) / 2, row[0][2] + (front ? -0.035 : 0.03)], g = new THREE.BufferGeometry(), v: number[] = []; for (let i = 0; i < row.length; i++) { const a = row[i], b = row[(i + 1) % row.length]; v.push(...mid, ...(front ? b : a), ...(front ? a : b)); } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, body); m.castShadow = true; this.group.add(m); };
-    this.group.add(skin(rows, (i, j) => zs[i] > -0.97 && zs[i + 1] < 1.45 && j >= 5 && j <= 10 ? 1 : 0, [body, this.under = body.clone()])); cap(rows[0], true); cap(rows[rows.length - 1], false); // the top of the lower body under the cabin is hidden from the driver's seat
+    /** The very front and back: rings closing in on the middle, bulging a little, shaded as one smooth face. */
+    const BULGE = [0.035, 0.03], dome = (wm: number) => 1 - (1 - wm) ** 2;
+    const cap = (row: P[], front: boolean) => { const my = (row[0][1] + row[(row.length - 1) / 2][1]) / 2, g = new THREE.BufferGeometry(), v: number[] = [], idx: number[] = [], m2 = row.length, N = 6; for (let k = 0; k <= N; k++) { const t = k / N; for (const [x, yy, z] of row) v.push(x * (1 - t), yy + (my - yy) * t, z + (front ? -BULGE[0] : BULGE[1]) * dome(t)); }
+      for (let k = 0; k < N; k++) for (let i = 0; i < m2; i++) { const a = k * m2 + i, b = k * m2 + ((i + 1) % m2), c = a + m2, d = b + m2; if (front) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, body); m.castShadow = true; this.group.add(m); };
+    this.group.add(skin(rows, (i, j) => zs[i] > -0.97 && zs[i + 1] < 1.45 && j >= 5 * SUB && j < 11 * SUB ? 1 : 0, [body, this.under = body.clone()])); cap(rows[0], true); cap(rows[rows.length - 1], false); // the top of the lower body under the cabin is hidden from the driver's seat
 
     // Where the skin is, so lamps and grilles can lie on it: how far out it is at a height (on the sides), and how far forward or back it reaches at a point seen from the front or back.
     const outAt = (z: number, yy: number) => { const p = prof(z); let best = 0; for (let i = 0; i < p.length - 1; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1]; if ((yy - ay) * (yy - by) <= 0 && ay !== by) best = Math.max(best, ax + ((bx - ax) * (yy - ay)) / (by - ay)); } return best; };
     const within = (z: number, x: number, yy: number) => { const p = mirror(prof(z), z); let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if (yi > yy !== yj > yy && x < ((xj - xi) * (yy - yi)) / (yj - yi) + xi) c = !c; } return c; };
     const faceZ = (front: boolean, x: number, yy: number) => { // on the end cap, which bulges a little in the middle
-      const e = front ? -h : h, p = mirror(prof(e), e), mx = 0, my = (p[0][1] + p[8][1]) / 2;
+      const e = front ? -h : h, p = mirror(prof(e), e), mx = 0, my = (p[0][1] + p[(p.length - 1) / 2][1]) / 2;
       for (let i = 0; i < p.length; i++) { const [ax, ay] = p[i], [bx, by] = p[(i + 1) % p.length], d = (bx - ax) * (my - ay) - (mx - ax) * (by - ay); if (!d) continue;
-        const wa = ((bx - x) * (my - yy) - (mx - x) * (by - yy)) / d, wbb = ((mx - x) * (ay - yy) - (ax - x) * (my - yy)) / d, wm = 1 - wa - wbb; if (wa >= -1e-6 && wbb >= -1e-6 && wm >= -1e-6) return e + (front ? -0.035 : 0.03) * wm; }
+        const wa = ((bx - x) * (my - yy) - (mx - x) * (by - yy)) / d, wbb = ((mx - x) * (ay - yy) - (ax - x) * (my - yy)) / d, wm = 1 - wa - wbb; if (wa >= -1e-6 && wbb >= -1e-6 && wm >= -1e-6) return e + (front ? -BULGE[0] : BULGE[1]) * dome(wm); }
       return e; };
     const skinZ = (front: boolean, x: number, yy: number) => { const e = front ? -h : h, s = front ? 1 : -1; if (within(e, x, yy)) return faceZ(front, x, yy); let a = e, b = e + s * 0.45; /* short of the wheel arch */ if (!within(b, x, yy)) return b; for (let k = 0; k < 22; k++) { const m = (a + b) / 2; if (within(m, x, yy)) b = m; else a = m; } return b; };
     /** A thin panel lying on the skin, for one side (sign 1 right, -1 left): at each (u, v) in 0..1 the point gives a place seen from the end ([x, y]) or from the side ([z, y], with side true). */
@@ -94,7 +105,7 @@ export class CarModel {
 
     // Cabin: windscreen, roof, side glass and rear screen in one skin, with painted pillars.
     // Windscreen from the scuttle to just ahead of the driver, roof at its highest over the front seats, then a long rear screen down to a short boot.
-    const cz = [-0.98, -0.84, -0.6, -0.36, -0.12, 0.08, 0.2, 0.28, 0.5, 0.72, 0.92, 1.12, 1.3, 1.46], roofline = (z: number) => base + curve([[-0.98, 0.92], [-0.12, 1.42], [0.3, 1.435], [0.66, 1.41], [1.46, 1.0]], z);
+    const cz = [-0.98, -0.91, -0.84, -0.72, -0.6, -0.48, -0.36, -0.24, -0.12, -0.02, 0.08, 0.2, 0.28, 0.39, 0.5, 0.61, 0.72, 0.82, 0.92, 1.02, 1.12, 1.21, 1.3, 1.38, 1.46], roofline = (z: number) => base + spline([[-0.98, 0.92], [-0.12, 1.42], [0.3, 1.435], [0.66, 1.41], [1.46, 1.0]], z);
     const cabin = cz.map(z => { const top = roofline(z), sill = belt(z) - 0.012, k = Math.min(1, Math.max(0, (top - sill) / 0.5)), foot = W / 2 - 0.11 - 0.05 * Math.max(0, z - 0.6), wt = foot - 0.19 * k - 0.02; return mirror([[foot, sill], [wt + 0.02, top - 0.035], [wt - 0.05, top], [wt * 0.5, top + 0.02], [0, top + 0.026]], z); });
     this.group.add(skin(cabin, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j); if (col === 0) return z >= -0.84 && z < 1.12 && z !== 0.2 ? 1 : 0; if (col === 1) return 0; return z < -0.12 || (z >= 0.72 && z < 1.46) ? 1 : 0; }, [body, glass]));
     // The cabin from inside, for the driver's-seat view: trimmed A, B and C pillars and a roof lining, a little inside the outer skin, open where the glass is.
@@ -139,14 +150,15 @@ export class CarModel {
 this.sideMirror(x, base, W, body, trim, dark, amber);
       box(0.03, 0.05, 1.7, x * (W / 2 - 0.02), 0.2, 0, dark); for (const z of [0.12, 1.0]) box(0.03, 0.022, 0.17, x * (W / 2 - 0.018), 0.82, z, body); for (const z of [-0.86, 0.2, 1.08]) box(0.012, 0.5, 0.012, x * (W / 2 - 0.022), 0.57, z, dark); // handles and door gaps
     }
-    const r = spec.wheelRadius, pts = [[r * 0.66, -0.115], [r * 0.93, -0.115], [r, -0.085], [r, 0.085], [r * 0.93, 0.115], [r * 0.66, 0.115]].map(([a, b]) => new THREE.Vector2(a, b));
-    const tyre = new THREE.LatheGeometry(pts, 36), ring = new THREE.TorusGeometry(r * 0.67, 0.016, 8, 32), barrel = new THREE.CylinderGeometry(r * 0.66, r * 0.66, 0.2, 28, 1, true), disc = new THREE.CylinderGeometry(r * 0.52, r * 0.52, 0.03, 24), hub = new THREE.CylinderGeometry(0.045, 0.055, 0.05, 12), spoke = new THREE.BoxGeometry(0.03, 0.034, r * 0.62);
-    for (const g of [tyre, barrel, disc, hub]) g.rotateZ(Math.PI / 2); ring.rotateY(Math.PI / 2);
-    const inside = new THREE.MeshStandardMaterial({ color: 0x24262a, metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }), steel = new THREE.MeshStandardMaterial({ color: 0x5c6066, metalness: 0.8, roughness: 0.45 });
+    // Wheels: a tyre with rounded shoulders and tread grooves, a rim with a lip, five pairs of tapered spokes, a brake disc and a centre cap.
+    const r = spec.wheelRadius, bead = r * 0.69, rubberRing = roundTyre(r, 0.23, bead, 40), groove = turned([[r + 0.0012, -0.004], [r + 0.0012, 0.004]], 40, 1), barrel = turned([[bead * 0.97, -0.1], [bead * 0.88, 0], [bead * 0.95, 0.08]], 36, 1), lip = turned([[bead * 0.93, 0.07], [bead * 0.95, 0.1], [bead * 1.03, 0.104]], 40, 1), back = turned([[bead * 0.9, 0], [0.01, 0]], 28, 1);
+    const disc = turned([[r * 0.18, 0.02], [r * 0.53, 0.02], [r * 0.53, 0.0]], 32, 1), hub = turned([[r * 0.19, 0.055], [r * 0.185, 0.088], [r * 0.11, 0.095], [0.002, 0.097]], 24, 1), nut = new THREE.CylinderGeometry(0.009, 0.009, 0.012, 6).rotateZ(Math.PI / 2);
+    const spoke = (k: number) => { const mid = (Math.floor(k / 2) / 5) * Math.PI * 2, sg = k % 2 ? 1 : -1, on = (a: number, q: number, x: number, w: number, t: number) => station(x, Math.sin(a) * q, Math.cos(a) * q, t, w); return tube([on(mid + sg * 0.12, r * 0.13, 0.07, 0.022, 0.018), on(mid + sg * 0.13, r * 0.4, 0.083, 0.017, 0.015), on(mid + sg * 0.17, bead * 0.97, 0.09, 0.02, 0.013)], 8, 3, 3, 0); };
+    const spokes = Array.from({ length: 10 }, (_, k) => spoke(k)), inside = new THREE.MeshStandardMaterial({ color: 0x24262a, metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }), steel = new THREE.MeshStandardMaterial({ color: 0x5c6066, metalness: 0.8, roughness: 0.45, side: THREE.DoubleSide }), black = new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.9, side: THREE.DoubleSide }); rim.side = THREE.DoubleSide;
     for (let i = 0; i < 4; i++) {
-      const steer = new THREE.Group(), roll = new THREE.Group(), out = i % 2 ? 1 : -1; steer.add(roll); const put = (g: THREE.BufferGeometry, m: THREE.Material, x = 0) => { const o = new THREE.Mesh(g, m); o.position.x = x; roll.add(o); return o; };
-      put(tyre, rubber).castShadow = true; put(barrel, inside); put(disc, steel, out * 0.02); for (const x of [-0.1, 0.1]) put(ring, rim, x); for (const x of [-1, 1]) put(hub, rim, x * 0.075);
-      for (let k = 0; k < 10; k++) for (const x of [-1, 1]) { const s = put(spoke, rim, x * 0.082), a = (k * Math.PI) / 5 + (k % 2 ? 0.13 : -0.13); s.rotation.x = a; s.position.y = -Math.sin(a) * r * 0.34; s.position.z = Math.cos(a) * r * 0.34; }
+      const steer = new THREE.Group(), roll = new THREE.Group(), face = new THREE.Group(); face.rotation.y = i % 2 ? 0 : Math.PI; roll.add(face); steer.add(roll); const put = (g: THREE.BufferGeometry, m: THREE.Material, x = 0) => { const o = new THREE.Mesh(g, m); o.position.x = x; face.add(o); return o; };
+      put(rubberRing, rubber).castShadow = true; for (const x of [-0.045, 0, 0.045]) put(groove, black, x); put(barrel, inside); put(lip, rim); put(back, black); put(disc, steel); put(hub, rim); for (const g of spokes) put(g, rim);
+      for (let k = 0; k < 5; k++) { const a = ((k + 0.5) / 5) * Math.PI * 2, o = put(nut, steel, 0.09); o.position.y = Math.sin(a) * r * 0.145; o.position.z = Math.cos(a) * r * 0.145; }
       this.group.add(steer); this.wheels.push(steer);
     }
     // Soft contact shadow, so the car sits on the road even with shadows turned off.

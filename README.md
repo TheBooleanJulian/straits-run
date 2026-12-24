@@ -62,6 +62,11 @@ glass that mirrors the sky, clear-coated paint, leaves that glow against the sun
 from three.js). `src/core/post.ts` adds contact shadows, a glow round lamps, sunlit haze and a light colour grade. Low and Medium keep the
 plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of those. Changing between Medium and High finishes on the next page load.
 
+## Vehicles
+
+[docs/vehicles.md](docs/vehicles.md) lists every traffic model, what works on each type and what comes next. Each make has its own horn
+(`src/audio/horns.ts`), and the indicators tick like a relay.
+
 ## Main menu
 
 ![The main menu: Drive, Race, Settings, News, How to play and Credits beside the car on the road](docs/menu.jpg)

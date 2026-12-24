@@ -11,10 +11,16 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Vehicles, 2026-12-24
+
+- [x] Rounder motorcycles, bicycles and riders; a smoother Aldis; rounded lamps; new wheels; a horn for each make; indicator tick.
+- [ ] *Needs Julian:* frame rate on High and Ultra (close-up vehicles have about twice as many triangles), and how the horns and tick sound.
+- [ ] Next steps are in `docs/vehicles.md`.
+
 ## Main menu, 2026-12-24
 
 - [x] First version: Drive, Race, Settings, Controls and About, with the start place and time of day.
-- [x] 0.10.0: the shared game shell, with keys you can change, a tour, news and text size.
+- [x] 0.11.0: the shared game shell, with keys you can change, a tour, news and text size.
 - [ ] *Needs Julian:* on the phone, check the new menu, the tour and Pause.
 - [ ] Garage: choose a car and its paint. *Needs:* more than one car that can be driven.
 - [ ] *Needs Julian:* which other start places to offer, and whether the menu should have music.

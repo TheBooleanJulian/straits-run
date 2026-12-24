@@ -2,7 +2,8 @@ import './ui/style.css';
 import './ui/pedals.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CarSound, hornFor, type At } from './audio/carsound.ts';
+import { CarSound, type At } from './audio/carsound.ts';
+import { hornFor, hornVoice } from './audio/horns.ts';
 import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, oldChoices, QUALITY, recommended, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Time } from './core/quality.ts';
@@ -145,9 +146,9 @@ async function boot() {
   sheet.addEventListener('keydown', e => { if (shell.codes('map').includes(e.code) && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
   sheet.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } }); // controls were cleared on opening; clearing again would drop a key pressed just now
-  const input = new Input($('app'), { codes: a => shell.codes(a), reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => shell.set({ muted: !shell.settings.muted }), map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; } });
+  const input = new Input($('app'), { codes: a => shell.codes(a), reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => shell.set({ muted: !shell.settings.muted }), map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; blinkFrom = performance.now(); } });
   // Indicators switch themselves off once the wheel comes back, as in a real car.
-  let blinker: -1 | 0 | 1 = 0, turned = false; const hud = new Hud(TUNER.redline); $('camera').onclick = () => { chase.next(); canvas.focus(); };
+  let blinker: -1 | 0 | 1 = 0, turned = false, blinkFrom = 0, relay = false; const hud = new Hud(TUNER.redline); $('camera').onclick = () => { chase.next(); canvas.focus(); };
   $('debug').hidden = !debug;
 
   // Races. The clock and the order run inside the physics steps, so pausing pauses them too.
@@ -243,7 +244,8 @@ async function boot() {
     model.group.position.copy(pos); model.group.quaternion.copy(rot);
     const tel = car.telemetry, fwd = rotate(rot, { x: 0, y: 0, z: -1 }), yaw = Math.atan2(-fwd.x, -fwd.z);
     if (blinker && tel.speed > 3 && !paused) { const pull = -tel.steer * blinker * -1; if (pull > 0.035) turned = true; else if (turned && pull < 0.008) { blinker = 0; turned = false; } }
-    const flash = t % 760 < 400, left = blinker < 0 && flash, right = blinker > 0 && flash;
+    const flash = Math.max(0, t - blinkFrom) % 760 < 400; if (!paused && relay !== (!!blinker && flash)) { relay = !!blinker && flash; sound?.tick(relay); }
+    const left = blinker < 0 && flash, right = blinker > 0 && flash;
     model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt, { left, right, reverse: tel.gear < 0 });
     // The horn and the high beams go together: held, they stay on; each press asks the driver just ahead to move over.
     model.highBeam(input.horn && !paused); if (!paused && input.horn && !honking) traffic.nudge(player(), fwd.x, fwd.z); honking = input.horn;
@@ -266,7 +268,7 @@ async function boot() {
         sound.passing(traffic.cars.filter(c => c.model.power !== 'none').map(c => ({ c, d: Math.hypot(c.x - cam.position.x, c.z - cam.position.z, c.y - cam.position.y) })).filter(o => o.d < (o.c.kind.slow ? 160 : 110)).sort((a, b) => a.d - b.d).slice(0, 5)
           .map(({ c }) => ({ id: c.id, at: rel(c.x, c.y + 0.6, c.z), closing: closing(c), speed: c.speed, heavy: c.kind.slow, power: c.model.power })));
         // Horns: a driver's outburst starts one; while it sounds it follows the vehicle.
-        for (const c of traffic.cars) { if (c.honk?.horn) sound.horn(c.id, c.honk.horn, hornFor(c.kind.id), c.honk.level, rel(c.x, c.y + 0.8, c.z)); c.honk = undefined; if (sound.sounding(c.id)) sound.place(c.id, rel(c.x, c.y + 0.8, c.z), closing(c)); }
+        for (const c of traffic.cars) { if (c.honk?.horn) sound.horn(c.id, c.honk.horn, hornVoice(hornFor(c.kind.id), c.model.name), c.honk.level, rel(c.x, c.y + 0.8, c.z)); c.honk = undefined; if (sound.sounding(c.id)) sound.place(c.id, rel(c.x, c.y + 0.8, c.z), closing(c)); }
         sound.hold(input.horn);
         sound.update(dt, { rpm: tel.rpm, idle: TUNER.idle, redline: TUNER.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, skid: Math.max(...tel.skid), grounded: tel.grounded, scrape, covered }, hit);
         const j = here ? Math.floor((here.s + JOINT / 2) / JOINT) : joint; if (j !== joint && tel.grounded > 2) sound.joint(tel.speed, TUNER.wheelbase); joint = j;
