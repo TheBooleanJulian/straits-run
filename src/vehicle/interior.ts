@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LAMPS, type Lamp } from './damage.ts';
+import { Airbags } from './airbag.ts';
 import { drawLamps } from '../ui/lamps.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleSpec } from './spec.ts';
@@ -18,6 +19,8 @@ export class Interior {
   readonly eye: THREE.Vector3;
   /** The glass of the rear-view mirror on the windscreen: main.ts shows the view behind on it. */
   readonly mirror: THREE.Mesh;
+  /** Packed until a hard knock. */
+  readonly bags = new Airbags();
   private wheel = new THREE.Group();
   private needles: THREE.Group[] = [];
   private band!: HTMLCanvasElement; private bandTex!: THREE.CanvasTexture;
@@ -90,7 +93,7 @@ export class Interior {
     const column = new THREE.Group(); column.position.set(D, at(0.878), -0.42); column.rotation.x = -0.42; column.add(this.wheel);
     const shroud = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.22), mats.plastic); shroud.position.z = -0.12; column.add(shroud);
     for (const sx of [-1, 1]) { const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.014, 0.014), mats.plastic); stalk.position.set(sx * 0.11, 0.01, -0.06); column.add(stalk); }
-    this.group.add(column);
+    const pop = new THREE.Group(); pop.position.set(-0.36, at(0.93), -0.56); pop.rotation.x = -0.35; pop.add(this.bags.passenger); column.add(this.bags.driver); this.group.add(column, pop);
 
     // The rear-view mirror on the windscreen, on a short stem from the roof; its glass faces back towards the driver.
     const housing = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.075, 0.035), mats.plastic); housing.position.set(0, at(1.31), -0.2); housing.rotation.set(0.08, -0.12, 0); this.group.add(housing);
@@ -103,7 +106,7 @@ export class Interior {
   /** steer: the front wheels' angle; the steering wheel turns about fourteen times as far, up to one and a half turns. */
   update(steer: number) { this.wheel.rotation.z = Math.max(-9.4, Math.min(9.4, -steer * 14)); }
   /** Lights the cluster's warning lamps. */
-  lamps(on: Record<Lamp, boolean>) { const g = this.band.getContext('2d'); if (!g) return; drawLamps(g, this.band.width, this.band.height, on); this.bandTex.needsUpdate = true; }
+  lamps(on: Record<Lamp, boolean>, red = true) { const g = this.band.getContext('2d'); if (!g) return; drawLamps(g, this.band.width, this.band.height, on, red); this.bandTex.needsUpdate = true; }
   /** The needles: speed in metres per second and engine speed. Each sweeps 240 degrees clockwise from the bottom left. */
   gauges(speed: number, rpm: number) {
     const swing = (f: number) => (2 / 3) * Math.PI - Math.max(0, Math.min(1, f)) * (4 / 3) * Math.PI;

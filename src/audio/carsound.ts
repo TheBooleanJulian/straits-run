@@ -33,7 +33,7 @@ export class CarSound {
   private boost = 0; private gear = 1; private throttle = 0; private lastHit = 0; private volume = 1; private live = false;
 
   /** engine: what the player's car has under the bonnet; see ENGINES. */
-  readonly engineType: Engine;
+  engineType: Engine;
   private hums: AudioBuffer[] = [];
   constructor(volume: number, engine: Engine = ENGINES.i4t) {
     this.engineType = engine;
@@ -44,7 +44,7 @@ export class CarSound {
     const buffer = (d: Float32Array<ArrayBuffer>) => { const b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b; };
     const loop = (b: AudioBuffer, to: AudioNode): Loop => { const src = c.createBufferSource(), g = gain(to); src.buffer = b; src.loop = true; src.connect(g); src.start(0, Math.random() * b.duration); return { src, gain: g }; };
     this.engineGain = gain(this.bus); this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.Q.value = 0.5; this.tone.connect(this.engineGain);
-    for (const ref of [LOW, HIGH]) for (const load of [0, 1]) this.engine.push({ ref, load, loop: loop(buffer(engineLoop(c.sampleRate, ref, load, engine)), this.tone) });
+    this.fitEngine = (e: Engine | null, electric: boolean) => { for (const o of this.engine.splice(0)) { o.loop.src.stop(); o.loop.gain.disconnect(); } this.quiet = electric ? 0.35 : e ? 1 : 0; if (!e && !electric) return; for (const ref of [LOW, HIGH]) for (const load of [0, 1]) this.engine.push({ ref, load, loop: loop(buffer(electric ? whineLoop(c.sampleRate) : engineLoop(c.sampleRate, ref, load, e!)), this.tone) }); if (e) this.engineType = e; }; this.fitEngine(engine, false);
     this.hums = [buffer(engineLoop(c.sampleRate, 2400, 0.4, ENGINES.i4)), buffer(engineLoop(c.sampleRate, 1300, 0.6, ENGINES.diesel6)), buffer(whineLoop(c.sampleRate))]; // passing petrol cars, diesels and electric cars
     this.crashes = [0.05, 0.4, 1].map((h, i) => [1, 2, 3].map(s => buffer(crash(c.sampleRate, h, s + i * 10))));
     this.hiss = buffer(noiseLoop(c.sampleRate, 2.5, 0, 4)); this.rumble = buffer(noiseLoop(c.sampleRate, 3.1, 1, 9));
@@ -53,6 +53,10 @@ export class CarSound {
     this.turbo = c.createOscillator(); this.turbo.frequency.value = 4000; this.turboGain = gain(this.engineGain); this.turbo.connect(this.turboGain); this.turbo.start();
   }
 
+  private fitEngine: (e: Engine | null, electric: boolean) => void; private quiet = 1;
+  /** Fits the engine of another vehicle: one of ENGINES, or 'ev' for a motor's whine, or anything else for silence. */
+  setEngine(id: string) { if (id === this.fitted) return; this.fitted = id; this.fitEngine(ENGINES[id] ?? null, id === 'ev'); }
+  private fitted = '';
   setVolume(v: number) { this.volume = v; this.apply(); }
   /** Fades out when the game is paused or hidden. */
   setLive(on: boolean) { if (on && this.ctx.state === 'suspended') void this.ctx.resume(); if (on !== this.live) { this.live = on; this.apply(); } }
@@ -60,7 +64,7 @@ export class CarSound {
 
   /** hit: sudden change of speed this frame, in m/s. */
   update(dt: number, d: Drive, hit: number) {
-    const m = mix(d), t = this.ctx.currentTime, set = (p: AudioParam, v: number, k = 0.04) => p.setTargetAtTime(v, t, k);
+    const m = mix(d), t = this.ctx.currentTime; m.engine *= this.quiet * Math.min(1, d.rpm / 220); const set = (p: AudioParam, v: number, k = 0.04) => p.setTargetAtTime(v, t, k);
     for (const e of this.engine) {
       set(e.loop.src.playbackRate, d.rpm / e.ref, 0.02);
       const band = e.ref === HIGH ? m.high : 1 - m.high, load = e.load ? m.load : 1 - m.load; set(e.loop.gain.gain, Math.sqrt(band * load));
@@ -75,6 +79,25 @@ export class CarSound {
     set(this.road.gain.gain, m.road, 0.08); set(this.road.filter.frequency, m.roadTone, 0.1); set(this.wind.gain.gain, m.wind, 0.15); set(this.wind.filter.frequency, 380 + d.speed * 9, 0.2);
     set(this.squeal.gain.gain, m.squeal, 0.05); set(this.squeal.src.playbackRate, m.squealTone, 0.06); set(this.scrape.gain.gain, m.scrape, 0.03); set(this.wet.gain, m.echo, 0.25);
     if (hit > 0.9 && t - this.lastHit > 0.14) { this.lastHit = t; const k = Math.min(1, (hit - 0.9) / 13); this.bang(k); }
+  }
+  /** Only the horn and the relay are heard, in the garage. */
+  hush() { const t = this.ctx.currentTime; for (const g of [this.engineGain.gain, this.road.gain.gain, this.wind.gain.gain, this.squeal.gain.gain, this.scrape.gain.gain]) g.setTargetAtTime(0, t, 0.05); }
+  private knockIn = 0; private grindIn = 0; private crackleIn = 0;
+  /** A hurt engine's knock (0 to 1), in time with its speed but never quite even; the starter while it cranks; and the crackle of sparks while metal scrapes (0 to 1). */
+  trouble(dt: number, knock: number, rpm: number, cranking: boolean, sparks: number) {
+    if (knock > 0 && rpm > 300 && (this.knockIn -= dt) <= 0) { this.knockIn = Math.max(0.05, 120 / rpm) * (0.8 + Math.random() * (0.5 + 2.4 * (1 - knock))); const g = (0.25 + 0.75 * knock) * (0.6 + 0.5 * Math.random()); this.puff(this.hiss, 'bandpass', 1150 + 500 * Math.random(), 7, 1.5 * g, 0.0006, 0.012); this.puff(this.rumble, 'bandpass', 320, 3, 1.1 * g, 0.0008, 0.018); }
+    if (cranking && (this.grindIn -= dt) <= 0) { this.grindIn = 0.115; this.puff(this.rumble, 'bandpass', 240, 2, 1.1, 0.012, 0.03); this.puff(this.hiss, 'bandpass', 1900, 5, 0.22, 0.02, 0.028); }
+    if (sparks > 0 && (this.crackleIn -= dt) <= 0) { this.crackleIn = 0.012 + Math.random() * 0.05 / (0.3 + sparks); this.puff(this.hiss, 'bandpass', 4200 + 5200 * Math.random(), 3, (0.12 + 0.3 * sparks) * Math.random(), 0.0005, 0.004 + 0.012 * Math.random()); }
+  }
+  /** The airbags going off: a sharp bang and the rush of gas. */
+  airbag() { this.puff(this.rumble, 'lowpass', 420, 0.7, 1.6, 0.001, 0.05, 0.02); this.puff(this.hiss, 'bandpass', 1500, 0.5, 0.9, 0.001, 0.09, 0.02); this.puff(this.hiss, 'highpass', 3000, 0.4, 0.18, 0.05, 0.5, 0.1); }
+  /** The engine dying (a clunk and a sigh) or catching. */
+  engineNote(started: boolean) { if (started) { this.puff(this.rumble, 'lowpass', 260, 1, 1, 0.02, 0.09); return; } this.puff(this.rumble, 'lowpass', 150, 1.2, 1.2, 0.002, 0.06); this.puff(this.hiss, 'bandpass', 700, 0.8, 0.16, 0.04, 0.22, 0.05); }
+  private crashed = 0;
+  /** Two other vehicles meeting, or one meeting a wall: heard from where it happened, fainter and duller with distance. k: 0 a nudge, 1 a wreck. */
+  crash(k: number, at: At) {
+    const c = this.ctx, t = c.currentTime; if (t - this.crashed < 0.06) return; this.crashed = t; const { input, air, pan } = this.spatial(true), src = c.createBufferSource(), g = c.createGain(), step = k < 0.12 ? 0 : k < 0.45 ? 1 : 2;
+    pan.positionX.value = at.x; pan.positionY.value = at.y; pan.positionZ.value = at.z; air.frequency.value = airCut(Math.hypot(at.x, at.y, at.z)); src.buffer = this.crashes[step][Math.floor(Math.random() * 3)]; src.playbackRate.value = 0.85 + Math.random() * 0.2; g.gain.value = 1.1 + 2.2 * Math.sqrt(k); src.connect(g).connect(input); src.start(t + 0.005); src.onended = () => pan.disconnect();
   }
   /** Crash sounds, made once: three strengths, three of each. */
   private crashes: AudioBuffer[][] = [];
@@ -146,8 +169,8 @@ export class CarSound {
   private busy(t: number) { return t < this.shiftUntil; }
   /** The indicator relay behind the dashboard: a crisp click as the lamp comes on, a softer, lower one as it goes off. */
   tick(on: boolean) {
-    this.puff(this.hiss, 'bandpass', on ? 3100 : 2100, 1.6, on ? 0.8 : 0.65, 0.0008, 0.006, 0.025, this.out); const c = this.ctx, t = c.currentTime + 0.025 /* a click this short must be booked ahead, or it is over before it is played */, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(on ? 1250 : 820, t); o.frequency.exponentialRampToValueAtTime(on ? 700 : 480, t + 0.02);
-    g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(on ? 0.17 : 0.14, t + 0.001); g.gain.setTargetAtTime(0, t + 0.001, 0.007); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.08); o.onended = () => g.disconnect();
+    this.puff(this.hiss, 'bandpass', on ? 3100 : 2100, 1.6, on ? 2.4 : 1.9, 0.0008, 0.007, 0.025, this.out); const c = this.ctx, t = c.currentTime + 0.025 /* a click this short must be booked ahead, or it is over before it is played */, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(on ? 1250 : 820, t); o.frequency.exponentialRampToValueAtTime(on ? 700 : 480, t + 0.02);
+    g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(on ? 0.5 : 0.4, t + 0.001); g.gain.setTargetAtTime(0, t + 0.001, 0.007); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.08); o.onended = () => g.disconnect();
   }
   /** The in-vehicle unit's beep under an ERP gantry: twice for a charge, once when there is none. */
   beep(times: number) { const c = this.ctx; for (let k = 0; k < times; k++) { const t = c.currentTime + k * 0.18, o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = 2350; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.005); g.gain.setTargetAtTime(0, t + 0.09, 0.01); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.2); o.onended = () => g.disconnect(); } }

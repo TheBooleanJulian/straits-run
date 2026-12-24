@@ -272,7 +272,7 @@ this.sideMirror(x, base, W, body, trim, dark, amber);
   /** Lamps at the front or back go dark once that end is badly damaged. */
   smash(front: boolean, rear: boolean) { this.broken = [front, rear]; this.night(this.dark); }
   /** As new: every dent out and every lamp working. */
-  repair() { for (const m of this.mirrors) { m.off = false; for (const o of m.parts) o.visible = true; } for (const b of this.bumpers) { b.off = false; for (const m of b.parts) m.visible = true; for (const m of b.behind) m.visible = false; } this.crush = [0, 0]; this.lean = [0, 0]; for (const b of this.bits) b.push.set(0, 0, 0); for (const p of this.panels) { (p.g.attributes.position as THREE.BufferAttribute).array.set(p.first); p.push.fill(0); p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); } for (const b of this.bits) b.m.position.copy(b.first); this.smash(false, false); }
+  repair() { for (const m of this.mirrors) { m.off = false; for (const o of m.parts) o.visible = true; } for (const b of this.bumpers) { b.off = false; for (const m of b.parts) m.visible = true; for (const m of b.behind) m.visible = false; } this.crush = [0, 0]; this.lean = [0, 0]; for (const b of this.bits) b.push.set(0, 0, 0); for (const p of this.panels) { (p.g.attributes.position as THREE.BufferAttribute).array.set(p.first); p.push.fill(0); p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); } for (const b of this.bits) b.m.position.copy(b.first); this.interior.bags.pack(); this.smash(false, false); }
 
   /** n: 0 by day, 1 at night. */
   night(n: number) { this.dark = n; this.beam.visible = n > 0 && !this.broken[0]; this.lamps(); }
@@ -280,6 +280,8 @@ this.sideMirror(x, base, W, body, trim, dark, amber);
   highBeam(on: boolean) { on &&= !this.broken[0]; this.high.position.z = this.crush[0]; if (on === this.high.visible) return; this.high.visible = on; this.lamps(); }
   private lamps() { const on = this.high.visible; this.beam.intensity = this.dark * (on ? 2600 : 900); this.head.color.setScalar(this.broken[0] ? 0.15 : on ? 5 : 0.85 + this.dark * 3); }
 
+  /** Another vehicle is being driven: this car's body is not drawn, but its lights and its interior still serve. */
+  bare(on: boolean) { const mine = new Set<THREE.Object3D>(); this.interior.group.traverse(o => mine.add(o)); this.group.traverse(o => { if (!mine.has(o)) o.layers.set(on ? 31 : 0); }); for (const l of [this.beam]) l.layers.set(0); }
   /** From the driver's seat: the interior shows, and the dark glass goes so the road shows through the windows. */
   cockpit(on: boolean) { this.interior.group.visible = on; this.glass.visible = !on; this.under.visible = !on; }
 

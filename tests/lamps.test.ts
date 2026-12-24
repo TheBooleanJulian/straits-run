@@ -17,7 +17,7 @@ test('as the nose crumples, the lamps come on in the order the engine bay gives 
 test('a bent corner lights ABS and tyre pressure, a lopsided front the power steering, and only a hard hit the airbag', () => {
   const d = new Damage(); d.zones[2] = 0.5; let l = d.lamps(); assert.ok(l.abs && l.tyre && !l.engine && !l.steering);
   d.clear(); d.zones[1] = 0.4; assert.ok(d.lamps().steering);
-  d.clear(); d.hit(0, 6, 0.9, 2.3, -0.2); assert.ok(!d.lamps().airbag, 'a 6 m/s knock leaves the airbag lamp off');
+  d.clear(); d.hit(0, 4, 0.9, 2.3, -0.2); assert.ok(!d.lamps().airbag, 'a 4 m/s knock leaves the airbag lamp off');
   d.hit(0, AIRBAG + 1, 0.9, 2.3, -0.2); assert.ok(d.lamps().airbag, 'a hard knock lights it'); d.clear(); assert.ok(!d.lamps().airbag, 'repair puts it out');
 });
 

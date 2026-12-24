@@ -1,4 +1,11 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.19.0", "type": "release", "version": "0.19.0", "date": "2026-12-24", "title": { "en": "The garage" }, "changes": [
+    { "kind": "new", "text": { "en": "Garage: look round every vehicle in the game, try its lights and horn, and drive any of them, from an e-scooter to a double-decker bus." } },
+    { "kind": "new", "text": { "en": "Sparks when metal scrapes, airbags in a hard knock, and engines that knock and cut out when badly damaged. Let go of the accelerator and press it again to restart." } },
+    { "kind": "new", "text": { "en": "Hazard lights, on X or the button at the top right." } },
+    { "kind": "new", "text": { "en": "Crashes between other vehicles can be heard, fainter with distance." } },
+    { "kind": "improved", "text": { "en": "New screen layout: two dials at the bottom left with damage and warning lights under them, and the OBU at the bottom right. Red warning lights flash." } },
+    { "kind": "improved", "text": { "en": "Steel guardrails at ground level, and tunnels with panelled walls, lane signals and ventilation fans." } } ] },
   { "id": "0.18.0", "type": "release", "version": "0.18.0", "date": "2026-12-24", "title": { "en": "The whole island" }, "changes": [
     { "kind": "new", "text": { "en": "Leave the expressway and keep going: every public street in Singapore is here, with its real buildings, junctions, underpasses and flyovers." } },
     { "kind": "new", "text": { "en": "Working traffic lights, bus stops, covered footbridges and MRT viaducts, where they really are." } },

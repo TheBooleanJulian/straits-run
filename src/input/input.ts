@@ -6,12 +6,12 @@ export const KEYS = [
   { id: 'gas', label: 'Accelerate', keys: ['KeyW', 'ArrowUp'] }, { id: 'brake', label: 'Brake and reverse', keys: ['KeyS', 'ArrowDown'] },
   { id: 'left', label: 'Steer left', keys: ['KeyA', 'ArrowLeft'] }, { id: 'right', label: 'Steer right', keys: ['KeyD', 'ArrowRight'] },
   { id: 'hand', label: 'Handbrake', keys: ['Space'] }, { id: 'signal-left', label: 'Left indicator', keys: ['KeyQ'] }, { id: 'signal-right', label: 'Right indicator', keys: ['KeyE'] },
-  { id: 'horn', label: 'Horn and high beams', keys: ['KeyH'] }, { id: 'camera', label: 'Change camera', keys: ['KeyC'] }, { id: 'reset', label: 'Back to the road', keys: ['KeyR'] },
+  { id: 'hazard', label: 'Hazard lights', keys: ['KeyX'] }, { id: 'horn', label: 'Horn and high beams', keys: ['KeyH'] }, { id: 'camera', label: 'Change camera', keys: ['KeyC'] }, { id: 'reset', label: 'Back to the road', keys: ['KeyR'] },
   { id: 'map', label: 'Map', keys: ['KeyM'] }, { id: 'mute', label: 'Sound on or off', keys: ['KeyN'] },
 ];
-export type KeyAction = 'gas' | 'brake' | 'left' | 'right' | 'hand' | 'signal-left' | 'signal-right' | 'horn' | 'camera' | 'reset' | 'map' | 'mute';
+export type KeyAction = 'gas' | 'brake' | 'left' | 'right' | 'hand' | 'signal-left' | 'signal-right' | 'hazard' | 'horn' | 'camera' | 'reset' | 'map' | 'mute';
 
-export interface Actions { codes(action: KeyAction): string[]; reset(): void; pause(): void; debug(): void; mute(): void; map(): void; camera(): void; signal(side: -1 | 1): void }
+export interface Actions { codes(action: KeyAction): string[]; reset(): void; pause(): void; debug(): void; mute(): void; map(): void; camera(): void; signal(side: -1 | 1): void; hazard(): void }
 
 /** Keys pressed in here are for the menus, not the car. */
 const BUSY = 'dialog[open], #cover, #tbj-shell';
@@ -31,6 +31,8 @@ export class Input {
   private drag: { id: number; x: number } | null = null;
   private padButtons = 0;
   private actions: Actions;
+  /** The same actions for buttons on the screen. */
+  get press() { return this.actions; }
 
   constructor(root: HTMLElement, actions: Actions) {
     this.actions = actions;
@@ -45,6 +47,7 @@ export class Input {
       if (is('camera')) actions.camera();
       if (is('signal-left')) actions.signal(-1);
       if (is('signal-right')) actions.signal(1);
+      if (is('hazard')) actions.hazard();
       if (is('map')) { e.preventDefault(); return actions.map(); }
       if (e.code === 'F3') { e.preventDefault(); actions.debug(); }
       if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
@@ -92,8 +95,8 @@ export class Input {
     if (pad) {
       const x = pad.axes[0]; if (Math.abs(x) > 0.12) steer += Math.sign(x) * ((Math.abs(x) - 0.12) / 0.88) ** 1.5;
       gas = Math.max(gas, pad.buttons[7].value); brake = Math.max(brake, pad.buttons[6].value); hand ||= pad.buttons[0].pressed; horn ||= !!pad.buttons[1]?.pressed;
-      const now = (pad.buttons[3].pressed ? 1 : 0) | (pad.buttons[9].pressed ? 2 : 0) | (pad.buttons[8].pressed ? 4 : 0) | (pad.buttons[4].pressed ? 8 : 0) | (pad.buttons[5].pressed ? 16 : 0), fresh = now & ~this.padButtons; this.padButtons = now;
-      if (fresh & 1) this.actions.reset(); if (fresh & 2) this.actions.pause(); if (fresh & 4) this.actions.camera(); if (fresh & 8) this.actions.signal(-1); if (fresh & 16) this.actions.signal(1);
+      const now = (pad.buttons[3].pressed ? 1 : 0) | (pad.buttons[9].pressed ? 2 : 0) | (pad.buttons[8].pressed ? 4 : 0) | (pad.buttons[4].pressed ? 8 : 0) | (pad.buttons[5].pressed ? 16 : 0) | (pad.buttons[13]?.pressed ? 32 : 0), fresh = now & ~this.padButtons; this.padButtons = now;
+      if (fresh & 1) this.actions.reset(); if (fresh & 2) this.actions.pause(); if (fresh & 4) this.actions.camera(); if (fresh & 8) this.actions.signal(-1); if (fresh & 16) this.actions.signal(1); if (fresh & 32) this.actions.hazard();
     }
     c.steer = Math.max(-1, Math.min(1, steer)); c.throttle = gas; c.brake = brake; c.handbrake = hand; this.horn = horn;
     if (!this.drag) this.look *= Math.exp(-dt * 2.5);
