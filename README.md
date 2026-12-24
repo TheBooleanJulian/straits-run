@@ -14,8 +14,8 @@ npm run build
 npx wrangler deploy # builds and deploys to Cloudflare Workers
 ```
 
-The start screen and the pause menu show which commit is running and when it was built, so you can tell whether the newest
-version is live. `public/_headers` tells browsers to check for a newer page and road data on every load.
+The start screen and the pause menu show the release number (`version` in `package.json`, raised with each change worth noticing),
+the commit and when it was built, so you can tell whether the newest version is live. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
 Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in the pause menu (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
@@ -105,7 +105,7 @@ as long as the game is public; the game's credits link to them. **Keep our own c
 
 All models, textures and sounds are made in code, so there are no asset files to load or license. Engine sound is built from the
 engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `src/audio/synth.ts`, chosen per car in
-`src/vehicle/spec.ts`). The player's car is the Doyoda Aldis, sized and shaped like a Corolla Altis, with no maker's badge;
+`src/vehicle/spec.ts`). The player's car is the Doyoda Aldis in pearl white with STR 4175 R plates, sized and shaped like a Corolla Altis, with no maker's badge;
 `npm run render:car` draws it from four sides without a browser ([before and after the reshape](docs/aldis-reshape.png)).
 
 Traffic has 60 models, ten in each group (saloons and hatchbacks, SUVs, MPVs, vans and pick-ups, lorries, buses), picked from what is

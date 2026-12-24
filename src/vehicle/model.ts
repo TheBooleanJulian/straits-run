@@ -26,10 +26,12 @@ export class CarModel {
   /** Lamps broken in a crash: front, back. */
   private broken = [false, false];
 
-  constructor(spec: VehicleSpec, paint = 0x1c56a6) {
+  /** paint: pearl white by default. number: what the plates front and back read (STR for Straits Run). */
+  constructor(spec: VehicleSpec, paint = 0xf1f1ec, number = 'STR 4175 R') {
     this.spec = spec;
     const { width: W, length: L } = spec.body, h = L / 2, base = -spec.cgHeight, wb = spec.wheelbase / 2, R = spec.wheelRadius + 0.045, axle = base + spec.wheelRadius;
-    const body = new THREE.MeshPhysicalMaterial({ color: paint, metalness: 0.55, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.06 });
+    const pale = new THREE.Color(paint).getHSL({ h: 0, s: 0, l: 0 }).l > 0.75; // white and silver-white read as pearl, not as polished metal
+    const body = new THREE.MeshPhysicalMaterial({ color: paint, metalness: pale ? 0.12 : 0.55, roughness: pale ? 0.3 : 0.38, clearcoat: 1, clearcoatRoughness: 0.06 });
     const glass = new THREE.MeshStandardMaterial({ color: 0x0a0f14, metalness: 0.2, roughness: 0.05 }), dark = new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.75 });
     const rim = new THREE.MeshStandardMaterial({ color: 0xa9afb6, metalness: 0.9, roughness: 0.28 }), rubber = new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.92 });
 
@@ -93,11 +95,11 @@ export class CarModel {
     patch((u, v) => ({ x: (u - 0.5) * 0.74, y: lampMid(0) + 0.02 + v * 0.012 }), true, chrome, 1, 0.011); // chrome bar along its top
     patch((u, v) => { const yy = base + 0.27 + v * 0.23; return { x: (u * 2 - 1) * lowWidth(yy), y: yy }; }, true, trim, 1, 0.008, 18, 4); // lower grille
     for (const y of [0.31, 0.355, 0.4, 0.445]) patch((u, v) => { const yy = base + y + v * 0.014; return { x: (u * 2 - 1) * (lowWidth(yy) - 0.03), y: yy }; }, true, mesh, 1, 0.011);
-    box(0.5, 0.115, 0.02, 0, 0.385, faceZ(true, 0, base + 0.385) - 0.02, new THREE.MeshStandardMaterial({ map: plate(), roughness: 0.5 })); // front number plate on the lower grille
+    box(0.5, 0.115, 0.02, 0, 0.385, faceZ(true, 0, base + 0.385) - 0.02, new THREE.MeshStandardMaterial({ map: plate(number), roughness: 0.5 })); // front number plate on the lower grille
     // Back: long tail lamps that wrap round onto the wings, joined across the boot lid by a chrome strip, the plate below it, and a black strip and reflectors low on the bumper.
     const tailMid = (s: number) => base + curve([[0, 0.878], [0.6, 0.872], [1, 0.888]], s), tailThick = (s: number) => curve([[0, 0.06], [0.3, 0.076], [0.62, 0.1], [0.86, 0.06], [1, 0.014]], s);
     patch((u, v) => ({ x: (u - 0.5) * 0.62, y: tailMid(0) + (v - 0.5) * 0.02 }), false, chrome, 1, 0.011);
-    box(0.58, 0.15, 0.02, 0, 0.74, faceZ(false, 0, base + 0.74) + 0.002, dark); box(0.5, 0.115, 0.02, 0, 0.74, faceZ(false, 0, base + 0.74) + 0.012, new THREE.MeshStandardMaterial({ map: plate(), roughness: 0.5 }));
+    box(0.58, 0.15, 0.02, 0, 0.74, faceZ(false, 0, base + 0.74) + 0.002, dark); box(0.5, 0.115, 0.02, 0, 0.74, faceZ(false, 0, base + 0.74) + 0.012, new THREE.MeshStandardMaterial({ map: plate(number), roughness: 0.5 }));
     patch((u, v) => ({ x: (u - 0.5) * 1.2, y: base + 0.36 + v * 0.06 }), false, trim, 1, 0.008);
     for (const x of [-1, 1]) {
       const amber = this.amber[x < 0 ? 0 : 1];
@@ -162,9 +164,11 @@ export class CarModel {
     if (this.broken[1]) this.tail.color.setRGB(0.12, 0.01, 0.01); else if (braking) this.tail.color.setRGB(1.9, 0.03, 0.05); else this.tail.color.setRGB(0.2 + this.dark * 0.8, 0.008, 0.015);
   }
 }
-function plate() {
+/** A Singapore number plate: white letters on black, shrunk to fit the plate's width. */
+function plate(text: string) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 116; const g = c.getContext('2d')!; g.fillStyle = '#0c0c0c'; g.fillRect(0, 0, 512, 116);
-  g.fillStyle = '#f2f2f2'; g.font = '700 88px "IBM Plex Sans", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STRAITS', 256, 62); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  g.fillStyle = '#f2f2f2'; g.font = '700 84px "IBM Plex Sans", Arial, sans-serif'; const wide = g.measureText?.(text)?.width ?? 0; if (wide > 476) g.font = `700 ${Math.floor((84 * 476) / wide)}px "IBM Plex Sans", Arial, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 62); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function contact() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d')!; g.filter = 'blur(7px)'; g.fillStyle = 'rgba(0,0,0,.8)'; g.beginPath(); g.roundRect(13, 14, 38, 100, 10); g.fill(); return new THREE.CanvasTexture(c);
