@@ -1,4 +1,11 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.14.0", "type": "release", "version": "0.14.0", "date": "2026-12-24", "title": { "en": "Heavy vehicles and heavier crashes" }, "changes": [
+    { "kind": "new", "text": { "en": "Tippers, tankers, tow trucks, fire engines, ambulances and school buses join the traffic." } },
+    { "kind": "new", "text": { "en": "Buses show the number of a real service that uses the road they are on." } },
+    { "kind": "new", "text": { "en": "Your door mirrors work, and break off if you hit something." } },
+    { "kind": "new", "text": { "en": "Steer by tilting your phone. Switch it on in Settings." } },
+    { "kind": "improved", "text": { "en": "Crashes sound like metal and glass, lorries and buses dent, and the car leans and dips on its springs." } },
+    { "kind": "improved", "text": { "en": "The screen is laid out the same way on phones and computers." } } ] },
   { "id": "0.13.0", "type": "release", "version": "0.13.0", "date": "2026-12-24", "title": { "en": "Every exit is open" }, "changes": [
     { "kind": "new", "text": { "en": "The last 17 closed exits now lead onto real streets." } },
     { "kind": "fixed", "text": { "en": "Streets near exits use their real bridges instead of staying at ground level." } } ] },

@@ -1,3 +1,4 @@
+import { Tilt, tiltSteer } from './tilt.ts';
 import type { Controls } from '../vehicle/car.ts';
 
 /** What a key can do, with the keys it starts with. Players change them in Settings. */
@@ -21,6 +22,8 @@ export class Input {
   /** Radians the player has dragged the camera around the car; eases back when released. */
   look = 0;
   sensitivity = 1;
+  /** Steering by tilting the phone, once it is switched on. */
+  readonly tilt = new Tilt();
   private keys = new Set<string>();
   private touch = { steer: 0, throttle: 0, brake: 0, handbrake: false, horn: false };
   /** The horn (H, the horn button, or the pad's B button): sounds and flashes the high beams while held. */
@@ -83,7 +86,7 @@ export class Input {
 
   update(dt: number) {
     const k = this.keys, c = this.controls, on = (a: KeyAction) => (this.actions.codes(a).some(x => k.has(x)) ? 1 : 0);
-    let steer = on('right') - on('left') + this.touch.steer;
+    let steer = on('right') - on('left') + this.touch.steer + (this.tilt.angle === null ? 0 : tiltSteer(this.tilt.angle, this.sensitivity));
     let gas = Math.max(on('gas'), this.touch.throttle), brake = Math.max(on('brake'), this.touch.brake), hand = !!on('hand') || this.touch.handbrake; let horn = !!on('horn') || this.touch.horn;
     const pad = navigator.getGamepads?.().find(g => g?.connected && g.mapping === 'standard');
     if (pad) {

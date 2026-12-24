@@ -240,25 +240,25 @@ export const DESIGNS: Design[] = [
     front: [P(0.5, 0.8, 0.76, 0.92, 'head'), M(0.5, 0.78, 0.9, 'black'), M(0.7, 0.36, 0.54, 'black'), M(0.24, 0.4, 0.5, 'plate', 0.03)],
     rear: [P(0.66, 0.8, 0.5, 0.9, 'tail'), M(0.26, 0.56, 0.68, 'plate'), M(0.8, 0.3, 0.42, 'black')] } },
   // Toyota Hilux (double cab)
-  { id: 'hylux', name: 'Doyoda Hylux', group: 'van', power: 'diesel', weight: 0.9, body: { type: 'car', L: 5.33, W: 1.855, H: 1.815, wb: 3.085, fo: 0.95, r: 0.38, low: 0.42, bed: 0.625,
+  { id: 'hylux', name: 'Doyoda Hylux', group: 'van', power: 'diesel', weight: 0.12, body: { type: 'car', L: 5.33, W: 1.855, H: 1.815, wb: 3.085, fo: 0.95, r: 0.38, low: 0.42, bed: 0.625,
     top: [[0, 0.86], [0.02, 0.96], [0.06, 1.04], [0.18, 1.1], [0.28, 1.18], [0.55, 1.2], [0.62, 1.21], [0.64, 1.22], [1, 1.22]],
     roof: [[0.27, 0], [0.34, 1.45], [0.4, 1.78], [0.47, 1.815], [0.6, 1.81], [0.62, 1.75], [0.625, 0]], s: 0.41, e: 0.61, windows: [[0.35, 0.46], [0.475, 0.6]],
     front: [M(0.5, 0.6, 0.98, 'black'), M(0.52, 0.96, 0.99, 'chrome'), P(0.5, 0.9, 0.92, 1.02, 'head'), M(0.85, 0.42, 0.6, 'dark'), M(0.24, 0.5, 0.6, 'plate', 0.03)],
     rear: [P(0.82, 0.92, 0.82, 1.14, 'tail'), M(0.88, 0.42, 0.56, 'chrome'), M(0.26, 0.6, 0.72, 'plate')] } },
   // Isuzu D-Max (RG)
-  { id: 'dmaks', name: 'Izuzu D-Maks', group: 'van', power: 'diesel', weight: 0.8, body: { type: 'car', L: 5.265, W: 1.87, H: 1.785, wb: 3.125, fo: 0.9, r: 0.38, low: 0.42, bed: 0.625,
+  { id: 'dmaks', name: 'Izuzu D-Maks', group: 'van', power: 'diesel', weight: 0.12, body: { type: 'car', L: 5.265, W: 1.87, H: 1.785, wb: 3.125, fo: 0.9, r: 0.38, low: 0.42, bed: 0.625,
     top: [[0, 0.86], [0.02, 0.96], [0.06, 1.04], [0.18, 1.1], [0.28, 1.17], [0.55, 1.19], [0.62, 1.2], [0.64, 1.21], [1, 1.21]],
     roof: [[0.27, 0], [0.34, 1.44], [0.4, 1.75], [0.47, 1.785], [0.6, 1.78], [0.62, 1.72], [0.625, 0]], s: 0.41, e: 0.61, windows: [[0.35, 0.46], [0.475, 0.6]],
     front: [M(0.6, 0.62, 0.98, 'black'), M(0.58, 0.86, 0.9, 'chrome', 0.02), P(0.6, 0.92, 0.94, 1.04, 'head'), M(0.85, 0.42, 0.6, 'grey'), M(0.24, 0.48, 0.58, 'plate', 0.03)],
     rear: [P(0.82, 0.92, 0.84, 1.12, 'tail'), M(0.88, 0.42, 0.56, 'grey'), M(0.26, 0.6, 0.72, 'plate')] } },
   // Mitsubishi Triton (2024)
-  { id: 'tryton', name: 'Mitsubashi Tryton', group: 'van', power: 'diesel', weight: 0.6, body: { type: 'car', L: 5.32, W: 1.865, H: 1.795, wb: 3.13, fo: 0.92, r: 0.38, low: 0.42, bed: 0.625,
+  { id: 'tryton', name: 'Mitsubashi Tryton', group: 'van', power: 'diesel', weight: 0.07, body: { type: 'car', L: 5.32, W: 1.865, H: 1.795, wb: 3.13, fo: 0.92, r: 0.38, low: 0.42, bed: 0.625,
     top: [[0, 0.88], [0.02, 0.98], [0.06, 1.06], [0.18, 1.12], [0.28, 1.18], [0.55, 1.2], [0.62, 1.21], [0.64, 1.22], [1, 1.22]],
     roof: [[0.27, 0], [0.34, 1.45], [0.4, 1.76], [0.47, 1.795], [0.6, 1.79], [0.62, 1.73], [0.625, 0]], s: 0.41, e: 0.61, windows: [[0.35, 0.46], [0.475, 0.6]],
     front: [M(0.45, 0.62, 0.98, 'black'), P(0.45, 0.56, 0.5, 0.96, 'chrome', 0.02), P(0.5, 0.92, 0.95, 1.04, 'head'), P(0.6, 0.88, 0.6, 0.7, 'head'), M(0.85, 0.42, 0.58, 'dark'), M(0.24, 0.48, 0.58, 'plate', 0.03)],
     rear: [P(0.8, 0.92, 0.84, 1.12, 'tail'), M(0.88, 0.42, 0.56, 'grey'), M(0.26, 0.6, 0.72, 'plate')] } },
   // Ford Ranger (2022): C-shaped lamps either side of a tall grille
-  { id: 'rangr', name: 'Fourd Rangr', group: 'van', power: 'diesel', weight: 0.6, body: { type: 'car', L: 5.37, W: 1.92, H: 1.88, wb: 3.27, fo: 0.95, r: 0.39, low: 0.44, bed: 0.62,
+  { id: 'rangr', name: 'Fourd Rangr', group: 'van', power: 'diesel', weight: 0.06, body: { type: 'car', L: 5.37, W: 1.92, H: 1.88, wb: 3.27, fo: 0.95, r: 0.39, low: 0.44, bed: 0.62,
     top: [[0, 0.9], [0.02, 1.0], [0.06, 1.08], [0.18, 1.14], [0.28, 1.2], [0.55, 1.22], [0.61, 1.23], [0.63, 1.24], [1, 1.24]],
     roof: [[0.27, 0], [0.34, 1.5], [0.4, 1.84], [0.47, 1.88], [0.59, 1.87], [0.61, 1.8], [0.62, 0]], s: 0.41, e: 0.6, windows: [[0.35, 0.46], [0.475, 0.595]],
     front: [M(0.52, 0.62, 1.02, 'black'), P(0.52, 0.94, 0.92, 1.05, 'head'), P(0.52, 0.6, 0.66, 0.92, 'head'), M(0.5, 0.8, 0.83, 'grey', 0.02), M(0.9, 0.44, 0.6, 'grey'), M(0.24, 0.5, 0.6, 'plate', 0.03)],
@@ -298,12 +298,12 @@ export const DESIGNS: Design[] = [
     front: [P(0.5, 0.82, 0.98, 1.14, 'head'), M(0.45, 0.98, 1.2, 'black'), M(0.86, 0.52, 0.7, 'grey'), M(0.26, 0.72, 0.84, 'plate', 0.03)],
     rear: [P(0.7, 0.9, 0.64, 0.76, 'tail'), M(0.26, 0.64, 0.76, 'plate')] } },
   // Isuzu F-series (Forward) with a box body
-  { id: 'forwerd', name: 'Izuzu Forwerd', group: 'lorry', power: 'diesel', weight: 0.9, tints: WHITES, body: { type: 'lorry', L: 9.5, W: 2.45, r: 0.46, axles: [1.25, 6.0], load: 'box', loadH: 2.6, loadTone: 0xdcdcd8,
+  { id: 'forwerd', name: 'Izuzu Forwerd', group: 'lorry', power: 'diesel', weight: 0.9, tints: WHITES, body: { type: 'lorry', L: 9.5, W: 2.45, r: 0.46, axles: [1.25, 6.1, 7.4], load: 'box', loadH: 2.6, loadTone: 0xdcdcd8,
     cab: { L: 1.9, W: 2.3, H: 2.55, screen: 1.65, slope: 0.18 },
     front: [P(0.82, 1.1, 1.1, 1.42, 'head'), M(0.78, 1.15, 1.55, 'black'), M(0.75, 1.35, 1.4, 'chrome', 0.02), M(1.12, 0.6, 0.85, 'grey'), M(0.26, 0.86, 0.98, 'plate', 0.03)],
     rear: [P(0.9, 1.15, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
   // Hino 500 (Ranger) with a loader crane
-  { id: 'rangar', name: 'Hyno Rangar', group: 'lorry', power: 'diesel', weight: 0.7, tints: WHITES, body: { type: 'lorry', L: 9.0, W: 2.45, r: 0.46, axles: [1.25, 5.6], load: 'crane', loadH: 0.5, loadTone: 0xc8302a,
+  { id: 'rangar', name: 'Hyno Rangar', group: 'lorry', power: 'diesel', weight: 0.7, tints: WHITES, body: { type: 'lorry', L: 9.0, W: 2.45, r: 0.46, axles: [1.25, 5.5, 6.8], load: 'crane', loadH: 0.5, loadTone: 0xc8302a,
     cab: { L: 1.9, W: 2.3, H: 2.6, screen: 1.65, slope: 0.24, round: 0.1 },
     front: [P(0.75, 1.1, 1.12, 1.42, 'head'), M(0.7, 1.18, 1.55, 'black'), M(0.68, 1.42, 1.46, 'chrome', 0.02), M(1.12, 0.6, 0.86, 'grey'), M(0.26, 0.86, 0.98, 'plate', 0.03)],
     rear: [P(0.9, 1.15, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
@@ -313,12 +313,12 @@ export const DESIGNS: Design[] = [
     front: [P(0.78, 1.1, 1.1, 1.36, 'head'), M(0.72, 1.15, 1.55, 'black'), M(0.7, 1.3, 1.33, 'chrome', 0.02), M(0.7, 1.45, 1.48, 'chrome', 0.02), M(1.12, 0.6, 0.86, 'dark'), M(0.26, 0.86, 0.98, 'plate', 0.03)],
     rear: [P(0.9, 1.15, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
   // Scania P/G-series prime mover, pulling a 40-foot container on a semi-trailer that bends behind it
-  { id: 'skania', name: 'Skania G-Serie', group: 'lorry', power: 'diesel', weight: 0.5, trailer: 40, tints: [0xeeeeea, 0xc8202a, 0x2a4f8a, 0x1a1c1f], body: { type: 'lorry', L: 6.1, W: 2.5, r: 0.52, axles: [1.4, 5.0], load: 'fifth', loadH: 0, loadTone: 0x1a1c1f,
+  { id: 'skania', name: 'Skania G-Serie', group: 'lorry', power: 'diesel', weight: 0.8, trailer: 40, tints: [0xeeeeea, 0xc8202a, 0x2a4f8a, 0x1a1c1f], body: { type: 'lorry', L: 6.1, W: 2.5, r: 0.52, axles: [1.4, 4.1, 5.4], load: 'fifth', loadH: 0, loadTone: 0x1a1c1f,
     cab: { L: 2.2, W: 2.5, H: 3.0, screen: 1.95, slope: 0.12, pod: 0.35, round: 0.06 },
     front: [M(0.95, 1.35, 1.9, 'black'), M(0.92, 1.5, 1.53, 'grey', 0.02), M(0.92, 1.65, 1.68, 'grey', 0.02), M(0.92, 1.8, 1.83, 'grey', 0.02), P(0.85, 1.22, 0.82, 1.02, 'head'), M(1.24, 0.6, 0.9, 'dark'), M(0.26, 0.9, 1.02, 'plate', 0.03)],
     rear: [P(0.95, 1.2, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
   // Volvo FM prime mover, pulling a 20-foot container on a semi-trailer
-  { id: 'volvoe', name: 'Volvoe FN', group: 'lorry', power: 'diesel', weight: 0.4, trailer: 20, tints: [0xeeeeea, 0x2a4f8a, 0x8a8f94], body: { type: 'lorry', L: 6.1, W: 2.5, r: 0.52, axles: [1.4, 5.0], load: 'fifth', loadH: 0, loadTone: 0x1a1c1f,
+  { id: 'volvoe', name: 'Volvoe FN', group: 'lorry', power: 'diesel', weight: 0.6, trailer: 20, tints: [0xeeeeea, 0x2a4f8a, 0x8a8f94], body: { type: 'lorry', L: 6.1, W: 2.5, r: 0.52, axles: [1.4, 4.1, 5.4], load: 'fifth', loadH: 0, loadTone: 0x1a1c1f,
     cab: { L: 2.2, W: 2.5, H: 2.95, screen: 1.9, slope: 0.14, pod: 0.3, round: 0.07 },
     front: [M(0.9, 1.3, 1.85, 'black'), M(0.88, 1.55, 1.6, 'chrome', 0.02), P(0.8, 1.22, 0.85, 1.15, 'head'), M(1.24, 0.6, 0.85, 'dark'), M(0.26, 0.9, 1.02, 'plate', 0.03)],
     rear: [P(0.95, 1.2, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
@@ -328,9 +328,56 @@ export const DESIGNS: Design[] = [
     front: [P(0.82, 1.2, 1.15, 1.45, 'head'), M(0.75, 1.2, 1.7, 'black'), M(0.72, 1.5, 1.55, 'chrome', 0.02), M(1.2, 0.62, 0.9, 'dark'), M(0.26, 0.92, 1.04, 'plate', 0.03)],
     rear: [P(0.95, 1.2, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
 
+  // Special vehicles, drawn from the trade and not from any one maker's model.
+  // Heavy tipper on four axles, for earth and building sites
+  { id: 'dumper', name: 'Hyno Heavy Tipper', group: 'lorry', power: 'diesel', weight: 1.0, tints: [0xeeeeea, 0xe0a81c, 0x2a5a9a, 0xb3222a], body: { type: 'lorry', L: 8.6, W: 2.49, r: 0.52, axles: [1.3, 3.0, 5.7, 7.0], load: 'dump', loadH: 1.55, loadTone: 0xc65a1e,
+    cab: { L: 1.95, W: 2.42, H: 2.75, screen: 1.8, slope: 0.18, round: 0.09 },
+    front: [P(0.82, 1.1, 1.1, 1.38, 'head'), M(0.76, 1.15, 1.6, 'black'), M(0.72, 1.4, 1.44, 'chrome', 0.02), M(1.12, 0.6, 0.86, 'dark'), M(0.26, 0.86, 0.98, 'plate', 0.03)],
+    rear: [P(0.9, 1.15, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
+  // Heavy tipper on three axles
+  { id: 'dumper3', name: 'Skania Site Tipper', group: 'lorry', power: 'diesel', weight: 0.7, tints: [0xeeeeea, 0xe0a81c, 0x3f7f4a], body: { type: 'lorry', L: 8.0, W: 2.49, r: 0.52, axles: [1.3, 5.0, 6.3], load: 'dump', loadH: 1.45, loadTone: 0x8a8f94,
+    cab: { L: 1.95, W: 2.42, H: 2.75, screen: 1.8, slope: 0.18, round: 0.09 },
+    front: [P(0.82, 1.1, 1.1, 1.38, 'head'), M(0.76, 1.15, 1.6, 'black'), M(0.72, 1.4, 1.44, 'chrome', 0.02), M(1.12, 0.6, 0.86, 'dark'), M(0.26, 0.86, 0.98, 'plate', 0.03)],
+    rear: [P(0.9, 1.15, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
+  // Rear-loading refuse compactor
+  { id: 'refuse', name: 'Izuzu Refuse Truck', group: 'lorry', power: 'diesel', weight: 0.45, tints: [0xeeeeea, 0x3f8f3a, 0x2aa7a0], body: { type: 'lorry', L: 9.0, W: 2.49, r: 0.5, axles: [1.3, 5.2, 6.5], load: 'refuse', loadH: 2.35, loadTone: 0x5a6166,
+    cab: { L: 1.95, W: 2.42, H: 2.75, screen: 1.8, slope: 0.18, round: 0.09 },
+    front: [P(0.82, 1.1, 1.1, 1.38, 'head'), M(0.76, 1.15, 1.6, 'black'), M(0.72, 1.4, 1.44, 'chrome', 0.02), M(1.12, 0.6, 0.86, 'dark'), M(0.26, 0.86, 0.98, 'plate', 0.03)],
+    rear: [P(0.9, 1.15, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
+  // Rigid fuel tanker
+  { id: 'tanker', name: 'Volvoe Fuel Tanker', group: 'lorry', power: 'diesel', weight: 0.4, tints: [0xeeeeea, 0xb3222a, 0x2a4f8a], body: { type: 'lorry', L: 9.4, W: 2.49, r: 0.5, axles: [1.35, 5.8, 7.1], load: 'tanker', loadH: 1.85, loadTone: 0xd5d9dc,
+    cab: { L: 1.95, W: 2.42, H: 2.75, screen: 1.8, slope: 0.18, round: 0.09 },
+    front: [P(0.82, 1.1, 1.1, 1.38, 'head'), M(0.76, 1.15, 1.6, 'black'), M(0.72, 1.4, 1.44, 'chrome', 0.02), M(1.12, 0.6, 0.86, 'dark'), M(0.26, 0.86, 0.98, 'plate', 0.03)],
+    rear: [P(0.9, 1.15, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
+  // Fire engine
+  { id: 'fireeng', name: 'MAAN Fire Engine', group: 'lorry', power: 'diesel', weight: 0.12, tints: [0xb3161c], body: { type: 'lorry', L: 8.2, W: 2.49, r: 0.5, axles: [1.4, 5.9], load: 'fire', loadH: 2.0, loadTone: 0xb3161c,
+    cab: { L: 1.9, W: 2.45, H: 2.85, screen: 1.7, slope: 0.12, round: 0.08 },
+    front: [P(0.82, 1.1, 1.1, 1.38, 'head'), M(0.76, 1.15, 1.6, 'black'), M(0.72, 1.4, 1.44, 'chrome', 0.02), M(1.12, 0.6, 0.86, 'dark'), M(0.26, 0.86, 0.98, 'plate', 0.03)],
+    rear: [P(0.9, 1.15, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
+  // Flatbed recovery truck
+  { id: 'tow', name: 'Izuzu Recovery Truck', group: 'lorry', power: 'diesel', weight: 0.35, tints: [0xe0a81c, 0xeeeeea, 0xb3222a], body: { type: 'lorry', L: 7.6, W: 2.2, r: 0.42, axles: [1.15, 5.0], load: 'tow', loadH: 0.9, loadTone: 0xe0a81c,
+    cab: { L: 1.6, W: 1.995, H: 2.25, screen: 1.45, slope: 0.2, round: 0.1 },
+    front: [P(0.62, 0.95, 0.98, 1.28, 'head'), M(0.58, 1.02, 1.35, 'black'), M(1.0, 0.52, 0.7, 'dark'), M(0.26, 0.72, 0.84, 'plate', 0.03)],
+    rear: [P(0.75, 0.98, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
+  // Work platform, for street lamps and trees
+  { id: 'bucket', name: 'Hyno Lift Truck', group: 'lorry', power: 'diesel', weight: 0.25, tints: WHITES, body: { type: 'lorry', L: 7.2, W: 2.15, r: 0.42, axles: [1.1, 4.7], load: 'bucket', loadH: 2.1, loadTone: 0xe07a1c,
+    cab: { L: 1.6, W: 1.995, H: 2.25, screen: 1.45, slope: 0.2, round: 0.1 },
+    front: [P(0.62, 0.95, 0.98, 1.28, 'head'), M(0.58, 1.02, 1.35, 'black'), M(1.0, 0.52, 0.7, 'dark'), M(0.26, 0.72, 0.84, 'plate', 0.03)],
+    rear: [P(0.75, 0.98, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
+  // Slatted sides, carrying crates
+  { id: 'stake', name: 'Mitsubashi Stake Truck', group: 'lorry', power: 'diesel', weight: 0.4, tints: WHITES, body: { type: 'lorry', L: 6.8, W: 2.1, r: 0.39, axles: [1.1, 4.5], load: 'stake', loadH: 1.5, loadTone: 0x9a6a38,
+    cab: { L: 1.6, W: 1.995, H: 2.25, screen: 1.45, slope: 0.2, round: 0.1 },
+    front: [P(0.62, 0.95, 0.98, 1.28, 'head'), M(0.58, 1.02, 1.35, 'black'), M(1.0, 0.52, 0.7, 'dark'), M(0.26, 0.72, 0.84, 'plate', 0.03)],
+    rear: [P(0.75, 0.98, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
+  // Ambulance with a box body
+  { id: 'ambul', name: 'Merzedes-Bens Ambulance', group: 'lorry', power: 'diesel', weight: 0.15, tints: [0xf2f2ee], body: { type: 'lorry', L: 6.0, W: 2.1, r: 0.37, axles: [1.05, 4.3], load: 'ambulance', loadH: 2.0, loadTone: 0xf2f2ee,
+    cab: { L: 1.7, W: 1.98, H: 2.3, screen: 1.4, slope: 0.5, round: 0.12 },
+    front: [P(0.62, 0.95, 0.98, 1.28, 'head'), M(0.58, 1.02, 1.35, 'black'), M(1.0, 0.52, 0.7, 'dark'), M(0.26, 0.72, 0.84, 'plate', 0.03)],
+    rear: [P(0.75, 0.98, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
+
   // ---------- Buses ----------
   // Volvo B9TL with a Wright Eclipse Gemini 2 body: the most common public bus
-  { id: 'b9dl', name: 'Volvoe B9DL', group: 'bus', power: 'diesel', weight: 1.6, tints: GREEN, body: { type: 'bus', L: 12.0, W: 2.55, H: 4.4, r: 0.5, axles: [2.6, 8.4], decks: 2, rake: 0.25, round: 0.18, doors: [[0.5, 1.7], [5.3, 6.5]], skirt: 0x2b3b2c, band: 0xa8d050,
+  { id: 'b9dl', name: 'Volvoe B9DL', group: 'bus', power: 'diesel', weight: 1.6, tints: GREEN, body: { type: 'bus', L: 12.0, W: 2.55, H: 4.4, r: 0.5, axles: [2.6, 7.6, 9.0], decks: 2, rake: 0.25, round: 0.18, doors: [[0.5, 1.7], [5.3, 6.5]], skirt: 0x2b3b2c, band: 0xa8d050,
     front: [P(0.75, 1.15, 0.5, 0.72, 'head'), M(1.2, 0.3, 0.48, 'black'), M(0.26, 0.52, 0.64, 'plate', 0.03)], rear: [P(1.0, 1.2, 0.6, 1.3, 'tail'), M(0.9, 0.5, 1.5, 'black'), M(0.26, 0.4, 0.52, 'plate')] } },
   // Mercedes-Benz Citaro (O530): a bulge on the roof at the back
   { id: 'zitaro', name: 'Merzedes-Bens Zitaro', group: 'bus', power: 'diesel', weight: 1.15, tints: GREEN, body: { type: 'bus', L: 11.95, W: 2.55, H: 3.1, r: 0.5, axles: [2.7, 8.6], decks: 1, pod: [7.0, 11.4, 0.32], rake: 0.3, round: 0.16, doors: [[0.4, 1.6], [5.0, 6.2]], skirt: 0x2b3b2c, band: 0xa8d050,
@@ -342,7 +389,7 @@ export const DESIGNS: Design[] = [
   { id: 'a22', name: 'MAAN A-22', group: 'bus', power: 'diesel', weight: 0.9, tints: GREEN, body: { type: 'bus', L: 12.0, W: 2.55, H: 3.15, r: 0.5, axles: [2.6, 8.4], decks: 1, pod: [2.0, 5.5, 0.28], rake: 0.14, round: 0.1, doors: [[0.4, 1.6], [5.2, 6.4]], skirt: 0x2b3b2c, band: 0xa8d050,
     front: [P(0.78, 1.18, 0.48, 0.72, 'head'), M(1.22, 0.3, 0.46, 'black'), M(0.26, 0.5, 0.62, 'plate', 0.03)], rear: [P(1.0, 1.2, 0.6, 1.3, 'tail'), M(0.9, 0.5, 1.6, 'black'), M(0.26, 0.4, 0.52, 'plate')] } },
   // MAN A95 (ND323F) double-decker with a Gemilang body
-  { id: 'a95', name: 'MAAN A-95', group: 'bus', power: 'diesel', weight: 0.6, tints: GREEN, body: { type: 'bus', L: 12.0, W: 2.55, H: 4.4, r: 0.5, axles: [2.6, 8.3], decks: 2, rake: 0.12, round: 0.08, doors: [[0.5, 1.7], [5.3, 6.5]], skirt: 0x2b3b2c, band: 0xa8d050,
+  { id: 'a95', name: 'MAAN A-95', group: 'bus', power: 'diesel', weight: 0.6, tints: GREEN, body: { type: 'bus', L: 12.0, W: 2.55, H: 4.4, r: 0.5, axles: [2.6, 7.6, 9.0], decks: 2, rake: 0.12, round: 0.08, doors: [[0.5, 1.7], [5.3, 6.5]], skirt: 0x2b3b2c, band: 0xa8d050,
     front: [P(0.78, 1.18, 0.5, 0.74, 'head'), M(1.22, 0.3, 0.48, 'black'), M(0.26, 0.52, 0.64, 'plate', 0.03)], rear: [P(1.0, 1.2, 0.6, 1.3, 'tail'), M(0.9, 0.5, 1.5, 'black'), M(0.26, 0.4, 0.52, 'plate')] } },
   // BYD BC12A04: electric, with batteries in a long pod on the roof
   { id: 'b12', name: 'BYT B12', group: 'bus', power: 'ev', weight: 0.3, tints: GREEN, body: { type: 'bus', L: 12.0, W: 2.55, H: 3.2, r: 0.5, axles: [2.7, 8.6], decks: 1, pod: [3.0, 9.0, 0.35], rake: 0.2, round: 0.14, doors: [[0.4, 1.6], [5.2, 6.4]], skirt: 0x2b3b2c, band: 0xa8d050,
@@ -354,11 +401,16 @@ export const DESIGNS: Design[] = [
   { id: 'b5hl', name: 'Volvoe B5HL', group: 'bus', power: 'hybrid', weight: 0.15, tints: GREEN, body: { type: 'bus', L: 12.0, W: 2.55, H: 3.2, r: 0.5, axles: [2.6, 8.4], decks: 1, pod: [1.5, 8.0, 0.3], rake: 0.22, round: 0.14, doors: [[0.4, 1.6], [5.2, 6.4]], skirt: 0x2b3b2c, band: 0xa8d050,
     front: [P(0.78, 1.18, 0.5, 0.7, 'head'), M(1.2, 0.3, 0.46, 'black'), M(0.26, 0.5, 0.62, 'plate', 0.03)], rear: [P(1.0, 1.2, 0.6, 1.3, 'tail'), M(0.26, 0.4, 0.52, 'plate')] } },
   // Toyota Coaster (B70): the minibus used for schools and private hire
-  { id: 'koaster', name: 'Doyoda Koaster', group: 'bus', power: 'diesel', weight: 0.8, tints: WHITES, body: { type: 'bus', L: 6.99, W: 2.08, H: 2.635, r: 0.36, axles: [1.1, 5.035], decks: 1, rake: 0.55, round: 0.14, doors: [[0.95, 1.65]],
+  { id: 'koaster', name: 'Doyoda Koaster', group: 'bus', power: 'diesel', weight: 0.8, tints: WHITES, body: { type: 'bus', L: 6.99, W: 2.08, H: 2.635, r: 0.36, axles: [1.1, 5.035], decks: 1, hire: true, rake: 0.55, round: 0.14, doors: [[0.95, 1.65]],
     front: [P(0.6, 0.98, 0.62, 0.84, 'head'), M(0.6, 0.6, 0.86, 'black'), M(1.0, 0.3, 0.52, 'grey'), M(0.26, 0.4, 0.52, 'plate', 0.03)], rear: [P(0.82, 0.98, 0.5, 1.2, 'tail'), M(0.26, 0.6, 0.72, 'plate')] } },
   // Yutong ZK6122 coach: high floor and tinted glass
-  { id: 'zk6122', name: 'Yootong ZK6122', group: 'bus', power: 'diesel', weight: 0.9, tints: WHITES, body: { type: 'bus', L: 12.0, W: 2.55, H: 3.7, r: 0.5, axles: [2.75, 9.0], decks: 1, coach: true, rake: 0.3, round: 0.12, doors: [[0.6, 1.6], [6.0, 6.9]], band: 0x4a5c80,
+  { id: 'zk6122', name: 'Yootong ZK6122', group: 'bus', power: 'diesel', weight: 0.9, tints: WHITES, body: { type: 'bus', L: 12.0, W: 2.55, H: 3.7, r: 0.5, axles: [2.75, 9.0], decks: 1, coach: true, hire: true, rake: 0.3, round: 0.12, doors: [[0.6, 1.6], [6.0, 6.9]], band: 0x4a5c80,
     front: [P(0.7, 1.18, 0.62, 0.86, 'head'), M(0.6, 0.7, 0.95, 'black'), M(1.22, 0.32, 0.55, 'grey'), M(0.26, 0.4, 0.52, 'plate', 0.03)], rear: [P(1.0, 1.2, 0.8, 1.8, 'tail'), M(0.9, 2.0, 3.3, 'glass'), M(0.26, 0.5, 0.62, 'plate')] } },
+  // School buses in Singapore are minibuses and full-size excursion buses, not the bonneted kind; both show a SCHOOL BUS sign.
+  { id: 'schoolmini', name: 'Nisson School Minibus', group: 'bus', power: 'diesel', weight: 0.7, tints: [0xeeeeea, 0xf0c419, 0xeeeeea], body: { type: 'bus', L: 7.1, W: 2.1, H: 2.65, r: 0.36, axles: [1.15, 5.1], decks: 1, school: true, rake: 0.5, round: 0.12, doors: [[1.0, 1.75]], band: 0xf0c419,
+    front: [P(0.62, 0.98, 0.62, 0.82, 'head'), M(0.58, 0.6, 0.84, 'black'), M(1.0, 0.32, 0.52, 'grey'), M(0.26, 0.4, 0.52, 'plate', 0.03)], rear: [P(0.84, 0.99, 0.5, 1.1, 'tail'), M(0.26, 0.6, 0.72, 'plate')] } },
+  { id: 'schoolbus', name: 'Izuzu School Excursion Bus', group: 'bus', power: 'diesel', weight: 0.7, tints: [0xeeeeea, 0xf0c419, 0x9ccbe0], body: { type: 'bus', L: 11.4, W: 2.5, H: 3.35, r: 0.5, axles: [2.4, 8.2], decks: 1, coach: true, school: true, rake: 0.22, round: 0.12, doors: [[0.6, 1.6]], band: 0xe07a1c,
+    front: [P(0.75, 1.15, 0.6, 0.84, 'head'), M(0.6, 0.66, 0.9, 'black'), M(1.2, 0.32, 0.54, 'grey'), M(0.26, 0.4, 0.52, 'plate', 0.03)], rear: [P(1.0, 1.18, 0.7, 1.4, 'tail'), M(0.26, 0.42, 0.54, 'plate')] } },
   // ---------- Two-wheelers ----------
   // Motorcycles are about one vehicle in seven in Singapore (LTA, 2025). Bicycles and e-scooters only ride on town roads in the game.
   // Honda CB400 Super Four: the commonest big bike here
@@ -405,7 +457,7 @@ export function weighted<T extends { weight: number }>(list: T[], r: number): T 
 /** Overall size, for traffic spacing and physics. */
 export function size(d: Design): { length: number; width: number; height: number } {
   const b = d.body;
-  if (b.type === 'lorry') return { length: b.L, width: Math.max(b.W, b.cab.W), height: Math.max(b.cab.H + (b.cab.pod ?? 0), b.load === 'fifth' ? 0 : b.load === 'container' ? b.r + 0.62 + 2.59 : b.load === 'mixer' ? b.r + 2.84 : b.r + 0.5 + b.loadH) };
+  if (b.type === 'lorry') return { length: b.L, width: Math.max(b.W, b.cab.W), height: Math.max(b.cab.H + (b.cab.pod ?? 0), b.load === 'fifth' ? 0 : b.load === 'container' ? b.r + 0.62 + 2.59 : b.load === 'mixer' ? b.r + 3.0 : b.load === 'crane' ? b.r + 2.34 : b.load === 'fire' ? b.r + 2.76 : b.load === 'tanker' ? b.r + 2.62 : b.load === 'bucket' ? b.r + 2.5 : b.r + 0.5 + b.loadH) };
   return { length: b.L, width: b.W, height: b.H + (b.type === 'bus' && b.pod ? b.pod[2] : 0) };
 }
 /** One design picked by weight from its group; `r` is between 0 and 1. */
