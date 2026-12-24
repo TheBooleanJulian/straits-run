@@ -48,7 +48,7 @@ Everything below passes the tests, but most of it is visual and needs a drive to
       (for example PIE eastbound to the CTE and the KPE) were shut. They are open now: 44 movements between expressways, and
       `tests/junctions.test.ts` drives every one. BKE southbound to KJE westbound by Woodlands Road was only ever found by running
       backwards along a slip road, so movements may no longer do that (43 now; `src/game/moves.ts`).
-      With the fresh street data (0.11.0) the links the old map cut short are joined. 16 movements between expressways are still
+      With the fresh street data the links the old map cut short are joined (76 movements in 0.13.0). 12 movements between expressways are still
       missing: `npm run audit:roads` lists them.
 - [x] **Mouse pointer disappears on the map.** Not reproduced; the map now draws its own crosshair under a mouse, and the cursor
       changes while dragging. *Needs Julian:* confirm on Windows.
@@ -61,14 +61,14 @@ Everything below passes the tests, but most of it is visual and needs a drive to
 
 ### Changes
 
-- [~] **Exits must not just stop.** Exits now follow the real streets to a way back up (0.11.0). Of 203 exits off the expressways
-      186 are open (127 before), 138 have a U-turn (31 before) and 147 a way back on in the same direction (90 before).
-      `npm run check:ways` drives the way back from all 165 that have one. *Needs Julian:* the pins at KPE exit 6, TPE exits 5 and 1
-      and PIE exit 31.
-  - [ ] Still closed (17): AYE-W 1A, 15A, 17, 22, 24; BKE-N 10B; CTE-N 7B, 16; ECP-E 2A, 10A; ECP-W 2A, 7A and one without a number;
-        KPE-N 5, 6; PIE-W 16; SLE-E 3.
-  - [ ] Another 20 are open but only lead on to another road, with no way back to the expressway they left.
-  - [ ] BKE-S 9 and PIE-W 20A lost their U-turn; the way back on in the same direction is still there.
+- [~] **Exits must not just stop.** All 203 exits off the expressways are open (0.13.0; 186 in 0.11.0, 127 before that) and follow the
+      real streets. 161 have a U-turn, 160 a way back on in the same direction. `npm run check:ways` drives the way back from all
+      183 that have one. *Needs Julian:* the pins at KPE exit 6 both ways, TPE exits 5 and 1, PIE exit 31,
+      AYE exit 1A and BKE exit 10B.
+  - [ ] 19 exits only lead on to another road, with no way back to the expressway they left. For most that is how the interchange
+        works; `npm run audit:roads` lists them.
+  - [ ] BKE southbound exit 9 can rejoin but has no U-turn (it had one before 0.11.0).
+  - [ ] CTE northbound exit 8B lost the way back it had in 0.11.0 (its streets cross too close to a bridge); it still leads to the PIE.
 - [x] **Make invisible walls visible:** a glowing, translucent screen in the accent colour wherever the drivable area ends.
 - [x] **Corolla-sized car.** Proportions of a current Corolla-class saloon (roof 1.43 m, steeper windscreen, roof peak over the
       front seats, short boot). No Toyota name, badge or styling, because of the commercial licence. Handling unchanged.

@@ -12,7 +12,7 @@ test('a knock damages the corners it lands on, and damage costs power, grip and 
 });
 
 test('driving into the end of a closed exit dents the front, and a damaged car is slower', () => {
-  const st = net.strips.find(s => s.dead && s.kind === 'ramp' && s.shut[1] && s.s[s.n - 1] > 150 && Math.abs(Math.atan2(s.tx[s.n - 1] * s.tz[s.n - 60] - s.tz[s.n - 1] * s.tx[s.n - 60], s.tx[s.n - 1] * s.tx[s.n - 60] + s.tz[s.n - 1] * s.tz[s.n - 60])) < 0.05)!;
+  const st = net.strips.find(s => s.dead && s.kind === 'ramp' && s.shut[1] && s.s[s.n - 1] > 85 && Math.abs(Math.atan2(s.tx[s.n - 1] * s.tz[s.n - 18] - s.tz[s.n - 1] * s.tx[s.n - 18], s.tx[s.n - 1] * s.tx[s.n - 18] + s.tz[s.n - 1] * s.tz[s.n - 18])) < 0.05)!;
   assert.ok(st, 'a straight closed exit'); const room = setup(), { world, car } = room; start(room, st, st.s[st.n - 1] - 70, 17);
   for (let i = 0; i < 4 / DT; i++) { const p = car.body.translation(); if (i % 30 === 0) room.near(p.x, p.z); car.update(DT, { steer: 0, throttle: 0.6, brake: 0, handbrake: false }); const was = car.body.linvel(); world.step(); car.collide(was); }
   assert.ok(car.damage.front > 0.15, `front damage ${car.damage.front.toFixed(2)}`); assert.ok(car.damage.rear < car.damage.front / 2);

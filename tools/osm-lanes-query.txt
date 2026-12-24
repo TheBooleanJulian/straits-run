@@ -1,0 +1,4 @@
+[out:json][timeout:60];
+(way(around:900,1.324593,103.858720)["highway"~"^(residential|living_street|unclassified|tertiary|service)$"];
+way(around:700,1.319126,103.968476)["highway"~"^(residential|living_street|unclassified|tertiary|service)$"];);
+out body geom;
