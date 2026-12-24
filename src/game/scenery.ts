@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { matt } from '../core/surface.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LAMP_EVERY, type Strip } from '../roads/strip.ts';
+import { type Frame, frameAt, LAMP_EVERY, type Strip } from '../roads/strip.ts';
 import { LAMP_H, lampAt, REACH } from './lamps.ts';
 import { bush, foliageMaterial, rainTree, random, tallTree } from './foliage.ts';
 import { FLAG } from './netfile.ts';
@@ -46,7 +46,11 @@ export class Scenery {
       const lamp = lampAt(net, st, i);
       if (lamp) { add(lamp.double ? 'double' : 'single', lamp.x, lamp.foot, lamp.z, lamp.yaw, 1, (lamp.top - lamp.foot) / LAMP_H, 1); for (const [hx, hz] of lamp.heads) glows.push(hx - ox, lamp.top - 0.1, hz - oz); }
       if (!main) continue; const beds = Math.sin(i * 0.045) + Math.sin(i * 0.017 + 2), along = yaw;
-      if (shared && st.flags[i] & FLAG.median && gap >= 22 && beds > -0.3 && i % LAMP_EVERY && y < 1.5 && y > 0.9) { const off = st.half[i] + gap / 20, x = st.x[i] + rx * off, z = st.z[i] + rz * off; if (clear(x, z, -0.2)) add('bushes', x, 1, z, along, Math.min(1.2, gap / 32), 0.8 + rnd() * 0.45, 0.9, beds > 0.9 ? HEDGE : PETALS[Math.floor((i * 0.05) % 4)]); }
+      // The median: trees, trimmed high enough for lorries, wherever it is wide enough and at ground level; low planting stays on bridges and by the signs.
+      const planted = shared && !!(st.flags[i] & FLAG.median) && gap >= 16 && y < 1.5 && y > 0.9 && !(st.flags[i] & FLAG.deck), signed = planted && this.signed(st.x[i], st.z[i]), mine = st.tx[i] + st.tz[i] * 1e-3 > 0; // one side plants it, not both
+      if (planted && mine && !signed && i % (gap > 60 ? 4 : 3) === 1 && i % LAMP_EVERY) { const off = st.half[i] + gap / 20, x = st.x[i] + rx * off, z = st.z[i] + rz * off, wide = gap > 60 && rnd() < 0.55, k = wide ? 0.95 + rnd() * 0.2 : 1 + rnd() * 0.25;
+        if (clear(x, z, -0.2) && !net.index.at(x, z, 4).some(h => h.y > y + 2.5)) add(wide ? 'rain' : 'tall', x, 0.9, z, rnd() * 6.3, k * (wide ? 1 : 0.92), k, k * (wide ? 1 : 0.92), leaf()); }
+      if (planted && mine && signed && gap >= 22 && beds > -0.3 && i % LAMP_EVERY) { const off = st.half[i] + gap / 20, x = st.x[i] + rx * off, z = st.z[i] + rz * off; if (clear(x, z, -0.2)) add('bushes', x, 1, z, along, Math.min(1.2, gap / 32), 0.8 + rnd() * 0.45, 0.9, beds > 0.9 ? HEDGE : PETALS[Math.floor((i * 0.05) % 4)]); }
       for (const side of shared ? [-1] : [-1, 1]) {
         const off = side * (st.half[i] + 2.4 + rnd() * 1.2), bx = st.x[i] + rx * off, bz = st.z[i] + rz * off;
         if (y < 3 && Math.sin(i * 0.03 + side) > -0.2 && clear(bx, bz, 1.2)) add('bushes', bx, 0, bz, along, 1.4, 1.5 + rnd() * 0.9, 1.3, rnd() < 0.22 ? PETALS[0] : HEDGE);
@@ -64,6 +68,12 @@ export class Scenery {
     if (glows.length) { const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(glows, 3)); g.add(new THREE.Points(pg, this.glow)); }
     return { x: ox, z: oz, group: g, plants };
   }
+  /** Near an overhead sign on either side of the median, where a tree would hide it: 95 m before it, 20 m after. */
+  private signed(x: number, z: number): boolean {
+    this.boards ??= this.net.exits.flatMap(e => [e.s - 40, e.s - 480].filter(s => s > 40).map(s => frameAt(e.strip, s)));
+    return this.boards.some(f => { const dx = f.x - x, dz = f.z - z, on = dx * f.tx + dz * f.tz; return on > -20 && on < 95 && Math.abs(dx * -f.tz + dz * f.tx) < 24; });
+  }
+  private boards: Frame[] | null = null;
   /** Set by the buildings, so trees do not grow through them. */
   blocked: (x: number, z: number) => boolean = () => false;
   night(n: number) { this.head.color.setRGB(0.75 + n * 2.4, 0.74 + n * 1.6, 0.7 + n * 0.7); this.glow.opacity = n * 0.6; this.glow.visible = n > 0; }

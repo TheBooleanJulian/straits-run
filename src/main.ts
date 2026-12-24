@@ -6,7 +6,12 @@ import { CarSound, type At } from './audio/carsound.ts';
 import { hornFor, hornVoice } from './audio/horns.ts';
 import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
-import { loadSettings, oldChoices, QUALITY, recommended, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Time } from './core/quality.ts';
+import { loadSettings, oldChoices, QUALITY, recommended, MOST_CARS, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Time } from './core/quality.ts';
+import { LIGHT } from './core/sky.ts';
+import { Lightning, WEATHER, WEATHERS, type Weather } from './core/weather.ts';
+import { Lens } from './core/drops.ts';
+import { Rainfall, Spray } from './core/rain.ts';
+import { Pace } from './core/pace.ts';
 import { Sky } from './core/sky.ts';
 import { Finish } from './core/post.ts';
 import { RICH, softFog } from './core/surface.ts';
@@ -71,7 +76,7 @@ const shell: TBJShellInstance<never> = TBJShell.create<never>({
   id: 'straits-run', title: 'Straits Run', version: __BUILD__.release, hash: __BUILD__.commit, tagline: "Singapore's expressways, end to end.", news: '/news.json', repo: 'TheBooleanJulian/straits-run',
   defaults: { sfx: 100, ...(was.volume !== undefined ? { master: Math.round(was.volume * 100), muted: was.volume === 0 } : {}), ...(was.quality ? { quality: was.quality } : {}) },
   controls: KEYS, sound: ['sfx'], ultra: true, orientation: 'landscape', playLabel: 'Drive',
-  graphicsNote: () => tooSlow ? 'The game was running slowly, so glow and contact shadows are off until you reload. Medium runs faster still.' : RICH.on !== QUALITY[shell.settings.quality === 'auto' ? recommended() : shell.settings.quality].rich ? 'Reload the page to finish changing the lighting.' : 'Changes the picture only, never the driving.',
+  graphicsNote: () => tooSlow ? 'The game was running slowly, so the picture is softer until you reload or change this. Medium runs faster still.' : RICH.on !== QUALITY[shell.settings.quality === 'auto' ? recommended() : shell.settings.quality].rich ? 'Reload the page to finish changing the lighting.' : 'Changes the picture only, never the driving.',
   onMenu: () => hooks.onMenu?.(), play: () => hooks.play!(), continue: () => hooks.continue?.() ?? null, menu: () => (hooks.menu as () => { id: string; label: string; run(): void }[] | undefined)?.() ?? [], aside: () => hooks.aside?.() ?? [], credits: () => hooks.credits?.() ?? [],
   options: () => (hooks.options as (() => TBJOption[]) | undefined)?.() ?? [],
   pause: { can: () => hooks.pause?.can?.() ?? false, stop: () => hooks.pause?.stop?.(), go: () => hooks.pause?.go?.(), get restart() { return hooks.pause?.restart; }, extra: () => (hooks.pause?.extra as () => { label: string; run(): void }[])(), quit: () => hooks.pause!.quit() },
@@ -95,7 +100,7 @@ async function boot() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null, heavy = 0;
+  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null; const pace = new Pace(), lens = new Lens(), rainfall = new Rainfall(), spray = new Spray(), lightning = new Lightning(); scene.add(rainfall.mesh, spray.points);
   const ground = new Ground(net.strips); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
@@ -116,7 +121,7 @@ async function boot() {
   const doors = new DoorMirrors(); let wasV = { x: 0, z: 0 }, pulls = [0, 0], springs = 0; const mirror = new RearMirror(), mirrorBox = $('mirror'), glass = model.interior.mirror.material as THREE.MeshBasicMaterial;
   const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(), smoke = new Smoke(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points); let backing = 0;
 
-  const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
+  const traffic = new Traffic(net.index, physics), fleet = new Fleet(MOST_CARS + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
   const startAt = (id: string) => { const [road, s] = placeOf(id).at; return find(net, road, s) ?? { strip: net.strips[0], s: 100 }; };
   let spawn = params.has('road') ? find(net, params.get('road')!, Number(params.get('s') ?? 5600) || 0) ?? startAt('') : startAt(settings.start);
@@ -172,15 +177,15 @@ async function boot() {
   for (const d of [pick, result]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } else if (!result.open && !pick.open) shell.menu(); });
 
   const apply = () => {
-    const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio)); renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
+    const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio) * pace.now.scale); tooSlow = pace.level > 0; renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
     // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
-    if (q.rich && RICH.on && !tooSlow) finish ??= new Finish(); else { finish?.free(); finish = null; }
-    fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; fleet.close = q.close; input.sensitivity = settings.steer; resize();
-    const rush = RUSH[settings.time]; traffic.pace = rush.pace; traffic.tide(rush.tide);
-    traffic.target = Math.round((race ? Math.min(rush.cars, 60) * 0.7 : rush.cars) * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
+    if (q.rich && RICH.on && pace.now.finish) finish ??= new Finish(lens); else { finish?.free(); finish = null; }
+    const rain = WEATHER[settings.weather]; fog.near = q.draw * 0.3 * (1 - rain.murk); fog.far = q.draw * 0.98 * (1 - rain.murk * 0.85); fleet.close = q.close; input.sensitivity = settings.steer; resize();
+    const rush = RUSH[settings.time]; const busy = TRAFFIC[settings.traffic]; traffic.pace = rush.pace * busy.pace; traffic.space = busy.space; traffic.tide(rush.tide); traffic.wet = car.wet = rain.wet;
+    traffic.target = Math.min(MOST_CARS, Math.round((race ? Math.min(rush.cars, 60) * 0.7 * Math.min(busy.times, 1.7) : Math.max(busy.least, rush.cars * busy.times)) * (settings.quality === 'low' ? 0.6 : 1))); traffic.populate(player(), paused);
   };
-  const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); menuTrees.night(n); cruise.traffic.night = n > 0.5; signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); traffic.night = n > 0.5; };
+  const light = { now: 1 }, setTime = (t: Time) => { const w = WEATHER[settings.weather]; sky.set(t, w); LIGHT.wet.value = w.wet; const n = Math.max(sky.look.night, w.rain >= 0.5 ? 0.3 * w.gloom : 0); /* lights go on in heavy rain */ scenery.night(n); menuTrees.night(n); cruise.traffic.night = n > 0.5; signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); traffic.night = n > 0.5; };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
   addEventListener('resize', resize);
   const touch = (on: boolean) => document.documentElement.classList.toggle('touch', on);
@@ -188,6 +193,10 @@ async function boot() {
   const asked = params.get('time') as Time; if (TIMES.includes(asked)) settings.time = asked;
   const frontTime = $<HTMLSelectElement>('front-time'); frontTime.value = settings.time;
   const pickTime = (t: Time) => { settings.time = frontTime.value = t; saveSettings(settings); setTime(t); apply(); }; frontTime.onchange = () => pickTime(frontTime.value as Time);
+  const BUSY: [Busy, string][] = [['off', 'Off'], ['light', 'Light'], ['normal', 'Normal'], ['high', 'High'], ['max', 'Max']], SKIES = WEATHERS.map(w => [w, WEATHER[w].label] as [Weather, string]), frontSky = $<HTMLSelectElement>('front-weather'), frontBusy = $<HTMLSelectElement>('front-traffic');
+  const askedSky = params.get('weather') as Weather; if (WEATHERS.includes(askedSky)) settings.weather = askedSky;
+  frontSky.append(...SKIES.map(([v, name]) => new Option(name, v))); frontBusy.append(...BUSY.map(([v, name]) => new Option(name, v))); frontSky.value = settings.weather; frontBusy.value = settings.traffic;
+  const pickSky = (w: Weather) => { settings.weather = frontSky.value = w; saveSettings(settings); setTime(settings.time); apply(); }, pickBusy = (b: Busy) => { settings.traffic = frontBusy.value = b; saveSettings(settings); apply(); }; frontSky.onchange = () => pickSky(frontSky.value as Weather); frontBusy.onchange = () => pickBusy(frontBusy.value as Busy);
   const askedBusy = params.get('traffic') as Busy; if (Object.hasOwn(TRAFFIC, askedBusy ?? '')) settings.traffic = askedBusy;
   // Full screen: asked for on a tap that starts or resumes driving, because browsers only allow it then. Leaving it (the back
   // gesture, or Esc) pauses the game, and it comes back with Resume. Phones turn sideways where the browser allows it.
@@ -199,14 +208,15 @@ async function boot() {
   let tiltRefused = false; const useTilt = async () => { const ok = settings.tilt && (await input.tilt.start()); if (!ok) input.tilt.stop(); page.classList.toggle('tilting', ok); tiltRefused = settings.tilt && !ok; return ok; };
   hooks.options = () => [
     { type: 'choice', label: 'Time of day', value: settings.time, choices: [['morning', 'Morning peak'], ['day', 'Daytime'], ['sunset', 'Evening peak'], ['night', 'Night']], set: v => pickTime(v as Time) },
-    { type: 'choice', label: 'Traffic', value: settings.traffic, choices: [['off', 'Off'], ['light', 'Light'], ['normal', 'Normal']], set: v => { settings.traffic = v as Busy; saveSettings(settings); apply(); } },
+    { type: 'choice', label: 'Traffic', value: settings.traffic, choices: BUSY, set: v => pickBusy(v as Busy), note: 'High and Max need a fast computer or phone.' },
+    { type: 'choice', label: 'Weather', value: settings.weather, choices: SKIES, set: v => pickSky(v as Weather), note: 'Rain makes the road slippery.' },
     { type: 'switch', label: 'Full screen', value: settings.full && canFull, disabled: !canFull, set: on => { settings.full = on; saveSettings(settings); if (on) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } }, note: canFull ? undefined : "This browser can't go full screen from a page. On an iPhone, tap Share, then Add to Home Screen, and start the game from there." },
     { type: 'switch', label: 'Rear-view mirror', value: settings.mirror, set: on => { settings.mirror = on; saveSettings(settings); } },
     { type: 'switch', label: 'Show spots to check', value: settings.checks, set: on => { settings.checks = on; saveSettings(settings); useChecks(); } },
     { type: 'switch', label: 'Steer by tilting the phone', value: settings.tilt, disabled: !page.classList.contains('touch'), set: on => { settings.tilt = on; saveSettings(settings); void useTilt(); }, note: !page.classList.contains('touch') ? 'For phones and tablets.' : tiltRefused ? "This browser won't share how the phone is tilted, so the thumb pad stays on. On an iPhone, reload the page, switch this on again and tap Allow." : 'Turn the phone like a steering wheel.' },
     { type: 'range', label: 'Phone steering', min: 0.5, max: 1.5, step: 0.1, value: settings.steer, show: v => `${v.toFixed(1)}x`, set: v => { settings.steer = v; saveSettings(settings); apply(); } },
   ];
-  shell.onChange((_, patch) => { if ('quality' in patch) { settings.quality = best(); apply(); } sound?.setVolume(shell.level('sfx')); hintText(); });
+  shell.onChange((_, patch) => { if ('quality' in patch) { settings.quality = best(); pace.reset(); apply(); } sound?.setVolume(shell.level('sfx')); hintText(); });
   $('pause').onclick = pause; $('reset').onclick = () => putAt(back());
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('cover').hidden = false; });
@@ -222,12 +232,13 @@ async function boot() {
   const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
   function hintText() { const k = (a: KeyAction) => `<kbd>${shell.keyName(a).replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</kbd>`; $('hint').innerHTML = `${k('gas')} ${k('left')} ${k('brake')} ${k('right')} or arrows to drive, ${k('hand')} handbrake, ${k('signal-left')} ${k('signal-right')} indicators, ${k('horn')} horn and high beams, ${k('camera')} camera, ${k('reset')} back to the road, ${k('map')} map, ${k('mute')} sound, <kbd>Esc</kbd> pause`; } hintText();
 
+  let script = 0, counts = { calls: 0, triangles: 0 };
   const frame = (t: number) => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (t - before) / 1000)); if (t - before > 0) { frames.push(t - before); if (frames.length > 240) frames.shift(); } before = t;
-    // A graphics card that can't keep up (under about 30 frames a second for some seconds) loses the finishing passes, not the lighting.
-    if (finish && !paused && !document.hidden && frames.length >= 120 && ++heavy % 60 === 0) { const mid = [...frames.slice(-120)].sort((a, b) => a - b)[60]; if (mid > 32) { if (heavy > 240) { tooSlow = true; apply(); } } else heavy = 0; }
-    const q = QUALITY[settings.quality]; let work = 0;
+    // A picture that can't keep up gives up sharpness first, then the finishing passes (core/pace.ts).
+    if (!paused && playing && !document.hidden && frames.length && pace.step(frames[frames.length - 1])) apply();
+    const q = QUALITY[settings.quality], began = performance.now(); let work = 0; renderer.info.autoReset = false;
     if (!paused) {
       input.update(dt); acc += dt;
       const v = car.body.linvel(); world.update(now.p.x, now.p.z, v.x, v.z, q.draw, 3);
@@ -268,12 +279,19 @@ async function boot() {
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !onMenu && !!here && !!(here.strip.flags[here.i] & FLAG.roof);
     model.cockpit(playing && chase.view === 'driver'); if (!playing) chase.pose(pos, yaw, shell.motion() ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
-    light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
-    scenery.update(pos.x, pos.z, q.draw, q.scenery); city.update(pos.x, pos.z, q.draw); { const t = onMenu ? cruise.traffic : traffic; fleet.update(t.cars, onMenu ? 0 : (1 - k) * STEP, chase.camera.position, t.clock); }
+    light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); 
+    const storm = WEATHER[settings.weather], open = covered ? 0 : 1, wetFor = paused && playing ? 0 : dt, bolt = lightning.step(wetFor, storm.thunder && playing); if (bolt) sound?.thunder(bolt.delay, bolt.level); sky.flash = shell.motion() ? 0 : lightning.flash; LIGHT.rain.value = storm.rain;
+    const bright = (1 - sky.look.night * 0.8) * (0.4 + 0.6 * light.now) + sky.flash * 0.5; sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
+    scenery.update(pos.x, pos.z, q.draw, q.scenery * pace.now.plants); city.update(pos.x, pos.z, q.draw); { const t = onMenu ? cruise.traffic : traffic; fleet.update(t.cars, onMenu ? 0 : (1 - k) * STEP, chase.camera.position, t.clock); }
     // Bumpers off traffic: a plain one in the vehicle's paint, sized to it.
     for (const { car: c, end } of traffic.shed.splice(0)) { const top = bumperTops(c.model)[end < 0 ? 0 : 1], tall = top - 0.2, out = new THREE.Vector3(-Math.sin(c.yaw) * -end, 0, -Math.cos(c.yaw) * -end), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), c.yaw);
       fling(plainBumper(c.width * 0.97, tall, fleet.paintOf(c), end), { x: c.width * 0.97, y: tall, z: 0.3 }, new THREE.Vector3(c.x, c.y + 0.2 + tall / 2, c.z).addScaledVector(out, c.length / 2 + 0.1), q, { x: c.vx, z: c.vz }, out); }
     if (!paused) debris.update(dt, pos);
+    // Rain: falling round the camera, on the lens (or the windscreen, from the driver's seat), and thrown up by wheels.
+    { const cam = chase.camera, speed = onMenu ? cruise.speed : tel.speed, seated = playing && chase.view === 'driver', v = car.body.linvel(); rainfall.update(wetFor, storm, open, cam.position, settings.quality === 'low' ? 0.3 : settings.quality === 'medium' ? 0.55 : 1, bright);
+      lens.update(wetFor, storm.rain * open, speed, cam.aspect, seated); if (model.wipers.update(wetFor, storm, open, speed, seated, bright)) sound?.wipe(seated);
+      const me = { x: pos.x, y: pos.y - TUNER.cgHeight, z: pos.z, vx: onMenu ? -Math.sin(cruise.yaw) * cruise.speed : v.x, vz: onMenu ? -Math.cos(cruise.yaw) * cruise.speed : v.z, length: TUNER.body.length, width: TUNER.body.width, heavy: false }, near = storm.wet ? (onMenu ? cruise.traffic : traffic).cars.map(c => ({ c, d: Math.hypot(c.x - cam.position.x, c.z - cam.position.z) })).filter(o => o.d < 90).sort((a, b) => a.d - b.d).slice(0, 12).map(({ c }) => ({ x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, length: c.length, width: c.width, heavy: c.kind.slow })) : [];
+      spray.update(wetFor, storm.wet * open, [me, ...near], renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), bright); sound?.rain(playing && !paused ? storm.rain : 0, open, seated); }
     if (sound) {
       sound.setLive(playing && !paused);
       if (!paused) {
@@ -294,13 +312,14 @@ async function boot() {
     // The rear-view mirror: drawn first, then shown in its frame at the top of the screen, or on the glass inside the car from the driver's seat.
     const inside = chase.view === 'driver', mirrorOn = settings.mirror && playing; document.documentElement.classList.toggle('mirror-on', mirrorOn && !inside);
     if (mirrorOn) { mirror.aim(model.group, model.interior.eye.y + 0.27, 0.7); mirror.draw(renderer, scene); }
-    if (mirrorOn && (inside || (QUALITY[settings.quality].rich && chase.view !== 'bonnet'))) doors.draw(renderer, scene, model.group, model.mirrors, inside ? 1 : 3); else if (!mirrorOn) doors.rest(model.mirrors);
+    if (mirrorOn && pace.now.mirrors && (inside || (QUALITY[settings.quality].rich && chase.view !== 'bonnet'))) doors.draw(renderer, scene, model.group, model.mirrors, inside ? 1 : 3); else if (!mirrorOn) doors.rest(model.mirrors);
     if (!!glass.map !== mirrorOn) { glass.map = mirrorOn ? mirror.texture : null; glass.color.setHex(mirrorOn ? 0xffffff : 0x5a6670); glass.needsUpdate = true; }
     // Steam, then smoke, from the shut line at the back of the bonnet; it lingers and drifts while the car moves on.
     { const v = car.body.linvel(), cam = chase.camera; bay.set(0, 0.92 - TUNER.cgHeight, -TUNER.body.length / 2 + 1.0); model.group.localToWorld(bay);
       smoke.update(paused ? 0 : dt, car.damage.smoke(), bay, v, renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), 0.35 + 0.65 * (1 - sky.look.night) * light.now, Math.min(1, tel.rpm / TUNER.redline), chase.view === 'driver' || chase.view === 'bonnet' ? 0.3 : 1); }
-    if (finish) finish.render(renderer, scene, chase.camera, sky.from, sun.color, sky.open * (1 - sky.look.night * 0.85) * 1.4); else renderer.render(scene, chase.camera); skids.drawn();
+    if (finish) finish.render(renderer, scene, chase.camera, sky.from, sun.color, sky.open * (1 - sky.look.night * 0.85) * 1.4); else { renderer.render(scene, chase.camera); lens.overlay(renderer); } skids.drawn();
     if (mirrorOn && !inside) mirror.show(renderer, mirrorBox);
+    script += (performance.now() - began - script) * 0.1; counts = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; renderer.info.reset();
 
     if (t - hudAt > 66 && playing) {
       hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges(tel.speed, tel.rpm); if (dented) { dented = false; hud.damage(car.damage.zones); lamps.set(lit()); model.interior.lamps(lit()); } hud.tick(t); hud.signals(left, right); if (race && guide) { raceHud.update(race, ahead(race.route, guide.forks, race.d)); const c = cue(race.route, guide.forks, race.d); hud.guide(race.lost > 1 ? null : c); if (c.soon && race.d + c.left > chimed + 5) { chimed = race.d + c.left; sound?.chime(); } }
@@ -311,7 +330,7 @@ async function boot() {
       if (!paused && hintFor > 0 && tel.speed > 3) { hintFor -= 0.066; if (hintFor <= 0) hint.style.opacity = '0'; }
       if (debug) {
         const s = [...frames].sort((a, b) => a - b), mid = s[s.length >> 1] || 0, slow = s[Math.floor(s.length * 0.95)] || 0;
-        $('debug').textContent = `frame ${mid.toFixed(1)} ms, slowest 5% ${slow.toFixed(1)} ms\nphysics ${work.toFixed(2)} ms\ndraw calls ${renderer.info.render.calls}, triangles ${renderer.info.render.triangles}\nchunks ${world.count}, bodies ${physics.bodies.len()}\n${here?.strip.id} s=${here?.s.toFixed(0)} side=${here?.lateral.toFixed(1)}\nslip ${(tel.slip * 57.3).toFixed(1)} deg, wheels ${tel.grounded}, rpm ${tel.rpm.toFixed(0)}`;
+        $('debug').textContent = `frame ${mid.toFixed(1)} ms, slowest 5% ${slow.toFixed(1)} ms\nscript ${script.toFixed(1)} ms, of which driving ${work.toFixed(1)} ms\ndraw calls ${counts.calls}, triangles ${(counts.triangles / 1e6).toFixed(2)}m\npicture ${renderer.domElement.width}x${renderer.domElement.height}, step ${pace.level}, vehicles ${traffic.cars.length}\nchunks ${world.count}, bodies ${physics.bodies.len()}\n${here?.strip.id} s=${here?.s.toFixed(0)} side=${here?.lateral.toFixed(1)}\nslip ${(tel.slip * 57.3).toFixed(1)} deg, wheels ${tel.grounded}, rpm ${tel.rpm.toFixed(0)}`;
       }
     }
   };
@@ -333,7 +352,7 @@ async function boot() {
     extra: () => [...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Back to the start point', run: () => putAt(spawn) }]), { label: 'Repair the car', run: repair }] };
   const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
   place.onchange = () => { settings.start = place.value; saveSettings(settings); spawn = startAt(place.value); putAt(spawn); settle(); traffic.populate(player(), true); driven = false; };
-  hooks.aside = () => [setup, para('For entertainment purposes only. On real roads, keep to the speed limit and drive with care.'), para(...map0())];
+  hooks.aside = () => [setup, para('For entertainment purposes only. Drive with care on real roads.'), para(...map0())];
   await shell.start(); if (auto) begin();
 }
 boot().catch(e => { console.error(e); shell.fail(); $('cover').hidden = false; $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });

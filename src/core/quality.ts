@@ -1,3 +1,4 @@
+import { WEATHERS, type Weather } from './weather.ts';
 export type Preset = 'low' | 'medium' | 'high' | 'ultra';
 export interface Quality { pixelRatio: number; antialias: boolean; shadows: number; draw: number; scenery: number;
   /** How many of the nearest traffic vehicles are drawn in full detail. */
@@ -15,8 +16,13 @@ export const PRESETS = Object.keys(QUALITY) as Preset[];
 
 export type Time = 'morning' | 'day' | 'sunset' | 'night';
 export const TIMES: Time[] = ['morning', 'day', 'sunset', 'night'];
-export type Busy = 'off' | 'light' | 'normal';
-export const TRAFFIC: Record<Busy, number> = { off: 0, light: 0.45, normal: 1 };
+export type Busy = 'off' | 'light' | 'normal' | 'high' | 'max';
+/** times: how much of the hour's usual traffic. least: never fewer than this, so High and Max are busy at night too. space: metres left between vehicles as they join. pace: how briskly everyone drives. */
+export const TRAFFIC: Record<Busy, { times: number; least: number; space: number; pace: number }> = {
+  off: { times: 0, least: 0, space: 32, pace: 1 }, light: { times: 0.45, least: 0, space: 32, pace: 1 }, normal: { times: 1, least: 0, space: 32, pace: 1 },
+  high: { times: 1.7, least: 130, space: 20, pace: 0.94 }, max: { times: 3, least: 300, space: 11, pace: 0.84 } };
+/** The most vehicles there can be at once. */
+export const MOST_CARS = 420;
 /** Vehicles around the player at each time of day, how briskly they drive, and how much busier one direction is. */
 export const RUSH: Record<Time, { cars: number; pace: number; tide: Record<string, number> }> = {
   morning: { cars: 130, pace: 0.86, tide: { 'KPE-S': 1.7, 'KPE-N': 0.7, 'CTE-S': 1.7, 'CTE-N': 0.7, 'AYE-E': 1.5, 'AYE-W': 0.8, 'ECP-W': 1.6, 'ECP-E': 0.8, 'BKE-S': 1.4, 'BKE-N': 0.8 } }, day: { cars: 56, pace: 1, tide: {} },
@@ -27,6 +33,7 @@ export interface Settings { quality: Preset; steer: number; time: Time; volume: 
   mirror: boolean;
   /** Phones: steer by tilting instead of with the thumb pad. */
   tilt: boolean;
+  weather: Weather;
   /** Where a drive starts: an id from game/places.ts. */
   start: string }
 const KEY = 'straits-run.settings.v1';
@@ -39,7 +46,7 @@ export function oldChoices(): { quality?: Preset; volume?: number } {
   try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return { quality: PRESETS.includes(s.quality) ? s.quality : undefined, volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : undefined }; } catch { return {}; }
 }
 export function loadSettings(): Settings {
-  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: matchMedia('(pointer: coarse)').matches, mirror: true, tilt: false, start: '' };
+  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: matchMedia('(pointer: coarse)').matches, mirror: true, tilt: false, weather: 'clear', start: '' };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (PRESETS.includes(s.quality)) base.quality = s.quality;
@@ -49,6 +56,7 @@ export function loadSettings(): Settings {
     if (typeof s.checks === 'boolean') base.checks = s.checks;
     if (typeof s.full === 'boolean') base.full = s.full;
     if (typeof s.tilt === 'boolean') base.tilt = s.tilt;
+    if (WEATHERS.includes(s.weather)) base.weather = s.weather;
     if (typeof s.start === 'string') base.start = s.start;
     if (typeof s.mirror === 'boolean') base.mirror = s.mirror; else if (base.quality === 'low') base.mirror = false;
     if (typeof s.steer === 'number' && s.steer >= 0.5 && s.steer <= 1.5) base.steer = s.steer;
