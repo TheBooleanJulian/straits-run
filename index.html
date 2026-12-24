@@ -33,6 +33,7 @@
     <div id="race" class="hud" hidden><div class="score"><span id="race-place">1</span><small id="race-of">/6</small><time id="race-time">0:00.00</time></div><div id="race-next"></div><ol id="race-list"></ol></div>
     <button id="online" class="hud plate" title="Who is online (O)" hidden></button>
     <div id="chat" class="hud" hidden><ol id="chat-log" role="log" aria-label="Chat"></ol><form id="chat-form" hidden><input id="chat-field" aria-label="Say something to everyone online" placeholder="Say something, then Enter" autocomplete="off"></form><button id="chat-open" title="Chat (T)">Chat</button></div>
+    <button id="swap" class="hud plate" hidden>Change vehicle <kbd></kbd></button>
     <div id="limit" class="hud" role="status" hidden><b></b><small></small></div><div id="flash" aria-hidden="true"></div>
     <div id="banner" class="hud" role="status" hidden></div>
     <div id="hint" class="hud plate"></div>
@@ -56,7 +57,7 @@
   <div id="cover" hidden><h1>Straits Run</h1><p id="status" role="alert"></p></div>
   <div id="front-setup" hidden><label>Start from <select id="place"></select></label><label>Time of day <select id="front-time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label><label>Weather <select id="front-weather"></select></label><label>Traffic <select id="front-traffic"></select></label></div>
   <dialog id="pick" aria-labelledby="pick-title">
-    <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic.</p><p class="safety">For entertainment purposes only. Never race or speed on real roads.</p>
+    <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic. For other players, choose Versus.</p><p class="safety">For entertainment purposes only. Never race or speed on real roads.</p>
     <div id="courses"></div>
     <div class="row"><button id="pick-close">Close</button></div>
   </dialog>
@@ -69,12 +70,17 @@
     <label for="name-field">Name</label><input id="name-field" autocomplete="off" spellcheck="false" required minlength="2"><p id="name-note" role="alert"></p>
     <div class="row"><button id="name-save" class="go">Save</button><button id="name-cancel" type="button">Cancel</button></div></form></dialog>
   <dialog id="boards" aria-labelledby="boards-title">
-    <h2 id="boards-title">Leaderboards</h2><label>Race <select id="boards-course"></select></label>
+    <h2 id="boards-title">Leaderboards</h2><label>Race <select id="boards-course"></select></label> <label>Vehicles <select id="boards-class"></select></label>
     <ol id="boards-list"></ol><p id="boards-note" role="status"></p>
     <div class="row"><button id="boards-close" class="go">Close</button><button id="boards-name"></button><button id="boards-forget">Delete my times</button></div>
   </dialog>
   <dialog id="who" aria-labelledby="who-title"><h2 id="who-title">Who's online</h2><p id="who-note"></p><ul id="who-list"></ul><p>Everyone here can read the chat. It is not saved. Don't share personal details.</p>
     <div class="row"><button id="who-close" class="go">Close</button><button id="who-chat">Hide chat</button></div></dialog>
+  <dialog id="lobby" aria-labelledby="lobby-title"><h2 id="lobby-title">Versus</h2><p id="lobby-note" role="status"></p>
+    <section id="lobby-mine" hidden><h3 id="lobby-title2"></h3><p id="lobby-state" role="status"></p><ul id="lobby-in"></ul><div id="lobby-last"></div></section>
+    <ul id="lobby-list"></ul><div id="lobby-new" class="row"><label>Race <select id="lobby-course"></select></label><button id="lobby-open" class="go">Open a room</button></div>
+    <p class="safety">Other racers pass through you, and each player has their own traffic. Never race on real roads.</p>
+    <div class="row"><button id="lobby-go" class="go">Start the race</button><button id="lobby-exit">Leave the room</button><button id="lobby-close">Close</button></div></dialog>
   <dialog id="atlas" aria-labelledby="atlas-title">
     <div class="head"><h2 id="atlas-title">Map</h2><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-checks" aria-expanded="false" hidden>To check</button><button id="atlas-close" class="go">Keep driving</button></div>
     <div class="stage"><canvas id="atlas-view" aria-label="Map of the expressways, north up, with your position"></canvas>

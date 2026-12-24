@@ -8,6 +8,7 @@ import { TUNER, type VehicleSpec } from './spec.ts';
 export const OWN = 'aldis-own';
 export const KIND_NAMES: Record<Group | 'race' | 'taxi', string> = { saloon: 'Saloons', suv: 'SUVs', mpv: 'MPVs', van: 'Vans and pickups', lorry: 'Lorries', bus: 'Buses', moto: 'Motorcycles', cycle: 'Bicycles', pmd: 'E-scooters', race: 'Race cars', taxi: 'Taxis' };
 /** One vehicle in the garage. design is null for the player's own car. */
+import type { Class } from '../../shared/online.ts';
 export interface Ride { id: string; name: string; group: keyof typeof KIND_NAMES; design: Design | null; paint?: number; taxi?: boolean; top?: number }
 const design = (id: string) => DESIGNS.find(d => d.id === id)!;
 export const RIDES: Ride[] = [
@@ -17,6 +18,8 @@ export const RIDES: Ride[] = [
   ...RIVALS.map((r): Ride => ({ id: r.design.id, name: `${r.design.name}, ${r.name}'s race car`, group: 'race', design: r.design, paint: r.paint, top: r.top * 1.15 })),
 ];
 export const rideOf = (id: string) => RIDES.find(r => r.id === id) ?? RIDES[0];
+/** Which leaderboard class a vehicle races in. */
+export const classOf = (r: Ride): Class => r.group === 'race' ? 'race' : r.group === 'moto' || r.group === 'cycle' || r.group === 'pmd' ? 'two' : r.group === 'lorry' || r.group === 'bus' ? 'heavy' : r.design?.power === 'ev' ? 'electric' : 'car';
 export const kindOf = (d: Design): Kind => d.group === 'moto' ? RIDERS.moto : d.group === 'cycle' ? RIDERS.cycle : d.group === 'pmd' ? RIDERS.pmd : KINDS.find(k => k.id === d.group)!;
 
 /** How each sort of vehicle goes: top speed (m/s), the pull in first gear (m/s2), grip, braking (m/s2), frontal drag area, and the height of its weight. Our own figures, chosen to feel right. */

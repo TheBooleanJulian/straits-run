@@ -1,6 +1,6 @@
 // Names and best times in Postgres (the shared Supabase project, schema `straits_run`; the tables are in db/). Every line of SQL is here.
 import postgres from 'postgres';
-import { LENGTHS, quickest, type Board, type Entry } from '../shared/online.ts';
+import { LENGTHS, quickest, type Class, type Board, type Entry } from '../shared/online.ts';
 
 export type Sql = postgres.Sql;
 export type Posted = { ok: true; best: boolean; place: number } | { ok: false; why: 'no-run' | 'too-fast' | 'clock' };
@@ -26,11 +26,12 @@ export class Times {
     const [r] = await this.sql<{ id: string }[]>`insert into straits_run.runs (player, course) values (${player}, ${course}) on conflict (player) do update set id = gen_random_uuid(), course = excluded.course, started = now() returning id`; return r.id;
   }
   /** A race ends. The run must be this player's and is used up by asking; the time can't be quicker than any vehicle, nor longer than has passed since it began. */
-  async finish(player: string, run: string, ms: number, ride: string): Promise<Posted> {
+  async finish(player: string, run: string, ms: number, ride: string, kind: Class | null = null): Promise<Posted> {
     if (!UUID.test(run)) return { ok: false, why: 'no-run' };
     const [r] = await this.sql<{ course: string; passed: number }[]>`delete from straits_run.runs where id = ${run} and player = ${player} returning course, (extract(epoch from now() - started) * 1000)::float8 as passed`; if (!r) return { ok: false, why: 'no-run' };
     const t = Math.round(ms); if (!(t >= quickest(r.course))) return { ok: false, why: 'too-fast' }; if (t > r.passed + SLACK) return { ok: false, why: 'clock' };
-    const best = await this.sql`insert into straits_run.times as old (course, player, ms, ride) values (${r.course}, ${player}, ${t}, ${ride}) on conflict (course, player) do update set ms = excluded.ms, ride = excluded.ride, at = now() where excluded.ms < old.ms returning 1`;
+    // A class has a board of its own, filed as the race's id, a dot and the class.
+    const keep = (course: string) => this.sql`insert into straits_run.times as old (course, player, ms, ride) values (${course}, ${player}, ${t}, ${ride}) on conflict (course, player) do update set ms = excluded.ms, ride = excluded.ride, at = now() where excluded.ms < old.ms returning 1`; if (kind) await keep(`${r.course}.${kind}`); const best = await keep(r.course);
     return { ok: true, best: best.length > 0, place: (await this.ranked(r.course, player)).find(q => q.player === player)!.place };
   }
   /** The best times on a course in order, and the asking player's own wherever it stands. */
@@ -39,8 +40,8 @@ export class Times {
       from straits_run.times t join straits_run.players p on p.id = t.player where t.course = ${course}) r where place <= ${TOP} or player = ${player ?? ''} order by place`;
   }
   /** Ids never leave the server. */
-  async board(course: string, player: string | null): Promise<Board | null> {
-    if (!Object.hasOwn(LENGTHS, course)) return null; const rows = await this.ranked(course, player), all = rows.map((r): Entry => ({ place: r.place, name: r.name, ms: r.ms, ride: r.ride, ...(r.player === player ? { you: true as const } : {}) }));
+  async board(course: string, player: string | null, kind: Class | null = null): Promise<Board | null> {
+    if (!Object.hasOwn(LENGTHS, course)) return null; const rows = await this.ranked(kind ? `${course}.${kind}` : course, player), all = rows.map((r): Entry => ({ place: r.place, name: r.name, ms: r.ms, ride: r.ride, ...(r.player === player ? { you: true as const } : {}) }));
     return { course, top: all.filter(e => e.place <= TOP), you: all.find(e => e.you) ?? null, total: rows[0]?.total ?? 0 };
   }
 }

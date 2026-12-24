@@ -11,6 +11,13 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Release 0.22.0, 2026-12-25
+
+- [ ] *Needs Julian:* a versus race with a second person, start to finish.
+- [ ] *Needs Julian:* the garage at Punggol Road: is it on the patch you meant?
+- [ ] Racers pass through each other. Knocks between players would need the server to decide who hit whom.
+- [ ] A name on another player's vehicle can hide the road when they are just ahead.
+
 ## Release 0.21.0, 2026-12-25
 
 The whole plan is in `docs/plans/2026-12-25-online-places-and-cars.md`.

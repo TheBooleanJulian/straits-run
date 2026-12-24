@@ -1,4 +1,4 @@
-import { cleanName, KEY, type Board } from '../../shared/online.ts';
+import { cleanName, KEY, type Board, type Class } from '../../shared/online.ts';
 /** The player's name and key for the game's server, and calls to it. Nothing is sent until a name has been chosen. */
 const STORE = 'straits-run.player.v1';
 interface Me { key: string; name: string }
@@ -18,6 +18,6 @@ export async function setName(raw: string) {
 }
 /** Deletes the name and every time from the server, then from this browser. */
 export async function forgetMe() { await call('DELETE', 'me'); me = null; try { localStorage.removeItem(STORE); } catch { /* nothing kept */ } }
-export const board = (course: string) => call<Board>('GET', `board?course=${encodeURIComponent(course)}`);
+export const board = (course: string, kind = '') => call<Board>('GET', `board?course=${encodeURIComponent(course)}${kind ? `&class=${encodeURIComponent(kind)}` : ''}`);
 export const startRun = async (course: string) => (await call<{ run: string }>('POST', 'run', { course, name: me?.name })).run;
-export const postTime = (run: string, ms: number, ride: string) => call<{ best: boolean; place: number }>('POST', 'time', { run, ms: Math.round(ms), ride });
+export const postTime = (run: string, ms: number, ride: string, kind: Class) => call<{ best: boolean; place: number }>('POST', 'time', { run, ms: Math.round(ms), ride, class: kind });

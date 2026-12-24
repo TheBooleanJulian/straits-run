@@ -2,7 +2,7 @@
 
 Browser driving game on Singapore's expressways. Early prototype: all ten expressways (PIE, AYE,
 ECP, CTE, TPE, KPE, SLE, BKE, KJE, MCE) and about 4,000 km of real streets with their buildings, junctions, water and hills. Traffic on the expressways follows
-the time of day: cars, vans, lorries, buses, motorcycles, taxis and prime movers with bending trailers, plus bicycles and e-scooters on town roads. Five point-to-point races against five rivals. A garage lets you drive any vehicle in the game.
+the time of day: cars, vans, lorries, buses, motorcycles, taxis and prime movers with bending trailers, plus bicycles and e-scooters on town roads. Ten point-to-point races against five rivals, or against other players in versus rooms. A garage lets you drive any vehicle in the game.
 Play at [straits-run.thebooleanjulian.dev](https://straits-run.thebooleanjulian.dev).
 
 ```
@@ -34,6 +34,14 @@ The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `
 Aldis has a model and interior of its own; every other vehicle is drawn by the traffic's fleet, with driving figures worked out from its size and type, and
 borrows the Aldis's dashboard in the driver's view. From a quarter damage the engine knocks and may cut out (`src/vehicle/breakdown.ts`): the car coasts
 until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`src/vehicle/airbag.ts`), seen from the driver's seat.
+
+## The garage by the road, and versus
+
+Drives begin in a garage on the grass beside Punggol Road, south of TPE exit 9 (`src/game/depot.ts`, invented). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map.
+Stop inside and press **G** to change vehicle.
+
+Versus rooms are in `server/rooms.ts`, in memory only: open one, enter one, and its host starts the race. Everyone starts at the same moment and the server's own clock times the finish. The race ends two minutes after the first is home.
+Other racers pass through you and each player has their own traffic. A posted time also counts for its class of vehicle; class boards are filed as `race.class` in the same table, so the database did not change.
 
 ## Chat, photos and speed cameras
 
