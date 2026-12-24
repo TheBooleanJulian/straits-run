@@ -9,6 +9,7 @@ import { FLAG, pack, type Columns, type Exit, type Source, type StripHead } from
 import { unpackCity } from '../src/game/cityfile.ts';
 import { gunzipSync } from 'node:zlib';
 import { Blocks, joinStreets, WHY } from './junctions.ts';
+import { layStreets, type Ref, type StreetFile } from './streets.ts';
 
 interface Part { id: string; road: string; at: number; exit?: string; dest?: string[]; refs?: string[] }
 interface Chain { parts: Part[]; from: { strip: string } | null; to: { strip: string } | null; points: number[][] }
@@ -21,6 +22,14 @@ const byEnd = (what: string, x: number, z: number) => { const c = chains.find(q 
 { const c = byEnd('Braddell Road, westbound', -6270, 4262); for (const p of c.points) if (p[0] > -6530 && p[0] < -6300 && p[1] > 4400) p[1] += 6; }
 // The last slip road of the BKE, to Woodlands Road, ends before it runs through the game's own turnaround.
 { const c = byEnd('the last BKE slip road', -16558, -6551); c.points = c.points.filter(p => p[1] > -6600); }
+// A slip road that meets a street stops short of the middle of the junction, which leaves room to turn. The map's node is kept for tools/streets.ts.
+const tipEnd = new Map<number, [number, number]>(), tipStart = new Map<number, [number, number]>();
+{ const trim = (pts: number[][]) => { const size = pts.reduce((s, p, i) => i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0); let left = Math.min(14, size * 0.25); while (left > 0 && pts.length > 2) { const a = pts[pts.length - 1], b = pts[pts.length - 2], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d > left) { a[0] += ((b[0] - a[0]) * left) / d; a[1] += ((b[1] - a[1]) * left) / d; break; } left -= d; pts.pop(); } };
+  // Not where another slip road leaves or joins right at the tip.
+  const shared = (k: number, p: number[]) => chains.some(o => (o.from && holder.get(o.from.strip) === k && Math.hypot(o.points[0][0] - p[0], o.points[0][1] - p[1]) < 40) || (o.to && holder.get(o.to.strip) === k && Math.hypot(o.points.at(-1)![0] - p[0], o.points.at(-1)![1] - p[1]) < 40));
+  const tipE = chains.map((c, k) => shared(k, c.points.at(-1)!)), tipS = chains.map((c, k) => shared(k, c.points[0]));
+  chains.forEach((c, k) => { if (isMain[k]) return; if (!c.to) { const e = c.points.at(-1)!; tipEnd.set(k, [e[0], e[1]]); c.points[c.points.length - 1] = [...e]; if (!tipE[k]) trim(c.points); }
+    if (!c.from) { const s = c.points[0], was = c.points.length; tipStart.set(k, [s[0], s[1]]); /* each point describes the section after it, so the first one keeps its lanes and level */ c.points.reverse(); c.points[was - 1] = [...s]; if (!tipS[k]) trim(c.points); c.points.reverse(); const gone = was - c.points.length; c.parts.forEach(p => { p.at = Math.max(0, p.at - gone); }); } }); }
 const SHIFT: [number, number] = [-11500, 5000];
 const time = Date.now(), note = (s: string) => console.log(`${((Date.now() - time) / 1000).toFixed(1)}s ${s}`);
 
@@ -81,6 +90,10 @@ console.log(`beside but not joined: ${beside.size}\n${top(beside)}\ncrossing at 
 // 3. Heights. The map only says which road is on top, so heights are the calmest set that keeps joins level, crossings clear and slopes gentle.
 const want = Float64Array.from(level, l => l > 0 ? GROUND + LIFT + 3 * (l - 1) : l < 0 ? -DEPTH + (l + 1) * CLEAR : GROUND), shallow = new Uint8Array(n); // short underpasses need no roof of their own
 flat.forEach((st, k) => { const s = start[k]; for (let i = 0; i < st.n;) { let j = i; while (j < st.n && level[s + j] < 0) j++; if (j > i && j - i < 60) for (let q = i; q < j; q++) { shallow[s + q] = 1; want[s + q] = -5; } i = Math.max(j, i + 1); } });
+// A slip road that meets a street on a flyover climbs to it, though the map tags only the street as a bridge.
+const streetFile = JSON.parse(readFileSync(new URL('../data/roads/streets.json', import.meta.url), 'utf8')) as StreetFile;
+{ const decks = streetFile.ways.filter(w => w[2] > 0).flatMap(w => w.slice(3).map(q => streetFile.nodes[q])); // the tag often starts a little way past the junction
+  for (const [tips, atEnd] of [[tipEnd, true], [tipStart, false]] as const) for (const [k, node] of tips) if (decks.some(d => Math.hypot(d[0] - node[0], d[1] - node[1]) < 40)) for (let i = 0; i < Math.min(16, flat[k].n >> 1); i++) { const q = start[k] + (atEnd ? flat[k].n - 1 - i : i); if (!level[q]) want[q] = GROUND + LIFT; } }
 const y = Float64Array.from(want), owner = new Int32Array(n); flat.forEach((st, k) => owner.fill(k, start[k], start[k] + st.n));
 let held = ties, pairs = [...cross.values()];
 const each = (f: (a: number, b: number, d: number) => void) => flat.forEach((st, k) => { const s = start[k]; for (let i = 1; i < st.n; i++) f(s + i - 1, s + i, st.s[i] - st.s[i - 1]); for (let i = st.n - 1; i > 0; i--) f(s + i - 1, s + i, st.s[i] - st.s[i - 1]); });
@@ -145,16 +158,38 @@ flat.forEach((a, k) => { if (!isMain[k] || chains[k].to) return; const ex = a.x[
 
 // 4b. Junctions. An exit that stops at a street gets short links to the slip roads nearby that go back up, so the player can U-turn
 // or rejoin the expressway. The streets themselves are not drawn: this is a game device, like the turnarounds.
-const street = heads.map(h => h.kind === 'ramp' && h.to < 0), branches: { k: number; to: number; uTurn: boolean; where: string }[] = [];
+const street = heads.map(h => h.kind === 'ramp' && h.to < 0), branches: { k: number; to: number; uTurn: boolean; where: string; lines?: [string, string]; ahead?: [string, string] }[] = [];
 { const raw = gunzipSync(readFileSync(new URL('../public/roads/buildings.bin', import.meta.url))), city = unpackCity(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer), [sx, sz] = SHIFT;
   const blocks = new Blocks(city.list.map(b => b.ring.map((v, i) => v + (i % 2 ? sz : sx)))); // the file is in game space, which is shifted
   const partOn = (t: number, x: number, z: number) => { const st = all[t]; let b = 0, bd = Infinity; for (let i = 0; i < st.n; i++) { const d = (st.x[i] - x) ** 2 + (st.z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } } return heads[t].parts.findLast(p => p.at <= b)!.id; };
   const into = (m: number) => { let t = m, x = all[m].x[0], z = all[m].z[0]; for (let hop = 0; hop < 8 && heads[t].kind === 'ramp'; hop++) { const st = all[t]; x = st.x[st.n - 1]; z = st.z[st.n - 1]; t = heads[t].to; if (t < 0) return ''; } return heads[t].kind === 'carriageway' ? partOn(t, x, z) : ''; };
   const back = (k: number) => { let t = k, x = 0, z = 0; for (let hop = 0; hop < 8 && heads[t].kind === 'ramp'; hop++) { x = all[t].x[0]; z = all[t].z[0]; t = heads[t].from; if (t < 0) return ''; } return heads[t].kind === 'carriageway' ? partOn(t, x, z) : ''; };
   const ends = heads.flatMap((h, k) => street[k] ? [k] : []), starts = heads.flatMap((h, k) => h.from < 0 && h.kind !== 'turnaround' ? [k] : []);
-  const links = joinStreets(all, ends, starts, into, back, blocks);
-  for (const l of links) { if (!l.strip) { if (heads[l.from].to < 0) heads[l.from].to = l.to; if (heads[l.to].from < 0) heads[l.to].from = l.from; continue; } const k = all.length; all.push(l.strip); heads.push({ id: l.strip.id, kind: 'ramp', n: l.strip.n, x: l.strip.x[0], z: l.strip.z[0], parts: [{ at: 0, id: l.strip.id, road: '' }], from: l.from, to: l.to, arrows: [], quiet: true, junction: true });
-    if (heads[l.from].to < 0) heads[l.from].to = k; else branches.push({ k: l.from, to: k, uTurn: l.uTurn, where: l.strip.id.split('>')[1].split(' ')[0] }); if (heads[l.to].from < 0) heads[l.to].from = k; }
+  // First along the real streets; then, for what they do not reach, a plain link between the slip roads.
+  const spot = new Map(all.map((s, k) => [s, k]));
+  const lay = (skip: Set<number>, extra: Strip[] = []) => layStreets(streetFile, [...all, ...extra], ends.flatMap(k => tipEnd.has(k) && !skip.has(k) ? [{ k, node: tipEnd.get(k)! }] : []), starts.flatMap(k => tipStart.has(k) ? [{ k, node: tipStart.get(k)! }] : []), into, back, h => { const k = spot.get(h.strip) ?? 0; return k < flat.length ? level[start[k] + h.i] : 0; }, note);
+  const add = (l: ReturnType<typeof joinStreets>[number]) => { if (!l.strip) { if (heads[l.from].to < 0) heads[l.from].to = l.to; if (heads[l.to].from < 0) heads[l.to].from = l.from; return; } const k = all.length; spot.set(l.strip, k); all.push(l.strip); heads.push({ id: l.strip.id, kind: 'ramp', n: l.strip.n, x: l.strip.x[0], z: l.strip.z[0], parts: [{ at: 0, id: l.strip.id, road: '' }], from: l.from, to: l.to, arrows: [], quiet: true, junction: true });
+    if (heads[l.from].to < 0) heads[l.from].to = k; else branches.push({ k: l.from, to: k, uTurn: l.uTurn, where: l.strip.id.split('>')[1].split(' ')[0] }); if (heads[l.to].from < 0) heads[l.to].from = k; };
+  // Where the streets would take the room of an exit's only plain link, that link goes in first and the streets are laid again around it.
+  // Hand-picked, because every link laid early takes room from the streets.
+  const KEEP = ['PIE>exit 16A', 'TPE>exit 3B', 'in>exit 2'];
+  const plain = joinStreets(all, ends, starts, into, back, blocks); let laid = lay(new Set());
+  { const served = new Set([...laid.ways, ...joinStreets([...all, ...laid.pieces.map(p => p.strip)], ends, starts, into, back, blocks, k => laid.ways.some(w => w.from === k))].map(w => w.from)), early = plain.filter(l => !served.has(l.from) && KEEP.includes(heads[l.from].id)); let first = early;
+    first.forEach((l, n) => { if (l.strip) l.strip.id = l.strip.id.replace(/\d+$/, String(900 + n)); });
+    // A link that ends up crossing a street with too little room between them goes out again.
+    for (let pass = 0; pass < 4 && first.length; pass++) { laid = lay(new Set(first.map(l => l.from)), first.flatMap(l => l.strip ? [l.strip] : [])); const over = new StripIndex(laid.pieces.map(p => p.strip));
+      const clash = first.filter(l => l.strip && [...l.strip.x].some((x, i) => over.at(x, l.strip!.z[i], l.strip!.half[i]).some(h => { const d = Math.abs(h.y - l.strip!.y[i]); return d > 0.4 && d < 5; }))); note(`laid again around ${first.length} plain links, ${clash.length} clash: ${[...new Set(first.map(l => heads[l.from].id + (clash.includes(l) ? ' (out)' : '')))].join(', ')}`);
+      if (!clash.length) break; first = first.filter(l => !clash.includes(l)); if (!first.length) laid = lay(new Set()); }
+    first.forEach(add); }
+  const { pieces, ways } = laid, early = new Set(ends.filter(k => heads[k].to >= 0));
+  const base0 = all.length, idx = (r: Ref) => 'fixed' in r ? r.fixed : base0 + r.piece;
+  pieces.forEach((p, q) => { p.strip.id = `street>${p.wheres.join(',')}>${p.name} ${q + 1}`; all.push(p.strip); heads.push({ id: p.strip.id, kind: 'ramp', n: p.strip.n, x: p.strip.x[0], z: p.strip.z[0], parts: [{ at: 0, id: p.strip.id, road: '' }], from: idx(p.from), to: idx(p.to), arrows: [], quiet: true, junction: true }); });
+  const leaving = new Map<number, number[]>(); pieces.forEach((p, q) => { if (!p.turn) return; const a = idx(p.from); leaving.set(a, [...(leaving.get(a) ?? []), base0 + q]); const b = idx(p.to); if (heads[b].from < 0) heads[b].from = base0 + q; });
+  const say = (w: string[]): [string, string] => { const by = new Map<string, string[]>(); for (const d of w) { const r = d.split('-')[0], n = r === 'LBR' ? toward[d] : r; by.set(n, [...(by.get(n) ?? []), r === 'LBR' ? '' : toward[d] ?? '']); } return by.size === 1 ? [[...by.keys()][0], [...by.values()][0].filter(Boolean).slice(0, 2).join(', ')] : [[...by.keys()].slice(0, 2).join(', '), '']; };
+  for (const [a, list] of leaving) { list.sort((p, q) => pieces[q - base0].used - pieces[p - base0].used); heads[a].to = list[0]; for (const q of list.slice(1)) branches.push({ k: a, to: q, uTurn: false, where: pieces[q - base0].wheres[0], lines: say(pieces[q - base0].wheres), ahead: say(pieces[list[0] - base0].wheres) }); }
+  const got = new Set(ways.map(w => `${w.from}>${w.where}`)); note(`${pieces.length} street pieces, ${(pieces.reduce((s, p) => s + p.strip.s[p.strip.n - 1], 0) / 1000).toFixed(1)} km, from ${new Set(ways.map(w => w.from)).size} of ${ends.length} exits that stop at a street: ${['U-turn', 'rejoin', 'onward'].map(k => `${ways.filter(w => w.kind === k).length} ${k}`).join(', ')}`);
+  const reached = new Set(ways.map(w => w.from)), links = joinStreets(all, ends, starts, into, back, blocks, (k, where) => early.has(k) || got.has(`${k}>${where}`) || (reached.has(k) && where.split('-')[0] !== back(k).split('-')[0])); // on to another expressway only where no street leads anywhere
+  links.forEach(add);
   note(`${links.length} junction links (${links.filter(l => l.uTurn).length} U-turns, ${links.filter(l => !l.strip).length} direct) from ${new Set(links.map(l => l.from)).size} of ${ends.length} exits that stop at a street; turned down: ${JSON.stringify(WHY)}`); }
 
 // 5. Barriers, markings, roofs, decks and lamps.
@@ -168,13 +203,17 @@ all.forEach((st, k) => { const s = first[k]; col.x.set(st.x, s); col.z.set(st.z,
     // An edge line that would run across the lanes of another road it joins or leaves is left to that road: one line, not two.
     const e = side < 0 ? -(st.half[i] - SHOULDER) : st.half[i] - MARGIN, under = map.at(st.x[i] - st.tz[i] * e, st.z[i] + st.tx[i] * e).filter(q => q.strip !== st && Math.abs(q.y - st.y[i]) < 0.5 && Math.abs(q.lateral) < q.strip.half[q.i] - 1 && q.strip.tx[q.i] * st.tx[i] + q.strip.tz[q.i] * st.tz[i] > 0.5 && yields(k, number.get(q.strip)!));
     if (under.length) col.flags[s + i] |= side < 0 ? FLAG.bareL : FLAG.bareR;
-    const d = (st.half[i] + 0.4) * side, h = map.at(st.x[i] - st.tz[i] * d, st.z[i] + st.tx[i] * d).filter(q => q.strip !== st && Math.abs(q.y - st.y[i]) < 0.5 && (q.strip.tx[q.i] * st.tx[i] + q.strip.tz[q.i] * st.tz[i] > -0.8 || heads[k].kind === 'ramp' && q.strip.kind === 'ramp' && Math.abs(q.lateral) < q.strip.half[q.i] - 1.6)); // open to roads going the same way and to level crossings, never to oncoming traffic
+    const d = (st.half[i] + 0.4) * side, h = map.at(st.x[i] - st.tz[i] * d, st.z[i] + st.tx[i] * d).filter(q => q.strip !== st && Math.abs(q.y - st.y[i]) < 0.5 && (q.strip.tx[q.i] * st.tx[i] + q.strip.tz[q.i] * st.tz[i] > -0.8 || heads[k].kind === 'ramp' && q.strip.kind === 'ramp' && Math.abs(q.lateral) < q.strip.half[q.i] - 1.6 || (heads[k].junction || heads[number.get(q.strip)!].junction) && rank(k) + rank(number.get(q.strip)!) === 0 && Math.abs(q.lateral) < q.strip.half[q.i])); // a street junction is open wherever its surfaces meet; otherwise open to roads going the same way and to level crossings, never to oncoming traffic
     if (!h.length) { col.flags[s + i] |= side < 0 ? FLAG.wallL : FLAG.wallR; continue; }
+    // No lines across the middle of a street junction.
+    if (h.every(q => heads[k].junction || heads[number.get(q.strip)!].junction)) { col.flags[s + i] |= side < 0 ? FLAG.bareL : FLAG.bareR; continue; }
     if (heads[k].kind === 'ramp' && h.some(q => Math.abs(q.strip.tx[q.i] * st.tx[i] + q.strip.tz[q.i] * st.tz[i]) < 0.75)) heads[k].quiet = true;
     // How far this road's edge line is from the neighbour's: broken while traffic can cross, hatched once they part.
     const apart = Math.max(...h.map(q => { const lat = (q.strip.x[q.i] - st.x[i]) * -st.tz[i] + (q.strip.z[q.i] - st.z[i]) * st.tx[i], o = q.strip.half[q.i]; return side < 0 ? -(st.half[i] - SHOULDER) - (lat + o - MARGIN) : lat - o + SHOULDER - (st.half[i] - MARGIN); }));
     col.flags[s + i] |= side < 0 ? (apart < 0.7 ? FLAG.dashL : FLAG.goreL) : (apart < 0.7 ? FLAG.dashR : FLAG.goreR); }
   const roof = Array.from(st.y, v => v < -6.6), runs = (value: boolean, least: number) => { for (let i = 0; i < st.n;) { let j = i; while (j < st.n && roof[j] === roof[i]) j++; if (roof[i] === value && j - i < least && i > 0 && j < st.n) roof.fill(!value, i, j); i = j; } }; runs(false, 5); runs(true, 8); roof.forEach((v, i) => { if (v) col.flags[s + i] |= FLAG.roof; }); });
+// Streets that pass over or under a road: whichever is on top is a bridge there.
+{ const mark = (k: number, i: number) => { for (let d = -4; d <= 4; d++) if (i + d >= 0 && i + d < all[k].n) col.flags[first[k] + i + d] |= FLAG.deck; }; all.forEach((st, k) => { if (!heads[k].junction) return; for (let i = 0; i < st.n; i++) for (const h of map.at(st.x[i], st.z[i], st.half[i])) if (h.y > st.y[i] + 4) mark(number.get(h.strip)!, h.i); else if (h.y < st.y[i] - 4) mark(k, i); }); }
 // Arrows only where the whole arrow fits inside a lane of this road, and not where another road is drawn over it.
 { let gone = 0; all.forEach((st, k) => { const h = heads[k], keep: number[] = []; for (let q = 0; q < h.arrows.length; q += 3) { const i = h.arrows[q], lane = h.arrows[q + 1];
     const fits = [i - 1, i, i + 1, i + 2].every(j => { if (j < 0 || j >= st.n) return false; const mid = st.half[j] - MARGIN - (lane + 0.5) * LANE; return mid - 1.6 > -st.half[j] + SHOULDER && mid + 1.6 < st.half[j] - MARGIN && lanesAt(st, st.s[j]) > lane; });
@@ -200,8 +239,8 @@ chains.forEach((c, k) => { if (!c.from || heads[k].kind !== 'ramp') return; cons
   exits.push({ strip: m, to: k, s: Math.round(s), side, num: c.parts[0].exit ?? '', lines: [lines[0], lines[1] ?? ''], ahead: here.road ? [here.road === 'LBR' ? toward[here.id] : here.road, here.road === 'LBR' ? '' : toward[here.id] ?? ''] : ['', ''], closed: dead[k] }); });
 
 // Second and third ways out of a junction leave from the end of the exit.
-for (const b of branches) { const a = all[b.k], c = all[b.to], j = Math.min(c.n - 1, 4), lat = (c.x[j] - a.x[a.n - 1]) * -a.tz[a.n - 1] + (c.z[j] - a.z[a.n - 1]) * a.tx[a.n - 1], road = b.where.split('-')[0];
-  exits.push({ strip: b.k, to: b.to, s: Math.round(a.s[a.n - 1] - 2), side: lat < 0 ? -1 : 1, num: '', lines: [b.uTurn ? 'U-turn' : road, b.uTurn ? road : toward[b.where] ?? ''], ahead: ['', ''], closed: dead[b.to] }); }
+for (const b of branches) { const a = all[b.k], c = all[b.to], j = Math.min(c.n - 1, 5), lat = (c.x[j] - a.x[a.n - 1]) * -a.tz[a.n - 1] + (c.z[j] - a.z[a.n - 1]) * a.tx[a.n - 1], road = b.where.split('-')[0];
+  exits.push({ strip: b.k, to: b.to, s: Math.round(a.s[a.n - 1] - 2), side: lat < 0 ? -1 : 1, num: '', lines: b.lines ?? [b.uTurn ? 'U-turn' : road, b.uTurn ? road : toward[b.where] ?? ''], ahead: b.ahead ?? ['', ''], closed: dead[b.to] }); }
 const shift = SHIFT; for (let i = 0; i < total; i++) { col.x[i] -= shift[0]; col.z[i] -= shift[1]; } for (const h of heads) { h.x -= shift[0]; h.z -= shift[1]; }
 const bytes = pack({ version: 2, source: file.source, shift, strips: heads, exits, gantries: file.gantries.map(([x, z]) => [Math.round((x - shift[0]) * 10) / 10, Math.round((z - shift[1]) * 10) / 10]) }, col), zipped = gzipSync(bytes, { level: 9 });
 mkdirSync(new URL('../public/roads/', import.meta.url), { recursive: true }); writeFileSync(new URL('../public/roads/network.bin', import.meta.url), zipped);

@@ -17,9 +17,9 @@ npx wrangler deploy # builds and deploys to Cloudflare Workers
 The start screen and the pause menu show the release number (`version` in `package.json`, raised with each change worth noticing),
 the commit and when it was built, so you can tell whether the newest version is live. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
-Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, H for the horn and high beams, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in the pause menu (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
+Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, H for the horn and high beams, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
-`?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
+`?time=night` (or `morning`, `day`, `sunset`; also in Settings),
 `?traffic=off` (or `light`, `normal`).
 
 ## Safety
@@ -69,12 +69,16 @@ plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of thos
 
 ## Main menu
 
-![The main menu: Drive, Race, Settings, Controls and About beside the car on the road](docs/menu.jpg)
+![The main menu: Drive, Race, Settings, News, How to play and Credits beside the car on the road](docs/menu.jpg)
 
 Behind the menu the car cruises along an endless straight expressway (`src/game/straight.ts`), built by the same code as the real roads and
 with the same traffic: slower on its left, faster on its right. **Time of day** changes the scene straight away and **Start from** sets where a
-drive begins (`src/game/places.ts`); both are remembered. **Main menu** in the pause menu comes back here, and **Continue driving** carries on
-from the same spot. The view holds still for anyone whose system asks for reduced motion.
+drive begins (`src/game/places.ts`); both are remembered. **Quit to menu** in the pause menu comes back here, and **Continue** carries on
+from the same spot. The view holds still when Reduce motion is on.
+
+The startup logo, main menu, settings, news and pause menu come from the shell shared by every TheBooleanJulian game.
+Its files are in `public/shell/` and are copies: change them in `thebooleanjulian-games`, never here. To update them, run
+`node shell/copy.mjs <here>/public/shell <here>/src` in that repository. Add an entry to `public/news.json` with every release; a test checks it.
 
 ## Races
 
@@ -113,23 +117,26 @@ what to look at); delete the line once the spot is fine.
 ## Road data
 
 The roads come from OpenStreetMap: both directions of every expressway, every slip road, lane counts, turn arrows, exit
-numbers and destinations, bridges and tunnels. It takes three steps:
+numbers and destinations, bridges and tunnels. It takes four steps:
 
 | Step | Reads | Writes |
 |---|---|---|
 | `npm run import:island` | Overpass extracts in `data/source/` | `data/roads/island.json`: road lines as mapped |
-| `npm run build:network` (30 s) | `island.json` | `public/roads/network.bin`: finished shapes, heights, markings and signs, loaded by the game |
+| `npm run import:streets` | `data/source/osm-streets.json`, `island.json` | `data/roads/streets.json`: ordinary streets within 900 m of an exit |
+| `npm run build:network` (1 min) | `island.json`, `streets.json` | `public/roads/network.bin`: finished shapes, heights, markings and signs, loaded by the game |
 | `npm run build:buildings` | Outlines from `tools/fetch-buildings.sh`, and `network.bin` | `public/roads/buildings.bin`: about 14,000 buildings within 260 m of the roads |
 
 To refresh the map, run the queries in `tools/osm-island-query.txt`, `osm-junctions-query.txt` and `osm-inner-query.txt` at an
 Overpass server and save the answers as `data/source/osm-island.json`, `osm-junctions.json` and `osm-inner.json` first.
-`npm run check:roads` then drives every road end to end and lists any that can't be driven.
+`npm run fetch:osm` downloads the streets (`tools/osm-streets-query.txt`). `npm run check:roads` then drives every road end to end and
+lists any that can't be driven, `npm run audit:roads` lists where every exit leads, and `npm run check:ways` drives the way back
+from every open exit: off the expressway, along the streets and up again.
 
 Exits between expressways are open, including slip roads that split off another slip road. Where an exit reaches ordinary streets,
-the builder looks for the slip roads nearby that go back up and joins them with short links across the junction
-(`tools/junctions.ts`): a U-turn to the other carriageway, or a way back on in the same direction. The streets themselves aren't
-drawn. Where no link fits (buildings, other roads or a turn too tight), the exit stops at a glowing screen; R goes back to the main
-road.
+the builder (`tools/streets.ts`) follows the real streets to a slip road that goes back up: a U-turn to the other carriageway, a way
+back on in the same direction, or on to another expressway. Only the streets on those ways are drawn, one lane each way, and there
+are no traffic lights. Exits it can't serve get a short made-up link to a slip road nearby if one fits (`tools/junctions.ts`);
+otherwise the exit stops at a glowing screen, and R goes back to the main road.
 
 ERP gantries: OpenStreetMap maps 32, and LTA's list of the gantries that charge (`src/game/erp-rates.ts`, our own content) adds the
 ones it lacks. Each charging gantry has its own car rates by half-hour from LTA (its release of 23 November 2026, and the May 2026

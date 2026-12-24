@@ -1,6 +1,6 @@
 {
   "name": "straits-run",
-  "version": "0.11.0",
+  "version": "0.13.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
@@ -18,7 +18,11 @@
     "check:roads": "node --experimental-strip-types --no-warnings tools/check-roads.ts",
     "render:fleet": "node --experimental-strip-types --no-warnings tools/render-fleet.ts",
     "render:car": "node --experimental-strip-types --no-warnings tools/render-car.ts",
-    "import:bridges": "node tools/import-bridges.mjs"
+    "audit:roads": "node --experimental-strip-types --no-warnings tools/audit-roads.ts",
+    "fetch:osm": "node tools/fetch-osm.mjs",
+    "import:bridges": "node tools/import-bridges.mjs",
+    "import:streets": "node tools/import-streets.mjs",
+    "check:ways": "node --experimental-strip-types --no-warnings tools/check-ways.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
