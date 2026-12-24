@@ -180,6 +180,8 @@ numbers and destinations, bridges and tunnels. It takes four steps:
 | `npm run build:network` (1 min) | `island.json`, `streets.json` | `public/roads/network.bin`: finished shapes, heights, markings and signs, loaded by the game |
 | `npm run build:map` (1 min, after `build:network`) | `data/source/singapore.osm.pbf`, `terrain-e103.tif`, `terrain-e104.tif`, `network.bin` | `public/map/`: every street, building, traffic light, bus stop, footbridge and viaduct in 2 km squares, with the coast, water, woods and the lie of the land; and `network.bin` again, its slip roads opened onto the streets |
 
+Run `build:decks` after every `build:map`: it works out the footbridges again from the same map data, putting each one over or under a road as the map's layer numbers say, and level where it crosses only water.
+
 Run `build:network` before every `build:map`, because the second one edits the first one's file. The three source files are too big for the
 repo: an OpenStreetMap extract of Singapore in PBF format, and the two Copernicus DEM GLO-30 tiles N01 E103 and N01 E104.
 To refresh the expressways, run the queries in `tools/osm-island-query.txt`, `osm-junctions-query.txt` and `osm-inner-query.txt` at an
@@ -190,7 +192,7 @@ Overpass server and save the answers as `data/source/osm-island.json`, `osm-junc
 open onto the real street; six that end at a car park or at the border stop at a glowing screen, and R goes back to the road. The game loads the
 squares near the car and lets them go again (`src/game/island.ts`). `src/game/streets.ts` turns the map's streets into roads,
 `src/roads/street-chunk.ts` gives them kerbs, pavements, parapets and tunnels, `src/game/furniture.ts` adds lights, bus shelters and bridges, and
-`src/game/ground.ts` draws the land. You can drive on the grass; water, or falling below the ground, puts you back on the road. Traffic keeps to the expressways for now.
+`src/game/ground.ts` draws the land and the water. Water is drawn 1.5 m below its banks by following the line of sight in the shader, so it adds no shapes. You can drive on the grass; in water the car sinks to its doors and is put back on the road, as it is if it falls below the ground.
 
 ERP gantries: OpenStreetMap maps 32, and LTA's list of the gantries that charge (`src/game/erp-rates.ts`, our own content) adds the
 ones it lacks. Each charging gantry has its own car rates by half-hour from LTA (its release of 23 November 2026, and the May 2026

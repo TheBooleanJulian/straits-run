@@ -2,6 +2,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { KIND, type Building } from './cityfile.ts';
 import { FLAG } from './netfile.ts';
+import { LAND } from './mapfile.ts';
 import type { Island, Listener, Square } from './island.ts';
 import { solids } from '../roads/collision.ts';
 import { GRASS } from '../roads/land.ts';
@@ -10,6 +11,8 @@ import { BLOCKS, buildStreets, cut, type Run, type StreetMesh } from '../roads/s
 import { streetMaterial } from '../roads/street-material.ts';
 
 const CELL = BLOCKS, SOLID = 200, PATCH = 64, FINE = 8;
+/** How far a car settles into water, in metres: up to its doors. */
+const WADE = 0.9;
 interface Cell { runs: Run[]; x: number; z: number; live: { group: THREE.Group; data: StreetMesh; body: RAPIER.RigidBody | null } | null }
 
 /** Draws the streets near the car and makes them, and the open ground round it, solid. */
@@ -42,7 +45,7 @@ export class StreetWorld implements Listener {
     for (const [key, body] of this.patches) { const [a, b] = key.split(',').map(Number); if (Math.max(Math.abs(a - px), Math.abs(b - pz)) > m + 2) { this.physics.removeRigidBody(body); this.patches.delete(key); } }
   }
   private lay(x: number, z: number): RAPIER.RigidBody {
-    const k = PATCH / FINE, v: number[] = [], i: number[] = [], land = this.island.ground, any = this.open(x + PATCH / 2, z + PATCH / 2, PATCH * 0.75); for (let b = 0; b <= k; b++) for (let a = 0; a <= k; a++) v.push(a * FINE, land.at(x + a * FINE, z + b * FINE) + GRASS, b * FINE);
+    const sea = (px: number, pz: number) => [-1, 1].every(i => [-1, 1].every(j => this.island.cover(px + i, pz + j) === LAND.water)), k = PATCH / FINE, v: number[] = [], i: number[] = [], land = this.island.ground, any = this.open(x + PATCH / 2, z + PATCH / 2, PATCH * 0.75); for (let b = 0; b <= k; b++) for (let a = 0; a <= k; a++) v.push(a * FINE, land.at(x + a * FINE, z + b * FINE) + GRASS - (sea(x + a * FINE, z + b * FINE) ? WADE : 0), b * FINE);
     for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) { if (any && this.open(x + (a + 0.5) * FINE, z + (b + 0.5) * FINE, FINE * 0.55)) continue; const q = b * (k + 1) + a; i.push(q, q + k + 1, q + 1, q + 1, q + k + 1, q + k + 2); }
     // The walls of the buildings whose outline starts in this patch.
     const w = { v: [] as number[], i: [] as number[] }, seen = new Set<Building>(); if (this.walls) for (const a of [0, PATCH / 2, PATCH - 0.01]) for (const b of [0, PATCH / 2, PATCH - 0.01]) for (const o of this.walls.round(x + a, z + b)) { const r = o.ring; if (seen.has(o) || o.kind === KIND.canopy || Math.floor(r[0] / PATCH) * PATCH !== x || Math.floor(r[1] / PATCH) * PATCH !== z) continue; seen.add(o); const lo = land.at(r[0], r[1]) - 2, n = r.length / 2, k0 = w.v.length / 3; for (let q = 0; q < n; q++) w.v.push(r[q * 2] - x, lo, r[q * 2 + 1] - z, r[q * 2] - x, lo + 9, r[q * 2 + 1] - z); for (let q = 0; q < n; q++) { const p = k0 + q * 2, m = k0 + ((q + 1) % n) * 2; w.i.push(p, m + 1, m, p, p + 1, m + 1); } }
