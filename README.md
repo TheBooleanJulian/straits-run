@@ -71,9 +71,10 @@ plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of thos
 
 ![The main menu: Drive, Race, Settings, News, How to play and Credits beside the car on the road](docs/menu.jpg)
 
-The menu opens over the car standing on the road. **Start from** and **Time of day** change the scene behind it straight away and are
-remembered; the start places are in `src/game/places.ts`. **Quit to menu** in the pause menu comes back here, and **Continue**
-carries on from the same spot. The view holds still when Reduce motion is on.
+Behind the menu the car cruises along an endless straight expressway (`src/game/straight.ts`), built by the same code as the real roads and
+with the same traffic: slower on its left, faster on its right. **Time of day** changes the scene straight away and **Start from** sets where a
+drive begins (`src/game/places.ts`); both are remembered. **Quit to menu** in the pause menu comes back here, and **Continue** carries on
+from the same spot. The view holds still when Reduce motion is on.
 
 The startup logo, main menu, settings, news and pause menu come from the shell shared by every TheBooleanJulian game.
 Its files are in `public/shell/` and are copies: change them in `thebooleanjulian-games`, never here. To update them, run

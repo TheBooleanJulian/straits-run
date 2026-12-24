@@ -44,3 +44,20 @@ export class RearMirror {
     renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.autoClear = auto;
   }
 }
+
+/**
+ * The door mirrors: a small camera at each one looks back along its side of the car, and the picture goes on the mirror's own glass, left and
+ * right swapped as in a real one. One side is drawn per frame, in turn, at a low resolution.
+ */
+export class DoorMirrors {
+  private sides = [0, 1].map(() => { const target = new THREE.WebGLRenderTarget(224, 152, { type: THREE.HalfFloatType }), t = target.texture; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1; return { target, camera: new THREE.PerspectiveCamera(24, 1.48, 0.4, 300), glass: new THREE.MeshBasicMaterial({ map: t }) }; });
+  private turn = 0; private at = new THREE.Vector3(); private to = new THREE.Vector3(); private dull = new THREE.MeshBasicMaterial({ color: 0x5a6670 });
+  /** every: draw one side every so many frames. */
+  draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene, car: THREE.Object3D, mirrors: readonly { glass: THREE.Mesh; at: THREE.Vector3; off: boolean }[], every: number) {
+    if (this.turn++ % every) return; const k = Math.floor(this.turn / every) % 2, m = mirrors[k], s = this.sides[k], side = k ? 1 : -1; if (m.off) return;
+    s.camera.position.copy(car.localToWorld(this.at.copy(m.at).add(this.to.set(side * 0.02, 0, 0.14)))); s.camera.lookAt(car.localToWorld(this.to.set(m.at.x + side * 3.2, m.at.y - 1.6, m.at.z + 30)));
+    const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(s.target); renderer.render(scene, s.camera); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = auto; m.glass.material = s.glass;
+  }
+  /** Plain grey glass, for when the mirrors are switched off. */
+  rest(mirrors: readonly { glass: THREE.Mesh }[]) { for (const m of mirrors) m.glass.material = this.dull; }
+}
