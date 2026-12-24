@@ -257,12 +257,19 @@ function raceParts(b: CarBody, k: RaceKit, s: Skin, add: (g: G | G[] | null, c: 
     for (const side of [-1, 1]) { add(box(0.018, 0.19, 0.38, side * span / 2, boot + up + 0.01, zb + 0.08), 'white', k.trim); add(box(0.022, up, 0.15, side * 0.42, boot + up / 2, zb + 0.02), 'black', coal); } }
 }
 
+/** The top line as built. The nose and tail are tall enough to carry their lamps on an upright face, as on a real car, not on the slope of the bonnet.
+ * From the nose the bonnet rises to the windscreen, steepest at the front and flatter towards the glass: it never dips behind the lamps or curls up. */
+export function topLine(b: CarBody): [number, number][] {
+  const lampTop = (ps: Panel[]) => Math.max(0, ...ps.filter(p => p.c !== 'plate').map(p => p.y[1])) + 0.025, nose = Math.max(b.top[0][1], lampTop(b.front)), tail = lampTop(b.rear), glass = b.roof[0][0], cowl = Math.max(spline(b.top, glass), nose + 0.035);
+  const over: [number, number][] = []; for (const p of [[0, nose], ...b.top.filter(([f]) => f > 0.05 && f < glass - 0.02), [glass, cowl]] as [number, number][]) { const slope = (m: [number, number], n: [number, number]) => (n[1] - m[1]) / (n[0] - m[0]); while (over.length > 1 && slope(over[over.length - 2], over[over.length - 1]) <= slope(over[over.length - 1], p)) over.pop(); over.push(p); }
+  // Even steps along that line, so the curve drawn through them can't overshoot.
+  const at = (f: number) => { let i = 0; while (i < over.length - 2 && over[i + 1][0] < f) i++; const [p, q] = [over[i], over[i + 1]]; return p[1] + ((q[1] - p[1]) * (f - p[0])) / (q[0] - p[0]); }, bonnet = Array.from({ length: 9 }, (_, k): [number, number] => [(glass * k) / 8, at((glass * k) / 8)]);
+  return [...bonnet, ...b.top.filter(([f]) => f > glass + 0.02).map(([f, y]): [number, number] => [f, f >= 0.95 ? Math.max(y, tail - ((1 - f) / 0.05) * 0.01) : Math.max(y, f < 0.6 ? cowl : 0)])];
+}
 function carShape(b: CarBody, fine = false): Shape {
   const { L, W, r } = b, h = L / 2, Z = (f: number) => -h + f * L, F = (z: number) => (z + h) / L;
   const plan = b.plan ?? [[0, 0.8], [0.02, 0.9], [0.06, 0.965], [0.16, 0.995], [0.5, 1], [0.86, 0.995], [0.95, 0.96], [0.985, 0.9], [1, 0.84]];
-  // The nose and tail are tall enough to carry their lamps on an upright face, as on a real car, not on the slope of the bonnet.
-  const lampTop = (ps: Panel[]) => Math.max(0, ...ps.filter(p => p.c !== 'plate').map(p => p.y[1])) + 0.025, nose = lampTop(b.front), tail = lampTop(b.rear);
-  const tops = b.top.map(([f, y]): [number, number] => [f, f <= 0.05 ? Math.max(y, nose - (f / 0.05) * 0.01) : f >= 0.95 ? Math.max(y, tail - ((1 - f) / 0.05) * 0.01) : y]);
+  const tops = topLine(b);
   const wide = (z: number) => (W / 2) * spline(plan, F(z)), deck = (z: number) => spline(tops, F(z)), low = b.low ?? 0.24;
   const fa = Z(0) + b.fo, ra = fa + b.wb, R = r + 0.05, arch = (z: number) => { const n = Math.min(Math.abs(z - fa), Math.abs(z - ra)); return n < R ? r + Math.sqrt(R * R - n * n) : -9; };
   const parts: { g: G; c: Tone }[] = [], add = (g: G | G[] | null, c: Tone, hex?: number) => { for (const x of [g].flat()) if (x) parts.push({ g: hex === undefined ? x : bare(x, hex), c }); }, plates: G[] = [];
@@ -314,7 +321,7 @@ function carShape(b: CarBody, fine = false): Shape {
   // Behind each bumper, out of sight until it comes off: a steel beam on a dark bulkhead.
   if (fine) for (const e of [-1, 1]) { const z = e < 0 ? Z(0) : Z(1); add(box(W * 0.82, 0.34, 0.02, 0, low + 0.2, z - e * 0.42, TONES.black), 'black'); add(box(W * 0.7, 0.09, 0.05, 0, low + 0.24, z - e * 0.375, TONES.grey), 'grey'); }
   const mz = Z(r0) + 0.28; if (!fine) for (const s of [-1, 1]) { add(box(0.15, 0.11, 0.2, s * (wide(mz) + 0.03), deck(mz) + 0.1, mz), 'paint'); add(box(0.13, 0.085, 0.01, s * (wide(mz) + 0.03), deck(mz) + 0.1, mz + 0.1, TONES.black), 'black'); }
-  if (b.cladding) for (const s of [-1, 1]) { add(box(0.03, 0.12, L * 0.6, s * (W / 2 + 0.005), low + 0.08, (fa + ra) / 2, TONES.black), 'black'); }
+  if (b.cladding) for (const s of [-1, 1]) { add(box(0.03, 0.12, ra - fa - 2 * R - 0.04, s * (W / 2 + 0.005), low + 0.08, (fa + ra) / 2, TONES.black), 'black'); }
   for (const [p, q, y, c] of b.strips ?? []) for (const s of [-1, 1]) { const z0 = Z(p), z1 = Z(q); add(box(0.02, 0.035, z1 - z0, s * (wide((z0 + z1) / 2) + 0.004), y, (z0 + z1) / 2, TONES[c as keyof typeof TONES]), c); }
   if (b.slide) for (const s of [-1, 1]) { const z0 = Z(b.windows[1]?.[0] ?? 0.5), z1 = Z(b.windows[b.windows.length - 1][1]); add(box(0.02, 0.03, z1 - z0, s * (wide((z0 + z1) / 2) + 0.004), deck((z0 + z1) / 2) - 0.05, (z0 + z1) / 2, TONES.black), 'black'); }
   if (b.rails) for (const s of [-1, 1]) { const z0 = Z(b.s) + 0.1, z1 = Z(b.e) - 0.05; add(box(0.035, 0.04, z1 - z0, s * (wide((z0 + z1) / 2) - tumble - 0.12), roofY((z0 + z1) / 2) + 0.02, (z0 + z1) / 2, TONES.black), 'black'); }

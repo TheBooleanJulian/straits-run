@@ -60,7 +60,7 @@ export class CarModel {
     for (const c of [-wb, wb]) { zs.push(c - R - 0.004, c + R + 0.004); for (let k = 0; k <= 18; k++) zs.push(c - R * Math.cos((k / 18) * Math.PI) * 0.9995); }
     zs.sort((a, b) => a - b);
     // A blunt nose rising to a long bonnet, a waistline that climbs gently to the boot, and a squared-off boot lid that drops sharply to the tail, as on the Corolla Altis.
-    const belt = (z: number) => spline([[-h, 0.62], [-h + 0.07, 0.715], [-h + 0.22, 0.765], [-h + 0.5, 0.79], [-wb, 0.82], [-0.98, 0.9], [-0.6, 0.93], [0.6, 0.96], [wb, 0.99], [h - 0.3, 1.0], [h - 0.09, 0.995], [h - 0.025, 0.965], [h, 0.93]], z) + base;
+    const belt = (z: number) => spline([[-h, 0.62], [-h + 0.07, 0.715], [-h + 0.22, 0.758], [-h + 0.5, 0.803], [-wb, 0.858], [-0.98, 0.9], [-0.6, 0.93], [0.6, 0.96], [wb, 0.99], [h - 0.3, 1.0], [h - 0.09, 0.995], [h - 0.025, 0.965], [h, 0.93]], z) + base;
     const wide = (z: number) => (W / 2) * spline([[-h, 0.79], [-h + 0.05, 0.86], [-h + 0.14, 0.925], [-h + 0.42, 0.97], [-wb, 0.99], [0, 0.965], [wb, 1], [h - 0.35, 0.98], [h - 0.12, 0.95], [h - 0.03, 0.91], [h, 0.88]], z);
     /** Half a cross-section of the lower body at z, from the sill up and over to the centre of the bonnet or boot. */
     const coarse = (z: number): { pts: [number, number][]; arch: number } => {
