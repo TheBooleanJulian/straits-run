@@ -54,6 +54,8 @@ export interface CarBody {
   rim?: Tone;
   /** Spokes in each wheel, in the close-up version. ev: no tailpipe. */
   spokes?: number; ev?: boolean;
+  /** A race rival's kit. */
+  race?: RaceKit;
 }
 /** Lorries and prime movers: a cab, a chassis and something on the back. */
 export interface LorryBody {
@@ -215,6 +217,46 @@ export function sort(parts: { g: G; c: Tone }[], plates: G[] = []): Shape {
   if (plates.length) out.plate = mergeGeometries(plates); return out;
 }
 
+/** A race rival's body kit and livery. ink: the stripes and the number; trim: the kit's accents; glow: the light under the car. */
+export interface RaceKit { number: string; wing: 'gt' | 'tall' | 'duck'; stripe: 'twin' | 'wide' | 'offset'; ink: number; trim: number; glow: number; rim: Tone; scoop: boolean }
+/** What the race parts need to know about the body they go on. */
+interface Skin { fine: boolean; Z(f: number): number; deck(z: number): number; roofY(z: number): number; out(z: number, y: number): number; wide(z: number): number; low: number; fa: number; ra: number; R: number; r0: number; r1: number; tumble: number }
+/** Which of a figure's seven bars are lit: top, upper right, lower right, bottom, lower left, upper left, middle. */
+const BARS: Record<string, string> = { 0: '1111110', 1: '0110000', 2: '1101101', 3: '1111001', 4: '0110011', 5: '1011011', 6: '1011111', 7: '1110000', 8: '1111111', 9: '1111011' };
+/** Each lit bar as a box in a figure one unit tall and 0.56 wide: x0, x1, y0, y1. */
+function figure(ch: string): [number, number, number, number][] { const w = 0.56, t = 0.16, all: [number, number, number, number][] = [[0, w, 1 - t, 1], [w - t, w, 0.5, 1], [w - t, w, 0, 0.5], [0, w, 0, t], [0, t, 0, 0.5], [0, t, 0.5, 1], [0, w, 0.5 - t / 2, 0.5 + t / 2]]; return all.filter((_, i) => BARS[ch][i] === '1'); }
+/** Race parts: a wing, a splitter, skirts, flared arches, a diffuser, big exhausts, stripes and numbers. The stripes and numbers follow the body's own curves. */
+function raceParts(b: CarBody, k: RaceKit, s: Skin, add: (g: G | G[] | null, c: Tone, hex?: number) => void) {
+  const { W } = b, { Z, deck, roofY, out, wide, low, fa, ra, R, r0, r1, fine } = s, coal = 0x17191c, lift = fine ? 0.012 : 0.022, crown = (x: number, w: number) => 0.03 - 0.022 * Math.min(1, Math.abs(x) / (w * 0.78));
+  /** A piece of livery lying on the bonnet, roof or boot. */
+  const flat = (x0: number, x1: number, z0: number, z1: number, up: number, hex: number, roof = false) => { const v: number[] = [], n = Math.max(1, Math.ceil((z1 - z0) / 0.09)), m = Math.max(1, Math.ceil((x1 - x0) / 0.2)), pt = (i: number, j: number): P => { const x = x0 + ((x1 - x0) * i) / m, z = z0 + ((z1 - z0) * j) / n; return [x, (roof ? roofY(z) + 0.026 - 0.008 * Math.min(1, Math.abs(x) / 0.35) : deck(z) + crown(x, wide(z))) + up, z]; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = pt(i, j), c = pt(i + 1, j), d = pt(i + 1, j + 1), e = pt(i, j + 1); v.push(...a, ...e, ...c, ...c, ...e, ...d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); add(g, 'white', hex); };
+  const bands: [number, number][] = k.stripe === 'twin' ? [[-0.3, -0.09], [0.09, 0.3]] : k.stripe === 'wide' ? [[-0.24, 0.24]] : [[0.16, 0.46], [0.5, 0.55]];
+  for (const [x0, x1] of bands) { flat(x0, x1, Z(0.05), Z(r0) - 0.03, lift, k.ink); flat(x0, x1, Z(b.s) + 0.03, Z(b.e) - 0.05, lift, k.ink, true); if (Z(1) - Z(r1) > 0.25) flat(x0, x1, Z(r1) + 0.03, Z(1) - 0.1, lift, k.ink); }
+  // Numbers: on a pale patch on each front door and on the roof.
+  const door = (fa + ra) / 2 - 0.18, tall = 0.3, y0 = low + (deck(door) - low) * 0.42, y1 = y0 + tall, wideN = k.number.length * 0.56 * tall + (k.number.length - 1) * 0.06, lay = (put: (x0: number, x1: number, y0: number, y1: number) => void, size: number) => { let x = -(k.number.length * 0.56 * size + (k.number.length - 1) * size * 0.2) / 2; for (const ch of k.number) { for (const [p, q, u, v] of figure(ch)) put(x + p * size, x + q * size, u * size, v * size); x += size * 0.76; } };
+  /** A piece on the side, in rows, so it follows the curve of the doors. */
+  const side0 = (z0: number, z1: number, lo: number, hi: number, side: number, up: number, hex: number, across = 4) => { const n = Math.max(1, Math.ceil((hi - lo) / 0.05)); for (let i = 0; i < n; i++) add(sideStrip(z0, z1, lo + ((hi - lo) * i) / n, lo + ((hi - lo) * (i + 1)) / n, side, out, up, across), 'white', hex); };
+  for (const side of [-1, 1]) { side0(door - wideN / 2 - 0.08, door + wideN / 2 + 0.08, y0 - 0.05, y1 + 0.05, side, lift * 0.8, 0xf4f4f0); lay((x0, x1, a, c) => { const z0 = door - side * x0, z1 = door - side * x1; side0(Math.min(z0, z1), Math.max(z0, z1), y0 + a, y0 + c, side, lift * 1.5, 0x0c0d10, 1); }, tall);
+    // A band along the sill, rising to the back.
+    for (const [u, w2, hex] of [[0.1, 0.09, k.trim], [0.21, 0.035, k.ink]] as const) side0(fa + R + 0.06, ra - R - 0.06, low + u, low + u + w2, side, lift * 0.6, hex, 8); }
+  if (b.e - b.s > 0.14) { const zc = (Z(b.s) + Z(b.e)) / 2, size = Math.min(0.5, (Z(b.e) - Z(b.s)) * 0.62); flat(-size * 0.8, size * 0.8, zc - size * 0.62, zc + size * 0.62, lift * 1.6, 0xf4f4f0, true); lay((x0, x1, a, c) => flat(x0, x1, zc + size / 2 - c, zc + size / 2 - a, lift * 2.4, 0x0c0d10, true), size); }
+  // The kit: splitter, skirts, canards, flared arches, diffuser, tow strap and exhausts.
+  add(box(W * 0.95, 0.03, 0.3, 0, low - 0.05, Z(0) + 0.1), 'black', coal); add(box(W * 0.9, 0.012, 0.03, 0, low - 0.03, Z(0) - 0.045), 'white', k.trim); for (const x of [-0.45, 0.45]) add(box(0.015, 0.14, 0.015, x, low + 0.03, Z(0) - 0.03), 'grey', 0x5a5e63);
+  for (const side of [-1, 1]) { const long = ra - fa - 2 * R - 0.06; add(box(0.12, 0.06, long, side * (W / 2 - 0.01), low - 0.05, (fa + ra) / 2), 'black', coal); add(box(0.012, 0.02, long, side * (W / 2 + 0.052), low - 0.04, (fa + ra) / 2), 'white', k.trim);
+    for (const c of [fa, ra]) { const g = new THREE.TorusGeometry(R + 0.03, 0.045, fine ? 8 : 5, fine ? 24 : 12, Math.PI); g.scale(1, 1, 1.5); g.rotateY(Math.PI / 2); g.translate(side * (W / 2 - 0.02), b.r, c); add(bare(g), 'paint'); }
+    if (fine) for (const y of [0.16, 0.27]) add(box(0.13, 0.012, 0.2, side * (wide(Z(0.05)) + 0.02), low + y, Z(0.055), undefined, 0, 0.2), 'black', coal);
+    const x = side * W * 0.29; add(cyl(0.055, 0.2, 0, 0, 0, 0xc4c9ce, 'z', 14).translate(x, low + 0.02, Z(1)), 'chrome'); add(cyl(0.044, 0.01, 0, 0, 0, 0x050506, 'z', 14).translate(x, low + 0.02, Z(1) + 0.101), 'black'); }
+  add(box(W * 0.78, 0.03, 0.34, 0, low - 0.04, Z(1) - 0.08), 'black', coal); for (let i = -2; i <= 2; i++) add(box(0.018, 0.13, 0.32, i * 0.19, low - 0.01, Z(1) - 0.05), 'black', coal);
+  add(box(0.05, 0.1, 0.02, -W * 0.3, low + 0.07, Z(0) - 0.03), 'orange', 0xd01818);
+  if (k.scoop) { const z = Z(r0 * 0.62), w = 0.42, y = deck(z) + 0.05, slope = Math.atan2(deck(z + 0.2) - deck(z - 0.2), 0.4); add(box(w, 0.07, 0.44, 0, y, z, undefined, 0, -slope - 0.06), 'paint'); add(box(w - 0.05, 0.045, 0.02, 0, y - Math.sin(slope) * 0.22 + 0.016, z - 0.222), 'black', 0x050506); }
+  if (fine) for (const side of [-1, 1]) for (let i = 0; i < 3; i++) flat(side * 0.55 - 0.11, side * 0.55 + 0.11, Z(r0 * 0.5) + i * 0.09, Z(r0 * 0.5) + i * 0.09 + 0.045, lift, 0x0b0c0e);
+  // The wing.
+  const zb = Z(1) - 0.16, boot = deck(zb) + 0.02; if (k.wing === 'duck') { add(box(W * 0.8, 0.07, 0.24, 0, boot + 0.055, zb + 0.02, undefined, 0, 0.42), 'paint'); add(box(W * 0.8, 0.014, 0.03, 0, boot + 0.115, zb + 0.135), 'white', k.trim); }
+  else { const up = k.wing === 'gt' ? 0.34 : 0.22, span = k.wing === 'gt' ? W * 0.98 : W * 0.86; add(box(span, 0.03, 0.3, 0, boot + up, zb + 0.06, undefined, 0, 0.14), 'black', coal); if (k.wing === 'gt') add(box(span * 0.98, 0.022, 0.12, 0, boot + up + 0.055, zb + 0.24, undefined, 0, 0.5), 'white', k.trim);
+    for (const side of [-1, 1]) { add(box(0.018, 0.19, 0.38, side * span / 2, boot + up + 0.01, zb + 0.08), 'white', k.trim); add(box(0.022, up, 0.15, side * 0.42, boot + up / 2, zb + 0.02), 'black', coal); } }
+}
+
 function carShape(b: CarBody, fine = false): Shape {
   const { L, W, r } = b, h = L / 2, Z = (f: number) => -h + f * L, F = (z: number) => (z + h) / L;
   const plan = b.plan ?? [[0, 0.8], [0.02, 0.9], [0.06, 0.965], [0.16, 0.995], [0.5, 1], [0.86, 0.995], [0.95, 0.96], [0.985, 0.9], [1, 0.84]];
@@ -281,6 +323,7 @@ function carShape(b: CarBody, fine = false): Shape {
   { const f = Math.min(b.e + 0.018, (b.e + r1) / 2), z = Z(f), dz = 0.02, slope = Math.atan2(roofY(z + dz) - roofY(z - dz), 2 * dz), steep = Math.abs(slope) > 1.1, y = roomy ? Math.min(roofY(z), deck(Z(r1)) + 0.8) : roofY(z); add(box(0.36, 0.032, 0.03, 0, steep ? y - 0.02 : y + 0.026 + 0.012, steep ? Z(1) - (1 - r1) * L + 0.005 : z, undefined, 0, -slope), 'tail'); }
   // Underneath: a floor pan, the exhaust and its box, the fuel tank or battery, and the axles.
   if (fine) { add(box(W * 0.62, 0.04, b.wb * 0.86, 0, low - 0.02, (fa + ra) / 2, 0x1b1d20), 'dark'); for (const c of [fa, ra]) add(cyl(0.04, W - 0.45, 0, r, c, TONES.grey, 'x', 8), 'grey'); if (b.ev) add(box(W * 0.7, 0.09, b.wb * 0.7, 0, low - 0.05, (fa + ra) / 2, TONES.grey), 'grey'); else { add(cyl(0.032, ra + h - 0.9, 0.18, low - 0.03, (fa + Z(1)) / 2 + 0.1, TONES.grey, 'z', 8), 'grey'); add(box(0.42, 0.13, 0.5, 0.1, low - 0.03, Math.min(Z(1) - 0.4, ra + 0.6), TONES.silver), 'silver'); } }
+  if (b.race) raceParts(b, b.race, { fine, Z, deck, roofY, out, wide, low, fa, ra, R, r0, r1, tumble }, add);
   // A van without rear side windows has room for an advertisement on each side.
   const flat = b.slide && b.windows[b.windows.length - 1][1] < 0.6 && !b.bed, ad = flat ? (() => { const a = Z(b.windows[b.windows.length - 1][1] + 0.05), e = Z(1) - 0.12, z = (a + e) / 2, long = Math.min(e - a, 2.6), y = deck(z) + Math.max(0.3, (roofY(z) - deck(z)) * 0.48), q = 1, foot = wide(z) - 0.035, wt = foot - tumble * q - 0.015, at = (v: number) => foot + (wt + 0.015 - foot) * Math.min(1, Math.max(0, (v - deck(z)) / (roofY(z) - 0.045 - deck(z)))) + 0.012; return advert(z, long, y, at(y - long / 8), at(y + long / 8)); })() : undefined;
   if (!fine) { add(wheels(W / 2 - 0.015, r, [fa, ra], b.rim ?? 'silver'), 'dark'); return { ...sort(parts), ad }; }

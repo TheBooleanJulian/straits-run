@@ -11,6 +11,12 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Release 0.16.0, 2026-12-24
+
+- [ ] *Needs Julian:* are the rivals hard enough, or too hard? `top` and `nerve` for each are in `src/traffic/rivals.ts`.
+- [ ] *Needs Julian:* are the race arrows and walls easy to read at speed? They are in `src/game/guidance.ts`.
+- [ ] Two rivals can still touch when both move across for the same exit (seen once, at BKE exit 8 on Northern Link).
+
 ## Release 0.14.0, 2026-12-24
 
 - [ ] *Needs Julian:* tilt steering on a real phone (Settings, **Steer by tilting the phone**): is it the right way round, and strong enough?

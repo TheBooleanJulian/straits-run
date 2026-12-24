@@ -145,3 +145,10 @@ html:has(#race:not([hidden])) #obu { top: calc(var(--top) + 60px + 268px); } .to
 #speed { font-size: 46px; } .cog { width: 38px; } #gear { font-size: 26px; }
 @media (max-width: 900px) { #play { --map: 140px; --dial: 170px; --unit: 220px; } #speed { font-size: 38px; } }
 .tilting #steer { display: none; } label.phone, .phone { display: none; } .touch label.phone { display: flex; }
+
+/* Race directions on the OBU, in place of the road name. An ERP charge still shows over them. */
+#obu-turn { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; } #obu-turn[hidden], #obu:has(#obu-turn:not([hidden])) #obu-road, #obu:has(#erp:not([hidden])) #obu-turn { display: none; } #obu-turn div { display: grid; min-width: 0; }
+#obu-turn svg { flex: none; width: 58px; height: 58px; padding: 5px; border-radius: 6px; background: #fff; } #turn-arrow { fill: #1a35a0; } #obu-turn.soon svg { background: #ffe27a; } #turn-left { font: 700 22px/1.1 "Chakra Petch", sans-serif; color: #ffe27a; } #turn-title { font-weight: 600; font-size: 15px; } #turn-text { font-size: 12px; color: #d8e2ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.touch #obu-turn { gap: 8px; } .touch #obu-turn svg { width: 40px; height: 40px; padding: 3px; } .touch #turn-left { font-size: 17px; } .touch #turn-title { font-size: 12px; } .touch #turn-text { font-size: 10px; }
+/* On a phone the OBU alone gives the directions in a race; the race panel speaks up only when the player has left the route. */
+.touch #race-next:not(.lost) { display: none; } .touch #race-next { white-space: normal; line-height: 1.25; } .touch:has(#race:not([hidden])) #obu { top: calc(var(--top) + 114px); } .touch:has(#race:not([hidden])):has(#race-next.lost) #obu { top: calc(var(--top) + 158px); }

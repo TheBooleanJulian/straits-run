@@ -151,6 +151,8 @@ export class CarSound {
   }
   /** The in-vehicle unit's beep under an ERP gantry: twice for a charge, once when there is none. */
   beep(times: number) { const c = this.ctx; for (let k = 0; k < times; k++) { const t = c.currentTime + k * 0.18, o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = 2350; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.005); g.gain.setTargetAtTime(0, t + 0.09, 0.01); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.2); o.onended = () => g.disconnect(); } }
+  /** Two soft rising notes: a turn is coming up. */
+  chime() { const c = this.ctx; [784, 1175].forEach((f, k) => { const t = c.currentTime + 0.02 + k * 0.13, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11, t + 0.01); g.gain.setTargetAtTime(0, t + 0.03, 0.09); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.7); o.onended = () => g.disconnect(); }); }
   /** Tyres crossing a joint in the road: front wheels, then rear. */
   joint(speed: number, wheelbase: number) { const g = Math.min(0.5, speed * 0.011); if (g > 0.05) for (const at of [0, wheelbase / speed]) this.puff(this.rumble, 'lowpass', 190, 1.2, g, 0.003, 0.028, at); }
   private puff(b: AudioBuffer, type: BiquadFilterType, f: number, q: number, level: number, rise: number, fall: number, delay = 0, to: AudioNode = this.bus) {
