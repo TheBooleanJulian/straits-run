@@ -151,6 +151,17 @@ export class CarSound {
   }
   /** The in-vehicle unit's beep under an ERP gantry: twice for a charge, once when there is none. */
   beep(times: number) { const c = this.ctx; for (let k = 0; k < times; k++) { const t = c.currentTime + k * 0.18, o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = 2350; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.005); g.gain.setTargetAtTime(0, t + 0.09, 0.01); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.2); o.onended = () => g.disconnect(); } }
+  private pour: (Loop & { filter: BiquadFilterNode }) | null = null; private drum: (Loop & { filter: BiquadFilterNode }) | null = null;
+  /** Rain, 0 to 1: a hiss all round, and a patter on the roof that is louder from the driver's seat. open: 0 in a tunnel. */
+  rain(level: number, open: number, inside: boolean) {
+    if (!level && !this.pour) return; const c = this.ctx, t = c.currentTime;
+    if (!this.pour) { const make = (b: AudioBuffer, type: BiquadFilterType, f: number, q: number) => { const src = c.createBufferSource(), gain = c.createGain(), filter = c.createBiquadFilter(); src.buffer = b; src.loop = true; gain.gain.value = 0; filter.type = type; filter.frequency.value = f; filter.Q.value = q; src.connect(gain).connect(filter).connect(this.out); src.start(0, Math.random() * b.duration); return { src, gain, filter }; }; this.pour = make(this.hiss, 'highpass', 1500, 0.3); this.drum = make(this.rumble, 'bandpass', 900, 0.5); }
+    this.pour.gain.gain.setTargetAtTime((0.02 + 0.13 * level) * Math.min(1, level * 8) * open * (inside ? 0.45 : 1), t, 0.3); this.pour.filter.frequency.setTargetAtTime(inside ? 900 : 2600 - 1400 * level, t, 0.3); this.drum!.gain.gain.setTargetAtTime((inside ? 0.75 : 0.22) * level * open, t, 0.3);
+  }
+  /** One stroke of the wipers. */
+  wipe(inside: boolean) { this.puff(this.hiss, 'bandpass', 700, 1.1, inside ? 0.09 : 0.025, 0.09, 0.07, 0, this.out); this.puff(this.rumble, 'lowpass', 160, 1, inside ? 0.16 : 0.04, 0.004, 0.03, 0.02, this.out); }
+  /** Thunder, delay seconds away: a crack if it is close, then a long roll. */
+  thunder(delay: number, level: number) { if (level > 0.6) this.puff(this.hiss, 'bandpass', 1500, 0.4, 0.5 * level, 0.004, 0.12, delay, this.out); for (let k = 0; k < 6; k++) this.puff(this.rumble, 'lowpass', 110 + 130 * level * Math.random(), 0.6, (0.9 - k * 0.12) * level * (0.6 + 0.6 * Math.random()), 0.03 + k * 0.06, 0.16 + 0.1 * Math.random(), delay + k * (0.3 + Math.random() * 0.35), this.out); }
   /** Two soft rising notes: a turn is coming up. */
   chime() { const c = this.ctx; [784, 1175].forEach((f, k) => { const t = c.currentTime + 0.02 + k * 0.13, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11, t + 0.01); g.gain.setTargetAtTime(0, t + 0.03, 0.09); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.7); o.onended = () => g.disconnect(); }); }
   /** Tyres crossing a joint in the road: front wheels, then rear. */

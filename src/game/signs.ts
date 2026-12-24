@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { matt } from '../core/surface.ts';
-import { frameAt, lanesAt, type Strip } from '../roads/strip.ts';
+import { frameAt, LANE, lanesAt, MARGIN, type Strip } from '../roads/strip.ts';
 const st0 = (o: { exit: Turnoff }): Strip => o.exit.strip;
 import { FLAG } from './netfile.ts';
 import type { Network, Turnoff } from './network.ts';
@@ -8,35 +8,43 @@ import type { Network, Turnoff } from './network.ts';
 /** The expressways, whose names go in a blue box with the expressway symbol, as on Singapore's signs. */
 const CODES = new Set(['AYE', 'BKE', 'CTE', 'ECP', 'KJE', 'KPE', 'MCE', 'PIE', 'SLE', 'TPE', 'NSC']);
 const isCode = (t: string) => CODES.has(t.trim().split(/[\s(]/)[0]);
+/** One panel of a gantry: from x0 to x1 across the road (metres right of its middle), with a down arrow at each of these places. */
+export interface Panel { kind: 'advance' | 'exit' | 'ahead'; x0: number; x1: number; arrows: number[] }
+/** Cuts the whole width of a road into panels: the lanes that leave and the lanes that carry on, each lane with its own arrow over its middle.
+ * half: half the road's width; lanes: how many there are; out: how many of them the exit takes; now: at the exit, rather than some way before it. */
+export function panels(half: number, lanes: number, side: -1 | 1, out: number, now: boolean, ahead: boolean): Panel[] {
+  const l = -half + 0.15, r = half - 0.15, at = (k: number) => half - MARGIN - (k + 0.5) * LANE, all = Array.from({ length: lanes }, (_, k) => k), kind = now ? 'exit' as const : 'advance' as const;
+  if (!ahead) return [{ kind, x0: l, x1: r, arrows: now ? all.map(at) : [] }];
+  if (lanes < 2) { const m = side * 0.1; return side < 0 ? [{ kind, x0: l, x1: m, arrows: now ? [(l + m) / 2] : [] }, { kind: 'ahead', x0: m, x1: r, arrows: [(m + r) / 2] }] : [{ kind: 'ahead', x0: l, x1: m, arrows: [(l + m) / 2] }, { kind, x0: m, x1: r, arrows: now ? [(m + r) / 2] : [] }]; }
+  const n = Math.min(out, lanes - 1), off = side < 0 ? all.slice(lanes - n) : all.slice(0, n), on = all.filter(k => !off.includes(k)), cut = side < 0 ? half - MARGIN - (lanes - n) * LANE : half - MARGIN - n * LANE;
+  const leave: Panel = { kind, x0: side < 0 ? l : cut, x1: side < 0 ? cut : r, arrows: now ? off.map(at) : [] }, stay: Panel = { kind: 'ahead', x0: side < 0 ? cut : l, x1: side < 0 ? r : cut, arrows: on.map(at) }; return side < 0 ? [leave, stay] : [stay, leave];
+}
+const TALL = 3.1;
 /**
- * A direction sign after the ones over Singapore's expressways: white on green, a white border, place names in white, and an expressway
- * as a blue panel with the expressway symbol. kind: 'advance' for the one some way before an exit (a bent arrow, the exit number and
- * the distance), 'exit' for the one at the exit (arrows down to the lanes that leave), 'ahead' for the road straight on (arrows down).
+ * The face of a panel, after the signs over Singapore's expressways: white on green, a white border, place names in white, and an expressway
+ * as a blue panel with the expressway symbol. 'advance' stands some way before an exit (a bent arrow, the exit number and the distance),
+ * 'exit' at the exit and 'ahead' over the road straight on (both with an arrow down to each lane).
  */
-function board(lines: [string, string], kind: 'advance' | 'exit' | 'ahead', side: -1 | 1, num: string, away: number, lanes: number): THREE.Texture {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!, face = '"IBM Plex Sans", Arial, sans-serif', GREEN = '#0e6b43', BLUE = '#1c4fa6';
-  g.fillStyle = GREEN; g.fillRect(0, 0, 1024, 512); g.strokeStyle = '#fff'; g.lineWidth = 10; g.beginPath(); g.roundRect(14, 14, 996, 484, 26); g.stroke();
-  g.textBaseline = 'middle'; const arrowRoom = kind === 'advance' ? 230 : 0, left = kind === 'advance' && side < 0 ? 70 + arrowRoom : 60, right = kind === 'advance' && side > 0 ? 964 - arrowRoom : 964, room = right - left;
-  const fit = (text: string, most: number, weight: number, width: number) => { let big = most; do g.font = `${weight} ${big}px ${face}`; while (g.measureText(text).width > width && (big -= 4) > 40); return g.measureText(text).width; };
+function board(p: Panel, lines: [string, string], side: -1 | 1, num: string, away: number): THREE.Texture {
+  const ppm = Math.min(120, 2048 / (p.x1 - p.x0)), W = Math.round((p.x1 - p.x0) * ppm), H = Math.round(TALL * ppm), c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!, face = '"IBM Plex Sans", Arial, sans-serif', GREEN = '#0e6b43', BLUE = '#1c4fa6', u = H / 100; // u: a hundredth of its height
+  g.fillStyle = GREEN; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 2 * u; g.beginPath(); g.roundRect(2.6 * u, 2.6 * u, W - 5.2 * u, H - 5.2 * u, 5 * u); g.stroke(); g.textBaseline = 'middle';
+  // The bent arrow stands over the lane to be in; the names take the room beside it.
+  const bend = p.kind === 'advance' ? Math.min(W * 0.3, 40 * u) : 0, x0 = 8 * u + (side < 0 ? bend : 0), x1 = W - 8 * u - (side > 0 ? bend : 0), mid = (x0 + x1) / 2, room = x1 - x0;
+  const fit = (text: string, most: number, weight: number, width: number) => { let big = most; do g.font = `${weight} ${big}px ${face}`; while (g.measureText(text).width > width && (big -= u) > 7 * u); return g.measureText(text).width; };
   /** The expressway symbol: a white square with a road running up into the distance. */
   const symbol = (x: number, y: number, size: number) => { g.fillStyle = '#fff'; g.fillRect(x, y, size, size); g.fillStyle = BLUE; g.beginPath(); g.moveTo(x + size * 0.18, y + size * 0.9); g.lineTo(x + size * 0.44, y + size * 0.2); g.lineTo(x + size * 0.56, y + size * 0.2); g.lineTo(x + size * 0.82, y + size * 0.9); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(x + size * 0.48, y + size * 0.3, size * 0.04, size * 0.5); };
-  const shown = kind === 'ahead' && lines[0] && isCode(lines[0]) && lines[1] && !isCode(lines[1]) ? [`${lines[0]} (${lines[1]})`] : lines.filter(Boolean), rows = Math.max(1, shown.length), rowH = kind === 'ahead' || kind === 'exit' ? 300 / rows : 340 / rows;
-  shown.forEach((text, k) => { const y = 44 + rowH * (k + 0.5);
-    if (isCode(text)) { const w = fit(text, Math.min(110, rowH * 0.62), 700, room - 170); const boxW = w + 150, bx = kind === 'advance' && side < 0 ? right - boxW : left; g.fillStyle = BLUE; g.beginPath(); g.roundRect(bx, y - rowH * 0.4, boxW, rowH * 0.8, 10); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
-      g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(text, bx + 28, y + 4); symbol(bx + boxW - 100, y - rowH * 0.27, rowH * 0.54); }
-    else { fit(text, Math.min(118, rowH * 0.7), 600, room); g.fillStyle = '#fff'; g.textAlign = kind === 'advance' && side < 0 ? 'right' : 'left'; g.fillText(text, kind === 'advance' && side < 0 ? right : left, y + 4); } });
-  g.fillStyle = '#fff';
-  if (kind === 'advance') {
-    // Exit number at the bottom on the side away from the arrow, the distance in a box beside it, and an arrow that bends off towards the exit.
-    g.font = `600 58px ${face}`; g.textAlign = side > 0 ? 'left' : 'right'; g.fillText(num, side > 0 ? 60 : 964, 446);
-    const d = `${away}m`; g.font = `700 54px ${face}`; const dw = g.measureText(d).width + 34, dx = side > 0 ? right - dw : left; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(dx, 412, dw, 70); g.textAlign = 'left'; g.fillText(d, dx + 17, 449);
-    g.save(); g.translate(side > 0 ? 880 : 144, 300); g.scale(side, 1); g.lineWidth = 34; g.strokeStyle = '#fff'; g.lineCap = 'butt'; g.beginPath(); g.moveTo(-30, 170); g.lineTo(-30, -20); g.quadraticCurveTo(-30, -90, 40, -110); g.stroke();
-    g.beginPath(); g.moveTo(95, -125); g.lineTo(20, -175); g.lineTo(35, -40); g.closePath(); g.fill(); g.restore();
+  const shown = p.kind === 'ahead' && lines[0] && isCode(lines[0]) && lines[1] && !isCode(lines[1]) ? [`${lines[0]} (${lines[1]})`] : lines.filter(Boolean), rows = Math.max(1, shown.length), rowH = (62 * u) / rows;
+  shown.forEach((text, k) => { const y = 6 * u + rowH * (k + 0.5), big = Math.min(23 * u, rowH * 0.62);
+    if (isCode(text)) { const w = fit(text, big, 700, room - 34 * u), box = w + 32 * u, h = Math.min(rowH * 0.86, 30 * u), x = mid - box / 2; g.fillStyle = BLUE; g.beginPath(); g.roundRect(x, y - h / 2, box, h, 2 * u); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = u; g.stroke(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(text, x + 5 * u, y + u); symbol(x + box - h * 0.82, y - h * 0.34, h * 0.68); }
+    else { fit(text, big, 600, room); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(text, mid, y + u); } });
+  g.fillStyle = '#fff'; const small = (text: string, x: number, y: number) => { g.font = `600 ${11 * u}px ${face}`; const w = g.measureText(text).width + 6 * u, left = Math.max(5 * u, Math.min(W - w - 5 * u, x - w / 2)); g.lineWidth = 0.9 * u; g.strokeStyle = '#fff'; g.strokeRect(left, y - 8 * u, w, 16 * u); g.textAlign = 'left'; g.fillText(text, left + 3 * u, y + 0.6 * u); return [left, left + w]; };
+  if (p.kind === 'advance') {
+    small(`${num} · ${away} m`.trim(), mid, 82 * u); const x = side < 0 ? bend * 0.55 + 4 * u : W - bend * 0.55 - 4 * u, k = Math.min(1, bend / (34 * u));
+    g.save(); g.translate(x, 52 * u); g.scale(side * k, 1); g.lineWidth = 7.5 * u; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(-8 * u, 38 * u); g.lineTo(-8 * u, -4 * u); g.quadraticCurveTo(-8 * u, -20 * u, 5 * u, -24 * u); g.stroke(); g.beginPath(); g.moveTo(17 * u, -28 * u); g.lineTo(1 * u, -38 * u); g.lineTo(6 * u, -9 * u); g.closePath(); g.fill(); g.restore();
   } else {
-    // Arrows down to the lanes, along the bottom; at an exit, the exit number at the left.
-    const n = Math.max(1, Math.min(4, lanes)), from = kind === 'exit' ? 330 : 160, step = (900 - from) / n;
-    if (kind === 'exit') { g.font = `600 56px ${face}`; g.textAlign = 'left'; g.fillText(num, 60, 448); }
-    for (let k = 0; k < n; k++) { const x = from + step * (k + 0.5); g.beginPath(); g.moveTo(x - 20, 382); g.lineTo(x + 20, 382); g.lineTo(x + 20, 430); g.lineTo(x + 52, 430); g.lineTo(x, 490); g.lineTo(x - 52, 430); g.lineTo(x - 20, 430); g.closePath(); g.fill(); }
+    // An arrow down over the middle of each lane, and at an exit its number where no arrow is.
+    const xs = p.arrows.map(a => (a - p.x0) * ppm); for (const x of xs) { g.beginPath(); for (const [a, b] of [[-3.6, 70], [3.6, 70], [3.6, 82], [10, 82], [0, 95], [-10, 82], [-3.6, 82]]) g.lineTo(x + a * u, b * u); g.closePath(); g.fill(); }
+    if (p.kind === 'exit' && num) small(num, side < 0 ? Math.min(...xs) - 34 * u : Math.max(...xs) + 34 * u, 83 * u);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -65,10 +73,9 @@ export class Signs {
     for (const x of [l, r]) box(0.34, 8.6, 0.34, x, 3.7, 0, this.steel);
     for (const y of [6.4, 7.9]) box(r - l, 0.2, 0.2, (l + r) / 2, y, 0, this.steel);
     for (let x = l + 1.2; x < r; x += 1.5) box(0.09, 1.5, 0.09, x, 7.15, 0, this.steel);
-    const away = Math.max(100, Math.round((e.s - s) / 50) * 50), num = e.num ? `EXIT ${e.num}` : 'EXIT', w = Math.min(6, f.half - 0.4), out = e.side * (f.half - w / 2 - 0.3), all = lanesAt(st0(o), s);
-    const side = (e.side < 0 ? -1 : 1) as -1 | 1, boards: [number, THREE.Texture][] = [[out, board(e.lines, o.now ? 'exit' : 'advance', side, num, away, o.now ? 1 : 0)]];
-    if (e.ahead[0] && f.half > 5) boards.push([-out, board(e.ahead, 'ahead', side, '', 0, Math.max(1, all - 1))]);
-    for (const [x, t] of boards) { const m = matt({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: this.lit }), b = new THREE.Mesh(this.face, m); o.boards.push(m); b.scale.set(w, w / 2, 1); b.position.set(x, 7.2, 0.24); g.add(b); box(w + 0.1, w / 2 + 0.1, 0.08, x, 7.2, 0.18, this.back); }
+    const away = Math.max(100, Math.round((e.s - s) / 50) * 50), num = e.num ? `EXIT ${e.num}` : 'EXIT', all = lanesAt(st0(o), s), side = (e.side < 0 ? -1 : 1) as -1 | 1, out = all > 3 ? Math.min(2, lanesAt(e.to, Math.min(60, e.to.s[e.to.n - 1] / 2))) : 1;
+    // The panels meet edge to edge from one post to the other.
+    for (const p of panels(f.half, all, side, out, o.now, !!e.ahead[0])) { const t = board(p, p.kind === 'ahead' ? e.ahead : e.lines, side, num, away), m = matt({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: this.lit }), b = new THREE.Mesh(this.face, m), w = p.x1 - p.x0 - 0.06, x = (p.x0 + p.x1) / 2; o.boards.push(m); b.scale.set(w, TALL, 1); b.position.set(x, 7.25, 0.24); g.add(b); box(w + 0.04, TALL + 0.08, 0.08, x, 7.25, 0.18, this.back); }
     return g;
   }
   /** Steps back up the road until both posts stand clear and nothing passes overhead. */

@@ -80,6 +80,15 @@ The startup logo, main menu, settings, news and pause menu come from the shell s
 Its files are in `public/shell/` and are copies: change them in `thebooleanjulian-games`, never here. To update them, run
 `node shell/copy.mjs <here>/public/shell <here>/src` in that repository. Add an entry to `public/news.json` with every release; a test checks it.
 
+## Weather and traffic
+
+![Heavy rain on the East Coast Parkway at speed](docs/rain.jpg)
+
+**Weather** goes from clear through drizzle, light, moderate and heavy rain to a thunderstorm (`src/core/weather.ts`). It changes the sky, the view,
+the grip, everyone's speed, the wipers (`src/vehicle/wipers.ts`), the drops on the camera (`src/core/drops.ts`) and the spray (`src/core/rain.ts`).
+Lightning does not flash when Reduce motion is on. **Traffic** runs from off to max (`TRAFFIC` in `src/core/quality.ts`); max keeps up to 420 vehicles
+around you. When frames take too long, the picture gives up sharpness first and finishing touches second (`src/core/pace.ts`).
+
 ## Races
 
 The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the

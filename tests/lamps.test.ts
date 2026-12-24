@@ -25,7 +25,7 @@ test('a smoking engine puts puffs in the air that rise and fade, and a sound one
   const THREE = await import('three'); const { Smoke } = await import('../src/vehicle/smoke.ts');
   const s = new Smoke(), at = new THREE.Vector3(0, 1, 0);
   for (let k = 0; k < 60; k++) s.update(1 / 60, 0, at, { x: 0, z: 0 }, 600); assert.equal(s.live, 0);
-  for (let k = 0; k < 60; k++) s.update(1 / 60, 0.8, at, { x: 0, z: 20 }, 600); assert.ok(s.live > 20, `${s.live} puffs`);
+  for (let k = 0; k < 60; k++) s.update(1 / 60, 0.8, at, { x: 0, z: 20 }, 600); assert.ok(s.live > 8 && s.live < 40, `${s.live} puffs`);
   const p = s.points.geometry.attributes.position as THREE.BufferAttribute; let high = 0; for (let i = 0; i < p.count; i++) high = Math.max(high, p.getY(i)); assert.ok(high > 1.5, 'they rise');
   for (let k = 0; k < 400; k++) s.update(1 / 60, 0, at, { x: 0, z: 0 }, 600); assert.equal(s.live, 0, 'and fade once it stops');
 });

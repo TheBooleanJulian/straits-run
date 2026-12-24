@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type Lens, WATER } from './drops.ts';
 
 const QUAD = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 /** Distance from the camera of a depth-buffer value, and the point in view space it stands for. */
@@ -17,7 +18,7 @@ export class Finish {
   private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private stage = new THREE.Scene(); private size = new THREE.Vector2();
   private shade: THREE.ShaderMaterial; private blur: THREE.ShaderMaterial; private down: THREE.ShaderMaterial; private up: THREE.ShaderMaterial; private last: THREE.ShaderMaterial;
 
-  constructor() {
+  constructor(lens: Lens) {
     const hdr = (o: THREE.RenderTargetOptions = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o }), pass = (uniforms: Record<string, THREE.IUniform>, fragmentShader: string, o: THREE.ShaderMaterialParameters = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: QUAD, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, fog: false, ...o });
     this.scene = hdr({ depthBuffer: true, samples: 4 }); this.scene.depthTexture = new THREE.DepthTexture(4, 4, THREE.FloatType);
     this.ao = hdr({ type: THREE.UnsignedByteType }); this.soft = hdr({ type: THREE.UnsignedByteType }); for (let k = 0; k < LEVELS; k++) this.glow.push(hdr());
@@ -43,14 +44,17 @@ vec3 at(vec2 o) { vec3 c = min(texture2D(map, vUv + o * px).rgb, vec3(24.0)); if
 void main() { gl_FragColor = vec4(at(vec2(0.0)) * 0.5 + (at(vec2(-1.0)) + at(vec2(1.0)) + at(vec2(-1.0, 1.0)) + at(vec2(1.0, -1.0))) * 0.125, 1.0); }`);
     this.up = pass({ map: { value: null }, px: { value: new THREE.Vector2() } }, `uniform sampler2D map; uniform vec2 px; varying vec2 vUv; vec3 at(float x, float y) { return texture2D(map, vUv + vec2(x, y) * px).rgb; }
 void main() { gl_FragColor = vec4((at(-1.0, -1.0) + at(1.0, -1.0) + at(-1.0, 1.0) + at(1.0, 1.0)) * 0.0625 + (at(-1.0, 0.0) + at(1.0, 0.0) + at(0.0, -1.0) + at(0.0, 1.0)) * 0.125 + at(0.0, 0.0) * 0.25, 1.0); }`, { blending: THREE.AdditiveBlending, transparent: true });
-    this.last = pass({ ...eye, map: { value: this.scene.texture }, ao: { value: this.soft.texture }, glow: { value: this.glow[0].texture }, sun: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() }, strength: { value: 1 } }, `${DEPTH} uniform sampler2D map, ao, glow; uniform vec3 sun, sunColor; uniform float strength;
+    this.last = pass({ ...eye, map: { value: this.scene.texture }, ao: { value: this.soft.texture }, glow: { value: this.glow[0].texture }, sun: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() }, strength: { value: 1 }, ...lens.uniforms }, `${DEPTH} uniform sampler2D map, ao, glow; uniform vec3 sun, sunColor; uniform float strength, lensAmount, lensFlow, lensTime, lensAspect; ${WATER}
 void main() {
-  vec3 c = texture2D(map, vUv).rgb, p = spot(vUv); float d = length(p), sky = step(clip.y * 0.98, -p.z);
+  // Drops on the lens: each shows a small, upside-down piece of the view, bright above and dark round the rim.
+  vec3 w = lensAmount > 0.0 ? water((vUv - 0.5) * vec2(lensAspect, 1.0), lensAmount, lensFlow, lensTime) : vec3(0.0); vec2 at = clamp(vUv - w.xy * vec2(0.045 / lensAspect, 0.045) * w.z, 0.001, 0.999);
+  vec3 c = texture2D(map, at).rgb, p = spot(at); float d = length(p), sky = step(clip.y * 0.98, -p.z);
   // Contact shadow. Very bright things (lamps, glints, signs at night) keep their light.
-  float a = texture2D(ao, vUv).r; c *= mix(mix(vec3(a), vec3(1.0), 0.25 * (1.0 - vec3(0.55, 0.75, 1.0))), vec3(1.0), smoothstep(1.2, 3.0, max(c.r, max(c.g, c.b))));
+  float a = texture2D(ao, at).r; c *= mix(mix(vec3(a), vec3(1.0), 0.25 * (1.0 - vec3(0.55, 0.75, 1.0))), vec3(1.0), smoothstep(1.2, 3.0, max(c.r, max(c.g, c.b))));
   // Sunlight scattered in the haze between here and there, strongest looking towards the sun.
   float s = max(dot(p / d, sun), 0.0); c += sunColor * (pow(s, 5.0) * 0.10 + pow(s, 40.0) * 0.22) * (1.0 - exp(-d / 900.0)) * (1.0 - sky) * strength;
   c += texture2D(glow, vUv).rgb * 0.22;
+  c *= 1.0 - 0.4 * w.z * smoothstep(0.55, 1.0, length(w.xy)); c += w.z * smoothstep(0.35, 0.9, -w.y) * smoothstep(1.0, 0.6, length(w.xy)) * (0.06 + 0.1 * c);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   c = gl_FragColor.rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722));

@@ -11,6 +11,11 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Release 0.17.0, 2026-12-24
+
+- [ ] *Needs Julian:* frame rate. F3 now shows script time, triangles, picture size and which slow-down step is on (0 is the full picture).
+- [ ] *Needs Julian:* the rain and thunder sounds, and whether a soaked road (a quarter less grip) feels right.
+
 ## Release 0.16.0, 2026-12-24
 
 - [ ] *Needs Julian:* are the rivals hard enough, or too hard? `top` and `nerve` for each are in `src/traffic/rivals.ts`.
