@@ -23,6 +23,7 @@ import { Scenery } from './game/scenery.ts';
 import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
 import { sourced } from './game/erp-rates.ts';
 import { ErpGantries } from './game/gantries.ts';
+import { Bridges } from './game/bridges.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input } from './input/input.ts';
 import { FLAG } from './game/netfile.ts';
@@ -55,6 +56,11 @@ function version() {
 }
 version();
 
+/** The OBU's pretend stored-value card: it starts with this much, and ERP charges come off it. Nothing real is ever charged. */
+const CARD = 50;
+/** A clock in minutes after midnight, as the OBU shows it: "8:30 AM". */
+const clockText = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${Math.floor(m / 60) % 24 < 12 ? 'AM' : 'PM'}`;
+
 async function boot() {
   await RAPIER.init();
   const settings = loadSettings(), params = new URLSearchParams(location.search), [net, city] = await Promise.all([loadNetwork('/roads/network.bin'), Buildings.load('/roads/buildings.bin')]); credits(net.source);
@@ -67,7 +73,7 @@ async function boot() {
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
-  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
+  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group); void Bridges.load('/roads/bridges.json', net).then(b => scene.add(b.group));
   const car = new Car(physics, TUNER), model = new CarModel(TUNER);
   // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
   car.damage.onImpact = i => { model.dent(i.point, i.dir, i.depth); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
@@ -194,7 +200,7 @@ async function boot() {
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
       if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(race ? race.back : last);
       // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
-      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? `ERP ${dollars(paid.amount)}${guess}, ${where}. Not deducted. Today: ${dollars(toll.total)}` : where ? `ERP, ${where}: no charge at this hour` : 'ERP gantry, not in use', t); sound?.beep(paid.amount ? 2 : 1); } }
+      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? dollars(paid.amount) : where ? 'No charge' : 'Not in use', paid.amount ? `Deducted from card${guess}. ${where}` : where ? `${where}, at this hour` : 'This gantry is not charging', t); sound?.beep(paid.amount ? 2 : 1); } }
     } else world.update(now.p.x, now.p.z, 0, 0, q.draw, 6);
 
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
@@ -226,7 +232,7 @@ async function boot() {
     if (mirrorOn && !inside) mirror.show(renderer, mirrorBox);
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); if (chase.view === 'driver') model.interior.gauges(tel.speed, tel.rpm); if (dented) { dented = false; hud.damage(car.damage.zones); } hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
+      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges(tel.speed, tel.rpm); if (dented) { dented = false; hud.damage(car.damage.zones); } hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);

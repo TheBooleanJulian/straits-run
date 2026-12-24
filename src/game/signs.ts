@@ -1,16 +1,42 @@
 import * as THREE from 'three';
-import { frameAt } from '../roads/strip.ts';
+import { frameAt, lanesAt, type Strip } from '../roads/strip.ts';
+const st0 = (o: { exit: Turnoff }): Strip => o.exit.strip;
 import { FLAG } from './netfile.ts';
 import type { Network, Turnoff } from './network.ts';
 
-function board(lines: [string, string], note: string, arrow: 'left' | 'up' | 'right'): THREE.Texture {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!, face = '"IBM Plex Sans", Arial, sans-serif';
-  g.fillStyle = '#0b5f3c'; g.fillRect(0, 0, 1024, 512); g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.roundRect(18, 18, 988, 476, 34); g.stroke();
-  g.fillStyle = '#fff'; g.textBaseline = 'middle'; const write = (text: string, y: number, most: number, weight: number) => { let big = most; do g.font = `${weight} ${big}px ${face}`; while (g.measureText(text).width > 640 && (big -= 6) > 56); g.fillText(text, 70, y, 650); };
-  if (lines[1]) { write(lines[0], 150, 160, 700); write(lines[1], 300, 118, 600); } else write(lines[0], 220, 170, 700);
-  g.font = `600 76px ${face}`; g.fillText(note, 70, 418, 650);
-  g.translate(840, 262); if (arrow !== 'up') g.rotate(arrow === 'left' ? -Math.PI / 4 : Math.PI / 4);
-  g.beginPath(); g.moveTo(0, -165); g.lineTo(95, -45); g.lineTo(32, -45); g.lineTo(32, 160); g.lineTo(-32, 160); g.lineTo(-32, -45); g.lineTo(-95, -45); g.closePath(); g.fill();
+/** The expressways, whose names go in a blue box with the expressway symbol, as on Singapore's signs. */
+const CODES = new Set(['AYE', 'BKE', 'CTE', 'ECP', 'KJE', 'KPE', 'MCE', 'PIE', 'SLE', 'TPE', 'NSC']);
+const isCode = (t: string) => CODES.has(t.trim().split(/[\s(]/)[0]);
+/**
+ * A direction sign after the ones over Singapore's expressways: white on green, a white border, place names in white, and an expressway
+ * as a blue panel with the expressway symbol. kind: 'advance' for the one some way before an exit (a bent arrow, the exit number and
+ * the distance), 'exit' for the one at the exit (arrows down to the lanes that leave), 'ahead' for the road straight on (arrows down).
+ */
+function board(lines: [string, string], kind: 'advance' | 'exit' | 'ahead', side: -1 | 1, num: string, away: number, lanes: number): THREE.Texture {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!, face = '"IBM Plex Sans", Arial, sans-serif', GREEN = '#0e6b43', BLUE = '#1c4fa6';
+  g.fillStyle = GREEN; g.fillRect(0, 0, 1024, 512); g.strokeStyle = '#fff'; g.lineWidth = 10; g.beginPath(); g.roundRect(14, 14, 996, 484, 26); g.stroke();
+  g.textBaseline = 'middle'; const arrowRoom = kind === 'advance' ? 230 : 0, left = kind === 'advance' && side < 0 ? 70 + arrowRoom : 60, right = kind === 'advance' && side > 0 ? 964 - arrowRoom : 964, room = right - left;
+  const fit = (text: string, most: number, weight: number, width: number) => { let big = most; do g.font = `${weight} ${big}px ${face}`; while (g.measureText(text).width > width && (big -= 4) > 40); return g.measureText(text).width; };
+  /** The expressway symbol: a white square with a road running up into the distance. */
+  const symbol = (x: number, y: number, size: number) => { g.fillStyle = '#fff'; g.fillRect(x, y, size, size); g.fillStyle = BLUE; g.beginPath(); g.moveTo(x + size * 0.18, y + size * 0.9); g.lineTo(x + size * 0.44, y + size * 0.2); g.lineTo(x + size * 0.56, y + size * 0.2); g.lineTo(x + size * 0.82, y + size * 0.9); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(x + size * 0.48, y + size * 0.3, size * 0.04, size * 0.5); };
+  const shown = kind === 'ahead' && lines[0] && isCode(lines[0]) && lines[1] && !isCode(lines[1]) ? [`${lines[0]} (${lines[1]})`] : lines.filter(Boolean), rows = Math.max(1, shown.length), rowH = kind === 'ahead' || kind === 'exit' ? 300 / rows : 340 / rows;
+  shown.forEach((text, k) => { const y = 44 + rowH * (k + 0.5);
+    if (isCode(text)) { const w = fit(text, Math.min(110, rowH * 0.62), 700, room - 170); const boxW = w + 150, bx = kind === 'advance' && side < 0 ? right - boxW : left; g.fillStyle = BLUE; g.beginPath(); g.roundRect(bx, y - rowH * 0.4, boxW, rowH * 0.8, 10); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
+      g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(text, bx + 28, y + 4); symbol(bx + boxW - 100, y - rowH * 0.27, rowH * 0.54); }
+    else { fit(text, Math.min(118, rowH * 0.7), 600, room); g.fillStyle = '#fff'; g.textAlign = kind === 'advance' && side < 0 ? 'right' : 'left'; g.fillText(text, kind === 'advance' && side < 0 ? right : left, y + 4); } });
+  g.fillStyle = '#fff';
+  if (kind === 'advance') {
+    // Exit number at the bottom on the side away from the arrow, the distance in a box beside it, and an arrow that bends off towards the exit.
+    g.font = `600 58px ${face}`; g.textAlign = side > 0 ? 'left' : 'right'; g.fillText(num, side > 0 ? 60 : 964, 446);
+    const d = `${away}m`; g.font = `700 54px ${face}`; const dw = g.measureText(d).width + 34, dx = side > 0 ? right - dw : left; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(dx, 412, dw, 70); g.textAlign = 'left'; g.fillText(d, dx + 17, 449);
+    g.save(); g.translate(side > 0 ? 880 : 144, 300); g.scale(side, 1); g.lineWidth = 34; g.strokeStyle = '#fff'; g.lineCap = 'butt'; g.beginPath(); g.moveTo(-30, 170); g.lineTo(-30, -20); g.quadraticCurveTo(-30, -90, 40, -110); g.stroke();
+    g.beginPath(); g.moveTo(95, -125); g.lineTo(20, -175); g.lineTo(35, -40); g.closePath(); g.fill(); g.restore();
+  } else {
+    // Arrows down to the lanes, along the bottom; at an exit, the exit number at the left.
+    const n = Math.max(1, Math.min(4, lanes)), from = kind === 'exit' ? 330 : 160, step = (900 - from) / n;
+    if (kind === 'exit') { g.font = `600 56px ${face}`; g.textAlign = 'left'; g.fillText(num, 60, 448); }
+    for (let k = 0; k < n; k++) { const x = from + step * (k + 0.5); g.beginPath(); g.moveTo(x - 20, 382); g.lineTo(x + 20, 382); g.lineTo(x + 20, 430); g.lineTo(x + 52, 430); g.lineTo(x, 490); g.lineTo(x - 52, 430); g.lineTo(x - 20, 430); g.closePath(); g.fill(); }
+  }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 interface Spot { exit: Turnoff; s: number; now: boolean; x: number; z: number; group: THREE.Group | null; boards: THREE.MeshLambertMaterial[] }
@@ -38,8 +64,9 @@ export class Signs {
     for (const x of [l, r]) box(0.34, 8.6, 0.34, x, 3.7, 0, this.steel);
     for (const y of [6.4, 7.9]) box(r - l, 0.2, 0.2, (l + r) / 2, y, 0, this.steel);
     for (let x = l + 1.2; x < r; x += 1.5) box(0.09, 1.5, 0.09, x, 7.15, 0, this.steel);
-    const away = Math.max(100, Math.round((e.s - s) / 100) * 100), num = e.num ? `Exit ${e.num}` : 'Exit', w = Math.min(6, f.half - 0.4), out = e.side * (f.half - w / 2 - 0.3);
-    const boards: [number, THREE.Texture][] = [[out, board(e.lines, o.now ? num : `${num}, ${away} m`, o.now ? (e.side < 0 ? 'left' : 'right') : 'up')]]; if (e.ahead[0] && f.half > 5) boards.push([-out, board(e.ahead, 'Straight on', 'up')]);
+    const away = Math.max(100, Math.round((e.s - s) / 50) * 50), num = e.num ? `EXIT ${e.num}` : 'EXIT', w = Math.min(6, f.half - 0.4), out = e.side * (f.half - w / 2 - 0.3), all = lanesAt(st0(o), s);
+    const side = (e.side < 0 ? -1 : 1) as -1 | 1, boards: [number, THREE.Texture][] = [[out, board(e.lines, o.now ? 'exit' : 'advance', side, num, away, o.now ? 1 : 0)]];
+    if (e.ahead[0] && f.half > 5) boards.push([-out, board(e.ahead, 'ahead', side, '', 0, Math.max(1, all - 1))]);
     for (const [x, t] of boards) { const m = new THREE.MeshLambertMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: this.lit }), b = new THREE.Mesh(this.face, m); o.boards.push(m); b.scale.set(w, w / 2, 1); b.position.set(x, 7.2, 0.24); g.add(b); box(w + 0.1, w / 2 + 0.1, 0.08, x, 7.2, 0.18, this.back); }
     return g;
   }

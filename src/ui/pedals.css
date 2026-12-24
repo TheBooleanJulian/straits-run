@@ -9,5 +9,3 @@
 #touch .lever { transform-origin: 14px 38px; transition: transform .08s ease-out; } #touch #hand.held .lever { transform: rotate(-16deg); } #touch #hand.held .arm { stroke: var(--cyan-ink); }
 #touch #hand svg { transform-origin: 50% 50%; }
 .note { margin: 0 0 var(--space-2); font-size: 13px; line-height: 1.4; color: var(--ink-muted); }
-/* On a phone the road name starts after the minimap and stops before the buttons on the right. */
-.touch #place { left: calc(var(--edge) + 116px); right: calc(var(--edge-r) + 172px); translate: none; max-width: none; text-align: left; }

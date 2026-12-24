@@ -23,8 +23,11 @@ export class Hud {
     $('code').textContent = code; $('code').hidden = !code; $('road').textContent = name; $('heading').textContent = heading; $('next').textContent = next; $('next').hidden = !next;
   }
   private erpUntil = 0;
-  /** A short note after passing under an ERP gantry. */
-  erp(text: string, now: number) { const e = $('erp'); e.textContent = text; e.hidden = false; this.erpUntil = now + 4500; }
+  /** The OBU's notice after passing under an ERP gantry: the amount in large type, and a line on where it was. */
+  erp(amount: string, note: string, now: number) { $('erp-amount').textContent = amount; $('erp-note').textContent = note; $('erp').hidden = false; this.erpUntil = now + 4500; }
+  /** The OBU's top bar: the card's balance and the clock. */
+  obu(balance: string, time: string) { const key = balance + time; if (key === this.bar) return; this.bar = key; $('obu-bal').textContent = balance; $('obu-time').textContent = time; }
+  private bar = '';
   tick(now: number) { if (this.erpUntil && now > this.erpUntil) { $('erp').hidden = true; this.erpUntil = 0; } }
   /** The damage plate: a car seen from above, each corner redder the worse it is. Hidden while the car is as new. */
   damage(zones: readonly number[]) {
