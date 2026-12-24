@@ -3,6 +3,7 @@ import { build, buildTrailer, type Shape } from './bodies.ts';
 import { CONTAINERS, DESIGNS, TRAILERS, type Design, type Group } from './designs.ts';
 import type { Vehicle } from './traffic.ts';
 import { isOn } from './temper.ts';
+import { pool } from '../core/glow.ts';
 
 const COMMON = [0xe8e9e8, 0xe8e9e8, 0xe8e9e8, 0xaeb3b8, 0xaeb3b8, 0x55595e, 0x1a1c1f, 0x1a1c1f, 0x7d1518, 0x24416e, 0x5b4a3a], WORK = [0xeeeeea, 0xeeeeea, 0xeeeeea, 0xb9bdc0];
 const TINTS: Record<Group, number[]> = { saloon: COMMON, suv: COMMON, mpv: COMMON, van: WORK, lorry: WORK, bus: [0x4a9e3c], moto: COMMON, cycle: COMMON, pmd: COMMON };
@@ -28,7 +29,6 @@ function plateMaterial(): THREE.Material {
   m.customProgramCacheKey = () => 'plate-sheet'; return m;
 }
 
-function pool(inner: string, outer: string): THREE.Texture { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, inner); r.addColorStop(1, outer); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 
 /**
  * Bends each instance by its dents (see dents.ts), in the vertex shader, so a crushed vehicle costs no more to draw than a whole one.

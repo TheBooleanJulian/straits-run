@@ -1,4 +1,5 @@
 import type { Power } from '../traffic/designs.ts';
+import type { Kind } from '../traffic/traffic.ts';
 import { echo, engineLoop, ENGINES, mix, noiseLoop, squealLoop, whineLoop, type Drive, type Engine } from './synth.ts';
 
 interface Loop { src: AudioBufferSourceNode; gain: GainNode }
@@ -8,7 +9,7 @@ export type At = { x: number; y: number; z: number };
 /** Where a placed sound is at full level; beyond it the level falls as 1 / distance (6 dB each time the distance doubles). */
 const REF = 4, VOICES = 5;
 /** The id of the player's own horn. */
-export const PLAYER = -1;
+const PLAYER = -1;
 /** Speed of sound in air at 30 degrees C, in m/s. */
 export const SOUND = 349;
 /** The Doppler shift for a source approaching at closing m/s (negative when it goes away): f' = f c / (c - v). Kept below a sonic boom. */
@@ -16,6 +17,8 @@ export const dopplerShift = (closing: number) => SOUND / Math.max(SOUND * 0.55, 
 /** How high a note still carries over d metres of air: a gentle low-pass that closes with distance, as air and the ground soak up the treble. */
 export const airCut = (d: number) => Math.max(900, 18000 * Math.exp(-d / 140));
 export type HornKind = 'car' | 'moto' | 'air';
+/** Which horn a kind of vehicle has. Prime movers are lorries here. */
+export const hornFor = (kind: Kind['id']): HornKind => (kind === 'motorcycle' ? 'moto' : kind === 'lorry' || kind === 'bus' ? 'air' : 'car');
 /** The notes of each horn, in Hz: a car's paired high and low horns, a motorcycle's single one, a lorry's or bus's deep air horn. */
 const HORNS: Record<HornKind, number[]> = { car: [415, 498], moto: [560], air: [233, 294] };
 

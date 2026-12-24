@@ -260,6 +260,7 @@ export class Traffic {
         const waved = (o: Mover, d: number) => ending && o.speed < 0.5 && d < 0;
         const side = this.cars.some(o => o !== c && o.spots.some(p => { const d = this.ahead(p, st, c.s); return d !== null && Math.abs(d) < (o.length + c.length) / 2 + (o.back ?? 0) + (c.back ?? 0) + (waved(o, d) ? 2.5 : 6) && o.strip === p.strip && o.want === lane; }));
         if (side || (a && a.gap < 9 + c.speed * 0.8 + Math.max(0, c.speed - a.car.speed) * 3) || (b && b.gap < (waved(b.car, -1) ? 2.5 : 9) + Math.max(0, b.car.speed - c.speed) * (ending ? 2.5 : 4))) continue;
+        if (lane > c.lane) c.yieldUntil = 0; // moved over once for the player behind; that is enough
         c.want = lane; break;
       }
     }

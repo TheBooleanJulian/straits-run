@@ -2,7 +2,7 @@ import './ui/style.css';
 import './ui/pedals.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CarSound, PLAYER, type At, type HornKind } from './audio/carsound.ts';
+import { CarSound, hornFor, type At } from './audio/carsound.ts';
 import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
@@ -82,7 +82,7 @@ async function boot() {
   const lamps = new LampStrip($('lamps')), lit = () => car.damage.lamps(); lamps.check(lit);
   const repair = () => { car.damage.clear(); model.repair(); smoke.clear(); car.reshape([0, 0], [0, 0]); dented = true; lamps.check(lit); };
   const mirror = new RearMirror(), mirrorBox = $('mirror'), glass = model.interior.mirror.material as THREE.MeshBasicMaterial;
-  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(), smoke = new Smoke(), bay = new THREE.Vector3(), spot = new THREE.Vector3(), hornOf = (k: string): HornKind => (k === 'motorcycle' ? 'moto' : k === 'lorry' || k === 'bus' || k === 'prime' ? 'air' : 'car'); scene.add(model.group, skids.mesh, smoke.points); let backing = 0;
+  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(), smoke = new Smoke(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
@@ -212,6 +212,8 @@ async function boot() {
     if (blinker && tel.speed > 3 && !paused) { const pull = -tel.steer * blinker * -1; if (pull > 0.035) turned = true; else if (turned && pull < 0.008) { blinker = 0; turned = false; } }
     const flash = t % 760 < 400, left = blinker < 0 && flash, right = blinker > 0 && flash;
     model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt, { left, right, reverse: tel.gear < 0 });
+    // The horn and the high beams go together: held, they stay on; each press asks the driver just ahead to move over.
+    model.highBeam(input.horn && !paused); if (!paused && input.horn && !honking) traffic.nudge(player(), fwd.x, fwd.z); honking = input.horn;
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !!here && !!(here.strip.flags[here.i] & FLAG.roof);
     model.cockpit(chase.view === 'driver'); chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
@@ -220,14 +222,14 @@ async function boot() {
     if (sound) {
       sound.setLive(playing && !paused);
       if (!paused) {
-        const v = car.body.linvel(), right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
+        const v = car.body.linvel();
         // Every sound is placed where its vehicle is, relative to the camera, so it pans, fades with distance and shifts pitch as it passes.
         const cam = chase.camera, inv = cam.matrixWorldInverse, rel = (x: number, y: number, z: number): At => { const p = spot.set(x, y, z).applyMatrix4(inv); return { x: p.x, y: p.y, z: p.z }; };
         const closing = (c: { x: number; z: number; vx: number; vz: number }) => { const dx = c.x - cam.position.x, dz = c.z - cam.position.z, d = Math.hypot(dx, dz) || 1; return ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d; };
         sound.passing(traffic.cars.filter(c => c.model.power !== 'none').map(c => ({ c, d: Math.hypot(c.x - cam.position.x, c.z - cam.position.z, c.y - cam.position.y) })).filter(o => o.d < (o.c.kind.slow ? 160 : 110)).sort((a, b) => a.d - b.d).slice(0, 5)
           .map(({ c }) => ({ id: c.id, at: rel(c.x, c.y + 0.6, c.z), closing: closing(c), speed: c.speed, heavy: c.kind.slow, power: c.model.power })));
         // Horns: a driver's outburst starts one; while it sounds it follows the vehicle.
-        for (const c of traffic.cars) { if (c.honk?.horn) sound.horn(c.id, c.honk.horn, hornOf(c.kind.id), c.honk.level, rel(c.x, c.y + 0.8, c.z)); c.honk = undefined; if (sound.sounding(c.id)) sound.place(c.id, rel(c.x, c.y + 0.8, c.z), closing(c)); }
+        for (const c of traffic.cars) { if (c.honk?.horn) sound.horn(c.id, c.honk.horn, hornFor(c.kind.id), c.honk.level, rel(c.x, c.y + 0.8, c.z)); c.honk = undefined; if (sound.sounding(c.id)) sound.place(c.id, rel(c.x, c.y + 0.8, c.z), closing(c)); }
         sound.hold(input.horn);
         sound.update(dt, { rpm: tel.rpm, idle: TUNER.idle, redline: TUNER.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, skid: Math.max(...tel.skid), grounded: tel.grounded, scrape, covered }, hit);
         const j = here ? Math.floor((here.s + JOINT / 2) / JOINT) : joint; if (j !== joint && tel.grounded > 2) sound.joint(tel.speed, TUNER.wheelbase); joint = j;
