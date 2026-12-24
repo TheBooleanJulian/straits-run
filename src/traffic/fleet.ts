@@ -158,7 +158,9 @@ export class Fleet {
     const used = new Map<Kit, number>(), hauled = new Map<20 | 40, number>(), local = new THREE.Matrix4(), q2 = new THREE.Quaternion(); let cabs = 0;
     for (const a of cars) {
       const set = this.sets.get(a.model); if (!set) continue; if (close.has(a) && !set.near) this.wanted.add(a.model); const o = close.has(a) && set.near && (used.get(set.near) ?? 0) < set.near.paint.instanceMatrix.count ? set.near : set.far; const n = used.get(o) ?? 0; if (n >= o.paint.instanceMatrix.count) continue; used.set(o, n + 1);
-      e.set(a.pitch, a.yaw, a.roll); q.setFromEuler(e); const x = a.x - a.vx * back, z = a.z - a.vz * back, fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
+      // Traffic nods too: a little nose-down under braking, nose-up pulling away. Slowly for heavy vehicles.
+      { const to = a.loose ? 0 : Math.max(-0.016, Math.min(0.011, (a.braking ? Math.min(a.accel, -1.5) : a.accel) * 0.0045)), was = a.nod ?? 0; a.nod = was + (to - was) * (a.kind.slow ? 0.05 : 0.1); }
+      e.set(a.pitch + a.nod!, a.yaw, a.roll); q.setFromEuler(e); const x = a.x - a.vx * back, z = a.z - a.vz * back, fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
       m.compose(v.set(x, a.y, z), q, one); for (const g of o.meshes) g.setMatrixAt(n, m);
       // The model was picked from the first digits of tint; the paint comes from later ones, so the two do not go together.
       o.paint.setColorAt(n, this.paintOf(a, c));

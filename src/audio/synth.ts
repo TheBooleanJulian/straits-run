@@ -97,3 +97,22 @@ export function mix(d: Drive): Mix {
     scrape: d.scrape ? 0.4 * ramp(1.5, 25, v) : 0, echo: d.covered ? 0.55 : 0,
   };
 }
+
+/**
+ * A car crash, made from what happens in one: the thud of the whole car stopping, sheet metal folding (many short bursts of rough noise,
+ * thickest at the start), panels ringing briefly at their own unrelated pitches, glass breaking if it was hard, and bits landing after.
+ * hard: 0 a bump in a car park, 1 a wreck. No two seeds sound alike.
+ */
+export function crash(rate: number, hard: number, seed: number): Float32Array<ArrayBuffer> {
+  let x = (seed * 7919 + 13) | 0; const rnd = () => { x = (Math.imul(x, 1103515245) + 12345) & 0x7fffffff; return x / 0x7fffffff; }, dur = 0.45 + 1.5 * hard, n = Math.round(rate * dur), out = new Float32Array(n), TAU = Math.PI * 2;
+  let phase = 0; for (let i = 0; i < n; i++) { const t = i / rate; phase += (TAU * (38 + 62 * Math.exp(-t * 22))) / rate; out[i] = Math.sin(phase) * Math.exp(-t / (0.07 + 0.09 * hard)) * (0.55 + 0.5 * hard) * Math.min(1, t * 700); } // the thud
+  /** Noise through a resonance: a scrap of metal bending. */
+  const scrap = (t0: number, long: number, f: number, q: number, level: number) => { const w = (TAU * f) / rate, r = Math.exp(-w / (2 * q)), a1 = 2 * r * Math.cos(w), a2 = -r * r, i0 = Math.round(t0 * rate), m = Math.min(n - i0, Math.round(long * rate)), g = (1 - r) * 2.2; let y1 = 0, y2 = 0; for (let i = 0; i < m; i++) { const u = i / m, y = (rnd() * 2 - 1) * g + a1 * y1 + a2 * y2; y2 = y1; y1 = y; out[i0 + i] += y * level * Math.min(1, u * 14) * (1 - u) ** 1.6; } };
+  const folds = Math.round(10 + 58 * hard), spread = 0.04 + 0.34 * hard; for (let k = 0; k < folds; k++) scrap(-Math.log(1 - rnd() * 0.95) * spread * 0.42, 0.012 + rnd() * (0.03 + 0.06 * hard), 260 + 3400 * rnd() ** 1.8, 1.2 + rnd() * 3.2, (0.5 + 1.6 * rnd() ** 2) * (0.5 + 0.65 * hard));
+  scrap(0, 0.05 + 0.07 * hard, 900, 0.6, 1.5 + hard); scrap(0.004, 0.16 + 0.3 * hard, 300, 0.8, 1.1 + hard); // the first bang, and the crunch under it
+  const ring = (t0: number, level: number) => { for (let k = 0; k < 9; k++) { const f = 170 * 1.33 ** k * (0.85 + rnd() * 0.3), life = 0.018 + (0.05 + 0.05 * hard) * rnd(), i0 = Math.round(t0 * rate), m = Math.min(n - i0, Math.round(life * 6 * rate)), p = rnd() * TAU; for (let i = 0; i < m; i++) out[i0 + i] += Math.sin(p + (TAU * f * i) / rate) * Math.exp(-i / rate / life) * level * (0.5 + 0.5 * rnd()) * Math.min(1, i / 20); } };
+  ring(0.002, 0.075); for (let k = 0; k < 1 + 4 * hard; k++) ring(0.05 + rnd() * spread, 0.05);
+  if (hard > 0.4) for (let k = 0; k < 90 * hard; k++) { const t0 = 0.03 + -Math.log(1 - rnd() * 0.97) * 0.2, i0 = Math.round(t0 * rate), f = Math.min(rate * 0.42, 3200 + 6200 * rnd()), life = 0.004 + 0.02 * rnd(), lv = 0.09 * rnd() ** 1.5 * hard, m = Math.min(n - i0, Math.round(life * 6 * rate)); for (let i = 0; i < m; i++) out[i0 + i] += Math.sin((TAU * f * i) / rate) * Math.exp(-i / rate / life) * lv * 3.4; }
+  for (let k = 0; k < 14 * hard; k++) scrap(0.25 + rnd() * (dur - 0.32), 0.008 + 0.02 * rnd(), 900 + 2600 * rnd(), 3 + 4 * rnd(), 0.35 * rnd()); // pieces landing
+  let top = 0; for (let i = 0; i < n; i++) { out[i] = Math.tanh(out[i] * 1.25) * Math.min(1, (n - i) / (rate * 0.04)); top = Math.max(top, Math.abs(out[i])); } if (top) for (let i = 0; i < n; i++) out[i] *= 0.97 / top; return out;
+}

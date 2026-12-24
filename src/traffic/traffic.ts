@@ -68,6 +68,8 @@ export interface Vehicle extends Mover {
   town: boolean;
   /** Metres it has rolled, which turns its wheels. */
   rolled?: number;
+  /** How far its nose is up or down on its springs, in radians: drawn only. */
+  nod?: number;
   /** Leaning into a bend, for two-wheelers, in radians. */
   roll: number;
   /** A taxi's paint, whether it's hired, and where it will stop at the kerb for a fare. */
