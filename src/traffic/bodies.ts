@@ -1,3 +1,5 @@
+import { riderShape } from './riders.ts';
+import { eased, egg, lens, tube, turned, tyre, at as stationAt } from './round.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mirror, skin, type P } from '../vehicle/shape.ts';
@@ -94,43 +96,51 @@ export function spline(keys: [number, number][], x: number): number {
   return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * m1;
 }
 
-function bare(g: G, hex?: number): G {
+export function bare(g: G, hex?: number): G {
   const out = g.index ? g.toNonIndexed() : g; if (out.attributes.uv) out.deleteAttribute('uv'); out.clearGroups(); if (!out.attributes.normal) out.computeVertexNormals();
   if (hex !== undefined) { const c = new THREE.Color(hex), n = out.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); out.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
   return out;
 }
 /** One material's faces out of a skinned surface. */
 function part(m: THREE.Mesh, k: number, hex?: number): G | null { const g = m.geometry, r = g.groups[k]; if (!r || !r.count) return null; const o = new THREE.BufferGeometry(); o.setAttribute('position', g.attributes.position); o.setAttribute('normal', g.attributes.normal); o.setIndex(Array.from(g.index!.array.slice(r.start, r.start + r.count))); return bare(o, hex); }
-const box = (w: number, h: number, d: number, x: number, y: number, z: number, hex?: number, yaw = 0, pitch = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (pitch) g.rotateX(pitch); if (yaw) g.rotateY(yaw); g.translate(x, y, z); return bare(g, hex); };
-const cyl = (r: number, len: number, x: number, y: number, z: number, hex: number, axis: 'x' | 'z' = 'x', seg = 16) => { const g = new THREE.CylinderGeometry(r, r, len, seg); if (axis === 'x') g.rotateZ(Math.PI / 2); else g.rotateX(Math.PI / 2); g.translate(x, y, z); return bare(g, hex); };
+export const box = (w: number, h: number, d: number, x: number, y: number, z: number, hex?: number, yaw = 0, pitch = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (pitch) g.rotateX(pitch); if (yaw) g.rotateY(yaw); g.translate(x, y, z); return bare(g, hex); };
+export const cyl = (r: number, len: number, x: number, y: number, z: number, hex: number, axis: 'x' | 'z' = 'x', seg = 16) => { const g = new THREE.CylinderGeometry(r, r, len, seg); if (axis === 'x') g.rotateZ(Math.PI / 2); else g.rotateX(Math.PI / 2); g.translate(x, y, z); return bare(g, hex); };
 const merge = (gs: (G | null)[]) => { const ok = gs.filter((g): g is G => !!g && g.attributes.position.count > 0); return ok.length ? mergeGeometries(ok) : bare(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)).setAttribute('normal', new THREE.Float32BufferAttribute([], 3)), 0); };
 
 /** Marks a part as turning with a wheel whose axle is at height y, z along the body: the fleet's shader spins it (HUB in fleet.ts). Everything else has a hub of 0, 0. */
-function onHub(g: G, y: number, z: number): G { const n = g.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) a.set([y, z], i * 2); g.setAttribute('hub', new THREE.BufferAttribute(a, 2)); return g; }
+export function onHub(g: G, y: number, z: number): G { const n = g.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) a.set([y, z], i * 2); g.setAttribute('hub', new THREE.BufferAttribute(a, 2)); return g; }
 function wheels(xOut: number, r: number, at: number[], rim: Tone = 'silver', width = 0.22, twin: number[] = []): G[] {
   return at.flatMap(z => [-1, 1].flatMap(s => { const x = s * (xOut - width / 2), out = [cyl(r, width, x, r, z, 0x161719, 'x', 20), cyl(r * 0.64, 0.02, x + s * (width / 2 + 0.004), r, z, TONES[rim as keyof typeof TONES] ?? TONES.grey, 'x', 14), cyl(r * 0.22, 0.03, x + s * (width / 2 + 0.012), r, z, TONES.dark, 'x', 8),
     ...[0, 1].map(k => box(0.008, k ? r * 0.17 : r * 1.12, k ? r * 1.12 : r * 0.17, x + s * (width / 2 + 0.015), r, z, TONES.dark))]; // gaps between spokes, so it can be seen turning
     if (twin.includes(z)) out.push(cyl(r, width, x - s * (width + 0.03), r, z, 0x161719, 'x', 16)); return out.map(g => onHub(g, r, z)); }));
 }
-/** Wheels for the close-up version: a rounded tyre, a dark barrel, a rim with spokes and a centre cap. They are merged with the rest of the trim and turned by the shader. */
-function fineWheels(xOut: number, r: number, at: number[], rim: Tone = 'silver', width = 0.22, spokes = 5, twin: number[] = []): { g: G; c: Tone }[] {
-  const out: { g: G; c: Tone }[] = [], rc = TONES[rim as keyof typeof TONES] ?? TONES.grey;
-  const tyre = (x: number) => { const pts = [[r * 0.68, -width / 2], [r * 0.93, -width / 2], [r, -width / 2 + 0.035], [r, width / 2 - 0.035], [r * 0.93, width / 2], [r * 0.68, width / 2]].map(([a, b]) => new THREE.Vector2(a, b)); const g = new THREE.LatheGeometry(pts, 22); g.rotateZ(Math.PI / 2); return g; };
-  for (const z of at) for (const s of [-1, 1]) {
-    const x = s * (xOut - width / 2), face = x + s * (width / 2 - 0.01), put = (g: G, hex: number, c: Tone = 'dark') => { g.translate(0, r, z); out.push({ g: onHub(bare(g, hex), r, z), c }); };
-    put(tyre(x).translate(x, 0, 0), 0x161719);
-    put(new THREE.CylinderGeometry(r * 0.67, r * 0.67, width - 0.03, 18, 1, true).rotateZ(Math.PI / 2).translate(x, 0, 0), 0x202226);
-    put(new THREE.CylinderGeometry(r * 0.66, r * 0.66, 0.012, 18).rotateZ(Math.PI / 2).translate(face - s * (spokes ? 0.05 : 0.02), 0, 0), spokes ? 0x2a2c30 : rc, spokes ? 'dark' : 'silver');
-    if (!spokes) for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; put(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 6).rotateZ(Math.PI / 2).translate(face, Math.sin(a) * r * 0.3, Math.cos(a) * r * 0.3), 0x8a8f94, 'silver'); }
-    put(new THREE.TorusGeometry(r * 0.66, 0.014, 5, 22).rotateY(Math.PI / 2).translate(face, 0, 0), rc, 'silver');
-    for (let k = 0; k < spokes; k++) { const a = (k / spokes) * Math.PI * 2, g = new THREE.BoxGeometry(0.022, 0.05, r * 0.58); g.translate(0, 0, r * 0.32); g.rotateX(a); put(g.translate(face - s * 0.012, 0, 0), rc, 'silver'); }
-    put(new THREE.CylinderGeometry(r * 0.16, r * 0.18, 0.04, 10).rotateZ(Math.PI / 2).translate(face, 0, 0), rc, 'silver');
-    if (twin.includes(z)) put(tyre(x).translate(-s * (width + 0.03), 0, 0), 0x161719);
+/**
+ * Wheels for the close-up version: a tyre with rounded shoulders, then either a cast rim with shaped spokes over a brake disc
+ * (cars), or a dished steel disc with hand holes, nuts and a hub (spokes 0: lorries and buses, whose front hubs stand out and whose back
+ * ones sit deep). They are merged with the rest of the trim and turned by the shader.
+ */
+function fineWheels(xOut: number, r: number, places: number[], rim: Tone = 'silver', width = 0.22, spokes = 5, twin: number[] = []): { g: G; c: Tone }[] {
+  const out: { g: G; c: Tone }[] = [], rc = TONES[rim as keyof typeof TONES] ?? TONES.grey, bead = r * 0.69, seg = spokes ? 24 : 20;
+  for (const z of places) for (const s of [-1, 1]) {
+    const x = s * (xOut - width / 2), h = width / 2, put = (g: G, hex: number, c: Tone = 'dark') => { g.translate(x, r, z); out.push({ g: onHub(bare(g, hex), r, z), c }); };
+    put(tyre(r, width, bead, seg), 0x17181a);
+    if (spokes) {
+      put(turned([[bead * 0.96, -h * 0.8], [bead * 0.9, 0], [bead * 0.95, h * 0.72]], seg, s), 0x202226); put(turned([[bead * 0.94, h * 0.66], [bead * 0.96, h * 0.88], [bead * 1.03, h * 0.9]], seg, s), rc, 'silver'); // barrel and lip
+      put(turned([[r * 0.16, h * 0.18], [r * 0.5, h * 0.18], [r * 0.5, h * 0.05]], 20, s), 0x6d7278, 'silver'); put(turned([[bead * 0.92, 0.0], [0.01, 0.0]], 18, s), 0x101113); // brake disc, dark behind it
+      const twinSpoke = spokes <= 5, n = twinSpoke ? spokes * 2 : spokes; for (let k = 0; k < n; k++) { const a = twinSpoke ? (Math.floor(k / 2) / spokes) * Math.PI * 2 + (k % 2 ? 0.15 : -0.15) : (k / n) * Math.PI * 2, a0 = twinSpoke ? (Math.floor(k / 2) / spokes) * Math.PI * 2 + (k % 2 ? 0.1 : -0.1) : a, w = twinSpoke ? 0.017 : Math.min(0.028, 0.19 / n);
+        put(tube([stationAt(s * h * 0.62, Math.sin(a0) * r * 0.12, Math.cos(a0) * r * 0.12, 0.016, w * 1.25), stationAt(s * h * 0.74, Math.sin(a) * r * 0.4, Math.cos(a) * r * 0.4, 0.014, w), stationAt(s * h * 0.8, Math.sin(a) * bead * 0.96, Math.cos(a) * bead * 0.96, 0.012, w * 1.15)], 6, 1, 3, 0), rc, 'silver'); }
+      put(turned([[r * 0.17, h * 0.5], [r * 0.165, h * 0.78], [r * 0.1, h * 0.84], [0.002, h * 0.86]], 14, s), rc, 'silver');
+    } else {
+      const rear = twin.includes(z), face = rear ? -0.15 : 0.45, hub = rear ? 0.75 : 1.02, paint = 0xb9bec2;
+      put(turned([[bead * 1.04, h * 0.92], [bead * 0.96, h * 0.9], [bead * 0.9, h * 0.55], [bead * 0.84, h * face], [r * 0.36, h * (face + 0.16)], [r * 0.27, h * (face + 0.16)]], seg, s), paint, 'silver'); put(turned([[r * 0.27, h * (face + 0.1)], [r * 0.2, h * hub], [r * 0.12, h * (hub + 0.08)], [0.002, h * (hub + 0.08)]], 14, s), 0x83898e, 'silver');
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; put(egg(0.012, r * 0.055, r * 0.055, s * h * (face + 0.06), Math.sin(a) * r * 0.49, Math.cos(a) * r * 0.49, 8), 0x0e0f10); } for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; put(new THREE.CylinderGeometry(0.014, 0.014, 0.035, 6).rotateZ(Math.PI / 2).translate(s * h * (face + 0.22), Math.sin(a) * r * 0.315, Math.cos(a) * r * 0.315), 0x6a6f74, 'silver'); }
+      if (rear) { const g = turned([[bead, -h * 0.9], [r * 0.95, -h], [r, -h * 0.8], [r, h * 0.8], [r * 0.95, h], [bead, h * 0.9]], 16, 1); g.translate(-s * (width + 0.03), 0, 0); put(g, 0x161719); }
+    }
   }
   return out;
 }
 /** A flat plate across the middle of an end, with texture coordinates for the plate sheet. */
-function plateQuad(p: Panel, end: -1 | 1, faceAt: (x: number, y: number) => number): G {
+export function plateQuad(p: Panel, end: -1 | 1, faceAt: (x: number, y: number) => number): G {
   const [x0, x1] = [-p.x[1], p.x[1]], [y0, y1] = p.y, at = [faceAt(p.x[1], y0), faceAt(p.x[1], y1), faceAt(0, (y0 + y1) / 2)], z = (end < 0 ? Math.min(...at) : Math.max(...at)) + end * ((p.d ?? 0.012) + 0.004);
   const g = new THREE.BufferGeometry(), a = end < 0 ? [x1, x0] : [x0, x1];
   g.setAttribute('position', new THREE.Float32BufferAttribute([a[0], y0, z, a[1], y0, z, a[1], y1, z, a[0], y0, z, a[1], y1, z, a[0], y1, z], 3));
@@ -142,22 +152,34 @@ function sideStrip(z0: number, z1: number, y0: number, y1: number, side: number,
   for (let i = 0; i < nu; i++) { const a = z0 + ((z1 - z0) * i) / nu, b = z0 + ((z1 - z0) * (i + 1)) / nu; for (const [p, q, r2] of [[pt(a, y0), pt(b, y0), pt(b, y1)], [pt(a, y0), pt(b, y1), pt(a, y1)]]) v.push(...p, ...q, ...r2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g;
 }
+/** The part of a corner lamp on the side of the body, from the end of the car (z0) back to a rounded tip (z1). */
+function lampWrap(z0: number, z1: number, y0: number, y1: number, side: number, out: (z: number, y: number) => number, lift: number): G {
+  const nu = 10, nv = 4, pos: number[] = [], idx: number[] = [], ym = (y0 + y1) / 2, hy = (y1 - y0) / 2;
+  for (let i = 0; i <= nu; i++) { const u = i / nu, tall = Math.sqrt(Math.max(0.0004, 1 - u ** 3)), z = z0 + (z1 - z0) * u; for (let j = 0; j <= nv; j++) { const y = ym + hy * tall * ((2 * j) / nv - 1); pos.push(side * (out(z, y) + lift), y, z); } }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; if (side * (z1 - z0) < 0) idx.push(a, b, a + 1, b, b + 1, a + 1); else idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 /** The close-up extras for a lamp, grille or plate panel on a car's front (end -1) or back (end 1). */
-function finePanel(p: Panel, end: -1 | 1, faceAt: (x: number, y: number) => number, edge: number, tip: number, out: (z: number, y: number) => number, add: (g: G | G[] | null, c: Tone, hex?: number) => void, plates: G[]) {
-  const d = p.d ?? 0.012, sub = (x0: number, x1: number, y0: number, y1: number, c: Tone, dd: number) => panel({ x: [x0, x1], y: [y0, y1], c, d: dd }, end, faceAt);
+function finePanel(p: Panel, end: -1 | 1, faceAt0: (x: number, y: number) => number, edge: number, tip: number, out: (z: number, y: number) => number, add: (g: G | G[] | null, c: Tone, hex?: number) => void, plates: G[]) {
+  let faceAt = faceAt0; const d = p.d ?? 0.012, sub = (x0: number, x1: number, y0: number, y1: number, c: Tone, dd: number) => panel({ x: [x0, x1], y: [y0, y1], c, d: dd }, end, faceAt);
   const [x0, x1] = p.x, [y0, y1] = p.y, hgt = y1 - y0, wid = x1 - x0;
   if (p.c === 'plate') { add(panel({ ...p, x: [p.x[0] - 0.012, p.x[1] + 0.012], y: [y0 - 0.012, y1 + 0.012], c: 'black', d: Math.max(0.004, d - 0.004) }, end, faceAt), 'black'); plates.push(plateQuad(p, end, faceAt)); return; }
   if (p.c === 'head' || p.c === 'tail') {
-    add(panel({ ...p, x: [x0 < 0 ? x0 - 0.015 : x0 - 0.015, x1 + 0.015], y: [y0 - 0.014, y1 + 0.014], c: 'black', d: Math.max(0.004, d - 0.005) }, end, faceAt), 'black');
-    add(panel(p, end, faceAt), p.c);
-    const inner = x0 < 0 ? 0 : x0;
-    if (p.c === 'head') { add(sub(inner + wid * 0.12, inner + wid * 0.42, y0 + hgt * 0.22, y1 - hgt * 0.22, 'chrome', d + 0.004), 'chrome'); add(sub(x1 - wid * 0.38, x1 - 0.01, y0 + 0.004, y0 + Math.max(0.014, hgt * 0.28), 'amber', d + 0.004), 'amber'); }
-    else { add(sub(x0 < 0 ? x0 : inner, x1, y0 + hgt * 0.46, y0 + hgt * 0.54, 'black', d + 0.003), 'black'); if (x0 >= 0) add(sub(inner + 0.01, inner + wid * 0.3, y0 + 0.004, y0 + hgt * 0.4, 'white', d + 0.004), 'white'); }
-    // Lamps at the corners wrap round onto the sides, as on a real car.
-    if (x0 >= 0 && x1 > edge * 0.8 && hgt < 0.2) { const ym = (y0 + y1) / 2, near = tip - end * 0.012, far = faceAt(x1, ym) - end * (0.06 + hgt * 0.8); for (const s of [-1, 1]) { add(sideStrip(far + end * 0.015, near, y0 - 0.012, y1 + 0.012, s, out, 0.004), 'black'); add(sideStrip(far, near, y0, y1, s, out, 0.009), p.c); } }
+    // A rounded lens in a black surround, with the parts of the lamp showing through it. Lamps at the corners wrap round onto the sides.
+    // The lens stays on the end of the car: it stops where the corner turns away, and its surround never climbs onto the bonnet or boot.
+    const ends = faceAt, wraps = x0 >= 0 && p.x[1] > edge * 0.8 && hgt < 0.2; let x1 = p.x[1]; while (x1 > Math.max(0, x0) + 0.08 && Math.abs(ends(x1, (y0 + y1) / 2) - ends(Math.max(0, x0), (y0 + y1) / 2)) > 0.11) x1 -= 0.005;
+    { const top = y1 - 0.012, base = ends(Math.max(0, x0), y0); faceAt = (x, y) => { const z = ends(Math.min(x, x1), Math.min(top, Math.max(y0, y))); return end < 0 ? Math.min(z, base + 0.13) : Math.max(z, base - 0.13); }; }
+    const inner = x0 < 0 ? 0 : x0, ym = (y0 + y1) / 2, rnd = (a: number, b: number, c0: number, c1: number, dd: number, corner = 1, bulge = 0.004) => lens({ x: [a, b], y: [c0, c1], d: dd }, end, faceAt, bulge, corner, false, false);
+    add(lens({ x: [x0 - 0.015, x1 + (wraps ? 0 : 0.015)], y: [y0 - 0.014, y1 + 0.014], d: Math.max(0.004, d - 0.006) }, end, faceAt, 0, 0.8, wraps), 'black'); add(lens({ x: [x0 < 0 ? -x1 : x0, x1], y: p.y, d }, end, faceAt, 0.009, 0.8, wraps), p.c);
+    if (p.c === 'head') { const n = wid > hgt * 2.6 ? 2 : 1, q = hgt * 0.29; for (let k = 0; k < n; k++) { const c = inner + (x1 - inner) * (n === 1 ? 0.42 : 0.24 + k * 0.27); add(rnd(c - q, c + q, ym - q, ym + q, d + 0.007), 'dark'); add(rnd(c - q * 0.72, c + q * 0.72, ym - q * 0.72, ym + q * 0.72, d + 0.01, 1, 0.012), 'chrome'); }
+      add(rnd(x1 - wid * 0.34, x1 - 0.015, y0 + hgt * 0.1, y0 + hgt * 0.1 + Math.max(0.012, hgt * 0.2), d + 0.008), 'amber'); }
+    else if (hgt > (x1 - inner) * 1.3) { // a tall lamp: brake light above, then an amber and a white segment
+      for (const [a, c, hex] of [[0.3, 'amber', 0x6a3408], [0.08, 'white', undefined]] as const) add(lens({ x: [inner + 0.014, x1 - 0.014], y: [y0 + hgt * a, y0 + hgt * (a + 0.17)], d: d + 0.012 }, end, faceAt, 0.003, 0.7), c, hex); }
+    else { add(rnd(inner + 0.012, x1 - 0.012, ym - hgt * 0.04, ym + hgt * 0.04, d + 0.009), 'black'); if (x0 >= 0) { add(rnd(inner + 0.015, inner + wid * 0.3, y0 + hgt * 0.1, y0 + hgt * 0.38, d + 0.006), 'white'); add(rnd(inner + wid * 0.36, inner + wid * 0.72, y0 + hgt * 0.1, y0 + hgt * 0.38, d + 0.006), 'amber', 0x6a3408); } }
+    if (wraps) { const near = tip - end * 0.012, far = faceAt(x1, ym) - end * (0.06 + hgt * 0.8); for (const s of [-1, 1]) { add(lampWrap(near, far - end * 0.015, y0 - 0.012, y1 + 0.012, s, out, 0.004), 'black'); add(lampWrap(near, far, y0, y1, s, out, 0.009), p.c); } }
     return;
   }
-  add(panel(p, end, faceAt), p.c);
+  if ((p.c === 'black' || p.c === 'dark') && hgt > 0.05) add(lens({ x: p.x, y: p.y, d }, end, faceAt, 0, 0.45), p.c); else add(panel(p, end, faceAt), p.c);
   // A grille gets slats across it.
   if (p.c === 'black' && hgt >= 0.08 && wid >= 0.2 && end < 0) for (let y = y0 + 0.022; y < y1 - 0.015; y += 0.036) add(sub(x0 < 0 ? x0 + 0.02 : x0 + 0.015, x1 - 0.02, y, y + 0.011, 'dark', d + 0.005), 'dark', 0x2c3036);
 }
@@ -179,7 +201,7 @@ function panel(p: Panel, end: -1 | 1, faceAt: (x: number, y: number) => number):
 }
 /** Lamps and paint take their colour from the material, so drop any vertex colours they were built with. */
 function stripColour(g: G, strip: boolean): G { if (strip && g.attributes.color) g.deleteAttribute('color'); return g; }
-function sort(parts: { g: G; c: Tone }[], plates: G[] = []): Shape {
+export function sort(parts: { g: G; c: Tone }[], plates: G[] = []): Shape {
   const pick = (want: (c: Tone) => boolean, colour: boolean) => merge(parts.filter(p => want(p.c)).map(p => colour && !p.g.attributes.color ? bare(p.g, TONES[p.c as keyof typeof TONES]) : stripColour(bare(p.g), !colour)));
   const out: Shape = { paint: pick(c => c === 'paint', false), trim: (parts.filter(p => p.c !== 'paint' && p.c !== 'head' && p.c !== 'tail' && !p.g.attributes.hub).forEach(p => { p.g = onHub(bare(p.g), 0, 0); }), pick(c => c !== 'paint' && c !== 'head' && c !== 'tail', true)), tail: pick(c => c === 'tail', false), head: pick(c => c === 'head', false) };
   if (plates.length) out.plate = mergeGeometries(plates); return out;
@@ -197,7 +219,7 @@ function carShape(b: CarBody, fine = false): Shape {
 
   // Lower body: rows nose to tail, closer together round the wheels so the arches are round.
   const zs = new Set<number>([Z(0), Z(0) + 0.025, Z(0) + 0.07, Z(0) + 0.15, Z(1) - 0.15, Z(1) - 0.07, Z(1) - 0.025, Z(1)]);
-  for (let z = Z(0) + 0.3; z < Z(1) - 0.25; z += fine ? 0.14 : 0.28) zs.add(z);
+  for (let z = Z(0) + 0.3; z < Z(1) - 0.25; z += fine ? 0.1 : 0.28) zs.add(z);
   if (fine) for (const f of [0.012, 0.045, 0.1, 0.9, 0.955, 0.988]) zs.add(Z(f));
   const ak = fine ? 16 : 12; for (const c of [fa, ra]) { zs.add(c - R - 0.01); zs.add(c + R + 0.01); for (let k = 0; k <= ak; k++) zs.add(c - R * Math.cos((k / ak) * Math.PI) * 0.999); }
   if (b.bed) zs.add(Z(b.bed));
@@ -229,7 +251,7 @@ function carShape(b: CarBody, fine = false): Shape {
   add(part(cab, 0), 'paint'); add(part(cab, 1), 'glass'); add(part(cab, 2), 'black');
 
   // The front and back faces, for the lamps and grilles to sit on. A panel wider than the body stops at its widest point rather than wandering down the side.
-  const face = (end: -1 | 1) => (x: number, y: number) => { x = Math.min(x, W / 2 - 0.012); let z = end < 0 ? Z(0) : Z(1); for (let k = 0; k < 200 && (wide(z) < x + 0.01 || deck(z) < y + 0.01); k++) z -= end * 0.01; return z + end * 0.006; };
+  const face = (end: -1 | 1) => (x: number, y: number) => { x = Math.min(x, W / 2 - 0.012); let z = end < 0 ? Z(0) : Z(1); for (let k = 0; k < 200 && (wide(z) < x + 0.01 || deck(z) < y + 0.01); k++) z -= end * 0.01; const fits = (q: number) => wide(q) >= x + 0.01 && deck(q) >= y + 0.01; let a = z, b = z + end * 0.01; if (fits(a) && !fits(b)) for (let k = 0; k < 7; k++) { const m = (a + b) / 2; if (fits(m)) a = m; else b = m; } /* to a tenth of a millimetre, so lamps lie smoothly */ return a + end * 0.006; };
   const edge = wide(Z(0.06));
   for (const p of b.front) if (fine) finePanel(p, -1, face(-1), edge, Z(0), out, add, plates); else add(panel(p, -1, face(-1)), p.c);
   for (const p of b.rear) if (fine) finePanel(p, 1, face(1), wide(Z(0.94)), Z(1), out, add, plates); else add(panel(p, 1, face(1)), p.c);
@@ -264,15 +286,15 @@ function carShape(b: CarBody, fine = false): Shape {
 }
 
 /** A side profile (z, y) extruded across the vehicle with rounded edges. */
-function slab(profile: [number, number][], width: number, round: number, x = 0): G {
+export function slab(profile: [number, number][], width: number, round: number, x = 0): G {
   // The bevel grows the outline by `round` all round, so shrink it by as much first.
   const zs = profile.map(p => p[0]), ys = profile.map(p => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const fit = (v: number, a: number, b: number) => (a + b) / 2 + (v - (a + b) / 2) * Math.max(0.1, (b - a - 2 * round) / (b - a));
   const s = new THREE.Shape(); profile.forEach(([z, y], i) => { const p: [number, number] = [fit(z, z0, z1), fit(y, y0, y1)]; if (i) s.lineTo(...p); else s.moveTo(...p); });
-  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.01, width - 2 * round), bevelEnabled: round > 0, bevelThickness: round, bevelSize: round, bevelSegments: 3, curveSegments: 4 });
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.01, width - 2 * round), bevelEnabled: round > 0, bevelThickness: round, bevelSize: round, bevelSegments: 4, curveSegments: 4 });
   g.translate(0, 0, -(width - 2 * round) / 2); g.rotateY(Math.PI / 2); g.translate(x, 0, 0);
   // rotateY(+90°) turns +z into +x and the profile's z into -z, so flip it back so the nose stays at -z.
-  g.scale(1, 1, -1); const out = bare(g); out.computeVertexNormals(); return flip(out);
+  g.scale(1, 1, -1); return eased(flip(bare(g)));
 }
 /** Mirroring with a negative scale turns faces inside out; swap two corners of every triangle back. */
 function flip(g: G): G { const p = g.attributes.position.array as Float32Array; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; } g.computeVertexNormals(); return g; }
@@ -348,70 +370,6 @@ function busShape(b: BusBody, fine = false): Shape {
   for (const a of b.axles) for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(r + 0.06, r + 0.06, 0.36, 14, 1, true, 0, Math.PI); g.rotateZ(Math.PI / 2); g.translate(s * (W / 2 - 0.2), r, -h + a); add(g, 'black', TONES.black); }
   for (const s of [-1, 1]) for (let z = -h + 1.5; z < h - 1; z += 2.4) add(box(0.03, 0.05, 0.1, s * (W / 2 + 0.008), floor + 0.1, z, TONES.amber), 'amber');
   for (let y = floor + 0.25; y < floor + 0.85; y += 0.06) add(box(W - 0.7, 0.02, 0.02, 0, y, h + 0.01, 0x2c3036), 'dark');
-  return sort(parts, plates);
-}
-
-/** A box from a to b, w thick: an arm, a leg or a tube. */
-function limb(a: P, b: P, w: number, hex: number, d = w): G {
-  const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = dir.length(), g = new THREE.BoxGeometry(w, d, len);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); return bare(g, hex);
-}
-const ball = (r: number, x: number, y: number, z: number, hex?: number) => { const g = new THREE.SphereGeometry(r, 14, 10); g.translate(x, y, z); return bare(g, hex); };
-const JACKET = 0x2a2d33, JEANS = 0x2f3e5c, SKIN = 0xb98a68, SHIRT = 0x5f7f9f;
-
-function riderShape(b: RiderBody, fine = false): Shape {
-  const parts: { g: G; c: Tone }[] = [], add = (g: G | G[] | null, t: Tone) => { for (const x of [g].flat()) if (x) parts.push({ g: x, c: t }); }, plates: G[] = [];
-  const fz = -b.wb / 2, rz = b.wb / 2, r = b.r, st = b.style, pedal = st === 'bicycle', stand = st === 'pmd', scoot = st === 'scooter', thin = pedal ? 0.035 : stand ? 0.07 : scoot ? 0.12 : 0.15;
-  // Wheels: a tyre and a hub on each. Close up, a bicycle's wheels are a rim and spokes, and a motorcycle's have spokes and a brake disc.
-  const turn = (from: number, z: number) => { for (const p of parts.slice(from)) onHub(p.g, r, z); };
-  if (!fine) for (const z of [fz, rz]) { const from = parts.length; add(cyl(r, thin, 0, r, z, 0x161719, 'x', 24), 'dark'); add(cyl(r * (pedal ? 0.9 : 0.6), thin + 0.01, 0, r, z, pedal ? 0x8a8f94 : TONES.grey, 'x', 16), 'grey'); add(cyl(r * 0.15, thin + 0.03, 0, r, z, TONES.dark, 'x', 8), 'dark'); if (!pedal) add(box(thin + 0.016, r * 1.1, r * 0.16, 0, r, z, TONES.dark), 'dark'); turn(from, z); }
-  else for (const z of [fz, rz]) { const from = parts.length;
-    add(pedal ? bare(new THREE.TorusGeometry(r - 0.02, 0.022, 6, 28).rotateY(Math.PI / 2).translate(0, r, z), 0x161719) : cyl(r, thin, 0, r, z, 0x161719, 'x', 24), 'dark'); add(cyl(r * (pedal ? 0.06 : 0.15), thin + 0.03, 0, r, z, TONES.dark, 'x', 8), 'dark');
-    if (pedal) { add(bare(new THREE.TorusGeometry(r * 0.9, 0.012, 4, 24).rotateY(Math.PI / 2).translate(0, r, z), 0x8a8f94), 'grey'); for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; add(limb([(k % 2 ? 1 : -1) * 0.02, r, z], [0, r + Math.sin(a) * r * 0.88, z + Math.cos(a) * r * 0.88], 0.004, 0xb4bac0), 'silver'); } }
-    else { add(cyl(r * 0.6, thin + 0.005, 0, r, z, TONES.dark, 'x', 16), 'dark'); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; for (const sd of [-1, 1]) add(limb([sd * (thin / 2 + 0.006), r, z], [sd * (thin / 2 + 0.006), r + Math.sin(a) * r * 0.58, z + Math.cos(a) * r * 0.58], 0.025, TONES.grey), 'grey'); }
-      if (!stand) add(cyl(r * 0.45, 0.008, thin / 2 + 0.03, r, z, TONES.silver, 'x', 18), 'silver'); }
-    turn(from, z); }
-  const bars = stand ? 1.0 : b.seat + (st === 'sport' ? 0.12 : pedal ? 0.06 : 0.25), barZ = fz + (stand ? 0.05 : pedal ? 0.08 : 0.2), hw = b.W / 2 - 0.04;
-  add(box(b.W - 0.08, 0.03, 0.03, 0, bars, barZ, TONES.black), 'black'); for (const s of [-1, 1]) add(box(0.04, 0.05, 0.12, s * hw, bars, barZ, TONES.black), 'black');
-  // Forks from the front axle up to the bars.
-  for (const s of [-1, 1]) add(limb([s * (thin / 2 + 0.02), r, fz], [s * 0.06, bars - 0.02, barZ + 0.02], pedal ? 0.025 : 0.05, pedal ? TONES.silver : TONES.grey), 'grey');
-  if (pedal) {
-    // Frame: top tube, down tube, seat tube and stays, in the bike's colour; a saddle and a lamp front and back.
-    const bb: P = [0, r, 0.02], head: P = [0, bars - 0.12, barZ + 0.06], seatTop: P = [0, b.seat - 0.06, rz - 0.42];
-    for (const [a, c] of [[head, seatTop], [head, bb], [seatTop, bb], [bb, [0, r, rz]], [seatTop, [0, r, rz]]] as [P, P][]) add(limb(a, c, 0.035, 0), 'paint');
-    add(box(0.14, 0.05, 0.26, 0, b.seat, rz - 0.45, TONES.black), 'black'); add(box(0.06, 0.05, 0.05, 0, bars - 0.08, barZ - 0.06), 'head'); add(box(0.06, 0.04, 0.03, 0, b.seat - 0.12, rz - 0.62), 'tail');
-  } else if (stand) {
-    // E-scooter: a low deck, a stem up to the bars, a lamp on the stem and one under the back of the deck.
-    add(box(0.17, 0.06, b.wb - 0.1, 0, 0.17, 0), 'paint'); add(limb([0, 0.2, fz + 0.06], [0, bars - 0.02, barZ], 0.05, 0), 'paint'); add(box(0.2, 0.03, 0.18, 0, r + 0.05, rz - 0.05, TONES.black), 'black');
-    add(box(0.06, 0.05, 0.04, 0, 0.62, fz - 0.03), 'head'); add(box(0.08, 0.03, 0.02, 0, 0.2, rz - 0.01), 'tail');
-  } else {
-    // A motorcycle or scooter: engine, frame or panels in the bike's colour, seat, lamps and an exhaust.
-    const seatZ = scoot ? 0.18 : 0.22;
-    add(box(0.3, 0.3, 0.45, 0, r + 0.06, -0.05, TONES.grey), 'grey'); add(cyl(0.045, 0.75, 0.18, r - 0.02, rz - 0.15, TONES.silver, 'z', 10), 'silver');
-    add(box(0.28, 0.09, 0.62, 0, b.seat, seatZ, TONES.black), 'black');
-    if (st === 'naked' || st === 'adventure') { add(slab([[-0.62, b.seat + 0.02], [-0.5, b.seat + 0.2], [-0.08, b.seat + 0.16], [-0.02, b.seat - 0.02]], 0.36, 0.05), 'paint'); add(slab([[0.45, b.seat], [0.55, b.seat + 0.1], [rz + 0.1, b.seat + 0.14], [rz + 0.12, b.seat - 0.06]], 0.2, 0.03), 'paint');
-      add(ball(0.09, 0, b.seat + 0.13, fz - 0.02), 'head'); if (st === 'adventure') { add(slab([[fz - 0.18, b.seat + 0.25], [fz + 0.05, b.seat + 0.62], [fz + 0.25, b.seat + 0.3]], 0.36, 0.04), 'paint'); for (const s of [-1, 1]) add(box(0.18, 0.32, 0.45, s * 0.33, b.seat - 0.05, rz - 0.15, TONES.dark), 'dark'); } }
-    if (st === 'sport') add(slab([[fz + 0.02, r + 0.12], [fz - 0.1, b.seat + 0.05], [fz + 0.05, b.seat + 0.42], [fz + 0.32, b.seat + 0.3], [0.05, b.seat + 0.05], [0.12, r + 0.05]], 0.6, 0.06), 'paint');
-    if (st === 'sport') { add(box(0.2, 0.06, 0.05, 0, b.seat + 0.12, fz - 0.12), 'head'); add(slab([[0.45, b.seat], [rz + 0.12, b.seat + 0.18], [rz + 0.15, b.seat + 0.08], [0.5, b.seat - 0.1]], 0.22, 0.03), 'paint'); }
-    if (scoot) { add(box(0.36, 0.06, 0.6, 0, r + 0.02, -0.2), 'paint'); add(slab([[fz + 0.05, r + 0.05], [fz - 0.08, bars - 0.05], [fz + 0.12, bars + 0.1], [fz + 0.2, r + 0.1]], 0.46, 0.06), 'paint');
-      add(slab([[0.0, r + 0.02], [-0.05, b.seat - 0.04], [rz + 0.18, b.seat - 0.02], [rz + 0.15, r + 0.2]], 0.4, 0.08), 'paint'); add(box(0.22, 0.07, 0.04, 0, bars - 0.1, fz - 0.1), 'head'); }
-    if (st === 'moped') { add(limb([0, bars - 0.1, barZ + 0.05], [0, r + 0.1, 0.05], 0.12, 0, 0.18), 'paint'); add(slab([[0.05, b.seat - 0.02], [0.1, b.seat + 0.06], [rz + 0.12, b.seat + 0.1], [rz + 0.14, r + 0.25], [0.2, r + 0.15]], 0.3, 0.05), 'paint'); add(box(0.18, 0.08, 0.05, 0, bars + 0.02, barZ - 0.06), 'head'); }
-    add(box(0.16, 0.05, 0.04, 0, b.seat + 0.08, rz + 0.17), 'tail');
-    if (b.box !== undefined) { add(box(0.44, 0.4, 0.44, 0, b.seat + 0.36, rz + 0.02, b.box), 'grey'); add(box(0.46, 0.03, 0.46, 0, b.seat + 0.57, rz + 0.02, TONES.dark), 'dark'); }
-  }
-  if (fine && pedal) { add(limb([0.05, r, 0.02], [0.05, r, rz], 0.015, 0x2a2c30), 'dark'); add(cyl(0.09, 0.01, 0.06, r, 0.02, TONES.silver, 'x', 14), 'silver'); for (const sd of [-1, 1]) add(box(0.09, 0.02, 0.05, sd * 0.13, r + sd * 0.12, 0.02 + sd * 0.04, TONES.black), 'black'); }
-  if (fine && !pedal && !stand) { const bz = fz + 0.2; for (const sd of [-1, 1]) { add(limb([sd * (b.W / 2 - 0.12), (stand ? 1.0 : b.seat + (st === 'sport' ? 0.12 : 0.25)), bz], [sd * (b.W / 2 - 0.05), (stand ? 1.0 : b.seat + (st === 'sport' ? 0.12 : 0.25)) + 0.2, bz - 0.04], 0.012, TONES.black), 'black'); add(box(0.1, 0.06, 0.02, sd * (b.W / 2 - 0.04), (st === 'sport' ? b.seat + 0.12 : b.seat + 0.25) + 0.22, bz - 0.05, TONES.glass), 'glass'); add(box(0.05, 0.03, 0.04, sd * 0.1, b.seat + 0.02, rz + 0.17), 'amber'); }
-    plates.push(plateQuad({ x: [-0.11, 0.11], y: [b.seat - 0.2, b.seat - 0.1], c: 'plate', d: 0 }, 1, () => rz + 0.16)); add(box(0.25, 0.13, 0.01, 0, b.seat - 0.15, rz + 0.155, TONES.black), 'black'); }
-  // The rider: seated on the motorcycle or bicycle, standing on the e-scooter. Helmet in the bike's colour.
-  const lean = st === 'sport' ? 0.75 : pedal ? 0.6 : st === 'naked' ? 0.3 : st === 'adventure' ? 0.12 : 0.08, top = pedal ? SHIRT : JACKET;
-  const hip: P = stand ? [0, 0.98, 0.05] : [0, b.seat + 0.1, pedal ? rz - 0.42 : 0.18], torso = stand ? 0.5 : 0.5, sh: P = [0, hip[1] + Math.cos(lean) * torso, hip[2] - Math.sin(lean) * torso];
-  add(limb(hip, sh, 0.36, top, 0.24), 'grey'); add(ball(0.135, 0, sh[1] + 0.16, sh[2] - 0.04), 'paint'); add(box(0.2, 0.05, 0.06, 0, sh[1] + 0.13, sh[2] - 0.17, TONES.dark), 'dark');
-  for (const s of [-1, 1]) {
-    add(limb([s * 0.2, sh[1] - 0.04, sh[2]], [s * hw * 0.9, bars + 0.02, barZ + 0.06], 0.1, top), 'grey'); add(ball(0.05, s * hw * 0.9, bars + 0.02, barZ + 0.03, pedal ? SKIN : TONES.black), 'black');
-    if (stand) { add(limb([s * 0.1, hip[1], hip[2]], [s * 0.1, 0.5, 0.02], 0.13, JEANS), 'grey'); add(limb([s * 0.1, 0.5, 0.02], [s * 0.1, 0.22, 0], 0.11, JEANS), 'grey'); add(box(0.1, 0.08, 0.26, s * 0.1, 0.24, -0.04, TONES.black), 'black'); }
-    else { const knee: P = [s * (scoot ? 0.17 : 0.2), b.seat + (scoot ? 0.08 : 0.02), hip[2] - (pedal ? 0.42 : 0.38)], foot: P = [s * (scoot ? 0.15 : 0.17), pedal ? r + 0.05 : scoot ? r + 0.08 : r + 0.1, hip[2] - (pedal ? 0.32 : scoot ? 0.42 : 0.22)];
-      add(limb([s * 0.12, hip[1], hip[2]], knee, 0.14, JEANS), 'grey'); add(limb(knee, foot, 0.11, JEANS), 'grey'); add(box(0.1, 0.08, 0.24, foot[0], foot[1], foot[2] - 0.05, TONES.black), 'black'); }
-  }
   return sort(parts, plates);
 }
 

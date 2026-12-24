@@ -1,5 +1,5 @@
 import type { Power } from '../traffic/designs.ts';
-import type { Kind } from '../traffic/traffic.ts';
+import { hornVoice, type HornVoice } from './horns.ts';
 import { echo, engineLoop, ENGINES, mix, noiseLoop, squealLoop, whineLoop, type Drive, type Engine } from './synth.ts';
 
 interface Loop { src: AudioBufferSourceNode; gain: GainNode }
@@ -16,12 +16,6 @@ export const SOUND = 349;
 export const dopplerShift = (closing: number) => SOUND / Math.max(SOUND * 0.55, SOUND - closing);
 /** How high a note still carries over d metres of air: a gentle low-pass that closes with distance, as air and the ground soak up the treble. */
 export const airCut = (d: number) => Math.max(900, 18000 * Math.exp(-d / 140));
-export type HornKind = 'car' | 'moto' | 'air';
-/** Which horn a kind of vehicle has. Prime movers are lorries here. */
-export const hornFor = (kind: Kind['id']): HornKind => (kind === 'motorcycle' ? 'moto' : kind === 'lorry' || kind === 'bus' ? 'air' : 'car');
-/** The notes of each horn, in Hz: a car's paired high and low horns, a motorcycle's single one, a lorry's or bus's deep air horn. */
-const HORNS: Record<HornKind, number[]> = { car: [415, 498], moto: [560], air: [233, 294] };
-
 /** The player's car as heard from the chase camera. Create it inside a click or key press: browsers block sound before one. */
 /** Which passing-engine loop: 0 petrol, 1 diesel, 2 electric. A hybrid runs on its motor below about 45 km/h. */
 export function humFor(power: Power, speed: number): number { return power === 'diesel' ? 1 : power === 'ev' || (power === 'hybrid' && speed < 12.5) ? 2 : 0; }
@@ -114,26 +108,27 @@ export class CarSound {
   }
   private horns = new Map<number, { tones: OscillatorNode[]; base: number[]; env: GainNode; air: BiquadFilterNode; pan: PannerNode | null; until: number }>();
   /**
-   * Sounds a horn: pattern is on and off times in seconds (on, off, on...); kind picks the horn (a car's two-note horn, a motorcycle's
-   * thin one, a lorry's or bus's deep air horn); level 0 to 1. id PLAYER is the player's own horn, heard from the car, not placed.
+   * Sounds a horn: pattern is on and off times in seconds (on, off, on...); voice is the vehicle's horn (hornVoice in horns.ts); level 0 to 1. id PLAYER is the player's own horn, heard from the car, not placed.
    * Call place() each frame while it sounds, to move it and shift its pitch as it passes.
    */
-  horn(id: number, pattern: number[], kind: HornKind, level = 1, at?: At) {
+  horn(id: number, pattern: number[], voice: HornVoice, level = 1, at?: At) {
     const c = this.ctx, t = c.currentTime + 0.01, old = this.horns.get(id); if (old && old.until > t) return;
-    const base = HORNS[kind], placed = id !== PLAYER && at ? this.spatial(true) : null, env = c.createGain(), shape = c.createBiquadFilter(); env.gain.value = 0;
-    shape.type = 'lowpass'; shape.frequency.value = kind === 'air' ? 2200 : 3400; shape.Q.value = 0.9; shape.connect(env); env.connect(placed ? placed.input : this.out);
+    const base = voice.notes, placed = id !== PLAYER && at ? this.spatial(true) : null, env = c.createGain(), shape = c.createBiquadFilter(); env.gain.value = 0;
+    shape.type = 'lowpass'; shape.frequency.value = voice.bright; shape.Q.value = 0.9; shape.connect(env); env.connect(placed ? placed.input : this.out);
     if (placed && at) { placed.pan.positionX.value = at.x; placed.pan.positionY.value = at.y; placed.pan.positionZ.value = at.z; placed.air.frequency.value = airCut(Math.hypot(at.x, at.y, at.z)); }
-    const tones = base.map((f, k) => { const o = c.createOscillator(), g = c.createGain(); o.type = kind === 'air' ? 'sawtooth' : 'square'; o.frequency.value = f; g.gain.value = (k ? 0.8 : 1) / base.length; o.connect(g).connect(shape); return o; });
+    const tones = base.map((f, k) => { const o = c.createOscillator(), g = c.createGain(); o.type = voice.wave; o.frequency.value = f; g.gain.value = (k ? 0.8 : 1) / base.length; o.connect(g).connect(shape); return o; });
     // The envelope: each press rises in a few milliseconds (slower for an air horn) and dies as quickly when let go.
-    const peak = (id === PLAYER ? 0.09 : 0.32) * level * (kind === 'air' ? 1.5 : kind === 'moto' ? 0.6 : 1), rise = kind === 'air' ? 0.05 : 0.008; let when = t;
+    const peak = (id === PLAYER ? 0.09 : 0.32) * level * voice.level * (voice.wave === 'triangle' ? 1.7 : voice.wave === 'sawtooth' && voice.level < 1.5 ? 1.35 : 1) /* as loud as a square wave */, rise = voice.rise; let when = t;
     for (let k = 0; k < pattern.length; k += 2) { env.gain.setTargetAtTime(peak, when, rise); when += pattern[k]; env.gain.setTargetAtTime(0, when, 0.015); when += pattern[k + 1] ?? 0; }
     const until = when + 0.15; for (const o of tones) { o.start(t); o.stop(until); } tones[0].onended = () => { env.disconnect(); placed?.pan.disconnect(); if (this.horns.get(id)?.tones === tones) this.horns.delete(id); };
     this.horns.set(id, { tones, base, env, air: placed?.air ?? shape, pan: placed?.pan ?? null, until });
   }
+  /** The horn of the player's own car. */
+  own = hornVoice('car', 'Doyoda Aldis');
   /** The player's horn while H is held: on until let go. */
   hold(on: boolean) {
     const t = this.ctx.currentTime, h = this.horns.get(PLAYER);
-    if (on && !(h && h.until > t + 1)) { if (h) this.horns.delete(PLAYER); this.horn(PLAYER, [600], 'car'); }
+    if (on && !(h && h.until > t + 1)) { if (h) this.horns.delete(PLAYER); this.horn(PLAYER, [600], this.own); }
     if (!on && h && h.until > t + 0.05) { h.env.gain.cancelScheduledValues(t); h.env.gain.setTargetAtTime(0, t, 0.015); for (const o of h.tones) { o.stop(t + 0.15); } h.until = t + 0.15; }
   }
   /** Moves a sounding horn and shifts its pitch by the Doppler effect. */
@@ -142,13 +137,18 @@ export class CarSound {
   sounding(id: number) { const h = this.horns.get(id); return !!h && h.until > this.ctx.currentTime; }
   private shiftUntil = 0;
   private busy(t: number) { return t < this.shiftUntil; }
+  /** The indicator relay behind the dashboard: a crisp click as the lamp comes on, a softer, lower one as it goes off. */
+  tick(on: boolean) {
+    this.puff(this.hiss, 'bandpass', on ? 3100 : 2100, 1.6, on ? 0.8 : 0.65, 0.0008, 0.006, 0.025, this.out); const c = this.ctx, t = c.currentTime + 0.025 /* a click this short must be booked ahead, or it is over before it is played */, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(on ? 1250 : 820, t); o.frequency.exponentialRampToValueAtTime(on ? 700 : 480, t + 0.02);
+    g.gain.value = 0; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(on ? 0.17 : 0.14, t + 0.001); g.gain.setTargetAtTime(0, t + 0.001, 0.007); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.08); o.onended = () => g.disconnect();
+  }
   /** The in-vehicle unit's beep under an ERP gantry: twice for a charge, once when there is none. */
   beep(times: number) { const c = this.ctx; for (let k = 0; k < times; k++) { const t = c.currentTime + k * 0.18, o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = 2350; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.005); g.gain.setTargetAtTime(0, t + 0.09, 0.01); o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.2); o.onended = () => g.disconnect(); } }
   /** Tyres crossing a joint in the road: front wheels, then rear. */
   joint(speed: number, wheelbase: number) { const g = Math.min(0.5, speed * 0.011); if (g > 0.05) for (const at of [0, wheelbase / speed]) this.puff(this.rumble, 'lowpass', 190, 1.2, g, 0.003, 0.028, at); }
-  private puff(b: AudioBuffer, type: BiquadFilterType, f: number, q: number, level: number, rise: number, fall: number, delay = 0) {
+  private puff(b: AudioBuffer, type: BiquadFilterType, f: number, q: number, level: number, rise: number, fall: number, delay = 0, to: AudioNode = this.bus) {
     const c = this.ctx, t = c.currentTime + delay, src = c.createBufferSource(), filter = c.createBiquadFilter(), g = c.createGain(); src.buffer = b; filter.type = type; filter.frequency.value = f; filter.Q.value = q;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + rise); g.gain.setTargetAtTime(0, t + rise, fall); src.connect(filter).connect(g).connect(this.bus); src.start(t, Math.random() * (b.duration - 1.2), rise + fall * 7);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + rise); g.gain.setTargetAtTime(0, t + rise, fall); src.connect(filter).connect(g).connect(to); src.start(t, Math.random() * (b.duration - 1.2), rise + fall * 7);
     src.onended = () => { filter.disconnect(); g.disconnect(); };
   }
 }
