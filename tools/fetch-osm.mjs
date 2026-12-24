@@ -1,6 +1,7 @@
 // Downloads the OpenStreetMap extracts the road build needs into data/source/, one Overpass query at a time. Node 18 or newer, no packages.
 // Usage: npm run fetch:osm   (then npm run import:island and npm run build:network)
 // osm-streets.json: the streets within 900 m of every slip road (the first place to turn is often that far), so exits can lead to real junctions where you can U-turn.
+// osm-lanes.json: the small streets at two exits that lead to nothing bigger (CTE 7B and the East Coast Park slip road).
 // osm-bridges.json: footbridges, road and rail bridges that cross the expressways.
 // Overpass servers get busy. Each query tries the main server and two public mirrors, a few times with pauses, and a file already
 // downloaded is kept, so running it again picks up where it stopped.
@@ -8,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 
 const at = p => new URL(p, import.meta.url);
 const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-const jobs = [['osm-island-query.txt', 'osm-island.json'], ['osm-junctions-query.txt', 'osm-junctions.json'], ['osm-inner-query.txt', 'osm-inner.json'], ['osm-streets-query.txt', 'osm-streets.json'], ['osm-bridges-query.txt', 'osm-bridges.json']];
+const jobs = [['osm-island-query.txt', 'osm-island.json'], ['osm-junctions-query.txt', 'osm-junctions.json'], ['osm-inner-query.txt', 'osm-inner.json'], ['osm-streets-query.txt', 'osm-streets.json'], ['osm-lanes-query.txt', 'osm-lanes.json'], ['osm-bridges-query.txt', 'osm-bridges.json']];
 const pause = s => new Promise(done => setTimeout(done, s * 1000));
 mkdirSync(at('../data/source/'), { recursive: true });
 
@@ -34,4 +35,4 @@ for (const [query, file] of jobs) {
   console.log(`${n} elements, ${(text.length / 1048576).toFixed(1)} MB`);
   await pause(5); // Overpass asks for a pause between queries
 }
-console.log('Done. The files are in data/source/. Send all five.');
+console.log('Done. The files are in data/source/. Send all six.');
