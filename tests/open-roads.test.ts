@@ -24,5 +24,5 @@ test('an exit leads somewhere: most have a way back, and every street is joined 
   const off = net.exits.filter(e => e.strip.kind === 'carriageway'), shut = off.filter(e => e.closed);
   assert.ok(shut.length / off.length < 0.15, `${shut.length} of ${off.length} exits are closed`);
   assert.deepEqual(net.strips.filter(st => st.junction && (!st.from || !st.to)).map(st => st.id), []);
-  for (const st of net.strips) if (st.junction && st.to?.junction) { const e = st.n - 1, d = Math.hypot(st.x[e] - st.to.x[0], st.y[e] - st.to.y[0], st.z[e] - st.to.z[0]); assert.ok(d < 0.3, `${st.id} ends ${d.toFixed(1)} m from ${st.to.id}`); }
+  for (const st of net.strips) if (st.junction && st.to?.junction) { const e = st.n - 1, d = Math.hypot(st.x[e] - st.to.x[0], st.y[e] - st.to.y[0], st.z[e] - st.to.z[0]); assert.ok(d < 0.3 && st.tx[e] * st.to.tx[0] + st.tz[e] * st.to.tz[0] > 0.9, `${st.id} ends ${d.toFixed(1)} m from ${st.to.id}, or at an angle to it`); }
 });

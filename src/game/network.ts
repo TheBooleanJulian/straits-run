@@ -49,7 +49,7 @@ export function describe(net: Network, st: Strip, i: number): { code: string; na
   if (p.road) return { code: p.road === 'LBR' ? '' : p.road, name: NAMES[p.road], heading: `${BOUND[p.id.slice(-1)]}, towards ${TOWARDS[p.id] ?? '…'}` };
   if (st.junction && p.id.startsWith('street>')) { // street>PIE-E,PIE-W>Adam Road
     const [, leads, name] = p.id.split('>'), roads = [...new Set(leads.split(',').map(w => w.split('-')[0]))].map(r => r === 'LBR' ? 'main road' : r), one = leads.includes(',') ? undefined : TOWARDS[leads];
-    return { code: '', name: name || 'Junction', heading: `Back to the ${roads.slice(0, 2).join(' and the ')}${one ? `, towards ${one}` : ''}` }; }
+    return { code: '', name: name.replace(/ ?\d+$/, '') || 'Junction', heading: `Back to the ${roads.slice(0, 2).join(' and the ')}${one ? `, towards ${one}` : ''}` }; }
   if (st.junction) { const [kind, rest] = p.id.split('>'), to = rest?.split(' ')[0] ?? '', road = to.split('-')[0]; return { code: '', name: kind === 'U-turn' ? 'U-turn' : 'Junction', heading: road ? `Back onto the ${road === 'LBR' ? 'main road' : road}${TOWARDS[to] ? `, towards ${TOWARDS[to]}` : ''}` : 'Back onto the expressway' }; }
   const e = net.exits.find(o => o.to === st), next = st.parts.find(q => q.at > i && q.road)?.road ?? into(st);
   if (e) return { code: '', name: e.num ? `Exit ${e.num}` : 'Slip road', heading: `Towards ${e.lines.filter(Boolean).join(', ')}` };

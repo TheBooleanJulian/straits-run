@@ -21,7 +21,8 @@
     "audit:roads": "node --experimental-strip-types --no-warnings tools/audit-roads.ts",
     "fetch:osm": "node tools/fetch-osm.mjs",
     "import:bridges": "node tools/import-bridges.mjs",
-    "import:streets": "node tools/import-streets.mjs"
+    "import:streets": "node tools/import-streets.mjs",
+    "check:ways": "node --experimental-strip-types --no-warnings tools/check-ways.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
