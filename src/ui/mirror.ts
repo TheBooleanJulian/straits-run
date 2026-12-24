@@ -1,0 +1,46 @@
+import * as THREE from 'three';
+
+/**
+ * The rear-view mirror. A small camera on the car's roof looks back and draws into a texture, left and right swapped as in a real mirror.
+ * Outside the car the texture is drawn in a frame at the top of the screen (the #mirror element sets where); from the driver's seat it
+ * shows on the mirror glass inside the car instead. It draws at a low resolution, not as far, and every other frame, to keep its cost small.
+ * The texture holds the scene before tone mapping, like the main view, so the picture in the mirror is toned the same way when it is shown.
+ */
+export class RearMirror {
+  readonly camera = new THREE.PerspectiveCamera(30, 4, 1.8, 420);
+  private target = new THREE.WebGLRenderTarget(512, 128, { type: THREE.HalfFloatType });
+  private overlay = new THREE.Scene(); private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private frame = 0; private mount = new THREE.Vector3(); private look = new THREE.Vector3();
+  /** Swapped left for right: what shows on the screen frame and on the glass inside the car. */
+  readonly texture: THREE.Texture;
+
+  constructor() {
+    const t = this.texture = this.target.texture; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; t.offset.x = 1;
+    this.overlay.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: t, depthTest: false })));
+  }
+
+  /** Points the camera back from the car's roof. car: the car's model group; roof: height of the roof above its origin; back: how far behind
+   * the origin the camera sits. The near plane is far enough out that the car's own boot never shows. */
+  aim(car: THREE.Object3D, roof: number, back: number) {
+    this.mount.set(0, roof + 0.12, back); car.localToWorld(this.mount);
+    this.look.set(0, roof - 0.6, back + 30); car.localToWorld(this.look);
+    this.camera.position.copy(this.mount); this.camera.lookAt(this.look);
+  }
+
+  /** Draws the view behind into the texture, every other frame. Shadows are left as the main view drew them. */
+  draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+    if (this.frame++ % 2) return;
+    const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(this.target); renderer.render(scene, this.camera); renderer.setRenderTarget(null);
+    renderer.shadowMap.autoUpdate = auto;
+  }
+
+  /** Puts the texture on the screen inside the rectangle of `box`, an element laid out by the page. */
+  show(renderer: THREE.WebGLRenderer, box: HTMLElement) {
+    const r = box.getBoundingClientRect(), b = parseFloat(getComputedStyle(box).borderTopWidth) || 0, h = innerHeight;
+    const x = r.left + b, y = h - r.bottom + b, w = r.width - 2 * b, hh = r.height - 2 * b; if (w < 4 || hh < 4) return;
+    const auto = renderer.autoClear; renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(x, y, w, hh); renderer.setViewport(x, y, w, hh);
+    renderer.render(this.overlay, this.flat);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.autoClear = auto;
+  }
+}

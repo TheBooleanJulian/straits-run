@@ -30,7 +30,18 @@ The start screen and the race picker remind players that this is a game and that
 
 The car takes damage by corner (`src/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
 grip, a front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
-hit (`CarModel.dent`). **Repair the car** is in the pause menu, and every race starts repaired.
+hit (`CarModel.dent`), and a knock to the nose or tail crushes that end's crumple zone as a whole: the last metre shortens by up to
+half a metre, most on the side that was hit, the bonnet or boot lid folds up in the middle and the wings ripple ([before and after](docs/crumple.png);
+`DENT=1 npm run render:car` draws it). **Repair the car** is in the pause menu, and every race starts repaired.
+
+## Driver's seat and mirror
+
+The driver's-seat view (Change camera) shows the Aldis's interior ([picture](docs/aldis-interior.png)): trimmed A, B and C pillars and a roof
+lining that follow the body, a dashboard with a working rev counter and speedometer, a centre screen, climate controls, vents, a steering
+wheel that turns, door cards, seats and sun visors. A rear-view mirror shows the road behind: in a frame at the top of the screen in the
+other views, and on the mirror glass inside the car from the driver's seat. It draws at a low resolution every other frame, and **Rear-view
+mirror** in the pause menu turns it off (it starts off on Low graphics). On a phone the road banner sits under the mirror, the gear sits
+just outside the dial, and the damage read-out moves under the buttons at the top right.
 
 ## Races
 
@@ -115,7 +126,11 @@ engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINE
 Traffic has 60 models, ten in each group (saloons and hatchbacks, SUVs, MPVs, vans and pick-ups, lorries, buses), picked from what is
 most common on Singapore's roads. Each is a close look-alike under a made-up name (Doyoda Aldis, Honta Vesel, Tezla Modal Y and so on),
 with no real maker's name, badge or logo. Each model is a few lines of numbers in `src/traffic/designs.ts`, built by `src/traffic/bodies.ts`.
-`npm run render:fleet` draws them all into [docs/fleet.png](docs/fleet.png) without a browser. Passing electric cars whine instead of
+`npm run render:fleet` draws them all into [docs/fleet.png](docs/fleet.png) without a browser (`FINE=1` draws the close-up versions). Each model also
+has a close-up version, built the first time it comes near: lamps with dark surrounds that wrap round the corners, slatted grilles, number plates,
+rounded tyres with spoked or steel wheels, door shut lines, handles, mirrors with glass, wipers and more ([far and close compared](docs/fleet-close.png)).
+Only the nearest few vehicles use it: none on Low graphics, 6 on Medium, 12 on High and 20 on Ultra, within 60 m. A close-up car is about 7,700
+triangles against 2,900 far away. Passing electric cars whine instead of
 growl, and hybrids do too below about 45 km/h. Names this close to the real ones may still carry trademark risk in a commercial release.
 
 Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
