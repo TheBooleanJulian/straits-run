@@ -5,7 +5,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { CarSound, hornFor, type At } from './audio/carsound.ts';
 import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
-import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
+import { loadSettings, oldChoices, QUALITY, recommended, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
 import { Finish } from './core/post.ts';
 import { RICH, softFog } from './core/surface.ts';
@@ -29,7 +29,7 @@ import { Bridges } from './game/bridges.ts';
 import { LampStrip } from './ui/lamps.ts';
 import { Smoke } from './vehicle/smoke.ts';
 import { RoadWorld } from './game/world.ts';
-import { Input } from './input/input.ts';
+import { Input, KEYS, type KeyAction } from './input/input.ts';
 import { FLAG } from './game/netfile.ts';
 import { frameAt, JOINT, type Hit } from './roads/strip.ts';
 import { bumperTops, Fleet } from './traffic/fleet.ts';
@@ -51,32 +51,47 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const STEP = 1 / 120;
 /** Every list of spots to check, one file per piece of work in src/game/checks/. */
 const CHECK_FILES = import.meta.glob<{ CHECKS: Check[] }>('./game/checks/*.ts', { eager: true });
-const credits = (src: { attributionUrl: string; provider: string; licenceUrl: string; licence: string }) => { for (const id of ['credit', 'credit2']) {
-  const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
-  if (id === 'credit') $('credit0').append('Road map data © ', link(src.attributionUrl, src.provider));
-  $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Road heights, trees, traffic and many building heights are invented. A game, not a guide to real driving.');
-} };
-
-/** Which build this is, on the start screen and in the pause menu, so it is easy to tell whether the newest version is live. */
-function version() {
-  const when = new Date(__BUILD__.time), text = `Version ${__BUILD__.release} (${__BUILD__.commit}), built ${Number.isNaN(when.getTime()) ? __BUILD__.time : when.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
-  for (const p of document.querySelectorAll<HTMLElement>('[data-version]')) p.textContent = text;
-}
-version();
+const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
+const para = (...kids: (Node | string)[]) => { const p = document.createElement('p'); p.append(...kids); return p; };
+const SAFETY = 'This is a game. On real roads, keep to the speed limit, follow the Highway Code and drive with care for everyone around you.';
 
 /** The OBU's pretend stored-value card: it starts with this much, and ERP charges come off it. Nothing real is ever charged. */
 const CARD = 50;
 /** A clock in minutes after midnight, as the OBU shows it: "8:30 AM". */
 const clockText = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${Math.floor(m / 60) % 24 < 12 ? 'AM' : 'PM'}`;
 
+type Hooks = Pick<TBJShellOptions<never>, 'play' | 'pause' | 'credits' | 'aside' | 'options' | 'menu' | 'continue' | 'onMenu'>;
+/** Filled in by boot() once there is a road to drive on; the menu only shows after that. */
+const hooks: Partial<Hooks> = {}, was = oldChoices();
+const shell: TBJShellInstance<never> = TBJShell.create<never>({
+  id: 'straits-run', title: 'Straits Run', version: __BUILD__.release, hash: __BUILD__.commit, tagline: "Singapore's expressways, end to end.", news: '/news.json', repo: 'TheBooleanJulian/straits-run',
+  defaults: { sfx: 100, ...(was.volume !== undefined ? { master: Math.round(was.volume * 100), muted: was.volume === 0 } : {}), ...(was.quality ? { quality: was.quality } : {}) },
+  controls: KEYS, sound: ['sfx'], ultra: true, orientation: 'landscape', playLabel: 'Drive',
+  graphicsNote: () => tooSlow ? 'The game was running slowly, so glow and contact shadows are off until you reload. Medium runs faster still.' : RICH.on !== QUALITY[shell.settings.quality === 'auto' ? recommended() : shell.settings.quality].rich ? 'Reload the page to finish changing the lighting.' : 'Changes the picture only, never the driving.',
+  onMenu: () => hooks.onMenu?.(), play: () => hooks.play!(), continue: () => hooks.continue?.() ?? null, menu: () => (hooks.menu as () => { id: string; label: string; run(): void }[] | undefined)?.() ?? [], aside: () => hooks.aside?.() ?? [], credits: () => hooks.credits?.() ?? [],
+  options: () => (hooks.options as (() => TBJOption[]) | undefined)?.() ?? [],
+  pause: { can: () => hooks.pause?.can?.() ?? false, stop: () => hooks.pause?.stop?.(), go: () => hooks.pause?.go?.(), get restart() { return hooks.pause?.restart; }, extra: () => (hooks.pause?.extra as () => { label: string; run(): void }[])(), quit: () => hooks.pause!.quit() },
+  tutorial: () => [
+    { title: 'Your car', text: document.documentElement.classList.contains('touch') ? 'Steer with your left thumb. The pedals and the handbrake are on the right.' : `${shell.keyName('gas')} ${shell.keyName('left')} ${shell.keyName('brake')} ${shell.keyName('right')} or the arrows drive, ${shell.keyName('hand')} is the handbrake. All keys can be changed in Settings.`, target: '#dash' },
+    { title: 'Where you are', text: 'This unit shows your road, the next exit and the ERP charge as you pass a gantry. No real money is used.', target: '#obu' },
+    { title: 'The map', text: document.documentElement.classList.contains('touch') ? 'Tap it to see the whole island.' : `Click it, or press ${shell.keyName('map')}, to see the whole island.`, target: '#map-open' },
+    { title: 'Stuck, or need a break?', text: 'These buttons put you back on the road, change the camera and pause. This is a game: on real roads, keep to the speed limit.', target: '#tools' },
+  ],
+});
+let tooSlow = false;
+
 async function boot() {
   await RAPIER.init();
-  const settings = loadSettings(), params = new URLSearchParams(location.search), [net, city] = await Promise.all([loadNetwork('/roads/network.bin'), Buildings.load('/roads/buildings.bin')]); credits(net.source);
+  const settings = loadSettings(), params = new URLSearchParams(location.search);
+  // The splash, menus, settings, news and pause menu come from the shell every TheBooleanJulian game shares: docs/shell.md.
+  const best = () => shell.settings.quality === 'auto' ? recommended() : shell.settings.quality; settings.quality = best();
+  shell.progress(0.25); const net = await loadNetwork('/roads/network.bin'); shell.progress(0.5); const city = await Buildings.load('/roads/buildings.bin'); shell.progress(0.75);
+  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [para('Drive all ten of Singapore\'s expressways, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Road heights, trees, traffic and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser only.')];
   const canvas = $<HTMLCanvasElement>('view'); RICH.on = QUALITY[settings.quality].rich; if (RICH.on) softFog(); // before any material is made
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null, heavy = 0, tooSlow = false;
+  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null, heavy = 0;
   const ground = new Ground(net.strips); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
@@ -112,12 +127,11 @@ async function boot() {
   /** Near the closed end of an exit, going back means the main road; anywhere else it is this very spot. */
   const closing = () => !!here && here.strip.dead && here.strip.shut[1] && here.strip.s[here.strip.n - 1] - here.s < 160, back = () => race ? race.back : closing() ? wayBack(net, here!.strip, here!.s) : last;
   let dented = false;
-  let sound: CarSound | null = null, muted = false, hit = 0, scrape = false, joint = 0;
+  let sound: CarSound | null = null, hit = 0, scrape = false, joint = 0;
   let playing = false, paused = true, debug = params.has('debug');
-  const menu = $<HTMLDialogElement>('menu');
   const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net);
   const open = (d: HTMLDialogElement) => { if (!playing) return false; if (d.open) { d.close(); return false; } if (document.querySelector('dialog[open]')) return false; paused = true; input.clear(); d.showModal(); return true; };
-  const pause = () => { open(menu); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); $('atlas-close').focus(); };
+  const pause = () => { if (playing) shell.pause(); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); $('atlas-close').focus(); };
   // Spots to check: pins on both maps, a list beside the big one, and a note on the display when driving past one.
   const spots = placeChecks(net, Object.keys(CHECK_FILES).sort().flatMap(k => CHECK_FILES[k].CHECKS)), checkList = $('check-list'), checkPanel = $('checks'), checkButton = $<HTMLButtonElement>('atlas-checks');
   const markPick = (p: Spot | null) => { for (const li of checkList.children) li.classList.toggle('on', li.getAttribute('data-id') === p?.id); if (p) checkList.querySelector(`[data-id="${p.id}"]`)?.scrollIntoView({ block: 'nearest' }); };
@@ -128,11 +142,10 @@ async function boot() {
   const showChecks = (on: boolean) => { checkPanel.hidden = !on; checkButton.setAttribute('aria-expanded', String(on)); };
   const useChecks = () => { const on = settings.checks && spots.length > 0; atlas.checks = map.checks = on ? spots : []; checkButton.hidden = !on; checkButton.textContent = `To check (${spots.length})`; if (!on) showChecks(false); };
   checkButton.onclick = () => showChecks(!!checkPanel.hidden); atlas.onPick = p => { if (p) showChecks(true); markPick(p); }; useChecks();
-  const showSpots = $<HTMLInputElement>('show-checks'); showSpots.checked = settings.checks; showSpots.onchange = () => { settings.checks = showSpots.checked; saveSettings(settings); useChecks(); };
-  sheet.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
+  sheet.addEventListener('keydown', e => { if (shell.codes('map').includes(e.code) && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
-  for (const d of [menu, sheet]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } }); // controls were cleared on opening; clearing again would drop a key pressed just now
-  const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); }, map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; } });
+  sheet.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } }); // controls were cleared on opening; clearing again would drop a key pressed just now
+  const input = new Input($('app'), { codes: a => shell.codes(a), reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => shell.set({ muted: !shell.settings.muted }), map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; } });
   // Indicators switch themselves off once the wheel comes back, as in a real car.
   let blinker: -1 | 0 | 1 = 0, turned = false; const hud = new Hud(TUNER.redline); $('camera').onclick = () => { chase.next(); canvas.focus(); };
   $('debug').hidden = !debug;
@@ -140,67 +153,68 @@ async function boot() {
   // Races. The clock and the order run inside the physics steps, so pausing pauses them too.
   let race: Race | null = null, gates: THREE.Group[] = []; const raceHud = new RaceHud(), pick = $<HTMLDialogElement>('pick'), result = $<HTMLDialogElement>('result');
   const trace = (r: Route) => { const p = new Path2D(); for (let d = 0; d <= r.length; d += 25) { const o = spotAt(r, d), f = frameAt(o.strip, o.s); if (d) p.lineTo(f.x, f.z); else p.moveTo(f.x, f.z); } return p; };
-  const leave = () => { race = null; traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); $('again').hidden = $('leave').hidden = true; $('races').hidden = $('home').hidden = false; apply(); };
+  const leave = () => { race = null; traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); apply(); };
   const enter = (c: Course) => {
     leave(); repair(); const r = new Race(net, c, traffic), a = spotAt(r.route, 5 * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140);
-    gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); $('again').hidden = $('leave').hidden = false; $('races').hidden = $('home').hidden = true;
-    for (const d of [menu, pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
+    gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true);
+    for (const d of [pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
   };
   const routes = new Map<string, Route>(), routeOf = (c: Course) => { let r = routes.get(c.id); if (!r) routes.set(c.id, (r = plan(net, c.from, c.to))); return r; }, drawn = { roads: roadsPath(net.strips), island: islandBox(net.strips), of: (c: Course) => routeLayout(routeOf(c)) };
-  const choose = () => { for (const d of [menu, result]) if (d.open) d.close(); listCourses(COURSES, c => routeOf(c).length, c => { enter(c); startSound(); }, drawn); paused = true; input.clear(); pick.showModal(); };
-  $('races').onclick = $('start-race').onclick = $('result-pick').onclick = choose; $('pick-close').onclick = () => pick.close(); $('again').onclick = $('result-again').onclick = () => { if (race) enter(race.course); };
-  $('leave').onclick = () => { leave(); menu.close(); }; $('result-drive').onclick = () => result.close(); result.addEventListener('close', () => { if (race?.finish != null && !pick.open) leave(); });
-  for (const d of [pick, result]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } });
+  const choose = () => { if (result.open) result.close(); listCourses(COURSES, c => routeOf(c).length, c => { enter(c); startSound(); }, drawn); paused = true; input.clear(); pick.showModal(); };
+  $('result-pick').onclick = choose; $('pick-close').onclick = () => pick.close(); $('result-again').onclick = () => { if (race) enter(race.course); };
+  $('result-drive').onclick = () => result.close(); result.addEventListener('close', () => { if (race?.finish != null && !pick.open) leave(); });
+  for (const d of [pick, result]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } else if (!result.open && !pick.open) shell.menu(); });
 
   const apply = () => {
     const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio)); renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
     // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
-    if (q.rich && RICH.on && !tooSlow) finish ??= new Finish(); else { finish?.free(); finish = null; } $('quality-note').hidden = q.rich === RICH.on;
+    if (q.rich && RICH.on && !tooSlow) finish ??= new Finish(); else { finish?.free(); finish = null; }
     fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; fleet.close = q.close; input.sensitivity = settings.steer; resize();
     const rush = RUSH[settings.time]; traffic.pace = rush.pace; traffic.tide(rush.tide);
     traffic.target = Math.round((race ? Math.min(rush.cars, 60) * 0.7 : rush.cars) * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
   };
   const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); traffic.night = n > 0.5; };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
-  const mirrorPick = $<HTMLInputElement>('mirror-on'); mirrorPick.checked = settings.mirror; mirrorPick.onchange = () => { settings.mirror = mirrorPick.checked; saveSettings(settings); };
   addEventListener('resize', resize);
   const touch = (on: boolean) => document.documentElement.classList.toggle('touch', on);
   touch(matchMedia('(pointer: coarse)').matches); addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch(true); }); addEventListener('keydown', () => touch(false));
-  const quality = $<HTMLSelectElement>('quality'), sens = $<HTMLInputElement>('sens'); quality.value = settings.quality; sens.value = String(settings.steer);
-  quality.onchange = () => { settings.quality = quality.value as Preset; saveSettings(settings); apply(); };
-  sens.oninput = () => { settings.steer = Number(sens.value); saveSettings(settings); apply(); };
-  const time = $<HTMLSelectElement>('time'), asked = params.get('time') as Time; if (TIMES.includes(asked)) settings.time = asked; time.value = settings.time;
+  const asked = params.get('time') as Time; if (TIMES.includes(asked)) settings.time = asked;
   const frontTime = $<HTMLSelectElement>('front-time'); frontTime.value = settings.time;
-  time.onchange = frontTime.onchange = e => { settings.time = (e.target as HTMLSelectElement).value as Time; time.value = frontTime.value = settings.time; saveSettings(settings); setTime(settings.time); apply(); };
-  const busy = $<HTMLSelectElement>('busy'), askedBusy = params.get('traffic') as Busy; if (Object.hasOwn(TRAFFIC, askedBusy ?? '')) settings.traffic = askedBusy; busy.value = settings.traffic;
-  busy.onchange = () => { settings.traffic = busy.value as Busy; saveSettings(settings); apply(); };
+  const pickTime = (t: Time) => { settings.time = frontTime.value = t; saveSettings(settings); setTime(t); apply(); }; frontTime.onchange = () => pickTime(frontTime.value as Time);
+  const askedBusy = params.get('traffic') as Busy; if (Object.hasOwn(TRAFFIC, askedBusy ?? '')) settings.traffic = askedBusy;
   // Full screen: asked for on a tap that starts or resumes driving, because browsers only allow it then. Leaving it (the back
-  // gesture, or Esc) pauses the game, and it comes back with Keep driving. Phones turn sideways where the browser allows it.
-  const page = document.documentElement, canFull = typeof page.requestFullscreen === 'function', full = $<HTMLInputElement>('full'); let ours = false;
+  // gesture, or Esc) pauses the game, and it comes back with Resume. Phones turn sideways where the browser allows it.
+  const page = document.documentElement, canFull = typeof page.requestFullscreen === 'function'; let ours = false;
   const goFull = () => { if (!settings.full || !canFull || document.fullscreenElement) return; ours = true;
     page.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => {}); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ours) { ours = false; if (playing && !paused) pause(); } });
-  full.checked = settings.full && canFull; full.disabled = !canFull; $('full-note').hidden = canFull;
-  full.onchange = () => { settings.full = full.checked; saveSettings(settings); if (settings.full) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } };
-  const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
-  volume.oninput = () => { settings.volume = Number(volume.value); muted = false; saveSettings(settings); sound?.setVolume(settings.volume); };
-  $('pause').onclick = pause; $('resume').onclick = () => { if (playing) goFull(); menu.close(); }; $('home').onclick = () => { putAt(spawn); menu.close(); }; $('repair').onclick = () => { repair(); menu.close(); }; $('reset').onclick = () => putAt(back());
+  hooks.options = () => [
+    { type: 'choice', label: 'Time of day', value: settings.time, choices: [['morning', 'Morning peak'], ['day', 'Daytime'], ['sunset', 'Evening peak'], ['night', 'Night']], set: v => pickTime(v as Time) },
+    { type: 'choice', label: 'Traffic', value: settings.traffic, choices: [['off', 'Off'], ['light', 'Light'], ['normal', 'Normal']], set: v => { settings.traffic = v as Busy; saveSettings(settings); apply(); } },
+    { type: 'switch', label: 'Full screen', value: settings.full && canFull, disabled: !canFull, set: on => { settings.full = on; saveSettings(settings); if (on) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } }, note: canFull ? undefined : "This browser can't go full screen from a page. On an iPhone, tap Share, then Add to Home Screen, and start the game from there." },
+    { type: 'switch', label: 'Rear-view mirror', value: settings.mirror, set: on => { settings.mirror = on; saveSettings(settings); } },
+    { type: 'switch', label: 'Show spots to check', value: settings.checks, set: on => { settings.checks = on; saveSettings(settings); useChecks(); } },
+    { type: 'range', label: 'Touch steering', min: 0.5, max: 1.5, step: 0.1, value: settings.steer, show: v => `${v.toFixed(1)}x`, set: v => { settings.steer = v; saveSettings(settings); apply(); } },
+  ];
+  shell.onChange((_, patch) => { if ('quality' in patch) { settings.quality = best(); apply(); } sound?.setVolume(shell.level('sfx')); hintText(); });
+  $('pause').onclick = pause; $('reset').onclick = () => putAt(back());
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('status').hidden = false; $('front-nav').hidden = $('front-setup').hidden = true; $('cover').hidden = false; });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('cover').hidden = false; });
 
   putAt(spawn); apply(); setTime(settings.time);
   /** Puts the car down on its wheels before the menu shows it, as physics stands still there, and fills in the scenery around it. */
   const settle = () => { for (let i = 0; i < 180; i++) { car.update(STEP, { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true }); physics.step(); } read(); old.p.copy(now.p); old.q.copy(now.q); hit = 0; const q = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q.draw, q.scenery, 400); city.update(now.p.x, now.p.z, q.draw, 400); }; settle();
   let under: Hit[] = [], ticks = 0;
   let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
+  const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
+  function hintText() { const k = (a: KeyAction) => `<kbd>${shell.keyName(a).replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</kbd>`; $('hint').innerHTML = `${k('gas')} ${k('left')} ${k('brake')} ${k('right')} or arrows to drive, ${k('hand')} handbrake, ${k('signal-left')} ${k('signal-right')} indicators, ${k('horn')} horn and high beams, ${k('camera')} camera, ${k('reset')} back to the road, ${k('map')} map, ${k('mute')} sound, <kbd>Esc</kbd> pause`; } hintText();
 
   const frame = (t: number) => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (t - before) / 1000)); if (t - before > 0) { frames.push(t - before); if (frames.length > 240) frames.shift(); } before = t;
     // A graphics card that can't keep up (under about 30 frames a second for some seconds) loses the finishing passes, not the lighting.
-    if (finish && !paused && !document.hidden && frames.length >= 120 && ++heavy % 60 === 0) { const mid = [...frames.slice(-120)].sort((a, b) => a - b)[60]; if (mid > 32) { if (heavy > 240) { tooSlow = true; apply(); $('slow-note').hidden = false; } } else heavy = 0; }
+    if (finish && !paused && !document.hidden && frames.length >= 120 && ++heavy % 60 === 0) { const mid = [...frames.slice(-120)].sort((a, b) => a - b)[60]; if (mid > 32) { if (heavy > 240) { tooSlow = true; apply(); } } else heavy = 0; }
     const q = QUALITY[settings.quality]; let work = 0;
     if (!paused) {
       input.update(dt); acc += dt;
@@ -235,7 +249,7 @@ async function boot() {
     model.highBeam(input.horn && !paused); if (!paused && input.horn && !honking) traffic.nudge(player(), fwd.x, fwd.z); honking = input.horn;
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !!here && !!(here.strip.flags[here.i] & FLAG.roof);
-    model.cockpit(playing && chase.view === 'driver'); if (!playing) chase.pose(pos, yaw, still ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
+    model.cockpit(playing && chase.view === 'driver'); if (!playing) chase.pose(pos, yaw, shell.motion() ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
     scenery.update(pos.x, pos.z, q.draw, q.scenery); city.update(pos.x, pos.z, q.draw); fleet.update(traffic.cars, (1 - k) * STEP, chase.camera.position, traffic.clock);
     // Bumpers off traffic: a plain one in the vehicle's paint, sized to it.
@@ -286,17 +300,21 @@ async function boot() {
   if (import.meta.env.DEV) Object.assign(window, { game: { find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
-  const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume, ENGINES[TUNER.engine]); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
-  const begin = () => { goFull(); $('start').textContent = 'Continue driving'; $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
+  const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
+  let driven = false;
+  const begin = () => { goFull(); shell.hideMenu(); driven = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
-  // The main menu, over the car standing on the road. Settings there is the pause menu without its driving buttons.
-  const front = () => { leave(); if (menu.open) menu.close(); playing = false; paused = true; input.clear(); traffic.clear(now.p.x, now.p.z, 30); $('play').hidden = true; $('cover').hidden = false; $('start').focus(); };
-  const nav = $('front-nav'), place = $<HTMLSelectElement>('place'); place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
-  place.onchange = () => { settings.start = place.value; saveSettings(settings); spawn = startAt(place.value); putAt(spawn); settle(); traffic.populate(player(), true); $('start').textContent = 'Drive'; };
-  $('to-front').onclick = front; $('open-settings').onclick = () => { menu.classList.add('setup'); $('menu-title').textContent = 'Settings'; $('resume').textContent = 'Done'; menu.showModal(); };
-  menu.addEventListener('close', () => { menu.classList.remove('setup'); $('menu-title').textContent = 'Paused'; $('resume').textContent = 'Keep driving'; });
-  for (const id of ['controls', 'about']) { const d = $<HTMLDialogElement>(id); $(`open-${id}`).onclick = () => { d.showModal(); d.scrollTop = 0; }; d.querySelector<HTMLElement>('[data-close]')!.onclick = () => d.close(); }
-  nav.addEventListener('keydown', e => { const step = e.code === 'ArrowDown' ? 1 : e.code === 'ArrowUp' ? -1 : 0, all = [...nav.children] as HTMLElement[]; if (step) { e.preventDefault(); all[(all.indexOf(document.activeElement as HTMLElement) + step + all.length) % all.length].focus(); } });
-  $('status').hidden = true; nav.hidden = $('front-setup').hidden = false; $('cover').classList.add('ready'); $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
+  const drive = async () => { begin(); startSound(); paused = true; await shell.coach(); if (playing && !document.querySelector('dialog[open]')) { paused = false; canvas.focus(); } };
+  hooks.play = () => { if (driven) putAt(spawn); void drive(); };
+  hooks.continue = () => driven ? { label: here ? describe(net, here.strip, here.i).name : undefined, run: () => void drive() } : null;
+  hooks.menu = () => [{ id: 'race', label: 'Race', run: choose }];
+  hooks.onMenu = () => { playing = false; paused = true; $('play').hidden = true; input.clear(); };
+  hooks.pause = { can: () => playing, stop: () => { paused = true; input.clear(); }, go: () => { if (!playing) return; goFull(); paused = false; canvas.focus(); }, quit: () => { leave(); traffic.clear(now.p.x, now.p.z, 30); if (shell.bare) location.href = '/'; else shell.menu(); },
+    get restart() { return race ? () => { if (race) enter(race.course); } : undefined; },
+    extra: () => [...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Back to the start point', run: () => putAt(spawn) }]), { label: 'Repair the car', run: repair }] };
+  const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
+  place.onchange = () => { settings.start = place.value; saveSettings(settings); spawn = startAt(place.value); putAt(spawn); settle(); traffic.populate(player(), true); driven = false; };
+  hooks.aside = () => [setup, para('This is a game. On real roads, keep to the speed limit and drive with care.'), para(...map0())];
+  await shell.start(); if (auto) begin();
 }
-boot().catch(e => { console.error(e); $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });
+boot().catch(e => { console.error(e); shell.fail(); $('cover').hidden = false; $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });

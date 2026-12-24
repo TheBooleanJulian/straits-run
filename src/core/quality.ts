@@ -32,6 +32,10 @@ export function recommended(): Preset {
   const touch = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4;
   return touch ? (cores >= 6 ? 'medium' : 'low') : cores >= 8 ? 'high' : 'medium';
 }
+/** The picture quality and sound level chosen before the shared game shell kept them, if any. */
+export function oldChoices(): { quality?: Preset; volume?: number } {
+  try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return { quality: PRESETS.includes(s.quality) ? s.quality : undefined, volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : undefined }; } catch { return {}; }
+}
 export function loadSettings(): Settings {
   const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: matchMedia('(pointer: coarse)').matches, mirror: true, start: '' };
   try {

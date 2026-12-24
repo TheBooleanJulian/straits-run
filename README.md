@@ -17,9 +17,9 @@ npx wrangler deploy # builds and deploys to Cloudflare Workers
 The start screen and the pause menu show the release number (`version` in `package.json`, raised with each change worth noticing),
 the commit and when it was built, so you can tell whether the newest version is live. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
-Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, H for the horn and high beams, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in the pause menu (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
+Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, H for the horn and high beams, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
-`?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
+`?time=night` (or `morning`, `day`, `sunset`; also in Settings),
 `?traffic=off` (or `light`, `normal`).
 
 ## Safety
@@ -64,11 +64,15 @@ plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of thos
 
 ## Main menu
 
-![The main menu: Drive, Race, Settings, Controls and About beside the car on the road](docs/menu.jpg)
+![The main menu: Drive, Race, Settings, News, How to play and Credits beside the car on the road](docs/menu.jpg)
 
 The menu opens over the car standing on the road. **Start from** and **Time of day** change the scene behind it straight away and are
-remembered; the start places are in `src/game/places.ts`. **Main menu** in the pause menu comes back here, and **Continue driving** carries
-on from the same spot. The view holds still for anyone whose system asks for reduced motion.
+remembered; the start places are in `src/game/places.ts`. **Quit to menu** in the pause menu comes back here, and **Continue**
+carries on from the same spot. The view holds still when Reduce motion is on.
+
+The startup logo, main menu, settings, news and pause menu come from the shell shared by every TheBooleanJulian game.
+Its files are in `public/shell/` and are copies: change them in `thebooleanjulian-games`, never here. To update them, run
+`node shell/copy.mjs <here>/public/shell <here>/src` in that repository. Add an entry to `public/news.json` with every release; a test checks it.
 
 ## Races
 
