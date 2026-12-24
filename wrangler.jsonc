@@ -17,6 +17,7 @@
     "run_worker_first": ["/api/*"]
   },
   // Names and best times are in the shared Supabase project (schema straits_run, thebooleanjulian-db), reached through a Hyperdrive binding called HYPERDRIVE.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "ce32eb46cc48481fa891403b5c109e33", "localConnectionString": "postgres://straits_run_app:local@127.0.0.1:54332/straits_run" }],
   // WorldObject is a shared world, in memory only; DoorObject limits requests per visitor address.
   "durable_objects": { "bindings": [{ "name": "WORLDS", "class_name": "WorldObject" }, { "name": "DOORS", "class_name": "DoorObject" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WorldObject", "DoorObject"] }],

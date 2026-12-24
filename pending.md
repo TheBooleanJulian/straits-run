@@ -178,7 +178,7 @@ Worked on in the pull request "feat: sixty Singapore traffic models" (branch `fe
 - [x] Garage, sparks, airbags, breakdowns, hazard lights, new screen layout, guardrails and tunnel detail (0.19.0, 2026-12-24).
       *Needs Julian:* how often the engine cuts out, how each vehicle drives, the sounds, and the screen on a real phone.
 - [ ] Online, next (docs/plans/2026-12-24-multiplayer-and-leaderboards.md): races against other players, shared traffic, collisions; 
-- [ ] Open the leaderboards: apply the `straits_run` migration, provision the role and Hyperdrive, add the id to `wrangler.jsonc`, then announce them in `news.json`.
+- [x] Leaderboards opened (0.20.1, 2026-12-25): schema `straits_run` applied, Hyperdrive `straits-run-db`.
 - [ ] Airbags cannot be seen from outside (the windows are dark); prime movers are driven without a trailer; two-wheelers cannot fall over.
 - [ ] Car damage, later: more parts that come loose (bumpers do now), and a slower repair.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.

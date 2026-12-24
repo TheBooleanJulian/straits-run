@@ -1,4 +1,6 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.20.1", "type": "release", "version": "0.20.1", "date": "2026-12-25", "title": { "en": "Leaderboards" }, "changes": [
+    { "kind": "new", "text": { "en": "A leaderboard for every race, with your place and the vehicle you used. Choose a name to post your times; you can delete them whenever you like." } } ] },
   { "id": "0.20.0", "type": "release", "version": "0.20.0", "date": "2026-12-24", "title": { "en": "Drive together" }, "changes": [
     { "kind": "new", "text": { "en": "Drive online: one shared Singapore that is always open. See other players' vehicles, names and lights, and where they are on the map." } } ] },
   { "id": "0.19.0", "type": "release", "version": "0.19.0", "date": "2026-12-24", "title": { "en": "The garage" }, "changes": [
