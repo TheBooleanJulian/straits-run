@@ -92,7 +92,8 @@ as long as the game is public; the game's credits link to them. **Keep our own c
 
 All models, textures and sounds are made in code, so there are no asset files to load or license. Engine sound is built from the
 engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `src/audio/synth.ts`, chosen per car in
-`src/vehicle/spec.ts`). The player's car is the Doyoda Aldis, sized like a Corolla Altis.
+`src/vehicle/spec.ts`). The player's car is the Doyoda Aldis, sized and shaped like a Corolla Altis, with no maker's badge;
+`npm run render:car` draws it from four sides without a browser ([before and after the reshape](docs/aldis-reshape.png)).
 
 Traffic has 60 models, ten in each group (saloons and hatchbacks, SUVs, MPVs, vans and pick-ups, lorries, buses), picked from what is
 most common on Singapore's roads. Each is a close look-alike under a made-up name (Doyoda Aldis, Honta Vesel, Tezla Modal Y and so on),

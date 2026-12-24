@@ -5,7 +5,8 @@ import type { VehicleSpec } from './spec.ts';
 /**
  * An original compact saloon, modelled in code, with the proportions of a current Corolla-class saloon (about 4.6 m long, 1.8 m wide,
  * 1.43 m tall, 2.7 m between the axles): a low bonnet, a steep windscreen, the roof's highest point over the front seats, a sloping
- * rear screen and a short boot. Its lamps, grille and badges are our own, so it is no particular maker's car.
+ * rear screen and a short boot. The front and back follow the Corolla Altis (E210): slim swept headlamps, a wide trapezoid lower grille,
+ * and long tail lamps joined by a chrome strip. It carries no maker's badge or name, only the game's own.
  * The nose points along -z and the origin is the centre of mass.
  */
 export class CarModel {
@@ -27,21 +28,48 @@ export class CarModel {
     const glass = new THREE.MeshStandardMaterial({ color: 0x0a0f14, metalness: 0.2, roughness: 0.05 }), dark = new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.75 });
     const rim = new THREE.MeshStandardMaterial({ color: 0xa9afb6, metalness: 0.9, roughness: 0.28 }), rubber = new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.92 });
 
-    // Lower body. Heights are above the ground; stations bunch up round the wheels so the arches are round.
-    const zs = [-h, -h + 0.03, -h + 0.08, -h + 0.16, -h + 0.28, -0.62, -0.3, 0, 0.3, 0.6, h - 0.32, h - 0.18, h - 0.08, h - 0.02, h];
+    // Lower body. Heights are above the ground; stations bunch up at the nose and tail, where the skin curves fastest, and round the wheels so the arches are round.
+    const zs = [-h, -h + 0.02, -h + 0.05, -h + 0.09, -h + 0.14, -h + 0.21, -h + 0.3, -h + 0.42, -0.62, -0.3, 0, 0.3, 0.6, h - 0.42, h - 0.3, h - 0.2, h - 0.12, h - 0.06, h - 0.025, h];
     for (const c of [-wb, wb]) { zs.push(c - R - 0.004, c + R + 0.004); for (let k = 0; k <= 12; k++) zs.push(c - R * Math.cos((k / 12) * Math.PI) * 0.9995); }
     zs.sort((a, b) => a - b);
-    // Bonnet rising to the scuttle, a waistline that climbs gently to the boot, and a boot lid that stays high before the tail drops.
-    const belt = (z: number) => curve([[-h, 0.56], [-h + 0.08, 0.7], [-h + 0.45, 0.78], [-wb, 0.82], [-0.98, 0.9], [-0.6, 0.93], [0.6, 0.96], [wb, 0.99], [h - 0.28, 1.0], [h - 0.06, 0.96], [h, 0.9]], z) + base;
-    const wide = (z: number) => (W / 2) * curve([[-h, 0.8], [-h + 0.1, 0.9], [-h + 0.4, 0.965], [-wb, 0.99], [0, 0.965], [wb, 1], [h - 0.35, 0.975], [h - 0.06, 0.92], [h, 0.87]], z);
-    const rows = zs.map(z => {
+    // A blunt nose rising to a long bonnet, a waistline that climbs gently to the boot, and a squared-off boot lid that drops sharply to the tail, as on the Corolla Altis.
+    const belt = (z: number) => curve([[-h, 0.62], [-h + 0.07, 0.715], [-h + 0.22, 0.765], [-h + 0.5, 0.79], [-wb, 0.82], [-0.98, 0.9], [-0.6, 0.93], [0.6, 0.96], [wb, 0.99], [h - 0.3, 1.0], [h - 0.09, 0.995], [h - 0.025, 0.965], [h, 0.93]], z) + base;
+    const wide = (z: number) => (W / 2) * curve([[-h, 0.79], [-h + 0.05, 0.86], [-h + 0.14, 0.925], [-h + 0.42, 0.97], [-wb, 0.99], [0, 0.965], [wb, 1], [h - 0.35, 0.98], [h - 0.12, 0.95], [h - 0.03, 0.91], [h, 0.88]], z);
+    /** Half a cross-section of the lower body at z, from the sill up and over to the centre of the bonnet or boot. */
+    const prof = (z: number): [number, number][] => {
       const w = wide(z), t = belt(z), near = Math.min(Math.abs(z + wb), Math.abs(z - wb)), flare = 0.028 * Math.exp(-((near / 0.45) ** 2));
       const arch = near < R ? axle + Math.sqrt(R * R - near * near) : -9, sill = base + curve([[-h, 0.24], [-h + 0.2, 0.17], [h - 0.35, 0.18], [h, 0.34]], z), y = (v: number) => Math.max(v, arch);
       const deck = t + curve([[-h, 0.005], [-h + 0.5, 0.035], [-0.6, 0.06], [h - 0.3, 0.03], [h, 0.01]], z);
-      return mirror([[w * 0.95 + flare, y(sill)], [w + flare, y(sill + 0.1)], [w + flare, y(sill + (t - sill) * 0.55)], [w * 0.985 + flare, y(t - 0.09)], [w * 0.955 + flare * 0.6, Math.max(t - 0.025, arch + 0.012)], [w * 0.88, t + 0.006], [w * 0.62, deck], [w * 0.3, deck + 0.012], [0, deck + 0.015]], z);
-    });
+      return [[w * 0.95 + flare, y(sill)], [w + flare, y(sill + 0.1)], [w + flare, y(sill + (t - sill) * 0.55)], [w * 0.985 + flare, y(t - 0.09)], [w * 0.955 + flare * 0.6, Math.max(t - 0.025, arch + 0.012)], [w * 0.88, t + 0.006], [w * 0.62, deck], [w * 0.3, deck + 0.012], [0, deck + 0.015]];
+    };
+    const rows = zs.map(z => mirror(prof(z), z));
     const cap = (row: P[], front: boolean) => { const mid: P = [0, (row[0][1] + row[8][1]) / 2, row[0][2] + (front ? -0.035 : 0.03)], g = new THREE.BufferGeometry(), v: number[] = []; for (let i = 0; i < row.length; i++) { const a = row[i], b = row[(i + 1) % row.length]; v.push(...mid, ...(front ? b : a), ...(front ? a : b)); } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, body); m.castShadow = true; this.group.add(m); };
     this.group.add(skin(rows, () => 0, [body])); cap(rows[0], true); cap(rows[rows.length - 1], false);
+
+    // Where the skin is, so lamps and grilles can lie on it: how far out it is at a height (on the sides), and how far forward or back it reaches at a point seen from the front or back.
+    const outAt = (z: number, yy: number) => { const p = prof(z); let best = 0; for (let i = 0; i < p.length - 1; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1]; if ((yy - ay) * (yy - by) <= 0 && ay !== by) best = Math.max(best, ax + ((bx - ax) * (yy - ay)) / (by - ay)); } return best; };
+    const within = (z: number, x: number, yy: number) => { const p = mirror(prof(z), z); let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if (yi > yy !== yj > yy && x < ((xj - xi) * (yy - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    const faceZ = (front: boolean, x: number, yy: number) => { // on the end cap, which bulges a little in the middle
+      const e = front ? -h : h, p = mirror(prof(e), e), mx = 0, my = (p[0][1] + p[8][1]) / 2;
+      for (let i = 0; i < p.length; i++) { const [ax, ay] = p[i], [bx, by] = p[(i + 1) % p.length], d = (bx - ax) * (my - ay) - (mx - ax) * (by - ay); if (!d) continue;
+        const wa = ((bx - x) * (my - yy) - (mx - x) * (by - yy)) / d, wbb = ((mx - x) * (ay - yy) - (ax - x) * (my - yy)) / d, wm = 1 - wa - wbb; if (wa >= -1e-6 && wbb >= -1e-6 && wm >= -1e-6) return e + (front ? -0.035 : 0.03) * wm; }
+      return e; };
+    const skinZ = (front: boolean, x: number, yy: number) => { const e = front ? -h : h, s = front ? 1 : -1; if (within(e, x, yy)) return faceZ(front, x, yy); let a = e, b = e + s * 0.6; if (!within(b, x, yy)) return b; for (let k = 0; k < 22; k++) { const m = (a + b) / 2; if (within(m, x, yy)) b = m; else a = m; } return b; };
+    /** A thin panel lying on the skin, for one side (sign 1 right, -1 left): at each (u, v) in 0..1 the point gives a place seen from the end ([x, y]) or from the side ([z, y], with side true). */
+    const patch = (at: (u: number, v: number) => { x?: number; z?: number; y: number }, front: boolean, mat: THREE.Material, sign: number, lift = 0.01, nu = 18, nv = 3) => {
+      const v3: number[] = [], idx: number[] = [];
+      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const q = at(i / nu, j / nv), y = q.y;
+        if (q.z !== undefined) v3.push(sign * (outAt(q.z, y) + lift), y, q.z); else v3.push(sign * q.x!, y, skinZ(front, Math.abs(q.x!), y) + (front ? -lift : lift)); }
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, c = a + nv + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v3, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); this.group.add(m); return m; };
+    /** A lamp-shaped band that runs across an end from x0 to the corner (s from 0 to split) and then back along the side for len metres (s from split to 1). */
+    const band = (front: boolean, x0: number, xe: number, len: number, mid: (s: number) => number, thick: (s: number) => number, mat: THREE.Material, sign: number, lift: number, s0 = 0, s1 = 1, split = 0.6) => {
+      const zc = skinZ(front, xe, mid(split)), dz = front ? len : -len;
+      return patch((u, v) => { const s = s0 + (s1 - s0) * u, y = mid(s) + (v - 0.5) * thick(s); return s <= split ? { x: x0 + ((xe - x0) * s) / split, y } : { z: zc + (dz * (s - split)) / (1 - split), y }; }, front, mat, sign, lift, 24); };
+    const trim = new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.6, side: THREE.DoubleSide }), chrome = new THREE.MeshStandardMaterial({ color: 0xc4c9cf, metalness: 0.95, roughness: 0.2, side: THREE.DoubleSide });
+    const mesh = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.85, side: THREE.DoubleSide }), reflector = new THREE.MeshStandardMaterial({ color: 0x9aa2ab, metalness: 0.85, roughness: 0.25, side: THREE.DoubleSide });
+    const redGlass = new THREE.MeshStandardMaterial({ color: 0x3c060c, metalness: 0.3, roughness: 0.15, side: THREE.DoubleSide }), catseye = new THREE.MeshStandardMaterial({ color: 0x6a0e14, roughness: 0.4, side: THREE.DoubleSide });
+    for (const m of [this.head, this.tail, this.white, ...this.amber]) m.side = THREE.DoubleSide;
 
     // Cabin: windscreen, roof, side glass and rear screen in one skin, with painted pillars.
     // Windscreen from the scuttle to just ahead of the driver, roof at its highest over the front seats, then a long rear screen down to a short boot.
@@ -50,20 +78,37 @@ export class CarModel {
     this.group.add(skin(cabin, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j); if (col === 0) return z >= -0.84 && z < 1.12 && z !== 0.2 ? 1 : 0; if (col === 1) return 0; return z < -0.12 || (z >= 0.72 && z < 1.46) ? 1 : 0; }, [body, glass]));
 
     const box = (w: number, hh: number, d: number, x: number, y: number, z: number, mat: THREE.Material, yaw = 0, roll = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); m.position.set(x, base + y, z); m.rotation.set(0, yaw, roll); this.group.add(m); return m; };
-    box(1.18, 0.34, L - 0.36, 0, 0.34, 0, dark); box(W - 0.2, 0.05, L - 0.5, 0, 0.19, 0, dark);
-    box(1.12, 0.2, 0.06, 0, 0.36, -h - 0.02, dark); box(1.02, 0.05, 0.05, 0, 0.6, -h - 0.022, dark); for (const y of [0.31, 0.37, 0.43]) box(1.08, 0.012, 0.02, 0, y, -h - 0.05, rim); box(1.3, 0.035, 0.24, 0, 0.2, -h + 0.06, dark); // grille and splitter
-    box(1.24, 0.17, 0.08, 0, 0.38, h - 0.0, dark); for (const x of [-0.35, -0.12, 0.12, 0.35]) box(0.025, 0.14, 0.14, x, 0.3, h, dark);
-    box(0.5, 0.115, 0.02, 0, 0.7, h + 0.035, new THREE.MeshStandardMaterial({ map: plate(), roughness: 0.5 }));
-    box(1.36, 0.025, 0.12, 0, 1.012, h - 0.12, body); box(1.1, 0.02, 0.03, 0, 0.84, h + 0.02, dark); // lip on the boot and boot trim
-    const pipe = new THREE.CylinderGeometry(0.05, 0.05, 0.16, 16); pipe.rotateX(Math.PI / 2);
+    box(1.18, 0.34, L - 0.36, 0, 0.34, 0, dark); box(W - 0.2, 0.05, L - 0.5, 0, 0.19, 0, dark); box(1.2, 0.03, 0.2, 0, 0.235, -h + 0.08, dark); // underbody and the black lip under the nose
+
+    // Front: slim headlamps that start beside a thin upper grille and sweep up and back round the corners, a light bar along their top edge,
+    // a wide trapezoid lower grille, and black C-shaped intakes in the lower corners. No badge.
+    const lampMid = (s: number) => base + curve([[0, 0.655], [0.6, 0.69], [1, 0.725]], s), lampThick = (s: number) => curve([[0, 0.045], [0.32, 0.105], [0.62, 0.095], [0.88, 0.045], [1, 0.01]], s);
+    const lowWidth = (yy: number) => 0.6 - ((yy - base - 0.27) / 0.23) * 0.17;
+    patch((u, v) => ({ x: (u - 0.5) * 0.7, y: lampMid(0) + (v - 0.5) * 0.05 }), true, trim, 1, 0.008); // upper grille between the lamps
+    patch((u, v) => ({ x: (u - 0.5) * 0.74, y: lampMid(0) + 0.02 + v * 0.012 }), true, chrome, 1, 0.011); // chrome bar along its top
+    patch((u, v) => { const yy = base + 0.27 + v * 0.23; return { x: (u * 2 - 1) * lowWidth(yy), y: yy }; }, true, trim, 1, 0.008, 18, 4); // lower grille
+    for (const y of [0.31, 0.355, 0.4, 0.445]) patch((u, v) => { const yy = base + y + v * 0.014; return { x: (u * 2 - 1) * (lowWidth(yy) - 0.03), y: yy }; }, true, mesh, 1, 0.011);
+    box(0.5, 0.115, 0.02, 0, 0.385, faceZ(true, 0, base + 0.385) - 0.02, new THREE.MeshStandardMaterial({ map: plate(), roughness: 0.5 })); // front number plate on the lower grille
+    // Back: long tail lamps that wrap round onto the wings, joined across the boot lid by a chrome strip, the plate below it, and a black strip and reflectors low on the bumper.
+    const tailMid = (s: number) => base + curve([[0, 0.878], [0.6, 0.872], [1, 0.888]], s), tailThick = (s: number) => curve([[0, 0.06], [0.3, 0.076], [0.62, 0.1], [0.86, 0.06], [1, 0.014]], s);
+    patch((u, v) => ({ x: (u - 0.5) * 0.62, y: tailMid(0) + (v - 0.5) * 0.02 }), false, chrome, 1, 0.011);
+    box(0.58, 0.15, 0.02, 0, 0.74, faceZ(false, 0, base + 0.74) + 0.002, dark); box(0.5, 0.115, 0.02, 0, 0.74, faceZ(false, 0, base + 0.74) + 0.012, new THREE.MeshStandardMaterial({ map: plate(), roughness: 0.5 }));
+    patch((u, v) => ({ x: (u - 0.5) * 1.2, y: base + 0.36 + v * 0.06 }), false, trim, 1, 0.008);
     for (const x of [-1, 1]) {
-      box(0.4, 0.12, 0.1, x * 0.61, 0.6, -h + 0.05, dark, x * -0.32); box(0.3, 0.045, 0.1, x * 0.6, 0.585, -h + 0.035, this.head, x * -0.32); box(0.36, 0.016, 0.1, x * 0.61, 0.652, -h + 0.038, this.head, x * -0.32); // slim lamps under a light bar
-      box(0.15, 0.04, 0.09, x * 0.7, 0.36, -h + 0.04, this.amber[x < 0 ? 0 : 1], x * -0.3);
-      box(0.4, 0.15, 0.06, x * 0.55, 0.85, h - 0.008, dark, x * 0.16); box(0.38, 0.028, 0.07, x * 0.55, 0.912, h + 0.0, this.tail, x * 0.16); box(0.38, 0.028, 0.07, x * 0.55, 0.79, h + 0.0, this.tail, x * 0.16); box(0.05, 0.13, 0.07, x * 0.71, 0.85, h - 0.02, this.tail, x * 0.16); // C-shaped tail lamps
-      box(0.15, 0.06, 0.07, x * 0.59, 0.85, h + 0.0, this.amber[x < 0 ? 0 : 1], x * 0.16); box(0.1, 0.06, 0.07, x * 0.43, 0.85, h + 0.012, this.white, x * 0.16);
-      const mirrorArm = box(0.2, 0.1, 0.13, x * (W / 2 + 0.05), 1.02, -0.8, body); mirrorArm.castShadow = true; box(0.17, 0.075, 0.01, x * (W / 2 + 0.05), 1.02, -0.73, glass);
+      const amber = this.amber[x < 0 ? 0 : 1];
+      band(true, 0.33, 0.7, 0.3, lampMid, s => lampThick(s) + 0.02, trim, x, 0.008); band(true, 0.33, 0.7, 0.3, lampMid, lampThick, reflector, x, 0.012, 0.02, 0.98);
+      band(true, 0.33, 0.7, 0.3, s => lampMid(s) + lampThick(s) / 2 - 0.01, () => 0.012, this.head, x, 0.015, 0.06, 0.92); // light bar
+      band(true, 0.33, 0.7, 0.3, s => lampMid(s) - 0.006, () => 0.04, this.head, x, 0.016, 0.3, 0.44); // projector
+      band(true, 0.33, 0.7, 0.3, s => lampMid(s) - lampThick(s) / 2 + 0.01, () => 0.012, amber, x, 0.016, 0.5, 0.82); // indicator
+      band(true, 0.5, 0.72, 0.12, () => base + 0.41, s => curve([[0, 0.14], [0.5, 0.22], [1, 0.13]], s), trim, x, 0.008, 0, 1, 0.65); // corner intake
+      band(false, 0.31, 0.72, 0.3, tailMid, s => tailThick(s) + 0.016, trim, x, 0.008); band(false, 0.31, 0.72, 0.3, tailMid, tailThick, redGlass, x, 0.012, 0.01, 0.99);
+      band(false, 0.31, 0.72, 0.3, s => tailMid(s) + tailThick(s) / 2 - 0.01, () => 0.014, this.tail, x, 0.016, 0.04, 0.95); // lit strip along the top
+      band(false, 0.31, 0.72, 0.3, tailMid, s => tailThick(s) - 0.02, this.tail, x, 0.016, 0.52, 0.78); // lit block round the corner
+      band(false, 0.31, 0.72, 0.3, s => tailMid(s) - tailThick(s) / 2 + 0.013, () => 0.016, amber, x, 0.016, 0.22, 0.46); // indicator
+      band(false, 0.31, 0.72, 0.3, s => tailMid(s) - tailThick(s) / 2 + 0.013, () => 0.016, this.white, x, 0.016, 0.03, 0.2); // reversing lamp
+      band(false, 0.58, 0.68, 0.01, () => base + 0.44, () => 0.03, catseye, x, 0.01, 0, 1, 0.99); // reflector
+      const mirrorArm = box(0.2, 0.1, 0.13, x * (W / 2 + 0.02), 1.0, -0.86, body); mirrorArm.castShadow = true; box(0.17, 0.075, 0.01, x * (W / 2 + 0.02), 1.0, -0.79, glass); box(0.08, 0.03, 0.06, x * (W / 2 - 0.08), 0.96, -0.88, dark);
       box(0.03, 0.05, 1.7, x * (W / 2 - 0.02), 0.2, 0, dark); for (const z of [0.12, 1.0]) box(0.03, 0.022, 0.17, x * (W / 2 - 0.018), 0.82, z, body); for (const z of [-0.86, 0.2, 1.08]) box(0.012, 0.5, 0.012, x * (W / 2 - 0.022), 0.57, z, dark); // handles and door gaps
-      const p = new THREE.Mesh(pipe, rim); p.position.set(x * 0.5, base + 0.29, h); this.group.add(p);
     }
     const r = spec.wheelRadius, pts = [[r * 0.66, -0.115], [r * 0.93, -0.115], [r, -0.085], [r, 0.085], [r * 0.93, 0.115], [r * 0.66, 0.115]].map(([a, b]) => new THREE.Vector2(a, b));
     const tyre = new THREE.LatheGeometry(pts, 36), ring = new THREE.TorusGeometry(r * 0.67, 0.016, 8, 32), barrel = new THREE.CylinderGeometry(r * 0.66, r * 0.66, 0.2, 28, 1, true), disc = new THREE.CylinderGeometry(r * 0.52, r * 0.52, 0.03, 24), hub = new THREE.CylinderGeometry(0.045, 0.055, 0.05, 12), spoke = new THREE.BoxGeometry(0.03, 0.034, r * 0.62);
