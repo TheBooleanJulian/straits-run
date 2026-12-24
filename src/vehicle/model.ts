@@ -90,6 +90,12 @@ export class CarModel {
     const cz = [-0.98, -0.84, -0.6, -0.36, -0.12, 0.08, 0.2, 0.28, 0.5, 0.72, 0.92, 1.12, 1.3, 1.46], roofline = (z: number) => base + curve([[-0.98, 0.92], [-0.12, 1.42], [0.3, 1.435], [0.66, 1.41], [1.46, 1.0]], z);
     const cabin = cz.map(z => { const top = roofline(z), sill = belt(z) - 0.012, k = Math.min(1, Math.max(0, (top - sill) / 0.5)), foot = W / 2 - 0.11 - 0.05 * Math.max(0, z - 0.6), wt = foot - 0.19 * k - 0.02; return mirror([[foot, sill], [wt + 0.02, top - 0.035], [wt - 0.05, top], [wt * 0.5, top + 0.02], [0, top + 0.026]], z); });
     this.group.add(skin(cabin, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j); if (col === 0) return z >= -0.84 && z < 1.12 && z !== 0.2 ? 1 : 0; if (col === 1) return 0; return z < -0.12 || (z >= 0.72 && z < 1.46) ? 1 : 0; }, [body, glass]));
+    // The cabin from inside, for the driver's-seat view: trimmed A, B and C pillars and a roof lining, a little inside the outer skin, open where the glass is.
+    const inner = cz.map(z => { const top = roofline(z), sill = belt(z) - 0.012, k = Math.min(1, Math.max(0, (top - sill) / 0.5)), foot = W / 2 - 0.11 - 0.05 * Math.max(0, z - 0.6) - 0.035, wt = foot - 0.19 * k - 0.02;
+      return mirror([[foot, sill - 0.01], [wt + 0.015, top - 0.06], [wt - 0.06, top - 0.03], [wt * 0.5, top - 0.012], [0, top - 0.008]], z); });
+    const pillarTrim = new THREE.MeshLambertMaterial({ color: 0x3a3b3f, side: THREE.DoubleSide }), roofLining = new THREE.MeshLambertMaterial({ color: 0xc4c0b8, side: THREE.DoubleSide }), open = new THREE.MeshBasicMaterial({ visible: false });
+    const shell = skin(inner, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j), glassAt = z < -0.12 || (z >= 0.72 && z < 1.46); if (col === 0) return z >= -0.84 && z < 1.12 && z !== 0.2 ? 2 : 0; if (col === 1) return z < -0.12 || z >= 0.72 ? 0 : 1; return glassAt ? 2 : 1; }, [pillarTrim, roofLining, open]);
+    shell.castShadow = false;
 
     const box = (w: number, hh: number, d: number, x: number, y: number, z: number, mat: THREE.Material, yaw = 0, roll = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); m.position.set(x, base + y, z); m.rotation.set(0, yaw, roll); this.group.add(m); return m; };
     this.floor = [box(1.18, 0.34, L - 0.36, 0, 0.34, 0, dark), box(W - 0.2, 0.05, L - 0.5, 0, 0.19, 0, dark)]; box(1.2, 0.03, 0.2, 0, 0.235, -h + 0.08, dark); // underbody and the black lip under the nose
@@ -137,7 +143,7 @@ export class CarModel {
     // Soft contact shadow, so the car sits on the road even with shadows turned off.
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.9, L + 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: contact(), transparent: true, depthWrite: false, color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.position.y = base + 0.035; blob.renderOrder = 1; this.group.add(blob);
     this.beam.position.set(0, base + 0.7, -h + 0.1); this.beam.target.position.set(0, base - 0.4, -h - 22); this.beam.visible = false; this.group.add(this.beam, this.beam.target);
-    this.interior = new Interior(spec); this.group.add(this.interior.group);
+    this.interior = new Interior(spec); this.interior.group.add(shell); this.group.add(this.interior.group);
     // Remember the shapes a dent can change: skinned panels are in the car's own axes; boxes, lamps and pipes move as a whole.
     for (const o of this.group.children) { if (!(o instanceof THREE.Mesh) || o === blob) continue; const p = o.geometry.attributes.position as THREE.BufferAttribute;
       if (o.position.lengthSq() === 0 && !(o.geometry instanceof THREE.BoxGeometry)) { o.geometry = o.geometry.clone(); const g = o.geometry; this.panels.push({ g, first: Float32Array.from((g.attributes.position as THREE.BufferAttribute).array), push: new Float32Array(p.count * 3) }); }
