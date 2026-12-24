@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.15.0", "type": "release", "version": "0.15.0", "date": "2026-12-24", "title": { "en": "More ways between expressways" }, "changes": [
+    { "kind": "new", "text": { "en": "Five more links between expressways, by real streets: AYE and MCE to CTE, ECP to PIE both ways, and PIE to TPE." } },
+    { "kind": "fixed", "text": { "en": "CTE northbound exit 8B has its way back again." } } ] },
   { "id": "0.14.0", "type": "release", "version": "0.14.0", "date": "2026-12-24", "title": { "en": "Heavy vehicles and heavier crashes" }, "changes": [
     { "kind": "new", "text": { "en": "Tippers, tankers, tow trucks, fire engines, ambulances and school buses join the traffic." } },
     { "kind": "new", "text": { "en": "Buses show the number of a real service that uses the road they are on." } },
