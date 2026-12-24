@@ -17,10 +17,11 @@ export const SOFT = 0.8;
  * Records a knock: (dvx, dvz) is how the body's velocity changed in the step, in the world; yaw is its heading (forward is
  * (-sin yaw, -cos yaw)); length is the body's length. Returns true if it left a mark.
  */
-export function knock(d: Dents, dvx: number, dvz: number, yaw: number, length: number): boolean {
-  const dv = Math.hypot(dvx, dvz), severity = dv - SOFT; if (severity <= 0) return false;
+export function knock(d: Dents, dvx: number, dvz: number, yaw: number, length: number, mass = 1500): boolean {
+  // A heavy vehicle hardly slows when a car runs into it, but the metal takes the same blow, so its change of speed counts for more.
+  const dv = Math.hypot(dvx, dvz), severity = dv * Math.max(1, mass / 1500) ** 0.8 - SOFT; if (severity <= 0) return false;
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), ix = -dvx / dv, iz = -dvz / dv, along = ix * fx + iz * fz, across = ix * -fz + iz * fx; // where the blow came from: +along the nose, +across the right
-  const most = Math.min(0.55, length * 0.12), depth = Math.min(0.14, 0.016 * severity);
+  const most = Math.min(mass > 4000 ? 0.75 : 0.55, length * 0.12), depth = Math.min(0.14, 0.016 * severity);
   if (Math.abs(along) > 0.45) { const lean = Math.max(-1, Math.min(1, across * 2));
     if (along > 0) { d.front = Math.min(most, d.front + depth * 2.2 * along); d.frontLean = d.frontLean * 0.6 + lean * 0.4; }
     else { d.rear = Math.min(most, d.rear + depth * 2.2 * -along); d.rearLean = d.rearLean * 0.6 + lean * 0.4; } }

@@ -2,14 +2,17 @@ import * as THREE from 'three';
 import { build, buildTrailer, type Panel, type Shape } from './bodies.ts';
 import { CONTAINERS, DESIGNS, TRAILERS, type Design, type Group } from './designs.ts';
 import type { Vehicle } from './traffic.ts';
+import { at, tube } from './round.ts';
 import { isOn } from './temper.ts';
+import { SIGNS } from './services.ts';
+import { NUMBER } from './buses.ts';
 import { pool } from '../core/glow.ts';
 import { RICH } from '../core/surface.ts';
 
 const COMMON = [0xe8e9e8, 0xe8e9e8, 0xe8e9e8, 0xaeb3b8, 0xaeb3b8, 0x55595e, 0x1a1c1f, 0x1a1c1f, 0x7d1518, 0x24416e, 0x5b4a3a], WORK = [0xeeeeea, 0xeeeeea, 0xeeeeea, 0xb9bdc0];
 const TINTS: Record<Group, number[]> = { saloon: COMMON, suv: COMMON, mpv: COMMON, van: WORK, lorry: WORK, bus: [0x4a9e3c], moto: COMMON, cycle: COMMON, pmd: COMMON };
 
-/** The sign on a taxi's roof. It is drawn white on black and lit green or red by the vehicle's colour. */
+/** The front of a taxi's roof sign, white on black, lit green or red by the vehicle's colour. The rest of the sign is the taxi's own colour. */
 function taxiSign(): THREE.Texture { const c = document.createElement('canvas'); c.width = 128; c.height = 48; const g = c.getContext('2d')!; g.fillStyle = '#101010'; g.fillRect(0, 0, 128, 48); g.fillStyle = '#ffffff'; g.font = "700 34px 'Chakra Petch', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TAXI', 64, 26); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 /** Where a taxi's roof is highest, as a fraction from the nose and a height. */
 function roofTop(d: Design): [number, number] { const b = d.body; if (b.type !== 'car') return [0.5, 1.5]; return b.roof.reduce((best, k) => (k[1] > best[1] ? k : best), [0.5, 0] as [number, number]); }
@@ -31,6 +34,24 @@ function plateSheet(): THREE.Texture {
     const text = `S${pick(letters)}${pick(letters)} ${1 + Math.floor(rnd() * 9998)} ${pick(letters)}`; g.fillStyle = '#f0f0f0'; g.font = '700 74px "IBM Plex Sans", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, y + 66, 470); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+/** Every bus sign, one under another: the service number on the left, where it goes on the right, in amber dots of light on black. */
+function signSheet(): THREE.Texture {
+  const c = document.createElement('canvas'), row = 36; c.width = 384; c.height = row * SIGNS.length; const g = c.getContext('2d')!; g.fillStyle = '#080604'; g.fillRect(0, 0, c.width, c.height); g.textBaseline = 'middle';
+  SIGNS.forEach((s, i) => { const y = i * row + row / 2 + 2; g.fillStyle = '#ffb02a'; if (s.no) { g.textAlign = 'center'; g.font = '700 32px "Chakra Petch", Arial, sans-serif'; g.fillText(s.no, c.width * NUMBER * 0.5, y, c.width * NUMBER - 12); g.font = '600 24px "Chakra Petch", Arial, sans-serif'; g.fillText(s.text, c.width * (1 + NUMBER) * 0.5, y, c.width * (1 - NUMBER) - 14); } else { g.textAlign = 'center'; g.font = '700 28px "Chakra Petch", Arial, sans-serif'; g.fillText(s.text, c.width / 2, y, c.width - 20); } });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+/** The advertisements: the space is for sale, and this says whom to ask. */
+const ADS = 3;
+function adSheet(): THREE.Texture {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256 * ADS; const g = c.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle';
+  ([['#05060d', '#19e6ff', '#e8ecff'], ['#ffd23c', '#14161c', '#14161c'], ['#c81e5a', '#ffffff', '#ffe3ee']] as const).forEach(([back, big, small], i) => { const y = i * 256; g.fillStyle = back; g.fillRect(0, y, 1024, 256); g.fillStyle = big; g.fillRect(0, y + 236, 1024, 20); g.font = '700 118px "Chakra Petch", Arial, sans-serif'; g.fillText('YOUR AD HERE', 512, y + 92, 980); g.fillStyle = small; g.font = '600 54px "Chakra Petch", Arial, sans-serif'; g.fillText('Contact TheBooleanJulian', 512, y + 184, 940); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+/** A material that shows one row of a sheet, picked per vehicle by the `row` attribute (counted from 0; below 0 hides it). */
+function rowMaterial(m: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial, rows: number, key: string): THREE.Material {
+  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float row;').replace('#include <uv_vertex>', `#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.y = (vMapUv.y * 0.98 + 0.01 + ${rows - 1}.0 - max(row, 0.0)) / ${rows}.0;\n#endif`).replace('#include <project_vertex>', 'if (row < -0.5) transformed = vec3(0.0);\n#include <project_vertex>'); };
+  m.customProgramCacheKey = () => `rows-${key}`; return m;
+}
 /** A material that reads one plate from the sheet, picked per vehicle by the `plate` attribute. */
 function plateMaterial(): THREE.Material {
   const m = new THREE.MeshStandardMaterial({ map: plateSheet(), roughness: 0.5, side: THREE.DoubleSide });
@@ -42,18 +63,19 @@ function plateMaterial(): THREE.Material {
 /**
  * Bends each instance by its dents (see dents.ts), in the vertex shader, so a crushed vehicle costs no more to draw than a whole one.
  * dent: front and rear crush in metres, and which side of each took more; flank: left push and where along, right push and where;
+ * give: glass, lamps and trim give a little less than the panel they sit on, so the panel never comes through them.
  * size: half length and half width. The body's own axes: -z forward, +x right.
  */
-const BEND = `
+const BEND = (give: string) => `
 float hl = max(size.x, 0.5), hw = max(size.y, 0.3), zone = min(1.1, hl * 0.45);
 float dF = transformed.z + hl, dR = hl - transformed.z;
 if (dent.x > 0.0 && dF < zone) { float t = dF / zone, sd = clamp(1.0 + dent.z * sign(transformed.x) * 0.65, 0.35, 1.65), w = pow(1.0 - t, 1.3) * sd;
-  transformed.z += dent.x * w; transformed.x *= 1.0 + 0.06 * dent.x * w; transformed.y += 0.18 * dent.x * sin(t * 3.14159) * step(0.75, transformed.y); }
+  transformed.z += dent.x * w * ${give}; transformed.x *= 1.0 + 0.06 * dent.x * w; transformed.y += 0.18 * dent.x * sin(t * 3.14159) * step(0.75, transformed.y); }
 if (dent.y > 0.0 && dR < zone) { float t = dR / zone, sd = clamp(1.0 + dent.w * sign(transformed.x) * 0.65, 0.35, 1.65), w = pow(1.0 - t, 1.3) * sd;
-  transformed.z -= dent.y * w; transformed.x *= 1.0 + 0.06 * dent.y * w; transformed.y += 0.15 * dent.y * sin(t * 3.14159) * step(0.75, transformed.y); }
+  transformed.z -= dent.y * w * ${give}; transformed.x *= 1.0 + 0.06 * dent.y * w; transformed.y += 0.15 * dent.y * sin(t * 3.14159) * step(0.75, transformed.y); }
 float nearL = clamp(1.0 - (transformed.x + hw) / 0.7, 0.0, 1.0), nearR = clamp(1.0 - (hw - transformed.x) / 0.7, 0.0, 1.0);
-if (flank.x > 0.0) transformed.x += flank.x * nearL * exp(-pow((transformed.z - flank.y) / 0.95, 2.0));
-if (flank.z > 0.0) transformed.x -= flank.z * nearR * exp(-pow((transformed.z - flank.w) / 0.95, 2.0));
+if (flank.x > 0.0) transformed.x += ${give} * flank.x * nearL * exp(-pow((transformed.z - flank.y) / 0.95, 2.0));
+if (flank.z > 0.0) transformed.x -= ${give} * flank.z * nearR * exp(-pow((transformed.z - flank.w) / 0.95, 2.0));
 `;
 /** Turns the wheels: every point on one (hub: its axle's height and place along the body) goes round by the vehicle's spin, in radians. */
 const HUB = 'float hubC = cos(spin), hubS = sin(spin);';
@@ -66,7 +88,7 @@ export function bumperTops(d: Design): [number, number] {
 }
 function bendable(m: THREE.Material, key: string) {
   const before = m.onBeforeCompile.bind(m);
-  m.onBeforeCompile = (sh, r) => { before(sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 dent;\nattribute vec4 flank;\nattribute vec2 size;\nattribute vec2 lost;\nvarying vec3 vBody;\nvarying vec2 vLost;\nvarying float vEnd;' + (key === 'trim' ? '\nattribute vec2 hub;\nattribute float spin;' : '')).replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n${LOST_V}\n${key === 'trim' ? 'if (hub.x > 0.0) { vec2 o = transformed.yz - hub; transformed.yz = hub + vec2(o.x * hubC - o.y * hubS, o.x * hubS + o.y * hubC); }' : ''}\n${BEND}\n#endif`);
+  m.onBeforeCompile = (sh, r) => { before(sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 dent;\nattribute vec4 flank;\nattribute vec2 size;\nattribute vec2 lost;\nvarying vec3 vBody;\nvarying vec2 vLost;\nvarying float vEnd;' + (key === 'trim' ? '\nattribute vec2 hub;\nattribute float spin;' : '')).replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n${LOST_V}\n${key === 'trim' ? 'if (hub.x > 0.0) { vec2 o = transformed.yz - hub; transformed.yz = hub + vec2(o.x * hubC - o.y * hubS, o.x * hubS + o.y * hubC); }' : ''}\n${BEND(key === 'paint' ? '1.0' : '0.9')}\n#endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBody;\nvarying vec2 vLost;\nvarying float vEnd;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${LOST}`).replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing && vLost.x + vLost.y > 0.0) diffuseColor.rgb *= 0.05;');
     if (key === 'trim') sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n${HUB}\nif (hub.x > 0.0) objectNormal.yz = vec2(objectNormal.y * hubC - objectNormal.z * hubS, objectNormal.y * hubS + objectNormal.z * hubC);\n#endif`); };
   const old = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => `${old()}-bend-${key}`;
@@ -76,10 +98,10 @@ function glazed(m: THREE.Material) {
   if (!RICH.on) return; m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float glass = step(vColor.r * 2.2, vColor.b) * step(vColor.b, 0.02), shiny = step(0.5, vColor.b) * step(vColor.r, vColor.b * 0.97); float roughnessFactor = mix(mix(roughness, 0.05, glass), 0.18, shiny);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(metalness, 0.9, shiny);'); };
 }
 /** Gives a geometry the dent attributes it needs to be drawn with a bendable material (all zero: not bent). */
-function unbent(g: THREE.BufferGeometry, room: number) { g.setAttribute('dent', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); g.setAttribute('flank', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2)); g.setAttribute('spin', new THREE.InstancedBufferAttribute(new Float32Array(room), 1).setUsage(THREE.DynamicDrawUsage)); }
+function unbent(g: THREE.BufferGeometry, room: number) { g.setAttribute('lost', new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2)); g.setAttribute('dent', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); g.setAttribute('flank', new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2)); g.setAttribute('spin', new THREE.InstancedBufferAttribute(new Float32Array(room), 1).setUsage(THREE.DynamicDrawUsage)); }
 
 /** The instanced meshes for one version of one model. */
-interface Kit { meshes: THREE.InstancedMesh[]; paint: THREE.InstancedMesh; tail: THREE.InstancedMesh; plate?: THREE.InstancedMesh; dent: THREE.InstancedBufferAttribute; flank: THREE.InstancedBufferAttribute; size: THREE.InstancedBufferAttribute; lost: THREE.InstancedBufferAttribute; /** How far round the wheels are, in radians. */ spin: THREE.InstancedBufferAttribute }
+interface Kit { meshes: THREE.InstancedMesh[]; paint: THREE.InstancedMesh; tail: THREE.InstancedMesh; plate?: THREE.InstancedMesh; sign?: THREE.InstancedMesh; ad?: THREE.InstancedMesh; dent: THREE.InstancedBufferAttribute; flank: THREE.InstancedBufferAttribute; size: THREE.InstancedBufferAttribute; lost: THREE.InstancedBufferAttribute; /** How far round the wheels are, in radians. */ spin: THREE.InstancedBufferAttribute }
 
 /** Draws every traffic vehicle: each of the sixty models has a handful of instanced meshes, hidden while none of it is on the road. The few
  * vehicles nearest the camera are drawn from a detailed version of their model, with wrapped lamps, grilles, plates and spoked wheels. */
@@ -94,23 +116,24 @@ export class Fleet {
   private glare: THREE.InstancedMesh;
   private shade: THREE.InstancedMesh; private beam: THREE.InstancedMesh; private blink: THREE.InstancedMesh; private headMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); private dark = 0;
   /** Semi-trailers by container size, and the taxis' roof signs. */
-  private trailers = new Map<20 | 40, { meshes: THREE.InstancedMesh[]; paint: THREE.InstancedMesh; tail: THREE.InstancedMesh }>(); private signs: THREE.InstancedMesh;
+  private trailers = new Map<20 | 40, { meshes: THREE.InstancedMesh[]; paint: THREE.InstancedMesh; tail: THREE.InstancedMesh }>(); private signs: THREE.InstancedMesh; private signBox: THREE.InstancedMesh;
 
   constructor(most: number) {
     // Double-sided, so a panel built facing the wrong way still shows; the models are small enough that it costs little.
     const side = THREE.DoubleSide, paint = RICH.on ? new THREE.MeshPhysicalMaterial({ metalness: 0.25, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.05, side }) : new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.35, side }), trim = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.45, side }), tail = new THREE.MeshBasicMaterial({ side });
     this.headMat.side = side; glazed(trim);
-    const plates = plateMaterial(); bendable(paint, 'paint'); bendable(trim, 'trim'); bendable(tail, 'tail'); bendable(this.headMat, 'head'); bendable(plates, 'plate');
+    const plates = plateMaterial(); bendable(paint, 'paint'); bendable(trim, 'trim'); bendable(tail, 'tail'); bendable(this.headMat, 'head'); bendable(plates, 'plate'); const busSigns = rowMaterial(new THREE.MeshBasicMaterial({ map: signSheet(), color: new THREE.Color(1.5, 1.5, 1.5), side }), SIGNS.length, 'sign'), adverts = rowMaterial(new THREE.MeshStandardMaterial({ map: adSheet(), roughness: 0.6, side }), ADS, 'ad'); bendable(busSigns, 'sign'); bendable(adverts, 'ad');
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, shadow: boolean, room = most) => { const o = new THREE.InstancedMesh(g, m, room); o.frustumCulled = false; o.castShadow = shadow; if (shadow) m.shadowSide = THREE.DoubleSide; /* the bodies have no floor, so tops must cast too */ o.count = 0; o.visible = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(o); return o; };
     const kit = this.kit = (s: Shape, room: number): Kit => {
       // One set of dent attributes, shared by every part of this kit.
       const dent = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(THREE.DynamicDrawUsage), flank = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(THREE.DynamicDrawUsage), size = new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2).setUsage(THREE.DynamicDrawUsage);
       const lost = new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2).setUsage(THREE.DynamicDrawUsage);
-      for (const g of [s.paint, s.trim, s.tail, s.head, s.plate]) if (g) { g.setAttribute('lost', lost); g.setAttribute('dent', dent); g.setAttribute('flank', flank); g.setAttribute('size', size); }
+      for (const g of [s.paint, s.trim, s.tail, s.head, s.plate, s.sign, s.ad]) if (g) { g.setAttribute('lost', lost); g.setAttribute('dent', dent); g.setAttribute('flank', flank); g.setAttribute('size', size); }
       const spin = new THREE.InstancedBufferAttribute(new Float32Array(room), 1).setUsage(THREE.DynamicDrawUsage); s.trim.setAttribute('spin', spin);
       const p = inst(s.paint, paint, true, room), t = inst(s.tail, tail, false, room); for (const o of [p, t]) o.setColorAt(0, new THREE.Color());
       const k: Kit = { paint: p, tail: t, meshes: [p, inst(s.trim, trim, true, room), t, inst(s.head, this.headMat, false, room)], dent, flank, size, lost, spin };
-      if (s.plate) { s.plate.setAttribute('plate', new THREE.InstancedBufferAttribute(new Float32Array(room), 1).setUsage(THREE.DynamicDrawUsage)); k.plate = inst(s.plate, plates, false, room); k.meshes.push(k.plate); } return k; };
+      if (s.plate) { s.plate.setAttribute('plate', new THREE.InstancedBufferAttribute(new Float32Array(room), 1).setUsage(THREE.DynamicDrawUsage)); k.plate = inst(s.plate, plates, false, room); k.meshes.push(k.plate); }
+      for (const [name, mat] of [['sign', busSigns], ['ad', adverts]] as const) { const g = s[name]; if (!g) continue; g.setAttribute('row', new THREE.InstancedBufferAttribute(new Float32Array(room), 1).setUsage(THREE.DynamicDrawUsage)); k.meshes.push((k[name] = inst(g, mat, false, room))); } return k; };
     for (const d of DESIGNS) { const room = d.group === 'lorry' || d.group === 'bus' ? Math.ceil(most / 2) : most, body = d.body.type === 'car' ? { ...d.body, ev: d.power === 'ev' } : d.body;
       this.sets.set(d, { far: kit(build(body), room), near: null, room: Math.min(room, 6), tints: (d.tints ?? TINTS[d.group]).map(c => new THREE.Color(c)) }); }
     const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), ground = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
@@ -120,7 +143,9 @@ export class Fleet {
     this.shade.renderOrder = this.beam.renderOrder = 1;
     for (const box of [20, 40] as const) { const s = buildTrailer(TRAILERS[box]), room = Math.ceil(most / 3); for (const g of [s.paint, s.trim, s.tail, s.head]) unbent(g, room); const p = inst(s.paint, paint, true, room), t = inst(s.tail, tail, false, room); for (const o of [p, t]) o.setColorAt(0, new THREE.Color());
       this.trailers.set(box, { paint: p, tail: t, meshes: [p, inst(s.trim, trim, true, room), t, inst(s.head, this.headMat, false, room)] }); }
-    this.signs = inst(new THREE.BoxGeometry(0.62, 0.2, 0.26), new THREE.MeshBasicMaterial({ map: taxiSign(), toneMapped: false }), false, Math.ceil(most / 4)); this.signs.setColorAt(0, new THREE.Color());
+    // A taxi's roof sign: a rounded block in the taxi's own colour, with the lit word on its front face only.
+    this.signs = inst(new THREE.PlaneGeometry(0.56, 0.155).rotateY(Math.PI).rotateX(0.12).translate(0, 0, -0.1385), new THREE.MeshBasicMaterial({ map: taxiSign(), toneMapped: false }), false, Math.ceil(most / 4)); this.signs.setColorAt(0, new THREE.Color());
+    const block = tube([at(0, 0, -0.045, 0.31, 0.1), at(0, -0.01, 0.07, 0.29, 0.085)], 20, 1, 6, 0.9); this.signBox = inst(block, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.2 }), true, Math.ceil(most / 4)); this.signBox.setColorAt(0, new THREE.Color());
   }
   /** A vehicle's body colour. */
   paintOf(a: Vehicle, c = new THREE.Color()): THREE.Color { const t = this.sets.get(a.model)?.tints; return a.racer ? c.setHex(a.racer.paint) : a.taxi ? c.setHex(a.taxi.paint) : t ? c.copy(t[Math.floor(((a.tint * 9973) % 1) * t.length)]) : c.setHex(0xcccccc); }
@@ -133,17 +158,20 @@ export class Fleet {
     const used = new Map<Kit, number>(), hauled = new Map<20 | 40, number>(), local = new THREE.Matrix4(), q2 = new THREE.Quaternion(); let cabs = 0;
     for (const a of cars) {
       const set = this.sets.get(a.model); if (!set) continue; if (close.has(a) && !set.near) this.wanted.add(a.model); const o = close.has(a) && set.near && (used.get(set.near) ?? 0) < set.near.paint.instanceMatrix.count ? set.near : set.far; const n = used.get(o) ?? 0; if (n >= o.paint.instanceMatrix.count) continue; used.set(o, n + 1);
-      e.set(a.pitch, a.yaw, a.roll); q.setFromEuler(e); const x = a.x - a.vx * back, z = a.z - a.vz * back, fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
+      // Traffic nods too: a little nose-down under braking, nose-up pulling away. Slowly for heavy vehicles.
+      { const to = a.loose ? 0 : Math.max(-0.016, Math.min(0.011, (a.braking ? Math.min(a.accel, -1.5) : a.accel) * 0.0045)), was = a.nod ?? 0; a.nod = was + (to - was) * (a.kind.slow ? 0.05 : 0.1); }
+      e.set(a.pitch + a.nod!, a.yaw, a.roll); q.setFromEuler(e); const x = a.x - a.vx * back, z = a.z - a.vz * back, fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
       m.compose(v.set(x, a.y, z), q, one); for (const g of o.meshes) g.setMatrixAt(n, m);
       // The model was picked from the first digits of tint; the paint comes from later ones, so the two do not go together.
       o.paint.setColorAt(n, this.paintOf(a, c));
       const dn = a.dents; o.dent.setXYZW(n, dn?.front ?? 0, dn?.rear ?? 0, dn?.frontLean ?? 0, dn?.rearLean ?? 0); o.flank.setXYZW(n, dn?.left ?? 0, dn?.leftAt ?? 0, dn?.right ?? 0, dn?.rightAt ?? 0); o.size.setXY(n, a.length / 2, a.width / 2); { const top = dn && (dn.frontOff || dn.rearOff) ? bumperTops(a.model) : null; o.lost.setXY(n, top && dn!.frontOff ? top[0] : 0, top && dn!.rearOff ? top[1] : 0); } const rolled = (a.rolled ?? 0) - a.speed * back; o.spin.setX(n, -(rolled / a.model.body.r) % (2 * Math.PI));
       if (o.plate) (o.plate.geometry.attributes.plate as THREE.InstancedBufferAttribute).setX(n, Math.floor(((a.tint * 7919 + a.id * 0.618) % 1) * PLATES));
+      if (o.sign) (o.sign.geometry.attributes.row as THREE.InstancedBufferAttribute).setX(n, a.sign ?? SIGNS.length - 1); if (o.ad) (o.ad.geometry.attributes.row as THREE.InstancedBufferAttribute).setX(n, (a.ad ?? 0) - 1);
       o.tail.setColorAt(n, a.braking ? c.setRGB(1.7, 0.02, 0.03) : c.setRGB(0.22 + this.dark * 0.8, 0.01, 0.015));
       // A taxi's roof sign: green while it's free, red once it's hired.
-      if (a.taxi && cabs < this.signs.instanceMatrix.count) { const [at, top] = roofTop(a.model); local.makeTranslation(0, top + 0.1, -a.length / 2 + a.length * at); this.signs.setMatrixAt(cabs, local.premultiply(m)); this.signs.setColorAt(cabs++, a.taxi.hired ? c.setRGB(2.4, 0.15, 0.1) : c.setRGB(0.15, 2.4, 0.4)); }
+      if (a.taxi && cabs < this.signs.instanceMatrix.count) { const [at, top] = roofTop(a.model); local.makeTranslation(0, top + 0.1, -a.length / 2 + a.length * at); this.signs.setMatrixAt(cabs, local.premultiply(m)); this.signBox.setMatrixAt(cabs, local); this.signBox.setColorAt(cabs, this.paintOf(a, c)); this.signs.setColorAt(cabs++, a.taxi.hired ? c.setRGB(2.4, 0.15, 0.1) : c.setRGB(0.15, 2.4, 0.4)); }
       // A prime mover's trailer, posed where the traffic dragged it.
-      const tr = a.trailer, h = tr ? this.trailers.get(tr.box) : undefined; if (tr && h) { const k = hauled.get(tr.box) ?? 0; if (k < h.paint.instanceMatrix.count) { hauled.set(tr.box, k + 1); e.set(tr.pitch, tr.yaw, 0); q2.setFromEuler(e);
+      const tr = a.trailer, h = tr ? this.trailers.get(tr.box) : undefined; if (tr && h) { const k = hauled.get(tr.box) ?? 0; if (k < h.paint.instanceMatrix.count) { hauled.set(tr.box, k + 1); { const td = tr.dents; for (const g of h.meshes) { const q = g.geometry.attributes as Record<string, THREE.InstancedBufferAttribute>; q.dent.setXYZW(k, td?.front ?? 0, td?.rear ?? 0, td?.frontLean ?? 0, td?.rearLean ?? 0); q.flank.setXYZW(k, td?.left ?? 0, td?.leftAt ?? 0, td?.right ?? 0, td?.rightAt ?? 0); q.size.setXY(k, TRAILERS[tr.box].L / 2, TRAILERS[tr.box].W / 2); q.dent.needsUpdate = q.flank.needsUpdate = q.size.needsUpdate = true; } } e.set(tr.pitch, tr.yaw, 0); q2.setFromEuler(e);
         local.compose(v.set(tr.x - tr.vx * back, tr.y, tr.z - tr.vz * back), q2, one); for (const g of h.meshes) g.setMatrixAt(k, local); (h.meshes[1].geometry.attributes.spin as THREE.InstancedBufferAttribute).setX(k, -(rolled / TRAILERS[tr.box].r) % (2 * Math.PI)); h.paint.setColorAt(k, c.setHex(CONTAINERS[Math.floor(((a.tint * 6151) % 1) * CONTAINERS.length)])); h.tail.setColorAt(k, a.braking ? c.setRGB(1.7, 0.02, 0.03) : c.setRGB(0.22 + this.dark * 0.8, 0.01, 0.015));
         this.shade.setMatrixAt(all++, local.compose(v.set(tr.x, tr.y + 0.03, tr.z), q2, s.set(TRAILERS[tr.box].W * 1.3, 1, TRAILERS[tr.box].L * 1.1))); } }
       const small = a.kind.id === 'motorcycle' || a.kind.id === 'bicycle' || a.kind.id === 'pmd';
@@ -159,10 +187,10 @@ export class Fleet {
         const d = a.length / 2 + 12; if (lit < this.beam.instanceMatrix.count) this.beam.setMatrixAt(lit++, m.compose(v.set(x + fx * d, a.y + 0.05, z + fz * d), q, s.set(7, 1, 26))); }
       if (this.dark > 0 && a.kind.id !== 'bicycle') { const d = a.length / 2 + (small ? 5 : 7); this.beam.setMatrixAt(lit++, m.compose(v.set(x + fx * d, a.y + 0.04 + Math.sin(a.pitch) * d, z + fz * d), q, small ? s.set(2.6, 1, 10) : s.set(6, 1, 17))); }
     }
-    for (const set of this.sets.values()) for (const o of set.near ? [set.far, set.near] : [set.far]) { const n = used.get(o) ?? 0; for (const g of o.meshes) { g.count = n; g.visible = n > 0; if (n) { g.instanceMatrix.needsUpdate = true; if (g.instanceColor) g.instanceColor.needsUpdate = true; } } if (n && o.plate) o.plate.geometry.attributes.plate.needsUpdate = true; if (n) o.dent.needsUpdate = o.flank.needsUpdate = o.size.needsUpdate = o.lost.needsUpdate = o.spin.needsUpdate = true; }
+    for (const set of this.sets.values()) for (const o of set.near ? [set.far, set.near] : [set.far]) { const n = used.get(o) ?? 0; for (const g of o.meshes) { g.count = n; g.visible = n > 0; if (n) { g.instanceMatrix.needsUpdate = true; if (g.instanceColor) g.instanceColor.needsUpdate = true; } } if (n && o.plate) o.plate.geometry.attributes.plate.needsUpdate = true; if (n) for (const g of [o.sign, o.ad]) if (g) g.geometry.attributes.row.needsUpdate = true; if (n) o.dent.needsUpdate = o.flank.needsUpdate = o.size.needsUpdate = o.lost.needsUpdate = o.spin.needsUpdate = true; }
     const next = this.wanted.values().next(); if (!next.done) { const d = next.value, set = this.sets.get(d)!; this.wanted.delete(d); if (!set.near) set.near = this.kit(build(d.body.type === 'car' ? { ...d.body, ev: d.power === 'ev' } : d.body, true), set.room); }
     for (const [box, o] of this.trailers) { const n = hauled.get(box) ?? 0; if (n) o.meshes[1].geometry.attributes.spin.needsUpdate = true; for (const g of o.meshes) { g.count = n; g.visible = n > 0; if (n) { g.instanceMatrix.needsUpdate = true; if (g.instanceColor) g.instanceColor.needsUpdate = true; } } }
-    this.signs.count = cabs; this.signs.visible = cabs > 0; if (cabs) { this.signs.instanceMatrix.needsUpdate = true; if (this.signs.instanceColor) this.signs.instanceColor.needsUpdate = true; }
+    for (const g of [this.signs, this.signBox]) { g.count = cabs; g.visible = cabs > 0; if (cabs) { g.instanceMatrix.needsUpdate = true; if (g.instanceColor) g.instanceColor.needsUpdate = true; } }
     for (const g of [this.blink, this.shade, this.beam]) g.visible = true;
     this.glare.count = glares; this.glare.visible = glares > 0; if (glares) this.glare.instanceMatrix.needsUpdate = true;
     this.blink.count = blinks; this.blink.instanceMatrix.needsUpdate = true; this.shade.count = all; this.beam.count = lit; this.shade.instanceMatrix.needsUpdate = this.beam.instanceMatrix.needsUpdate = true;

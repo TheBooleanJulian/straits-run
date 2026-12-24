@@ -1,6 +1,6 @@
 import type { Power } from '../traffic/designs.ts';
 import { hornVoice, type HornVoice } from './horns.ts';
-import { echo, engineLoop, ENGINES, mix, noiseLoop, squealLoop, whineLoop, type Drive, type Engine } from './synth.ts';
+import { crash, echo, engineLoop, ENGINES, mix, noiseLoop, squealLoop, whineLoop, type Drive, type Engine } from './synth.ts';
 
 interface Loop { src: AudioBufferSourceNode; gain: GainNode }
 const LOW = 1800, HIGH = 4800;
@@ -46,6 +46,7 @@ export class CarSound {
     this.engineGain = gain(this.bus); this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.Q.value = 0.5; this.tone.connect(this.engineGain);
     for (const ref of [LOW, HIGH]) for (const load of [0, 1]) this.engine.push({ ref, load, loop: loop(buffer(engineLoop(c.sampleRate, ref, load, engine)), this.tone) });
     this.hums = [buffer(engineLoop(c.sampleRate, 2400, 0.4, ENGINES.i4)), buffer(engineLoop(c.sampleRate, 1300, 0.6, ENGINES.diesel6)), buffer(whineLoop(c.sampleRate))]; // passing petrol cars, diesels and electric cars
+    this.crashes = [0.05, 0.4, 1].map((h, i) => [1, 2, 3].map(s => buffer(crash(c.sampleRate, h, s + i * 10))));
     this.hiss = buffer(noiseLoop(c.sampleRate, 2.5, 0, 4)); this.rumble = buffer(noiseLoop(c.sampleRate, 3.1, 1, 9));
     const shaped = (b: AudioBuffer, type: BiquadFilterType, f: number, q: number) => { const filter = c.createBiquadFilter(); filter.type = type; filter.frequency.value = f; filter.Q.value = q; filter.connect(this.bus); return { ...loop(b, filter), filter }; };
     this.road = shaped(this.rumble, 'lowpass', 300, 0.4); this.wind = shaped(this.hiss, 'bandpass', 520, 0.45); this.squeal = shaped(buffer(squealLoop(c.sampleRate, 2.7, 6)), 'bandpass', 1300, 0.5); this.scrape = shaped(this.hiss, 'bandpass', 2100, 1.4);
@@ -73,7 +74,13 @@ export class CarSound {
     set(this.tone.frequency, m.cutoff); set(this.turbo.frequency, 3600 + this.boost * 5200, 0.05); set(this.turboGain.gain, this.engineType.turbo ? 0.014 * this.boost * this.boost : 0);
     set(this.road.gain.gain, m.road, 0.08); set(this.road.filter.frequency, m.roadTone, 0.1); set(this.wind.gain.gain, m.wind, 0.15); set(this.wind.filter.frequency, 380 + d.speed * 9, 0.2);
     set(this.squeal.gain.gain, m.squeal, 0.05); set(this.squeal.src.playbackRate, m.squealTone, 0.06); set(this.scrape.gain.gain, m.scrape, 0.03); set(this.wet.gain, m.echo, 0.25);
-    if (hit > 0.9 && t - this.lastHit > 0.14) { this.lastHit = t; const k = Math.min(1, hit / 9); this.puff(this.rumble, 'lowpass', 260 + 500 * k, 0.8, 0.5 + 1.1 * k, 0.003, 0.09 + 0.1 * k); this.puff(this.hiss, 'bandpass', 1500, 0.8, 0.5 * k, 0.002, 0.05 + 0.08 * k); }
+    if (hit > 0.9 && t - this.lastHit > 0.14) { this.lastHit = t; const k = Math.min(1, (hit - 0.9) / 13); this.bang(k); }
+  }
+  /** Crash sounds, made once: three strengths, three of each. */
+  private crashes: AudioBuffer[][] = [];
+  private bang(k: number) {
+    const c = this.ctx, step = k < 0.12 ? 0 : k < 0.45 ? 1 : 2, src = c.createBufferSource(), g = c.createGain(), tone = c.createBiquadFilter(); src.buffer = this.crashes[step][Math.floor(Math.random() * 3)]; src.playbackRate.value = 0.92 + Math.random() * 0.16;
+    tone.type = 'lowpass'; tone.frequency.value = 3500 + 14000 * k; g.gain.value = 0.35 + 1.25 * Math.sqrt(k); src.connect(tone).connect(g).connect(this.bus); src.start(c.currentTime + 0.005); src.onended = () => g.disconnect();
   }
   private voices: { id: number; loop: Loop; filter: BiquadFilterNode; air: BiquadFilterNode; pan: PannerNode; hum: Loop[] }[] = [];
   /**
@@ -118,7 +125,7 @@ export class CarSound {
     if (placed && at) { placed.pan.positionX.value = at.x; placed.pan.positionY.value = at.y; placed.pan.positionZ.value = at.z; placed.air.frequency.value = airCut(Math.hypot(at.x, at.y, at.z)); }
     const tones = base.map((f, k) => { const o = c.createOscillator(), g = c.createGain(); o.type = voice.wave; o.frequency.value = f; g.gain.value = (k ? 0.8 : 1) / base.length; o.connect(g).connect(shape); return o; });
     // The envelope: each press rises in a few milliseconds (slower for an air horn) and dies as quickly when let go.
-    const peak = (id === PLAYER ? 0.09 : 0.32) * level * voice.level * (voice.wave === 'triangle' ? 1.7 : voice.wave === 'sawtooth' && voice.level < 1.5 ? 1.35 : 1) /* as loud as a square wave */, rise = voice.rise; let when = t;
+    const peak = (id === PLAYER ? 0.3 : 0.32) * level * voice.level * (voice.wave === 'triangle' ? 1.7 : voice.wave === 'sawtooth' && voice.level < 1.5 ? 1.35 : 1) /* as loud as a square wave */, rise = voice.rise; let when = t;
     for (let k = 0; k < pattern.length; k += 2) { env.gain.setTargetAtTime(peak, when, rise); when += pattern[k]; env.gain.setTargetAtTime(0, when, 0.015); when += pattern[k + 1] ?? 0; }
     const until = when + 0.15; for (const o of tones) { o.start(t); o.stop(until); } tones[0].onended = () => { env.disconnect(); placed?.pan.disconnect(); if (this.horns.get(id)?.tones === tones) this.horns.delete(id); };
     this.horns.set(id, { tones, base, env, air: placed?.air ?? shape, pan: placed?.pan ?? null, until });
