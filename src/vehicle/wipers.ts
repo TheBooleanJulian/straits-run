@@ -22,8 +22,8 @@ void main() {
   float ago = 60.0; if (cycle.y > 0.0) { ${wiped} }
   float back = clamp(ago * (0.25 + amount * 1.5), 0.0, 1.0), much = amount * back; vec2 p = vUv * 2.1;
   // The wind pushes the runs up the glass once the car is moving; standing still they come down.
-  vec3 a = beads(p, 26.0, time * 0.6, much * 0.85), b = beads(p + 4.1, 52.0, time, much * 0.9), c = runs(vec2(p.x, flow > 0.5 ? p.y : -p.y), vec2(17.0, 1.7), 0.0, time * (0.6 + abs(flow - 0.5) * 3.0), much * 0.7);
-  vec2 n = a.xy + b.xy * 0.7 + vec2(c.x, flow > 0.5 ? c.y : -c.y); float m = clamp(max(a.z, max(b.z * 0.85, c.z)), 0.0, 1.0), rim = smoothstep(0.3, 1.0, length(n)), lit = clamp(0.5 - n.y * 0.55, 0.0, 1.0);
+  vec3 a = beads(p, 26.0, time * 0.6, much * 0.85 * (1.0 - 0.75 * flow)), b = beads(p + 4.1, 52.0, time, much * 0.9 * (1.0 - 0.45 * flow)), c = runs(vec2(p.x * (flow > 0.3 ? 1.0 - 0.16 * flow * p.y : 1.0), flow > 0.3 ? p.y : -p.y), vec2(17.0 + 9.0 * flow, 1.9 - 0.9 * flow), 0.0, time * (0.5 + abs(flow - 0.3) * 7.0), much * (0.6 + 0.35 * flow));
+  vec2 n = a.xy + b.xy * 0.7 + vec2(c.x, flow > 0.3 ? c.y : -c.y); float m = clamp(max(a.z, max(b.z * 0.85, c.z)), 0.0, 1.0), rim = smoothstep(0.3, 1.0, length(n)), lit = clamp(0.5 - n.y * 0.55, 0.0, 1.0);
   float smear = (1.0 - back) * step(ago, 50.0) * 0.05 * amount;
   gl_FragColor = vec4(mix(vec3(0.05, 0.06, 0.08), vec3(0.8, 0.86, 0.92), lit) * light, m * (0.16 + 0.42 * rim) + smear);
   #include <colorspace_fragment>
@@ -40,7 +40,7 @@ void main() {
   /** Returns true as the blades turn at either end, for the sound. inside: seen from the driver's seat, where the drops show. */
   update(dt: number, w: Rain, open: number, speed: number, inside: boolean, light: number): boolean {
     const cycle = w.sweep + w.rest, was = this.clock; this.clock = w.sweep ? (this.clock + dt) % cycle : this.clock > 0 && this.clock < 1.2 ? Math.min(1.2, this.clock + dt) : 0; const angle = w.sweep ? wiperAngle(w, this.clock) : 0; for (const a of this.arms) a.rotation.z = angle * (a.parent!.matrix.determinant() < 0 ? -1 : 1);
-    const u = this.u, goal = w.rain ? (0.3 + 0.7 * w.rain) * open : 0; u.amount.value += (goal - u.amount.value) * (1 - Math.exp(-dt * 0.9)); u.flow.value = Math.min(1, speed / 26); u.time.value = (u.time.value + dt * (0.6 + w.rain * 0.8)) % 1000; u.light.value = light; u.cycle.value.set(this.clock, w.sweep, cycle); this.glass.visible = inside && u.amount.value > 0.01;
+    const u = this.u, goal = w.rain ? (0.3 + 0.7 * w.rain) * open : 0; u.amount.value += (goal - u.amount.value) * (1 - Math.exp(-dt * 0.9)); u.flow.value = Math.min(1, speed / 34); u.time.value = (u.time.value + dt * (0.6 + w.rain * 0.8)) % 1000; u.light.value = light; u.cycle.value.set(this.clock, w.sweep, cycle); this.glass.visible = inside && u.amount.value > 0.01;
     return !!w.sweep && ((was < w.sweep / 2 && this.clock >= w.sweep / 2) || (was > this.clock && w.rest === 0) || (w.rest > 0 && was < w.sweep && this.clock >= w.sweep));
   }
 }

@@ -16,15 +16,28 @@ export function cleanName(raw: unknown): string | null {
   const plain = name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's'); return RUDE.some(w => plain.includes(w)) ? null : name;
 }
 
+export const SAY_MAX = 120;
+/** A chat line fit to show to others, or null: one line, no links, phone numbers or addresses, and none of the rude words. */
+export function cleanChat(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > 600) return null; const text = raw.normalize('NFKC').replace(/[\p{C}\s]+/gu, ' ').trim(); if (!text || [...text].length > SAY_MAX) return null;
+  if (/https?:|www\.|\b[\w-]+\.(com|net|org|sg|io|gg|me|ly|co|xyz|app|dev|link|shop)\b|@\w|\S+@\S+/i.test(text) || text.replace(/[\s().+-]/g, '').match(/\d{7,}/)) return null;
+  const plain = text.toLowerCase().replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's'), words = plain.split(/[^\p{L}\p{N}]+/u), joined = words.filter(w => w.length === 1).join(''); return RUDE.some(w => words.some(q => q.startsWith(w) || (w.length > 4 && q.includes(w))) || joined.includes(w)) ? null : text;
+}
+/** A vehicle's paint as others see it: a colour (or -1 for the usual one) and a finish, an index into FINISHES. */
+export const FINISHES = ['Gloss', 'Metallic', 'Matte', 'Pearl'] as const;
+export interface Coat { colour: number; finish: number }
+const coatOf = (m: Record<string, unknown>): Coat => ({ colour: Number.isInteger(m.colour) && (m.colour as number) >= 0 && (m.colour as number) <= 0xffffff ? m.colour as number : -1, finish: Number.isInteger(m.finish) && (m.finish as number) >= 0 && (m.finish as number) < FINISHES.length ? m.finish as number : 0 });
 export interface Entry { place: number; name: string; ms: number; ride: string; you?: true }
 export interface Board { course: string; top: Entry[]; you: Entry | null; total: number }
 
 /** How a vehicle is doing: x, y, z (the road under it, metres), yaw, pitch, speed (m/s), and lights as bits: 1 left, 2 right, 4 braking, 8 high beams. */
 export type State = [x: number, y: number, z: number, yaw: number, pitch: number, speed: number, lights: number];
-export type ToServer = { t: 'join'; name: string; ride: string } | { t: 'at'; s: State } | { t: 'ride'; ride: string };
-export type ToClient = { t: 'welcome'; id: number; most: number } | { t: 'who'; list: [id: number, name: string, ride: string][] } | { t: 'gone'; id: number }
+export type ToServer = ({ t: 'join'; name: string; ride: string } & Coat) | { t: 'at'; s: State } | ({ t: 'ride'; ride: string } & Coat) | { t: 'say'; text: string };
+export type ToClient = { t: 'welcome'; id: number; most: number } | { t: 'who'; list: [id: number, name: string, ride: string, colour: number, finish: number][] } | { t: 'gone'; id: number }
   /** near: vehicles close by, several times a second. far: everyone else's spot on the map, now and then. */
-  | { t: 'near'; list: [id: number, ...State][] } | { t: 'far'; list: [id: number, x: number, z: number][] } | { t: 'full' };
+  | { t: 'near'; list: [id: number, ...State][] } | { t: 'far'; list: [id: number, x: number, z: number][] } | { t: 'full' }
+  /** A chat line, and to its writer alone when one was not passed on and why. */
+  | { t: 'said'; id: number; text: string } | { t: 'unsaid'; why: 'words' | 'fast' };
 
 const fine = (n: unknown, most: number): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= most;
 export function parseState(s: unknown): State | null {
@@ -32,8 +45,9 @@ export function parseState(s: unknown): State | null {
   return fine(x, 60000) && fine(y, 500) && fine(z, 60000) && fine(yaw, 7) && fine(pitch, 2) && fine(speed, 120) && Number.isInteger(lights) && lights >= 0 && lights < 16 ? [x, y, z, yaw, pitch, speed, lights] : null;
 }
 export function parseClient(raw: unknown): ToServer | null {
-  if (typeof raw !== 'string' || raw.length > 400) return null; let m: Record<string, unknown>; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object') return null;
+  if (typeof raw !== 'string' || raw.length > 1000) return null; let m: Record<string, unknown>; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object') return null;
   if (m.t === 'at') { const s = parseState(m.s); return s && { t: 'at', s }; }
+  if (m.t === 'say') return typeof m.text === 'string' ? { t: 'say', text: m.text.slice(0, 600) } : null;
   const ride = typeof m.ride === 'string' && RIDE.test(m.ride) ? m.ride : null; if (!ride) return null;
-  if (m.t === 'ride') return { t: 'ride', ride }; if (m.t === 'join') { const name = cleanName(m.name); return name ? { t: 'join', name, ride } : null; } return null;
+  if (m.t === 'ride') return { t: 'ride', ride, ...coatOf(m) }; if (m.t === 'join') { const name = cleanName(m.name); return name ? { t: 'join', name, ride, ...coatOf(m) } : null; } return null;
 }

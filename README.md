@@ -25,7 +25,7 @@ being possible, not proven. The plan and its limits are in [docs/plans](docs/pla
 The start screen and the pause menu show the release number (`version` in `package.json`, raised with each change worth noticing),
 the commit and when it was built, so you can tell whether the newest version is live. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
-Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, X for hazard lights, H for the horn and high beams, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
+Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, X for hazard lights, H for the horn and high beams, C to change camera, R to reset, P for a photo, M for the map, N to mute, T to chat and O to see who is online, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `morning`, `day`, `sunset`; also in Settings),
 `?traffic=off` (or `light`, `normal`), `?ride=envyro` (drive a vehicle by its id), `?garage=skania` (open the garage at one).
@@ -34,6 +34,16 @@ The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `
 Aldis has a model and interior of its own; every other vehicle is drawn by the traffic's fleet, with driving figures worked out from its size and type, and
 borrows the Aldis's dashboard in the driver's view. From a quarter damage the engine knocks and may cut out (`src/vehicle/breakdown.ts`): the car coasts
 until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`src/vehicle/airbag.ts`), seen from the driver's seat.
+
+## Chat, photos and speed cameras
+
+Online, **T** opens the chat and **O** lists who is there, with **Go to** and **Mute**. `server/world.ts` passes chat on to the same world and never stores it;
+`cleanChat` in `shared/online.ts` turns away links, phone numbers and rude words, and each player has a small budget of lines. The page only ever shows a line as plain text (`src/online/chat.ts`).
+
+**P** is photo mode (`src/ui/photo.ts`). Paint and finish are kept per vehicle in the browser's settings and sent to other players with the vehicle. The ratings out of 10 are worked out
+from the numbers that drive the car (`src/vehicle/ratings.ts`), so they can't disagree with how it drives.
+
+Speed cameras are in `public/map/cameras.json`, made from the same OpenStreetMap data by `npm run build:cameras`. They show the limit and flash; nothing is charged. Places and limits may be out of date.
 
 ## Safety
 

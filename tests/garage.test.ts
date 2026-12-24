@@ -5,6 +5,7 @@ import { DESIGNS } from '../src/traffic/designs.ts';
 import { GROUP } from '../src/roads/collision.ts';
 import { Car } from '../src/vehicle/car.ts';
 import { OWN, RIDES, rideOf, specOf, standIn, twoWheeled } from '../src/vehicle/garage.ts';
+import { ratings, RATINGS, sprint, topSpeed } from '../src/vehicle/ratings.ts';
 import { TUNER } from '../src/vehicle/spec.ts';
 await RAPIER.init();
 const STEP = 1 / 120;
@@ -28,4 +29,18 @@ test('every vehicle can be driven: it pulls away, stays upright through a turn, 
 
 test('the stand-in the fleet draws has the size and paint of its model', () => {
   for (const r of RIDES) if (r.design) { const v = standIn(r), s = specOf(r); assert.equal(v.length, s.body.length); assert.equal(v.model, r.design); if (r.paint) assert.equal(v.paint, r.paint); assert.equal(twoWheeled(r.design.group), s.shape === 'thin'); }
+});
+
+test('electric vehicles have one gear, pull at once, and slow themselves by giving power back; hybrids do some of each', () => {
+  const world = flat(), car = new Car(world, TUNER), run = (s: number, c: { throttle?: number; brake?: number }) => { let gears = 0; for (let i = 0; i < s / STEP; i++) { car.update(STEP, { steer: 0, throttle: 0, brake: 0, handbrake: false, ...c }); world.step(); gears = Math.max(gears, car.telemetry.gear); } return gears; };
+  const pull = (id: string) => { car.swap(specOf(rideOf(id))); car.place(0, 0, 0, 0, -1); run(1, {}); const g = run(1.5, { throttle: 1 }); return { g, v: car.telemetry.speed }; }, find = (power: string) => RIDES.find(r => r.design?.power === power && r.group === 'saloon')!.id;
+  const petrol = pull(find('petrol')), ev = pull(find('ev')); assert.equal(ev.g, 1); assert.ok(ev.v > petrol.v * 1.35, `${ev.v} against ${petrol.v}`); assert.ok(car.charge > 0.95);
+  run(6, { throttle: 1 }); assert.equal(car.telemetry.gear, 1); const v = car.telemetry.speed; run(2, {}); assert.ok(car.telemetry.speed < v - 3.5, 'lifting off slows it'); assert.ok(car.charge < -0.4 && car.charge > -0.6); run(0.5, { brake: 1 }); assert.ok(car.charge < -0.9); for (let k = 0; k < 200 && car.telemetry.forward > 0.5; k++) run(0.05, { brake: 1 }); car.body.setLinvel({ x: 0, y: 0, z: 0 }, true); run(0.5, {}); assert.ok(car.charge > -0.2, 'nothing to give back at a standstill');
+  pull(find('hybrid')); run(6, { throttle: 1 }); assert.ok(car.telemetry.gear > 1); run(1, {}); assert.ok(car.charge < -0.3); pull(find('petrol')); run(3, { throttle: 1 }); run(1, {}); assert.equal(car.charge < -0.3, false);
+});
+
+test('ratings are out of 10 and put the obvious ones the right way round', () => {
+  const q = (id: string) => ratings(specOf(rideOf(id))); for (const r of RIDES) for (const n of RATINGS) { const v = ratings(specOf(r))[n]; assert.ok(v >= 1 && v <= 10, `${r.id} ${n} ${v}`); }
+  const race = q(RIDES.find(r => r.group === 'race')!.id), bus = q(RIDES.find(r => r.group === 'bus')!.id), cycle = q(RIDES.find(r => r.group === 'cycle')!.id), ev = q(RIDES.find(r => r.design?.power === 'ev' && r.group === 'saloon')!.id), petrol = q(RIDES.find(r => r.design?.power === 'petrol' && r.group === 'saloon')!.id);
+  assert.ok(race['Top speed'] > petrol['Top speed'] && petrol['Top speed'] > bus['Top speed'] && bus['Top speed'] > cycle['Top speed']); assert.ok(race.Handling > petrol.Handling && petrol.Handling > bus.Handling); assert.ok(ev.Acceleration > petrol.Acceleration && petrol.Acceleration > bus.Acceleration); assert.ok(cycle.Power < 2); assert.ok(sprint(TUNER) < 5 && topSpeed(TUNER) > 60);
 });

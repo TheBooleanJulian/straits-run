@@ -10,6 +10,7 @@ export interface ChunkRef { strip: Strip; from: number; to: number; x: number; z
 export interface ChunkData { ref: ChunkRef; road: Mesh; solid: Mesh; glow: Mesh; /** Coloured lights: lane signals and exit signs in tunnels, with a colour per point in `extra`. */ lit: Mesh; /** Guardrails, fans and other bare metal. */ metal: Mesh; paint: Mesh; fence: Mesh; floor: { v: number[]; i: number[] }; walls: { v: number[]; i: number[] } }
 
 const SAMPLES = 40, FENCE_H = 2.2, WALL_H = 0.95, WALL_T = 0.35, DECK = 1.2, TUNNEL_H = 5.6, BLOCK_H = 3.2;
+export { TUNNEL_H };
 export const FLYOVER = 3.2; // decks above this stand on piers; lower ones sit on an embankment
 
 export function chunksOf(strips: Strip[]): ChunkRef[] {

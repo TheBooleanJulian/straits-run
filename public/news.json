@@ -1,4 +1,11 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.21.0", "type": "release", "version": "0.21.0", "date": "2026-12-25", "title": { "en": "Chat, paint and photos" }, "changes": [
+    { "kind": "new", "text": { "en": "Chat with everyone online (T). See who is online (O), go straight to them, or mute them. Other players are magenta on the map, with their names." } },
+    { "kind": "new", "text": { "en": "Paint any vehicle any colour, in gloss, metallic, matte or pearl. Each one is rated out of 10. Every vehicle is unlocked for now, during alpha testing." } },
+    { "kind": "new", "text": { "en": "Photo mode (P): look round your vehicle, take a picture, and share or save it." } },
+    { "kind": "new", "text": { "en": "Electric vehicles have one gear, pull at once and charge as they slow down, with a dial for power and regen. Hybrids do some of each." } },
+    { "kind": "new", "text": { "en": "Speed cameras, with the limit shown on the way to them, and direction signs in the KPE and other tunnels." } },
+    { "kind": "improved", "text": { "en": "Rain on the glass is blown upwards and outwards, more strongly the faster you go." } } ] },
   { "id": "0.20.1", "type": "release", "version": "0.20.1", "date": "2026-12-25", "title": { "en": "Leaderboards" }, "changes": [
     { "kind": "new", "text": { "en": "A leaderboard for every race, with your place and the vehicle you used. Choose a name to post your times; you can delete them whenever you like." } } ] },
   { "id": "0.20.0", "type": "release", "version": "0.20.0", "date": "2026-12-24", "title": { "en": "Drive together" }, "changes": [

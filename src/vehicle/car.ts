@@ -60,7 +60,7 @@ export class Car {
     this.anchors.splice(0, 4, ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: (x * spec.track) / 2, y, z: (z * spec.wheelbase) / 2 })));
   }
   /** Becomes another vehicle, as new. Call between physics steps, and place() it afterwards. */
-  swap(spec: VehicleSpec) { this.spec = spec; this.damage.clear(); this.engine.clear(); this.telemetry.rpm = spec.idle; this.fit(); this.reshape([0, 0], [0, 0]); }
+  swap(spec: VehicleSpec) { this.charge = 0; this.spec = spec; this.damage.clear(); this.engine.clear(); this.telemetry.rpm = spec.idle; this.fit(); this.reshape([0, 0], [0, 0]); }
 
   /**
    * The outline that other things hit: a hull around the lower body, the bonnet and boot, and the glasshouse up to the roof, each end
@@ -100,8 +100,16 @@ export class Car {
     return 0;
   }
 
-  private drive(dt: number, throttle: number, forward: number): number {
-    const sp = this.spec, t = this.telemetry, ratio = (g: number) => (g < 0 ? sp.reverse : sp.gears[g - 1]) * sp.finalDrive;
+  /** What a motor does: how hard it pulls (0 to 1) or gives power back (0 to -1), for the dial. */
+  charge = 0;
+  private drive(dt: number, throttle: number, forward: number, brake: number): number {
+    const sp = this.spec, t = this.telemetry, run = Math.abs(forward), back = sp.motor && !this.engine.stalled && run > 0.4 && throttle < 0.05 ? (sp.regen ?? 0) * Math.min(1, run / 3.5) : 0;
+    if (sp.motor) this.charge = lerp(this.charge, this.engine.stalled ? 0 : back ? -Math.min(1, (0.45 + 0.55 * brake) * Math.min(1, run / 3.5)) : throttle, 1 - Math.exp(-dt * 12));
+    if (sp.motor === 'electric' && !this.engine.stalled) { // one gear, all of its pull from standstill, and no clutch or gear changes
+      const k = sp.gears[0] * sp.finalDrive, rpm = (run / sp.wheelRadius) * k * 9.5493, way = t.gear < 0 ? -1 : 1; t.rpm = Math.min(rpm, sp.redline); if (t.gear > 1) t.gear = 1;
+      const pull = rpm > sp.redline ? 0 : this.torqueAt(rpm) * throttle * this.damage.power() * k * sp.efficiency / sp.wheelRadius; return pull * way - Math.sign(forward) * back * sp.mass;
+    }
+    const ratio = (g: number) => (g < 0 ? sp.reverse : sp.gears[g - 1]) * sp.finalDrive;
     const rpmIn = (g: number) => (Math.abs(forward) / sp.wheelRadius) * ratio(g) * 9.5493;
     this.shiftWait -= dt;
     if (this.engine.stalled) { t.rpm = lerp(t.rpm, this.engine.cranking ? 260 : 0, 1 - Math.exp(-dt * (this.engine.cranking ? 12 : 2.2))); return 0; } // no drive and no engine braking: it coasts
@@ -117,8 +125,8 @@ export class Car {
     t.rpm = lerp(t.rpm, Math.min(shown, sp.redline), 1 - Math.exp(-dt * (low && t.rpm < shown ? 9 : 14)));
     if (rpm > sp.redline) return 0;
     const shifting = this.shiftWait > 0.22 ? 0.25 : 1; // a short lift while the gear changes
-    const engineBrake = throttle < 0.05 && Math.abs(forward) > 2 ? 28 * Math.sign(forward) * (t.gear < 0 ? -1 : 1) : 0;
-    return ((this.torqueAt(slipping) * throttle * shifting * this.damage.power() - engineBrake) * ratio(t.gear) * sp.efficiency * (t.gear < 0 ? -1 : 1)) / sp.wheelRadius;
+    const engineBrake = back ? 0 : throttle < 0.05 && Math.abs(forward) > 2 ? 28 * Math.sign(forward) * (t.gear < 0 ? -1 : 1) : 0;
+    return ((this.torqueAt(slipping) * throttle * shifting * this.damage.power() - engineBrake) * ratio(t.gear) * sp.efficiency * (t.gear < 0 ? -1 : 1)) / sp.wheelRadius - Math.sign(forward) * back * sp.mass;
   }
 
   /** Call after world.step() with the velocity from just before it: a sudden change means the car hit something. */
@@ -143,7 +151,7 @@ export class Car {
     const target = clamp(input.steer, -1, 1) * limit + this.damage.pull() * clamp(forward / 8, -1, 1), rate = sp.steerRate * dt * (Math.abs(target) < Math.abs(t.steer) ? 1.6 : 1) * clamp(12 / (speed + 1), 0.22, 1);
     t.steer += clamp(target - t.steer, -rate, rate);
 
-    const driveForce = this.drive(dt, throttle, forward), share = sp.mass / 4;
+    const driveForce = this.drive(dt, throttle, forward, brake), share = sp.mass / 4;
     t.grounded = 0; t.slip = 0;
     this.anchors.forEach((a, i) => {
       const front = i < 2, r = rotate(q, a), hub = { x: p.x + r.x, y: p.y + r.y, z: p.z + r.z }, reach = sp.travel + sp.wheelRadius;
