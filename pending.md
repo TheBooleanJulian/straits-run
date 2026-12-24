@@ -11,6 +11,15 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Release 0.21.0, 2026-12-25
+
+The whole plan is in `docs/plans/2026-12-25-online-places-and-cars.md`.
+
+- [ ] *Needs Julian:* the electric cars' pull and regen, the rain on the glass at speed, and photo mode's **Share** on a real phone.
+- [ ] *Needs Julian:* play online with a second person: chat, **Go to** and **Mute**.
+- [ ] Speed camera places and limits are only as good as OpenStreetMap. `npm run build:cameras` refreshes them.
+- [ ] Reporting a player's name or a chat line. Until then: mute, or hide the chat.
+
 ## Release 0.18.0, 2026-12-24: the real map
 
 - [x] Every public street, building, traffic light, bus stop, footbridge and viaduct from OpenStreetMap; coast, reservoirs, rivers and canals; hills from Copernicus.
@@ -51,7 +60,7 @@
 - [x] First version: Drive, Race, Settings, Controls and About, with the start place and time of day.
 - [x] 0.12.0: the shared game shell, with keys you can change, a tour, news and text size.
 - [ ] *Needs Julian:* on the phone, check the new menu, the tour and Pause.
-- [ ] Garage: choose a car and its paint. *Needs:* more than one car that can be driven.
+- [x] Garage: choose a car and its paint (0.19.0 and 0.21.0).
 - [ ] *Needs Julian:* which other start places to offer, and whether the menu should have music.
 
 ## Phone controls, 2026-12-23

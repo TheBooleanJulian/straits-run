@@ -27,19 +27,21 @@ const WAYS: Record<Group, { top: number; pull: number; grip: number; stop: numbe
 };
 export const twoWheeled = (g: Group) => g === 'moto' || g === 'cycle' || g === 'pmd';
 /** Which engine sound: an electric or pedalled vehicle has none of ENGINES. */
-const engineOf = (d: Design, race: boolean) => race ? 'i4t' : d.power === 'ev' ? 'ev' : d.power === 'none' ? 'none' : d.group === 'lorry' || d.group === 'bus' ? 'diesel6' : 'i4';
+const engineOf = (d: Design, race: boolean) => d.power === 'ev' ? 'ev' : race ? 'i4t' : d.power === 'none' ? 'none' : d.group === 'lorry' || d.group === 'bus' ? 'diesel6' : 'i4';
 
+/** An electric motor's pull against its speed, as parts of the most of each: all of it from standstill, then the same power at rising speed. */
+const FLAT: [number, number][] = [[0, 1], [0.3, 1], [0.4, 0.75], [0.55, 0.545], [0.75, 0.4], [1, 0.3], [1.02, 0]];
 /** The driving figures of any vehicle, from its model's size and the sort of vehicle it is. */
 export function specOf(r: Ride): VehicleSpec {
-  const d = r.design; if (!d) return TUNER; const w = WAYS[d.group], b = d.body, { length, width, height } = size(d), kind = kindOf(d), race = r.group === 'race', two = twoWheeled(d.group);
+  const d = r.design; if (!d) return TUNER; const w = WAYS[d.group], b = d.body, { length, width, height } = size(d), kind = kindOf(d), race = r.group === 'race', ev = d.power === 'ev', hybrid = d.power === 'hybrid', two = twoWheeled(d.group);
   const axles = 'axles' in b && Array.isArray(b.axles) ? b.axles as number[] : null, wheelbase = 'wb' in b && typeof b.wb === 'number' ? b.wb : axles ? axles[axles.length - 1] - axles[0] : length * 0.62;
-  const R = Math.max(0.24, Math.min(0.55, b.r)), mass = race ? 1200 : two ? kind.mass : Math.round(kind.mass * Math.max(0.6, Math.min(1.9, (length / kind.length) * (width / kind.width)))), diesel = d.group === 'lorry' || d.group === 'bus', redline = race ? 7600 : diesel ? 2800 : d.group === 'moto' ? 9500 : 6600, top = r.top ?? w.top, gears = TUNER.gears;
+  const R = Math.max(0.24, Math.min(0.55, b.r)), mass = race ? 1200 : two ? kind.mass : Math.round(kind.mass * Math.max(0.6, Math.min(1.9, (length / kind.length) * (width / kind.width)))), heavy = d.group === 'lorry' || d.group === 'bus', diesel = heavy && !ev, redline = ev ? (heavy ? 9000 : 16000) : race ? 7600 : diesel ? 2800 : d.group === 'moto' ? 9500 : 6600, top = r.top ?? w.top, gears = ev ? [1] : TUNER.gears;
   // Geared so that the redline in top is a little past the top speed, with as much torque as the pull in first gear needs.
-  const finalDrive = (redline * R) / (top * 1.06 * 9.5493 * gears[gears.length - 1]), pull = (race ? 8.4 : w.pull) * (d.power === 'ev' ? 1.2 : 1), torque = (mass * pull * R) / (gears[0] * finalDrive * TUNER.efficiency), k = redline / TUNER.redline, grip = race ? 1.2 : w.grip;
+  const finalDrive = (redline * R) / (top * 1.06 * 9.5493 * gears[gears.length - 1]), pull = race ? 8.4 : ev ? (heavy ? 3.1 : two ? w.pull * 1.15 : d.group === 'van' ? 6.2 : 9.2) : w.pull * (hybrid ? 1.12 : 1), torque = (mass * pull * R) / (gears[0] * finalDrive * TUNER.efficiency), k = redline / TUNER.redline, grip = race ? 1.2 : w.grip;
   return { id: r.id, name: r.name, mass, wheelbase: Math.max(1.0, wheelbase), track: two ? 0.9 : width * 0.86, wheelRadius: R, cgHeight: w.cg, body: { width, height, length },
     spring: (TUNER.spring / TUNER.mass) * mass, damper: (TUNER.damper / TUNER.mass) * mass, travel: TUNER.travel, gripFront: grip, gripRear: grip * 1.06, stiffness: 11,
-    torque: TUNER.torque.map(([rpm, t]): [number, number] => [rpm * k, (t / 400) * torque]), idle: diesel ? 600 : d.power === 'ev' || d.power === 'none' ? 0 : d.group === 'moto' ? 1300 : 800, redline, gears, reverse: 3.3, finalDrive, efficiency: TUNER.efficiency, driveRear: diesel || race || two ? 1 : 0.4,
-    brakeForce: mass * w.stop, brakeFront: 0.6, dragArea: w.drag, downforce: race ? 0.8 : 0.1, steerMax: w.steer, steerRate: diesel ? 2.4 : 3.2, stability: 0.6, engine: engineOf(d, race), shape: diesel || d.group === 'van' ? 'box' : two ? 'thin' : 'car' };
+    torque: ev ? FLAT.map(([at, t]): [number, number] => [at * redline, t * torque]) : hybrid ? TUNER.torque.map(([rpm, t]): [number, number] => [rpm * k, (Math.max(t, rpm < 3000 ? 385 : 0) / 400) * torque]) : TUNER.torque.map(([rpm, t]): [number, number] => [rpm * k, (t / 400) * torque]), motor: ev ? 'electric' : hybrid ? 'hybrid' : undefined, regen: ev ? (heavy ? 1.3 : 2.1) : hybrid ? 1.2 : undefined, idle: diesel ? 600 : d.power === 'ev' || d.power === 'none' ? 0 : d.group === 'moto' ? 1300 : 800, redline, gears, reverse: 3.3, finalDrive, efficiency: TUNER.efficiency, driveRear: heavy || race || two ? 1 : ev ? 0.5 : 0.4,
+    brakeForce: mass * w.stop, brakeFront: 0.6, dragArea: w.drag, downforce: race ? 0.8 : 0.1, steerMax: w.steer, steerRate: heavy ? 2.4 : 3.2, stability: 0.6, engine: engineOf(d, race), shape: heavy || d.group === 'van' ? 'box' : two ? 'thin' : 'car' };
 }
 
 /** A vehicle for the fleet to draw where the player is, or in the garage: just enough of one, with the traffic's fields it never uses left out. */

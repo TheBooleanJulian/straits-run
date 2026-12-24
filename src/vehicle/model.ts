@@ -51,7 +51,7 @@ export class CarModel {
     this.spec = spec;
     const { width: W, length: L } = spec.body, h = L / 2, base = -spec.cgHeight, wb = spec.wheelbase / 2, R = spec.wheelRadius + 0.045, axle = base + spec.wheelRadius;
     const pale = new THREE.Color(paint).getHSL({ h: 0, s: 0, l: 0 }).l > 0.75; // white and silver-white read as pearl, not as polished metal
-    const body = new THREE.MeshPhysicalMaterial({ color: paint, metalness: pale ? 0.12 : 0.55, roughness: pale ? 0.3 : 0.38, clearcoat: 1, clearcoatRoughness: 0.06 });
+    const body = new THREE.MeshPhysicalMaterial({ color: paint, metalness: pale ? 0.12 : 0.55, roughness: pale ? 0.3 : 0.38, clearcoat: 1, clearcoatRoughness: 0.06 }); this.coat = body;
     const glass = this.glass = new THREE.MeshStandardMaterial({ color: 0x0a0f14, metalness: 0.2, roughness: 0.05 }), dark = new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.75 });
     const rim = new THREE.MeshStandardMaterial({ color: 0xa9afb6, metalness: 0.9, roughness: 0.28 }), rubber = new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.92 });
 
@@ -280,6 +280,9 @@ this.sideMirror(x, base, W, body, trim, dark, amber);
   highBeam(on: boolean) { on &&= !this.broken[0]; this.high.position.z = this.crush[0]; if (on === this.high.visible) return; this.high.visible = on; this.lamps(); }
   private lamps() { const on = this.high.visible; this.beam.intensity = this.dark * (on ? 2600 : 900); this.head.color.setScalar(this.broken[0] ? 0.15 : on ? 5 : 0.85 + this.dark * 3); }
 
+  /** Paints the car. colour -1: its usual pearl white. finish: an index into FINISHES. */
+  paint(colour: number, finish: number) { const m = this.coat; m.color.setHex(colour < 0 ? 0xf1f1ec : colour); const usual = colour < 0 && !finish; m.metalness = usual ? 0.12 : [0.2, 0.85, 0, 0.1][finish]; m.roughness = usual ? 0.3 : [0.34, 0.27, 0.92, 0.28][finish]; m.clearcoat = finish === 2 ? 0 : 1; const pearl = finish === 3 ? 1 : 0; if ((m.iridescence > 0) !== !!pearl) m.needsUpdate = true; m.iridescence = pearl; m.iridescenceIOR = 1.9; m.iridescenceThicknessRange = [180, 520]; }
+  private coat!: THREE.MeshPhysicalMaterial;
   /** Another vehicle is being driven: this car's body is not drawn, but its lights and its interior still serve. */
   bare(on: boolean) { const mine = new Set<THREE.Object3D>(); this.interior.group.traverse(o => mine.add(o)); this.group.traverse(o => { if (!mine.has(o)) o.layers.set(on ? 31 : 0); }); for (const l of [this.beam]) l.layers.set(0); }
   /** From the driver's seat: the interior shows, and the dark glass goes so the road shows through the windows. */

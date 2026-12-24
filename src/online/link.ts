@@ -1,6 +1,6 @@
-import type { State, ToClient, ToServer } from '../../shared/online.ts';
+import type { Coat, State, ToClient, ToServer } from '../../shared/online.ts';
 /** Another player: where they have been lately, so they can be drawn moving smoothly a moment behind. */
-export interface Other { id: number; name: string; ride: string; trail: { t: number; s: State }[]; /** Where they are on the map. */ x: number; z: number; seen: number }
+export interface Other { id: number; name: string; ride: string; colour: number; finish: number; trail: { t: number; s: State }[]; /** Where they are on the map. */ x: number; z: number; seen: number }
 /** How far behind the others are drawn (ms): long enough that the next news has usually come. */
 export const BEHIND = 260;
 const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -15,24 +15,28 @@ export function placeAt(trail: Other['trail'], t: number): State | null {
 const EVERY = 125;
 export class Link {
   readonly others = new Map<number, Other>(); state: 'off' | 'joining' | 'on' | 'lost' | 'full' = 'off'; onChange: () => void = () => {};
-  private ws: WebSocket | null = null; private tries = 0; private again: ReturnType<typeof setTimeout> | undefined; private sent = 0; private name = ''; private ride = '';
-  join(name: string, ride: string) { this.leave(); this.name = name; this.ride = ride; this.tries = 0; this.open(); }
+  private ws: WebSocket | null = null; private tries = 0; private again: ReturnType<typeof setTimeout> | undefined; private sent = 0; private name = ''; private ride = ''; private coat: Coat = { colour: -1, finish: 0 };
+  /** This player's number in the world, and what to do with chat. */
+  me = 0; onSaid: (from: Other | null, text: string) => void = () => {}; onUnsaid: (why: 'words' | 'fast') => void = () => {};
+  join(name: string, ride: string, coat: Coat) { this.leave(); this.name = name; this.ride = ride; this.coat = coat; this.tries = 0; this.open(); }
   leave() { clearTimeout(this.again); const w = this.ws; this.ws = null; w?.close(); this.others.clear(); this.set('off'); }
   private set(s: Link['state']) { if (s === this.state) return; this.state = s; this.onChange(); }
   private open() {
     this.set('joining'); const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/world`);
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: this.name, ride: this.ride } satisfies ToServer));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: this.name, ride: this.ride, ...this.coat } satisfies ToServer));
     ws.onmessage = e => { if (ws === this.ws) this.hear(JSON.parse(e.data) as ToClient, performance.now()); };
     ws.onclose = e => { if (ws !== this.ws) return; this.ws = null; this.others.clear(); if (this.state === 'full') return; if (e.reason === 'quiet') /* the page was in the background */ return this.set('lost'); if (this.tries >= 5) return this.set('lost'); this.set('joining'); this.onChange(); this.again = setTimeout(() => this.open(), 1000 * 2 ** this.tries++); };
   }
   hear(m: ToClient, now: number) {
-    if (m.t === 'welcome') { this.tries = 0; this.set('on'); return this.onChange(); } if (m.t === 'full') return this.set('full');
+    if (m.t === 'welcome') { this.tries = 0; this.me = m.id; this.set('on'); return this.onChange(); } if (m.t === 'full') return this.set('full');
     if (m.t === 'gone') { this.others.delete(m.id); return this.onChange(); }
-    if (m.t === 'who') { for (const [id, name, ride] of m.list) { const o = this.others.get(id); if (o) { o.name = name; o.ride = ride; } else this.others.set(id, { id, name, ride, trail: [], x: NaN, z: NaN, seen: now }); } return this.onChange(); }
+    if (m.t === 'who') { for (const [id, name, ride, colour, finish] of m.list) { const o = this.others.get(id); if (o) Object.assign(o, { name, ride, colour, finish }); else this.others.set(id, { id, name, ride, colour, finish, trail: [], x: NaN, z: NaN, seen: now }); } return this.onChange(); }
+    if (m.t === 'said') { const o = this.others.get(m.id); if (o || m.id === this.me) this.onSaid(o ?? null, m.text); return; } if (m.t === 'unsaid') return this.onUnsaid(m.why);
     if (m.t === 'near') for (const [id, ...s] of m.list) { const o = this.others.get(id); if (!o) continue; o.trail.push({ t: now, s }); if (o.trail.length > 12) o.trail.shift(); o.x = s[0]; o.z = s[2]; o.seen = now; }
     if (m.t === 'far') for (const [id, x, z] of m.list) { const o = this.others.get(id); if (o) { o.x = x; o.z = z; o.seen = now; o.trail.length = 0; } }
   }
   /** Says where the player is, at most eight times a second. */
   tell(s: State, now: number) { if (this.state !== 'on' || now - this.sent < EVERY || this.ws?.readyState !== WebSocket.OPEN) return; this.sent = now; const r = (n: number, k: number) => Math.round(n * k) / k; this.ws.send(JSON.stringify({ t: 'at', s: [r(s[0], 100), r(s[1], 100), r(s[2], 100), r(s[3], 1000), r(s[4], 1000), r(s[5], 100), s[6]] } satisfies ToServer)); }
-  drive(ride: string) { this.ride = ride; if (this.state === 'on') this.ws?.send(JSON.stringify({ t: 'ride', ride } satisfies ToServer)); }
+  drive(ride: string, coat: Coat) { this.ride = ride; this.coat = coat; if (this.state === 'on') this.ws?.send(JSON.stringify({ t: 'ride', ride, ...coat } satisfies ToServer)); }
+  chat(text: string) { if (this.state !== 'on') return false; this.ws?.send(JSON.stringify({ t: 'say', text } satisfies ToServer)); return true; }
 }

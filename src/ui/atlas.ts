@@ -14,7 +14,7 @@ export class Atlas {
   /** The race route, if there is one. */
   route: Path2D | null = null;
   /** Spots to go and look at, and the one picked on the map or in the list. */
-  /** Other players, as green dots. */ others: Iterable<{ x: number; z: number }> = [];
+  /** Other players: magenta arrows with their names above. */ others: Iterable<{ x: number; z: number; name?: string; yaw?: number }> = [];
   checks: Spot[] = []; picked: Spot | null = null;
   /** Called when a spot is tapped on the map. */
   onPick: (s: Spot | null) => void = () => {};
@@ -88,9 +88,10 @@ export class Atlas {
       if (!l.road) { g.strokeStyle = ink('--line-strong'); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(cx, cy); g.stroke(); }
       g.fillStyle = ink(l.road ? '--surface-raised' : '--surface'); g.strokeStyle = ink('--line-strong'); g.lineWidth = 1; g.beginPath(); g.roundRect(spot[0], spot[1], half * 2, 22, 5); g.fill(); g.stroke(); g.fillStyle = ink('--ink'); g.fillText(l.text, cx, cy + 1);
     }
-    g.save(); g.translate(mx, my); g.rotate(-this.me.yaw); g.fillStyle = ink('--cyan'); g.strokeStyle = ink('--bg'); g.lineWidth = 3; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
     // Spots to check: a numbered pin each, the picked one larger with its note beside it.
-    g.fillStyle = '#6dff9c'; for (const o of this.others) if (Number.isFinite(o.x)) { const [x, y] = at(o.x, o.z); g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill(); }
+    for (const o of this.others) if (Number.isFinite(o.x)) { const [x, y] = at(o.x, o.z); if (x < -40 || y < -20 || x > w + 40 || y > h + 20) continue; g.fillStyle = ink('--magenta'); g.strokeStyle = ink('--bg'); g.lineWidth = 3; g.save(); g.translate(x, y); g.beginPath(); if (o.yaw === undefined) g.arc(0, 0, 6, 0, Math.PI * 2); else { g.rotate(-o.yaw); g.moveTo(0, -11); g.lineTo(7.5, 8.5); g.lineTo(0, 4); g.lineTo(-7.5, 8.5); g.closePath(); } g.stroke(); g.fill(); g.restore();
+      if (o.name) { g.font = `600 13px ${ink('--font-display')}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeText(o.name, x, y - 21); g.fillStyle = ink('--magenta-ink') || ink('--magenta'); g.fillText(o.name, x, y - 21); } }
+    g.save(); g.translate(mx, my); g.rotate(-this.me.yaw); g.fillStyle = ink('--cyan'); g.strokeStyle = ink('--bg'); g.lineWidth = 3; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
     for (const c of this.checks) { const [x, y] = at(c.x, c.z); if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue; const big = c === this.picked, r = big ? 13 : 10;
       g.fillStyle = ink('--magenta'); g.strokeStyle = ink('--bg'); g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.arc(x, y - r - 6, r, Math.PI * 0.75, Math.PI * 2.25); g.closePath(); g.stroke(); g.fill();
       g.fillStyle = ink('--on-accent'); g.font = `700 ${big ? 13 : 11}px ${ink('--font-mono')}`; g.fillText(String(c.n), x, y - r - 5); }

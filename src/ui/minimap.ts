@@ -13,7 +13,7 @@ export class Minimap implements Listener {
   /** Spots to check, drawn as small pins. */
   checks: Spot[] = [];
   /** Other players. */
-  others: Iterable<{ x: number; z: number }> = [];
+  others: Iterable<{ x: number; z: number; name?: string }> = [];
   private ink = '#e8ecff'; private accent = '#19e6ff'; private pin = '#ff2bd6';
   constructor(canvas: HTMLCanvasElement, net: Network) {
     this.canvas = canvas; this.g = canvas.getContext('2d')!;
@@ -32,7 +32,10 @@ export class Minimap implements Listener {
     g.strokeStyle = this.ink; g.lineCap = 'round'; g.globalAlpha = 0.5; for (const [key, [big, small]] of this.streets) { const [a, b] = key.split('_').map(Number); if (Math.hypot(Math.max(0, a * 2000 - x, x - a * 2000 - 2000), Math.max(0, b * 2000 - z, z - b * 2000 - 2000)) > 1400) continue; g.lineWidth = 6; g.stroke(small); g.lineWidth = 11; g.stroke(big); } g.globalAlpha = 1;
     g.lineWidth = 16; const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) { const p = this.cells.get(`${a},${b}`); if (p) g.stroke(p); } if (this.route) { g.lineWidth = 22; g.lineJoin = 'round'; g.strokeStyle = this.accent; g.stroke(this.route); }
     g.fillStyle = this.pin; for (const c of this.checks) if (Math.abs(c.x - x) < 900 && Math.abs(c.z - z) < 900) { g.beginPath(); g.arc(c.x, c.z, 34, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = '#6dff9c'; for (const o of this.others) if (Math.abs(o.x - x) < 900 && Math.abs(o.z - z) < 900) { g.beginPath(); g.arc(o.x, o.z, 30, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = this.pin; for (const o of this.others) if (Math.abs(o.x - x) < 900 && Math.abs(o.z - z) < 900) { g.beginPath(); g.arc(o.x, o.z, 30, 0, Math.PI * 2); g.fill(); }
+    // Their names stay upright, so they are written once the turn is undone.
+    { const c = Math.cos(yaw), s = Math.sin(yaw); g.setTransform(1, 0, 0, 1, 0, 0); g.font = `600 ${11 * dpr}px 'Chakra Petch', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineWidth = 3 * dpr; g.lineJoin = 'round'; g.strokeStyle = 'rgba(5,6,13,.85)'; g.fillStyle = this.pin;
+      for (const o of this.others) { if (!o.name || !(Math.abs(o.x - x) < 900 && Math.abs(o.z - z) < 900)) continue; const a = (o.x - x) * k, b = (o.z - z) * k, px = size / 2 + a * c - b * s, py = size * 0.62 + a * s + b * c - 32 * k; if (Math.hypot(px - size / 2, py - size / 2) > size / 2 - 8 * dpr) continue; g.strokeText(o.name, px, py); g.fillText(o.name, px, py); } }
     // North rides round the rim, because the map turns with the car.
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e8ecff'; g.font = `700 ${13 * dpr}px 'Chakra Petch', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', size / 2 + Math.sin(yaw) * r, size / 2 - Math.cos(yaw) * r);
     g.setTransform(dpr, 0, 0, dpr, size / 2, size * 0.62); g.fillStyle = this.accent; g.beginPath(); g.moveTo(0, -8); g.lineTo(5.5, 6); g.lineTo(0, 3); g.lineTo(-5.5, 6); g.fill();

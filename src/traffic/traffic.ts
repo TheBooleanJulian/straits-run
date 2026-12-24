@@ -81,7 +81,7 @@ export interface Vehicle extends Mover {
   /** Both indicators on: a taxi stopped at the kerb. */
   hazard: boolean;
   /** For the vehicle the player drives or looks at in the garage: its paint, whether its indicators are in the bright half of a blink, and its high beams. */
-  paint?: number; lit?: boolean; beams?: boolean;
+  paint?: number; finish?: number; lit?: boolean; beams?: boolean;
   trailer?: Trailer;
   /** Dents from knocks, kept while it is on the road; and the velocity it was given before the last physics step. */
   dents?: Dents; pre?: { x: number; z: number };
