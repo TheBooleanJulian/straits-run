@@ -242,7 +242,7 @@ async function boot() {
     if (!!glass.map !== mirrorOn) { glass.map = mirrorOn ? mirror.texture : null; glass.color.setHex(mirrorOn ? 0xffffff : 0x5a6670); glass.needsUpdate = true; }
     // Steam, then smoke, from the shut line at the back of the bonnet; it lingers and drifts while the car moves on.
     { const v = car.body.linvel(), cam = chase.camera; bay.set(0, 0.92 - TUNER.cgHeight, -TUNER.body.length / 2 + 1.0); model.group.localToWorld(bay);
-      smoke.update(paused ? 0 : dt, car.damage.smoke(), bay, v, renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), 0.35 + 0.65 * (1 - sky.look.night) * light.now, Math.min(1, tel.rpm / TUNER.redline)); }
+      smoke.update(paused ? 0 : dt, car.damage.smoke(), bay, v, renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), 0.35 + 0.65 * (1 - sky.look.night) * light.now, Math.min(1, tel.rpm / TUNER.redline), chase.view === 'driver' || chase.view === 'bonnet' ? 0.3 : 1); }
     renderer.render(scene, chase.camera); skids.drawn();
     if (mirrorOn && !inside) mirror.show(renderer, mirrorBox);
 

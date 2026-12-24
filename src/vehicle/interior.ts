@@ -36,14 +36,14 @@ export class Interior {
     box('plastic', 1.46, 0.2, 0.36, 0, 0.86, -0.78, -0.22); box('soft', 1.44, 0.11, 0.07, 0, 0.75, -0.6, 0.12); box('trim', 1.44, 0.008, 0.075, 0, 0.705, -0.596, 0.12);
     box('plastic', 1.4, 0.3, 0.06, 0, 0.56, -0.63); box('trim', 0.46, 0.006, 0.01, -0.33, 0.63, -0.598); box('trim', 0.006, 0.16, 0.01, -0.56, 0.55, -0.598); box('trim', 0.006, 0.16, 0.01, -0.1, 0.55, -0.598); box('metal', 0.08, 0.015, 0.012, -0.33, 0.61, -0.597);
     // Instrument cluster under a hood, behind the wheel: two round dials either side of a small screen.
-    box('plastic', 0.42, 0.05, 0.17, D, 1.04, -0.65, 0.3); box('plastic', 0.42, 0.13, 0.03, D, 0.975, -0.6, 0.15); box('plastic', 0.012, 0.13, 0.12, D - 0.205, 0.99, -0.63, 0.2); box('plastic', 0.012, 0.13, 0.12, D + 0.205, 0.99, -0.63, 0.2);
-    box('glow', 0.07, 0.05, 0.005, D, 0.975, -0.583, 0.15);
+    box('plastic', 0.35, 0.028, 0.17, D, 1.05, -0.63, -0.06); box('plastic', 0.34, 0.19, 0.03, D, 0.962, -0.606, -0.15); for (const s of [-1, 1]) box('plastic', 0.012, 0.18, 0.15, D + s * 0.169, 0.965, -0.625);
+    box('glow', 0.034, 0.05, 0.005, D, 0.965, -0.584, -0.15);
     // Air vents: a long slot across the passenger's side, a pair in the middle, a round one at each end.
     box('metal', 0.5, 0.012, 0.02, -0.38, 0.815, -0.585); box('plastic', 0.5, 0.04, 0.02, -0.38, 0.79, -0.588);
     for (const x of [-0.07, 0.07]) { box('plastic', 0.1, 0.06, 0.02, x, 0.81, -0.588); for (const y of [0.795, 0.81, 0.825]) box('metal', 0.09, 0.004, 0.022, x, y, -0.585); }
     for (const x of [-0.63, 0.63]) { disc('plastic', 0.04, 0.02, x, 0.81, -0.585); disc('metal', 0.028, 0.025, x, 0.81, -0.583); }
     // The screen that stands on the dashboard, and the climate controls under it: two knobs, a row of buttons and the hazard switch.
-    box('plastic', 0.28, 0.18, 0.03, 0, 1.05, -0.69, 0.2); box('glow', 0.25, 0.15, 0.008, 0, 1.05, -0.672, 0.2);
+    box('plastic', 0.26, 0.155, 0.025, 0, 1.01, -0.69, -0.12); box('glow', 0.24, 0.135, 0.008, 0, 1.01, -0.675, -0.12);
     box('trim', 0.34, 0.1, 0.03, 0, 0.7, -0.585); for (const x of [-0.12, 0.12]) { disc('metal', 0.026, 0.03, x, 0.7, -0.565); disc('plastic', 0.018, 0.035, x, 0.7, -0.562); }
     for (let k = 0; k < 4; k++) box('plastic', 0.03, 0.018, 0.012, -0.05 + k * 0.033, 0.72, -0.566); box('red', 0.03, 0.018, 0.012, 0, 0.68, -0.566);
     // Centre console: gear selector in a trimmed surround, cup holders, the parking brake switch and an arm rest.
@@ -62,30 +62,31 @@ export class Interior {
     box('plastic', 1.4, 0.02, 2.1, 0, 0.3, 0.18);
     // Accelerator and brake under the dashboard.
     box('metal', 0.07, 0.11, 0.015, D + 0.08, 0.42, -0.55, -0.6); box('metal', 0.12, 0.06, 0.015, D - 0.08, 0.44, -0.55, -0.6);
-    const mats = { plastic: new THREE.MeshLambertMaterial({ color: 0x1b1c1f }), soft: new THREE.MeshLambertMaterial({ color: 0x2c2d31 }), trim: new THREE.MeshLambertMaterial({ color: 0x47484d }), lining: new THREE.MeshLambertMaterial({ color: 0xc4c0b8 }),
+    const mats = { plastic: new THREE.MeshLambertMaterial({ color: 0x26272b }), soft: new THREE.MeshLambertMaterial({ color: 0x36373c }), trim: new THREE.MeshLambertMaterial({ color: 0x47484d }), lining: new THREE.MeshLambertMaterial({ color: 0xc4c0b8 }),
       metal: new THREE.MeshStandardMaterial({ color: 0x9aa0a7, metalness: 0.8, roughness: 0.35 }), glow: new THREE.MeshBasicMaterial({ color: 0x1a4a6e }), red: new THREE.MeshBasicMaterial({ color: 0xb02020 }) };
     for (const k of Object.keys(parts) as (keyof typeof parts)[]) if (parts[k].length) { const g = mergeGeometries(parts[k]); g.computeVertexNormals(); this.group.add(new THREE.Mesh(g, mats[k])); }
 
     // The two dials: printed faces behind a chrome ring, and needles that swing round from the bottom left.
     const tilt = 0.15, needle = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.5, 0.1) });
     const dial = (x: number, max: number, step: number, red: number, label: string) => {
-      const face = new THREE.Mesh(new THREE.CircleGeometry(0.058, 32), new THREE.MeshBasicMaterial({ map: dialFace(max, step, red, label) })); face.position.set(x, at(0.98), -0.5845); face.rotation.x = -tilt; this.group.add(face);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.005, 6, 32), mats.metal); ring.position.copy(face.position); ring.rotation.x = -tilt; this.group.add(ring);
-      const tilted = new THREE.Group(); tilted.position.set(x, at(0.98), -0.583); tilted.rotation.x = -tilt; const pivot = new THREE.Group(); tilted.add(pivot);
-      pivot.add(new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.05, 0.002).translate(0, 0.02, 0), needle), new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.004, 10).rotateX(Math.PI / 2), mats.plastic));
+      const face = new THREE.Mesh(new THREE.CircleGeometry(0.052, 32), new THREE.MeshBasicMaterial({ map: dialFace(max, step, red, label) })); face.position.set(x, at(0.965), -0.5845); face.rotation.x = -tilt; this.group.add(face);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0535, 0.0035, 6, 32), mats.metal); ring.position.copy(face.position); ring.rotation.x = -tilt; this.group.add(ring);
+      const tilted = new THREE.Group(); tilted.position.set(x, at(0.965), -0.583); tilted.rotation.x = -tilt; const pivot = new THREE.Group(); tilted.add(pivot);
+      pivot.add(new THREE.Mesh(new THREE.BoxGeometry(0.0035, 0.045, 0.002).translate(0, 0.018, 0), needle), new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.004, 10).rotateX(Math.PI / 2), mats.plastic));
       this.group.add(tilted); this.needles.push(pivot); };
-    dial(D + 0.12, this.top / 1000, 1, spec.redline / 1000, 'x1000 rpm'); dial(D - 0.12, 240, 20, 999, 'km/h');
+    dial(D + 0.078, this.top / 1000, 1, spec.redline / 1000, 'x1000 rpm'); dial(D - 0.078, 240, 20, 999, 'km/h');
     this.gauges(0, 0);
     // The warning lamps in a band under the dials; dark until damage lights one.
     const band = document.createElement('canvas'); band.width = 512; band.height = 64; this.band = band; this.bandTex = new THREE.CanvasTexture(band); this.bandTex.colorSpace = THREE.SRGBColorSpace;
-    const tell = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.0375), new THREE.MeshBasicMaterial({ map: this.bandTex })); tell.position.set(D, at(0.98) - 0.072, -0.5845 - 0.011); tell.rotation.x = -tilt; this.group.add(tell);
+    const tell = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.02625), new THREE.MeshBasicMaterial({ map: this.bandTex })); tell.position.set(D, at(0.965) - 0.069, -0.5735); tell.rotation.x = -tilt; this.group.add(tell);
     this.lamps(Object.fromEntries(LAMPS.map(k => [k, false])) as Record<Lamp, boolean>);
 
-    // Steering wheel: a thick rim, three spokes, a horn pad and buttons on the spokes, tilted towards the driver; it turns with the front wheels.
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.026, 10, 40), mats.soft), hub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.06, 18).rotateX(Math.PI / 2), mats.plastic); this.wheel.add(rim, hub);
-    for (const a of [Math.PI * 7 / 6, -Math.PI / 6, -Math.PI / 2]) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.04, 0.02), mats.plastic); sp.position.set(Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0.005); sp.rotation.z = a; this.wheel.add(sp); }
+    // Sized and placed so that the dials show between the hub and the top of the rim (tests/crumple.test.ts checks the line of sight).
+    // Steering wheel: a slim rim, three spokes, a horn pad and buttons on the spokes, tilted towards the driver; it turns with the front wheels.
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.197, 0.014, 12, 48), mats.soft), hub = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.045, 24).rotateX(Math.PI / 2).scale(1.1, 0.78, 1), mats.plastic); this.wheel.add(rim, hub);
+    for (const a of [Math.PI * 7 / 6, -Math.PI / 6, -Math.PI / 2]) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.034, 0.016), mats.plastic); sp.position.set(Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0.005); sp.rotation.z = a; this.wheel.add(sp); }
     for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.006), mats.metal); b.position.set(sx * 0.105, -0.07 + k * 0.022, 0.018); this.wheel.add(b); }
-    const column = new THREE.Group(); column.position.set(D, at(0.9), -0.42); column.rotation.x = -0.42; column.add(this.wheel);
+    const column = new THREE.Group(); column.position.set(D, at(0.878), -0.42); column.rotation.x = -0.42; column.add(this.wheel);
     const shroud = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.22), mats.plastic); shroud.position.z = -0.12; column.add(shroud);
     for (const sx of [-1, 1]) { const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.014, 0.014), mats.plastic); stalk.position.set(sx * 0.11, 0.01, -0.06); column.add(stalk); }
     this.group.add(column);
@@ -95,7 +96,7 @@ export class Interior {
     const stem = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.08, 0.02), mats.plastic); stem.position.set(0, at(1.375), -0.21); this.group.add(stem);
     this.mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.235, 0.062), new THREE.MeshBasicMaterial({ color: 0x5a6670 })); this.mirror.position.z = 0.018; housing.add(this.mirror);
 
-    this.eye = new THREE.Vector3(D, at(1.16), 0.3);
+    this.eye = new THREE.Vector3(D, at(1.17), 0.3);
     this.group.visible = false;
   }
   /** steer: the front wheels' angle; the steering wheel turns about fourteen times as far, up to one and a half turns. */
