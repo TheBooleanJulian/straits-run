@@ -11,6 +11,18 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Release 0.18.0, 2026-12-24: the real map
+
+- [x] Every public street, building, traffic light, bus stop, footbridge and viaduct from OpenStreetMap; coast, reservoirs, rivers and canals; hills from Copernicus.
+      The made-up junction links are gone. `tests/island.test.ts` drives every slip road onto its street and back up, and about 280 streets.
+- [ ] *Needs Julian:* frame rate in the city (Orchard Road, Shenton Way) and on the TPE, with F3.
+- [ ] *Needs Julian:* pavements, lights, shelters, water and hills against the real places, and how grass and kerbs feel.
+- [ ] Traffic, buses and riders on the streets, stopping at the lights. Until then the streets are empty. Bus numbers can then come from the map's real routes.
+- [ ] Steep spots, where the map gives no room to climb: Marina Boulevard and Marina Link into the MCE, Airport Road at the KPE, Tuas West Drive, Lorong 2 Toa Payoh.
+- [ ] Low bridges, between 1 and 3 m over a slip road: PIE exits 17D and 38, AYE exit 6, CTE exit 1B. `net` and `island()` in `tests/helpers.ts` find them.
+- [ ] Bukit Timah Hill and other steep hills come out gentler than they are, because the elevation is smoothed.
+- [ ] Corners at junctions are square; the real ones are rounded.
+
 ## Release 0.17.0, 2026-12-24
 
 - [ ] *Needs Julian:* frame rate. F3 now shows script time, triangles, picture size and which slow-down step is on (0 is the full picture).
@@ -82,12 +94,7 @@ Everything below passes the tests, but most of it is visual and needs a drive to
 
 - [~] **Exits must not just stop.** 210 of 211 exits off the expressways are open and follow the real streets (0.15.0). 166 have a
       U-turn, 160 a way back on in the same direction. (Eight exits near the ends of expressways were not counted before.)
-      `npm run check:ways` drives the way back from every exit that has one, the links that go by street and the forks between
-      expressways. *Needs Julian:* the pins at KPE exit 6 both ways, TPE exits 5 and 1, PIE exit 31, AYE exit 1A and BKE exit 10B.
-  - [ ] 24 exits have no way back to the expressway they left; most only lead on to another expressway, as the interchange does.
-        `npm run audit:roads` lists them.
-  - [ ] One closed: a 78 m stub at the very end of the BKE northbound, by the Causeway.
-  - [ ] BKE southbound exit 9 can rejoin but has no U-turn (it had one before 0.11.0).
+      Replaced in 0.18.0 by the real streets.
 - [x] **Make invisible walls visible:** a glowing, translucent screen in the accent colour wherever the drivable area ends.
 - [x] **Corolla-sized car.** Proportions of a current Corolla-class saloon (roof 1.43 m, steeper windscreen, roof peak over the
       front seats, short boot). No Toyota name, badge or styling, because of the commercial licence. Handling unchanged.
@@ -132,7 +139,7 @@ Branch `feature/obu-roadside`. Looked at in a desktop browser and at phone size 
 - [x] Aldis size against the real Altis saloon: 4.60 m long, 1.80 m wide and 1.44 m tall on a 2.73 m wheelbase, against 4.63, 1.78, 1.435 and 2.70. Within 3 cm, so left alone; changing it would change the approved handling.
 - [x] Aldis door mirrors: a rounded shell with an indicator strip, black underside and glass, 2.09 m across ([picture](docs/aldis-side.png)).
 - [ ] Aldis outline: the rear screen ends further forward and the boot looks longer than on the real car. Not changed yet.
-- [ ] Overhead bridges: the code is ready, but `public/roads/bridges.json` needs `data/source/osm-bridges.json` (`npm run fetch:osm` on `feature/interchanges`, then `npm run import:bridges`).
+- [x] Overhead bridges: part of the real map in 0.18.0. Before that, `public/roads/bridges.json` needs `data/source/osm-bridges.json` (`npm run fetch:osm` on `feature/interchanges`, then `npm run import:bridges`).
 
 ## Playtest of 0.7.0, fixed in 0.7.1 (2026-12-24)
 

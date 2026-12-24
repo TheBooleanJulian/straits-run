@@ -1,3 +1,4 @@
+import { FLAT, type Land } from './land.ts';
 import { clamp, lerp } from './line.ts';
 
 export const LAMP_EVERY = 10;
@@ -7,15 +8,20 @@ export const LANE = 3.6;
 export const SHOULDER = 3.0; // left, wide
 export const MARGIN = 0.8;   // right, next to the median
 
-/** One drivable ribbon in its direction of travel: a carriageway, ramp or turnaround. */
+/** What only a city street has. f, b: lanes along it and against it at each sample. level: 1 on a bridge, -1 in a tunnel. One-way streets have no lanes against. */
+export interface Street { name: string; rank: number; link: boolean; one: boolean; lit: number; f: Uint8Array; b: Uint8Array; level: Int8Array }
+/** One drivable ribbon in its direction of travel: a carriageway, ramp or turnaround; or a city street, both ways on one ribbon. */
 export interface Strip {
   id: string;
   road: string;
-  kind: 'carriageway' | 'ramp' | 'turnaround';
+  kind: 'carriageway' | 'ramp' | 'turnaround' | 'street';
+  street?: Street;
   /** The most lanes it has anywhere. Use lanesAt for a given place. */
   lanes: number;
   n: number;
   x: Float64Array; y: Float64Array; z: Float64Array;
+  /** Height above the lie of the land, which `y` includes: 1.2 for a road on the ground. */
+  up: Float64Array; land: Land;
   /** Unit direction of travel in plan. Right of travel is (-tz, tx). */
   tx: Float64Array; tz: Float64Array;
   /** Distance along the strip and half width at each sample. */
@@ -48,9 +54,9 @@ export function widthFor(lanes: number): number { return SHOULDER + lanes * LANE
 export function makeStrip(id: string, road: string, kind: Strip['kind'], lanes: number, pts: Sample[]): Strip {
   const n = pts.length;
   const make = () => new Float64Array(n);
-  const st: Strip = { id, road, kind, lanes, n, x: make(), y: make(), z: make(), tx: make(), tz: make(), s: make(), half: make(),
+  const st: Strip = { id, road, kind, lanes, n, x: make(), y: make(), z: make(), up: make(), land: FLAT, tx: make(), tz: make(), s: make(), half: make(),
     flags: new Uint16Array(n), phase: make(), median: new Uint8Array(n).fill(255), parts: [{ at: 0, id, road }], arrows: [], shut: [false, false], dead: false, quiet: false, junction: false };
-  pts.forEach((p, i) => { st.x[i] = p.x; st.y[i] = p.y; st.z[i] = p.z; st.half[i] = p.half; });
+  pts.forEach((p, i) => { st.x[i] = p.x; st.y[i] = st.up[i] = p.y; st.z[i] = p.z; st.half[i] = p.half; });
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
     const dx = st.x[b] - st.x[a], dz = st.z[b] - st.z[a], d = Math.hypot(dx, dz) || 1;
@@ -59,6 +65,11 @@ export function makeStrip(id: string, road: string, kind: Strip['kind'], lanes: 
   }
   return st;
 }
+
+/** Lays a road on the land. */
+export function raise(st: Strip, land: Land) { st.land = land; for (let i = 0; i < st.n; i++) st.y[i] = st.up[i] + land.at(st.x[i], st.z[i]); }
+/** Height of the road's surface at a spot beside the middle of frame f: the road leans with the land. */
+export const levelAt = (st: Strip, f: Frame, x: number, z: number) => f.y + st.land.at(x, z) - st.land.at(f.x, f.z);
 
 export interface Frame { x: number; y: number; z: number; tx: number; tz: number; half: number }
 
@@ -78,21 +89,27 @@ export const lanesAt = (st: Strip, s: number) => Math.max(1, Math.floor((2 * fra
 
 export interface Hit { strip: Strip; i: number; s: number; lateral: number; y: number }
 
+/** How far above sample i, `right` metres from its middle, the next road up lies; a wall beside this one must stop short of it. */
+export function headroom(index: StripIndex, st: Strip, i: number, right: number): number { let low = Infinity; for (const h of index.at(st.x[i] - st.tz[i] * right, st.z[i] + st.tx[i] * right, 0.6)) { const gap = h.strip.up[h.i] - st.up[i]; if (h.strip !== st && gap > 2) low = Math.min(low, gap); } return low; }
+
 /** Grid lookup from a plan position to the strips over or under it. */
 export class StripIndex {
-  private cells = new Map<number, number[]>();
+  private cells = new Map<number, [Strip, number][]>();
   private key(gx: number, gz: number) { return (gx + 8192) * 16384 + gz + 8192; }
   private size = 24;
   readonly strips: Strip[];
   constructor(strips: Strip[]) {
-    this.strips = strips;
-    strips.forEach((st, k) => {
-      for (let i = 0; i < st.n - 1; i++) {
-        const key = this.key(Math.floor(st.x[i] / this.size), Math.floor(st.z[i] / this.size));
-        const cell = this.cells.get(key);
-        if (cell) cell.push(k, i); else this.cells.set(key, [k, i]);
-      }
-    });
+    this.strips = strips; for (const st of strips) this.add(st);
+  }
+  /** Streets come and go as the player moves: adding one doesn't list it in `strips`. */
+  add(st: Strip) { for (let i = 0; i < st.n - 1; i++) { const key = this.key(Math.floor(st.x[i] / this.size), Math.floor(st.z[i] / this.size)), cell = this.cells.get(key); if (cell) cell.push([st, i]); else this.cells.set(key, [[st, i]]); } }
+  remove(st: Strip) { let was = NaN; for (let i = 0; i < st.n - 1; i++) { const key = this.key(Math.floor(st.x[i] / this.size), Math.floor(st.z[i] / this.size)); if (key === was) continue; was = key; const cell = this.cells.get(key)?.filter(c => c[0] !== st); if (cell?.length) this.cells.set(key, cell); else this.cells.delete(key); } }
+  /** Is there a strip whose surface covers the position and passes the test? Quicker than `at` when only a yes or no is wanted. */
+  some(x: number, z: number, test: (st: Strip, i: number) => boolean): boolean {
+    const cx = Math.floor(x / this.size), cz = Math.floor(z / this.size); for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gz = cz - 1; gz <= cz + 1; gz++) { const cell = this.cells.get(this.key(gx, gz)); if (!cell) continue;
+      for (const [st, i] of cell) { const ax = st.x[i], az = st.z[i], h = st.half[i] + 1; if (Math.abs(x - ax) > h + 24 || Math.abs(z - az) > h + 24) continue; const bx = st.x[i + 1] - ax, bz = st.z[i + 1] - az, l2 = bx * bx + bz * bz || 1, raw = ((x - ax) * bx + (z - az) * bz) / l2; if ((raw < -0.05 && i === 0) || (raw > 1.05 && i === st.n - 2)) continue;
+        const t = raw < 0 ? 0 : raw > 1 ? 1 : raw; if (Math.abs(raw - t) * Math.sqrt(l2) > 1.5) continue; const px = x - ax - bx * t, pz = z - az - bz * t, half = lerp(st.half[i], st.half[i + 1], t); if (px * px + pz * pz <= half * half && test(st, i)) return true; } }
+    return false;
   }
   /** The closest point of every strip whose surface (plus margin) covers the position. A loop that passes over itself gives one hit per level. */
   at(x: number, z: number, margin = 0): Hit[] {
@@ -101,8 +118,7 @@ export class StripIndex {
     for (let gx = cx - reach; gx <= cx + reach; gx++) for (let gz = cz - reach; gz <= cz + reach; gz++) {
       const cell = this.cells.get(this.key(gx, gz));
       if (!cell) continue;
-      for (let c = 0; c < cell.length; c += 2) {
-        const st = this.strips[cell[c]], i = cell[c + 1];
+      for (const [st, i] of cell) {
         const ax = st.x[i], az = st.z[i], bx = st.x[i + 1] - ax, bz = st.z[i + 1] - az;
         const raw = ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1);
         if (raw < -0.05 && i === 0) continue;
@@ -114,9 +130,9 @@ export class StripIndex {
         const k = seen.findIndex(h => Math.abs(h.i - i) < 40);
         if (k >= 0 && seen[k].d <= d) continue;
         const side = (x - px) * -st.tz[i] + (z - pz) * st.tx[i];
-        seen[k < 0 ? seen.length : k] = { strip: st, i, s: lerp(st.s[i], st.s[i + 1], t), lateral: side < 0 ? -d : d, y: lerp(st.y[i], st.y[i + 1], t), d };
+        seen[k < 0 ? seen.length : k] = { strip: st, i, s: lerp(st.s[i], st.s[i + 1], t), lateral: side < 0 ? -d : d, y: lerp(st.up[i], st.up[i + 1], t), d };
       }
     }
-    return [...best.values()].flat();
+    const out = [...best.values()].flat(); for (const h of out) h.y += h.strip.land.at(x, z); return out;
   }
 }

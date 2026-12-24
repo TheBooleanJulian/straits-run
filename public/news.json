@@ -1,4 +1,10 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.18.0", "type": "release", "version": "0.18.0", "date": "2026-12-24", "title": { "en": "The whole island" }, "changes": [
+    { "kind": "new", "text": { "en": "Leave the expressway and keep going: every public street in Singapore is here, with its real buildings, junctions, underpasses and flyovers." } },
+    { "kind": "new", "text": { "en": "Working traffic lights, bus stops, covered footbridges and MRT viaducts, where they really are." } },
+    { "kind": "new", "text": { "en": "Hills, the coast, reservoirs, rivers and canals. The map shows them too." } },
+    { "kind": "new", "text": { "en": "Start in town: Orchard Road, Shenton Way, Raffles Avenue, Little India or Sengkang." } },
+    { "kind": "improved", "text": { "en": "Every interchange now follows the real one. The made-up links between slip roads are gone, and you can drive on the grass." } } ] },
   { "id": "0.17.0", "type": "release", "version": "0.17.0", "date": "2026-12-24", "title": { "en": "Rain" }, "changes": [
     { "kind": "new", "text": { "en": "Six kinds of weather, from clear to a thunderstorm. Wet roads are slippery." } },
     { "kind": "new", "text": { "en": "Windscreen wipers, and raindrops on the camera that blow away with speed." } },

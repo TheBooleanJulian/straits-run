@@ -4,7 +4,7 @@ import { calm, FLASH, HONK, react, type Outburst, type Temper } from './temper.t
 import { clamp } from '../roads/line.ts';
 import { GROUP } from '../roads/collision.ts';
 import { spotAt, type Route } from '../roads/route.ts';
-import { frameAt, LANE, lanesAt, MARGIN, type Strip, type StripIndex } from '../roads/strip.ts';
+import { frameAt, levelAt, LANE, lanesAt, MARGIN, type Strip, type StripIndex } from '../roads/strip.ts';
 import { HIRE, OFF, SCHOOL, signFor } from './services.ts';
 import { DESIGNS, FIFTH, pick as pickModel, size, TAXI_COLOURS, TAXI_MODELS, TRAILERS, weighted, type Design } from './designs.ts';
 
@@ -332,7 +332,7 @@ export class Traffic {
   }
   private slipAhead(st: Strip, s: number, seen: Set<Strip>): boolean { return !!this.slips.get(st)?.some(o => !seen.has(o.strip) && o.s > s - 60 && o.s - s < 320); }
   private pose(c: Vehicle) {
-    const f = frameAt(c.strip, c.s), g = frameAt(c.strip, c.s + 2); c.x = f.x - f.tz * c.lat; c.z = f.z + f.tx * c.lat; c.y = f.y; c.yaw = Math.atan2(-f.tx, -f.tz); c.pitch = Math.atan2(g.y - f.y, 2);
+    const f = frameAt(c.strip, c.s), g = frameAt(c.strip, c.s + 2); c.x = f.x - f.tz * c.lat; c.z = f.z + f.tx * c.lat; c.y = levelAt(c.strip, f, c.x, c.z); c.yaw = Math.atan2(-f.tx, -f.tz); c.pitch = Math.atan2(g.y - f.y, 2);
   }
 
   /** One physics step. Call before world.step(), then call after(). */

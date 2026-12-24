@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { frameAt } from '../src/roads/strip.ts';
 import { laneAt, Traffic, type Vehicle } from '../src/traffic/traffic.ts';
 import { TUNER } from '../src/vehicle/spec.ts';
-import { DT, net, place, setup, start } from './helpers.ts';
+import { DT, land, net, place, setup, start } from './helpers.ts';
 
 function dice(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /** True when two vehicles' footprints overlap by more than a few centimetres. */
@@ -40,7 +40,7 @@ test('hitting traffic knocks it aside and leaves both on the road', () => {
   const { strip: st, s } = place('TPE-E', 3000), room = setup(), { world, car } = room, t = new Traffic(net.index, world, dice(9)); start(room, st, s, 50, laneAt(st, s, 1)); t.target = 30;
   const at = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; }; t.populate(at(), true);
   const c = t.cars.find(o => !o.town && o.kind.id === 'saloon')!, lat = laneAt(st, s + 60, 1), g = frameAt(st, s + 60); Object.assign(c, { strip: st, s: s + 60, lat, lane: 1, want: 1, speed: 20, x: g.x - g.tz * lat, z: g.z + g.tx * lat }); let hit = false, top = 0;
-  for (let i = 0; i < 6 / DT; i++) { if (i % 30 === 0) room.near(at().x, at().z); car.update(DT, { steer: 0, throttle: 0.3, brake: 0, handbrake: false }); t.step(DT, at()); world.step(); t.after(); hit ||= c.loose; top = Math.max(top, car.body.translation().y); }
+  for (let i = 0; i < 6 / DT; i++) { if (i % 30 === 0) room.near(at().x, at().z); car.update(DT, { steer: 0, throttle: 0.3, brake: 0, handbrake: false }); t.step(DT, at()); world.step(); t.after(); hit ||= c.loose; top = Math.max(top, at().y - land.at(at().x, at().z)); }
   assert.ok(hit, 'the crash was noticed'); assert.ok(top < 6, `player was thrown to ${top.toFixed(1)} m`);
   // Hit from behind: its tail is crushed, and its collision box is shorter to match (dents.ts).
   assert.ok((c.dents?.rear ?? 0) > 0.05, `tail crushed by ${(c.dents?.rear ?? 0).toFixed(2)} m`); assert.ok((c.dents?.front ?? 0) < (c.dents?.rear ?? 0), 'the nose less than the tail');
