@@ -79,13 +79,9 @@ export function loadOf(b: LorryBody, zc: number, deck: number, fine: boolean): L
     floorOf(); const n = 5; for (const s of [-1, 1]) { for (let k = 0; k <= n; k++) B(0.07, b.loadH, 0.07, s * (W / 2 - 0.04), deck + b.loadH / 2, z0 + 0.05 + (k * (len - 0.1)) / n, DARK); for (let k = 0; k < 5; k++) B(0.03, b.loadH / 7, len, s * (W / 2 - 0.0), deck + 0.2 + (k * b.loadH) / 5, mid, t); }
     for (const z of [z0, z1]) for (let k = 0; k < 5; k++) B(W - 0.1, b.loadH / 7, 0.03, 0, deck + 0.2 + (k * b.loadH) / 5, z, t); for (let k = 0; k < 4; k++) for (const s of [-1, 1]) B(W / 2 - 0.2, b.loadH * (0.6 + 0.09 * ((k * 3 + (s > 0 ? 1 : 0)) % 4)), len / 4 - 0.1, s * (W / 4 - 0.04), deck + b.loadH * 0.35, z0 + (k + 0.5) * (len / 4), [0xa9793f, 0x6b7f8f, 0x9a6a38, 0x87664a][(k + (s > 0 ? 2 : 0)) % 4]);
   }
-  if (b.load === 'ambulance') {
-    const top = deck + b.loadH; out.paint.push(eased(slab([[z0 - 0.15, deck - 0.4], [z1, deck - 0.4], [z1, top], [z0 + 0.15, top], [z0 - 0.15, top - 0.4]], W, 0.09))); for (const s of [-1, 1]) { B(0.016, 0.34, len, s * (W / 2 + 0.003), deck + 0.25, mid, RED); B(0.02, 0.5, 0.9, s * (W / 2 + 0.004), top - 0.65, mid - 0.4, TONES.glass); B(0.02, 0.62, 0.17, s * (W / 2 + 0.008), deck + 1.05, z1 - 0.65, 0x1f8a4c); B(0.02, 0.17, 0.62, s * (W / 2 + 0.008), deck + 1.05, z1 - 0.65, 0x1f8a4c); out.blue.push(box(0.06, 0.12, 0.34, s * (W / 2 - 0.0), top - 0.16, z1 - 0.4)); }
-    for (const s of [-1, 1]) B(0.6, 0.55, 0.02, s * 0.45, top - 0.62, z1 + 0.004, TONES.glass); B(0.015, b.loadH, 0.02, 0, deck + b.loadH / 2 - 0.2, z1 + 0.005, 0x0a0b0d); B(W - 0.1, 0.1, 0.3, 0, deck - 0.45, z1 + 0.1, TONES.black); beacons('blue');
-  }
   // A bar across the back carries the lamps and stops a car from running underneath.
   B(W - 0.04, 0.2, 0.1, 0, b.r + 0.32, h - 0.09, DARK); for (const s of [-1, 1]) B(0.09, deck - b.r - 0.2, 0.09, s * 0.5, (deck + b.r + 0.2) / 2, h - 0.12, DARK);
   return out;
 }
 /** Loads built here; bodies.ts builds the plain ones. */
-export const FITTED = new Set<LorryBody['load']>(['crane', 'flat', 'dump', 'tipper', 'mixer', 'refuse', 'tanker', 'fire', 'tow', 'bucket', 'stake', 'ambulance']);
+export const FITTED = new Set<LorryBody['load']>(['crane', 'flat', 'dump', 'tipper', 'mixer', 'refuse', 'tanker', 'fire', 'tow', 'bucket', 'stake']);

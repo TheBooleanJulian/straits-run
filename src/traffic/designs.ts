@@ -273,6 +273,12 @@ export const DESIGNS: Design[] = [
     roof: [[0.16, 0], [0.22, 1.6], [0.27, 2.1], [0.33, 2.36], [0.4, 2.6], [0.98, 2.6], [0.995, 2.5], [1, 0]], s: 0.36, e: 0.99, windows: [[0.21, 0.3]],
     front: [M(0.36, 0.72, 1.02, 'black'), M(0.34, 0.88, 0.9, 'chrome', 0.02), M(0.07, 0.84, 0.95, 'chrome', 0.03), P(0.38, 0.86, 0.9, 1.06, 'head'), M(0.9, 0.36, 0.62, 'dark'), M(0.24, 0.44, 0.54, 'plate', 0.03)],
     rear: [P(0.86, 0.98, 0.4, 1.1, 'tail'), M(0.9, 0.3, 0.4, 'dark'), M(0.26, 0.5, 0.62, 'plate')] } },
+  // The ambulance: the same van, as the ones here are, with a darkened window in the sliding door. The markings are the game's own, not any service's
+  { id: 'ambul', name: 'Merzedes-Bens Sprynter Ambulance', group: 'van', power: 'diesel', weight: 0.08, tints: [0xf2f2ee], body: { type: 'car', L: 5.93, W: 2.02, H: 2.6, wb: 3.665, fo: 0.95, r: 0.36, low: 0.32, plan: BOX, tumble: 0.08, slide: true, rescue: true, rim: 'silver',
+    top: [[0, 0.7], [0.02, 0.8], [0.05, 0.92], [0.12, 1.06], [0.17, 1.14], [0.5, 1.16], [1, 1.16]],
+    roof: [[0.16, 0], [0.22, 1.6], [0.27, 2.1], [0.33, 2.36], [0.4, 2.6], [0.98, 2.6], [0.995, 2.5], [1, 0]], s: 0.36, e: 0.99, windows: [[0.21, 0.3], [0.385, 0.615]],
+    front: [M(0.36, 0.72, 1.02, 'black'), M(0.34, 0.88, 0.9, 'chrome', 0.02), M(0.07, 0.84, 0.95, 'chrome', 0.03), P(0.38, 0.86, 0.9, 1.06, 'head'), M(0.9, 0.36, 0.62, 'dark'), M(0.24, 0.44, 0.54, 'plate', 0.03)],
+    rear: [P(0.86, 0.98, 0.4, 1.1, 'tail'), M(0.9, 0.3, 0.4, 'dark'), M(0.26, 0.5, 0.62, 'plate')] } },
   // Maxus eDeliver 3: a small electric van with a closed nose
   { id: 'edelyver', name: 'Maksus eDelyver 3', group: 'van', power: 'ev', weight: 0.4, tints: WHITES, body: { type: 'car', L: 4.555, W: 1.78, H: 1.9, wb: 2.91, fo: 0.78, r: 0.32, low: 0.28, plan: BOX, tumble: 0.1, slide: true,
     top: [[0, 0.64], [0.02, 0.72], [0.06, 0.82], [0.13, 0.94], [0.18, 1.0], [0.5, 1.02], [1, 1.02]],
@@ -371,11 +377,6 @@ export const DESIGNS: Design[] = [
   // Slatted sides, carrying crates
   { id: 'stake', name: 'Mitsubashi Stake Truck', group: 'lorry', power: 'diesel', weight: 0.4, tints: WHITES, body: { type: 'lorry', L: 6.8, W: 2.1, r: 0.39, axles: [1.1, 4.5], load: 'stake', loadH: 1.5, loadTone: 0x9a6a38,
     cab: { L: 1.6, W: 1.995, H: 2.25, screen: 1.45, slope: 0.2, round: 0.1 },
-    front: [P(0.62, 0.95, 0.98, 1.28, 'head'), M(0.58, 1.02, 1.35, 'black'), M(1.0, 0.52, 0.7, 'dark'), M(0.26, 0.72, 0.84, 'plate', 0.03)],
-    rear: [P(0.75, 0.98, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
-  // Ambulance with a box body
-  { id: 'ambul', name: 'Merzedes-Bens Ambulance', group: 'lorry', power: 'diesel', weight: 0.15, tints: [0xf2f2ee], body: { type: 'lorry', L: 6.0, W: 2.1, r: 0.37, axles: [1.05, 4.3], load: 'ambulance', loadH: 2.0, loadTone: 0xf2f2ee,
-    cab: { L: 1.7, W: 1.98, H: 2.3, screen: 1.4, slope: 0.5, round: 0.12 },
     front: [P(0.62, 0.95, 0.98, 1.28, 'head'), M(0.58, 1.02, 1.35, 'black'), M(1.0, 0.52, 0.7, 'dark'), M(0.26, 0.72, 0.84, 'plate', 0.03)],
     rear: [P(0.75, 0.98, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
 
