@@ -1,4 +1,5 @@
 import type { Body, Panel, Tone, TrailerBody } from './bodies.ts';
+import { SPORTS, type Sport } from './sports.ts';
 
 /**
  * The traffic line-up: ten of the most common vehicles on Singapore's roads in each group, drawn as close look-alikes under made-up
@@ -16,7 +17,8 @@ export type Riders = 'moto' | 'cycle' | 'pmd';
 export type Power = 'petrol' | 'hybrid' | 'ev' | 'diesel' | 'none';
 export interface Design { id: string; name: string; group: Group; power: Power; weight: number; tints?: number[]; body: Body;
   /** A prime mover pulls a semi-trailer that bends behind it (TRAILERS). */
-  trailer?: 20 | 40 }
+  trailer?: 20 | 40;
+  /** A sports car's own driving figures (sports.ts). */ sport?: Sport }
 
 const P = (x0: number, x1: number, y0: number, y1: number, c: Tone, d?: number): Panel => ({ x: [x0, x1], y: [y0, y1], c, d });
 /** A panel across the middle, w either side of the centre line. */
@@ -27,6 +29,8 @@ const WHITES = [0xeeeeea, 0xeeeeea, 0xeeeeea, 0xd8dadb, 0xb9bdc0];
 const GREEN = [0x4a9e3c];
 
 export const DESIGNS: Design[] = [
+  // ---------- Sports cars, rarely met ----------
+  ...SPORTS,
   // ---------- Saloons and hatchbacks ----------
   // Toyota Corolla Altis (E210)
   { id: 'aldis', name: 'Doyoda Aldis', group: 'saloon', power: 'hybrid', weight: 1.6, body: { type: 'car', L: 4.63, W: 1.78, H: 1.435, wb: 2.7, fo: 0.92, r: 0.315,

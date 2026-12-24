@@ -37,5 +37,5 @@ test('hard knocks crush the nose and tail and fold the bonnet, within half a met
 
 test('the interior has working dials and a rear-view mirror', () => {
   const car = new CarModel(TUNER); assert.ok(car.interior.mirror.isMesh);
-  assert.doesNotThrow(() => car.interior.gauges(30, 6000));
+  assert.doesNotThrow(() => car.interior.gauges({ speed: 30, rpm: 6000, gear: 3, charge: 0 }));
 });

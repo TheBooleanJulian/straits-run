@@ -1,4 +1,8 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.23.0", "type": "release", "version": "0.23.0", "date": "2026-12-25", "title": { "en": "Life on the streets" }, "changes": [
+    { "kind": "new", "text": { "en": "Traffic on ordinary streets: cars, taxis, lorries, motorcycles and buses that turn at junctions, stop at red lights, give way and serve bus stops." } },
+    { "kind": "new", "text": { "en": "Ten sports cars and supercars in the garage, and once in a while on the road." } },
+    { "kind": "new", "text": { "en": "A cockpit for each kind of vehicle: a wide screen in electric cars, a power dial in hybrids, a race display, a big wheel in lorries and buses, and handlebars on two wheels." } } ] },
   { "id": "0.22.0", "type": "release", "version": "0.22.0", "date": "2026-12-25", "title": { "en": "The garage at Punggol Road" }, "changes": [
     { "kind": "new", "text": { "en": "A garage beside Punggol Road, just south of TPE exit 9. Everyone starts there, and you can stop there to change vehicles (G)." } },
     { "kind": "new", "text": { "en": "Versus: open a public room or join one, and race up to seven other players." } },

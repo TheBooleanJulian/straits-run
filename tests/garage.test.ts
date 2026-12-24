@@ -22,7 +22,7 @@ test('every vehicle can be driven: it pulls away, stays upright through a turn, 
     const s = specOf(r); car.swap(s); car.place(0, 0, 0, 0, -1); run(1, {}); const ride = car.body.translation().y - s.cgHeight; if (Math.abs(ride) > 0.08) bad.push(`${r.id} sits ${ride.toFixed(2)} m off the road`);
     run(4, { throttle: 1 }); const v4 = car.telemetry.speed; run(3, { throttle: 0.5, steer: 0.6 }); const q = car.body.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z); if (up < 0.93) bad.push(`${r.id} leans over in a turn: ${up.toFixed(2)}`);
     run(45, { throttle: 1 }); const top = car.telemetry.speed; run(14, { brake: 0.8 }); if (v4 < 3.5) bad.push(`${r.id} is slow away: ${v4.toFixed(1)} m/s after 4 s`);
-    const heavy = r.group === 'lorry' || r.group === 'bus', most = heavy ? 29 : r.group === 'cycle' ? 13 : r.group === 'pmd' ? 9 : 90, least = heavy ? 20 : r.group === 'cycle' ? 7 : r.group === 'pmd' ? 5 : r.id === OWN ? 50 : 34; if (top > most || top < least) bad.push(`${r.id} tops out at ${top.toFixed(1)} m/s`);
+    const heavy = r.group === 'lorry' || r.group === 'bus', most = heavy ? 29 : r.group === 'cycle' ? 13 : r.group === 'pmd' ? 9 : r.group === 'sport' ? 100 : 90, least = heavy ? 20 : r.group === 'cycle' ? 7 : r.group === 'pmd' ? 5 : r.id === OWN ? 50 : 34; if (top > most || top < least) bad.push(`${r.id} tops out at ${top.toFixed(1)} m/s`);
   }
   assert.deepEqual(bad, []);
 });

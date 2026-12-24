@@ -29,7 +29,7 @@ export function shared(index: StripIndex, st: Strip, i: number, right: number): 
   return found;
 }
 /** Metres from each end to where the junction there is behind you. */
-function throats(index: StripIndex, st: Strip): [number, number] {
+export function throats(index: StripIndex, st: Strip): [number, number] {
   const all = st.s[st.n - 1], look = (from: number, by: number) => { for (let i = from; i >= 0 && i < st.n; i += by) { const d = Math.abs(st.s[i] - st.s[from]); if (d > 30 || d > all * 0.45) return Math.min(d, all * 0.45); if (![-0.8, 0, 0.8].some(u => crossed(index, st, i, u * st.half[i], true))) return d; } return 0; };
   return [look(0, 1), look(st.n - 1, -1)];
 }

@@ -99,6 +99,7 @@ export const laneAt = (st: Strip, s: number, lane: number) => frameAt(st, s).hal
 /** Light traffic: follows lanes, keeps its distance, changes lane when stuck, takes exits, and can be hit. */
 export class Traffic {
   readonly cars: Vehicle[] = [];
+  /** What its vehicles are to the physics. */ protected group = GROUP.car;
   /** Bumpers that have just come off, for whoever draws them to take: end -1 is the front. */
   /** Knocks since the last look, for sound and sparks: where, and how hard as a change of speed (m/s). own: the player was in it. */
   readonly bangs: { x: number; y: number; z: number; vx: number; vz: number; hard: number; own: boolean }[] = [];
@@ -111,8 +112,8 @@ export class Traffic {
   wet = 0;
   /** Scales everyone's speed: below 1 in heavy traffic. */
   pace = 1;
-  private index: StripIndex; private world: RAPIER.World | null; private rnd: () => number;
-  private ids = 0; /** Seconds of traffic time. */ clock = 0; private player: Mover = { spots: [], speed: 0, length: 4.3, width: 1.8 };
+  protected index: StripIndex; protected world: RAPIER.World | null; protected rnd: () => number;
+  protected ids = 0; /** Seconds of traffic time. */ clock = 0; private player: Mover = { spots: [], speed: 0, length: 4.3, width: 1.8 };
   /** The one road each strip runs into; nothing where it forks. */
   private leads = new Map<Strip, Spot>();
   private slips = new Map<Strip, { strip: Strip; s: number }[]>();
@@ -135,7 +136,7 @@ export class Traffic {
 
   /** How busy each carriageway is compared with the others (1 = the same). */
   tide(share: Record<string, number>) { this.share = share; }
-  private spots(x: number, y: number, z: number, hx: number, hz: number): Spot[] {
+  protected spots(x: number, y: number, z: number, hx: number, hz: number): Spot[] {
     const out: Spot[] = [];
     for (const h of this.index.at(x, z, 0.4)) if (Math.abs(h.y - y) < 1.2 && h.strip.tx[h.i] * hx + h.strip.tz[h.i] * hz > 0.6) out.push({ strip: h.strip, s: h.s, lat: h.lateral });
     return out;
@@ -174,7 +175,7 @@ export class Traffic {
   }
   /** Sends every rival home. */
   retire() { for (let i = this.cars.length - 1; i >= 0; i--) if (this.cars[i].racer) this.remove(i); }
-  private remove(i: number) { const c = this.cars[i]; if (c.body) this.world!.removeRigidBody(c.body); if (c.trailer?.body) this.world!.removeRigidBody(c.trailer.body); this.cars.splice(i, 1); for (const p of c.spots) { const l = this.by.get(p.strip), k = l ? l.indexOf(c) : -1; if (k >= 0) l!.splice(k, 1); } }
+  protected remove(i: number) { const c = this.cars[i]; if (c.body) this.world!.removeRigidBody(c.body); if (c.trailer?.body) this.world!.removeRigidBody(c.trailer.body); this.cars.splice(i, 1); for (const p of c.spots) { const l = this.by.get(p.strip), k = l ? l.indexOf(c) : -1; if (k >= 0) l!.splice(k, 1); } }
 
   /** first: fill the road before play starts, when nobody can see cars appear. */
   populate(p: Player, first = false) {
@@ -374,13 +375,13 @@ export class Traffic {
       if (this.world) this.steer(c, x, z, p);
     }
   }
-  private steps = 0; private ticks = 0;
+  protected steps = 0; private ticks = 0;
   /** The player as last given to step(). */
-  private at: Player = { x: 1e9, y: 0, z: 1e9, vx: 0, vz: 0, length: 4.6, width: 1.8 };
+  protected at: Player = { x: 1e9, y: 0, z: 1e9, vx: 0, vz: 0, length: 4.6, width: 1.8 };
   /** It's dark: drivers flash their lights more and honk less. */
   night = false;
   /** Each driver near the player reacts to how the player drives (temper.ts): an outburst goes in honk for the sound, and a flash in flash. */
-  private tempers(p: Player) {
+  protected tempers(p: Player) {
     for (const c of this.cars) {
       if (c.town || c.kind.id === 'bicycle' || c.kind.id === 'pmd' || c.racer) continue;
       const dx = p.x - c.x, dz = p.z - c.z; if (dx * dx + dz * dz > 75 * 75 || Math.abs(p.y - c.y) > 3) { if (c.mood && !c.mood.temper) c.mood = undefined; continue; }
@@ -396,7 +397,7 @@ export class Traffic {
     return best;
   }
   /** Near the player a vehicle gets a physics body that is driven along its path. */
-  private steer(c: Vehicle, x: number, z: number, p: Player) {
+  protected steer(c: Vehicle, x: number, z: number, p: Player) {
     const d = Math.hypot(c.x - p.x, c.z - p.z);
     if (!c.body && d < NEAR) {
       c.body = this.world!.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setGravityScale(0).enabledRotations(false, true, false).setCanSleep(false).setTranslation(x, c.y, z)
@@ -412,7 +413,7 @@ export class Traffic {
   private shape(c: Vehicle) {
     const b = c.body!; for (let i = b.numColliders() - 1; i >= 0; i--) this.world!.removeCollider(b.collider(i), false);
     const k = size(c.model), h = k.height, box = c.dents ? boxFor(c.dents, k.length) : { length: k.length, shift: 0 };
-    this.world!.createCollider(RAPIER.ColliderDesc.roundCuboid(k.width / 2 - 0.1, (h - 0.35) / 2 - 0.1, box.length / 2 - 0.1, 0.1).setTranslation(0, 0.35 + (h - 0.35) / 2, box.shift).setMass(c.kind.mass * k.length / c.kind.length).setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.1), b);
+    this.world!.createCollider(RAPIER.ColliderDesc.roundCuboid(k.width / 2 - 0.1, (h - 0.35) / 2 - 0.1, box.length / 2 - 0.1, 0.1).setTranslation(0, 0.35 + (h - 0.35) / 2, box.shift).setMass(c.kind.mass * k.length / c.kind.length).setCollisionGroups(this.group).setFriction(0.3).setRestitution(0.1), b);
   }
   /** The trailer gets a body of its own, driven to where it is dragged. */
   private steerTrailer(tr: Trailer) {
@@ -429,7 +430,7 @@ export class Traffic {
     for (const c of this.cars) if (c.body && !c.loose) { const v = c.body.linvel(), w = c.body.angvel(), t = c.trailer?.body, tv = t?.linvel(), hit = !!t && !!tv && (Math.hypot(tv.x - c.trailer!.vx, tv.z - c.trailer!.vz) > 0.25 || Math.abs(t.angvel().y) > 0.15);
       if (hit || Math.hypot(v.x - c.vx, v.z - c.vz) > 0.25 || Math.abs(w.y) > 0.15) { c.loose = true; c.still = 0; c.braking = true; c.hazard = false; if (c.taxi) c.taxi.stopAt = null; } }
   }
-  private slide(c: Vehicle, dt: number) {
+  protected slide(c: Vehicle, dt: number) {
     const b = c.body!, v = b.linvel(), t = b.translation(), q = b.rotation(); c.yaw = 2 * Math.atan2(q.y, q.w); c.x = t.x; c.z = t.z; c.speed = Math.hypot(v.x, v.z); c.vx = v.x; c.vz = v.z;
     const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), along = v.x * fx + v.z * fz, across = v.x * -fz + v.z * fx, cut = (a: number, by: number) => Math.sign(a) * Math.max(0, Math.abs(a) - by * dt), a = cut(along, 3.6), s = cut(across, 7.5); c.rolled = (c.rolled ?? 0) + a * dt;
     const hit = this.index.at(c.x, c.z, 3).filter(h => Math.abs(h.y - c.y) < 1.5).sort((m, n) => Math.abs(m.y - c.y) - Math.abs(n.y - c.y))[0]; if (hit) c.y = hit.y;
