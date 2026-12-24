@@ -1,6 +1,6 @@
 # Vehicles
 
-Where the vehicle models stand, as of version 0.14.0 (24 December 2026). Models are in `src/traffic/designs.ts`, their bodies in
+Where the vehicle models stand, as of version 0.15.0 (24 December 2026). Models are in `src/traffic/designs.ts`, their bodies in
 `src/traffic/bodies.ts` and `riders.ts`, rounded shapes in `round.ts`, the player's car in `src/vehicle/model.ts` and horns in `src/audio/horns.ts`.
 
 All 84 traffic models and the player's Aldis are in the game. They are unbranded and carry made-up names. Bodies stay as they are: they are
@@ -16,6 +16,13 @@ not shaped closer to real cars, and real taxi or bus liveries are not copied. Th
 
 Buses show a real service that uses the expressway they are on (`src/traffic/services.ts`, with its sources). About one van or box lorry in three
 carries "Your ad here. Contact TheBooleanJulian". Tow trucks, fire engines and ambulances are drawn from the trade, not from any one service.
+
+## Race rivals
+
+![A race rival with its wing, stripes, number and underglow](rivals.jpg)
+
+Five of the saloons race, each with a wing, splitter, skirts, flared arches, diffuser, stripes, a number and underglow (`src/traffic/rivals.ts`).
+The liveries are our own. Dents bend the kit along with the body. Ordinary traffic never gets these parts.
 
 ## What works on each type
 
