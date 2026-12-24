@@ -30,7 +30,18 @@ The start screen and the race picker remind players that this is a game and that
 
 The car takes damage by corner (`src/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
 grip, a front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
-hit (`CarModel.dent`). **Repair the car** is in the pause menu, and every race starts repaired.
+hit (`CarModel.dent`), and a knock to the nose or tail crushes that end's crumple zone as a whole: the last metre shortens by up to
+half a metre, most on the side that was hit, the bonnet or boot lid folds up in the middle and the wings ripple ([before and after](docs/crumple.png);
+`DENT=1 npm run render:car` draws it). **Repair the car** is in the pause menu, and every race starts repaired.
+
+## Driver's seat and mirror
+
+The driver's-seat view (Change camera) shows the Aldis's interior ([picture](docs/aldis-interior.png)): trimmed A, B and C pillars and a roof
+lining that follow the body, a dashboard with a working rev counter and speedometer, a centre screen, climate controls, vents, a steering
+wheel that turns, door cards, seats and sun visors. A rear-view mirror shows the road behind: in a frame at the top of the screen in the
+other views, and on the mirror glass inside the car from the driver's seat. It draws at a low resolution every other frame, and **Rear-view
+mirror** in the pause menu turns it off (it starts off on Low graphics). On a phone the road banner sits under the mirror, the gear sits
+just outside the dial, and the damage read-out moves under the buttons at the top right.
 
 ## Races
 

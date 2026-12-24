@@ -27,7 +27,9 @@ export class CarModel {
   private under!: THREE.Material;
   /** For dents: the body panels' first shapes and how far each point has been pushed in, and the small parts' first places. */
   private panels: { g: THREE.BufferGeometry; first: Float32Array; push: Float32Array }[] = [];
-  private bits: { m: THREE.Object3D; first: THREE.Vector3 }[] = [];
+  private bits: { m: THREE.Object3D; first: THREE.Vector3; push: THREE.Vector3 }[] = [];
+  /** Crumple zones: how far the nose and the tail have been crushed in, in metres, and which side took more of it (-1 left to 1 right). */
+  private crush = [0, 0]; private lean = [0, 0]; private floor: THREE.Mesh[] = []; private size = { h: 0, w: 0, top: 0 };
   /** Lamps broken in a crash: front, back. */
   private broken = [false, false];
 
@@ -88,9 +90,15 @@ export class CarModel {
     const cz = [-0.98, -0.84, -0.6, -0.36, -0.12, 0.08, 0.2, 0.28, 0.5, 0.72, 0.92, 1.12, 1.3, 1.46], roofline = (z: number) => base + curve([[-0.98, 0.92], [-0.12, 1.42], [0.3, 1.435], [0.66, 1.41], [1.46, 1.0]], z);
     const cabin = cz.map(z => { const top = roofline(z), sill = belt(z) - 0.012, k = Math.min(1, Math.max(0, (top - sill) / 0.5)), foot = W / 2 - 0.11 - 0.05 * Math.max(0, z - 0.6), wt = foot - 0.19 * k - 0.02; return mirror([[foot, sill], [wt + 0.02, top - 0.035], [wt - 0.05, top], [wt * 0.5, top + 0.02], [0, top + 0.026]], z); });
     this.group.add(skin(cabin, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j); if (col === 0) return z >= -0.84 && z < 1.12 && z !== 0.2 ? 1 : 0; if (col === 1) return 0; return z < -0.12 || (z >= 0.72 && z < 1.46) ? 1 : 0; }, [body, glass]));
+    // The cabin from inside, for the driver's-seat view: trimmed A, B and C pillars and a roof lining, a little inside the outer skin, open where the glass is.
+    const inner = cz.map(z => { const top = roofline(z), sill = belt(z) - 0.012, k = Math.min(1, Math.max(0, (top - sill) / 0.5)), foot = W / 2 - 0.11 - 0.05 * Math.max(0, z - 0.6) - 0.035, wt = foot - 0.19 * k - 0.02;
+      return mirror([[foot, sill - 0.01], [wt + 0.015, top - 0.06], [wt - 0.06, top - 0.03], [wt * 0.5, top - 0.012], [0, top - 0.008]], z); });
+    const pillarTrim = new THREE.MeshLambertMaterial({ color: 0x3a3b3f, side: THREE.DoubleSide }), roofLining = new THREE.MeshLambertMaterial({ color: 0xc4c0b8, side: THREE.DoubleSide }), open = new THREE.MeshBasicMaterial({ visible: false });
+    const shell = skin(inner, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j), glassAt = z < -0.12 || (z >= 0.72 && z < 1.46); if (col === 0) return z >= -0.84 && z < 1.12 && z !== 0.2 ? 2 : 0; if (col === 1) return z < -0.12 || z >= 0.72 ? 0 : 1; return glassAt ? 2 : 1; }, [pillarTrim, roofLining, open]);
+    shell.castShadow = false;
 
     const box = (w: number, hh: number, d: number, x: number, y: number, z: number, mat: THREE.Material, yaw = 0, roll = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); m.position.set(x, base + y, z); m.rotation.set(0, yaw, roll); this.group.add(m); return m; };
-    box(1.18, 0.34, L - 0.36, 0, 0.34, 0, dark); box(W - 0.2, 0.05, L - 0.5, 0, 0.19, 0, dark); box(1.2, 0.03, 0.2, 0, 0.235, -h + 0.08, dark); // underbody and the black lip under the nose
+    this.floor = [box(1.18, 0.34, L - 0.36, 0, 0.34, 0, dark), box(W - 0.2, 0.05, L - 0.5, 0, 0.19, 0, dark)]; box(1.2, 0.03, 0.2, 0, 0.235, -h + 0.08, dark); // underbody and the black lip under the nose
 
     // Front: slim headlamps that start beside a thin upper grille and sweep up and back round the corners, a light bar along their top edge,
     // a wide trapezoid lower grille, and black C-shaped intakes in the lower corners. No badge.
@@ -135,26 +143,49 @@ export class CarModel {
     // Soft contact shadow, so the car sits on the road even with shadows turned off.
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.9, L + 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: contact(), transparent: true, depthWrite: false, color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.position.y = base + 0.035; blob.renderOrder = 1; this.group.add(blob);
     this.beam.position.set(0, base + 0.7, -h + 0.1); this.beam.target.position.set(0, base - 0.4, -h - 22); this.beam.visible = false; this.group.add(this.beam, this.beam.target);
-    this.interior = new Interior(spec); this.group.add(this.interior.group);
+    this.interior = new Interior(spec); this.interior.group.add(shell); this.group.add(this.interior.group);
     // Remember the shapes a dent can change: skinned panels are in the car's own axes; boxes, lamps and pipes move as a whole.
     for (const o of this.group.children) { if (!(o instanceof THREE.Mesh) || o === blob) continue; const p = o.geometry.attributes.position as THREE.BufferAttribute;
       if (o.position.lengthSq() === 0 && !(o.geometry instanceof THREE.BoxGeometry)) { o.geometry = o.geometry.clone(); const g = o.geometry; this.panels.push({ g, first: Float32Array.from((g.attributes.position as THREE.BufferAttribute).array), push: new Float32Array(p.count * 3) }); }
-      else this.bits.push({ m: o, first: o.position.clone() }); }
+      else this.bits.push({ m: o, first: o.position.clone(), push: new THREE.Vector3() }); }
+    this.size = { h, w: W / 2, top: base + 0.62 };
   }
 
-  /** Pushes the body in round a point, in the car's own axes. Nothing moves more than a hand's width from where it was built. */
+  /**
+   * Pushes the body in round a point, in the car's own axes; nothing moves more than a hand's width from where it was built. A knock to the
+   * nose or the tail also crushes that end's crumple zone as a whole: the last metre shortens, most on the side that was hit, the bonnet or
+   * boot lid folds up in the middle, and the wings ripple. A crushed end goes in by up to half a metre.
+   */
   dent(at: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, depth: number, reach = 0.75) {
     const most = 0.24, near = (x: number, y: number, z: number) => { const d = Math.hypot(x - at.x, (y - at.y) * 1.4, z - at.z); return d < reach ? (1 - d / reach) ** 2 : 0; };
-    for (const p of this.panels) { const pos = p.g.attributes.position as THREE.BufferAttribute, a = pos.array as Float32Array; let moved = false;
-      for (let i = 0; i < pos.count; i++) { const k = i * 3, w = near(p.first[k], p.first[k + 1], p.first[k + 2]); if (!w) continue; moved = true;
-        for (const [j, d] of [[0, dir.x], [1, dir.y], [2, dir.z]] as const) p.push[k + j] = Math.max(-most, Math.min(most, p.push[k + j] + d * depth * w)); a[k] = p.first[k] + p.push[k]; a[k + 1] = p.first[k + 1] + p.push[k + 1]; a[k + 2] = p.first[k + 2] + p.push[k + 2]; }
-      if (moved) { pos.needsUpdate = true; p.g.computeVertexNormals(); } }
-    for (const b of this.bits) { const w = near(b.first.x, b.first.y, b.first.z); if (!w) continue; const m = b.m.position; m.set(Math.max(b.first.x - most, Math.min(b.first.x + most, m.x + dir.x * depth * w)), m.y, Math.max(b.first.z - most, Math.min(b.first.z + most, m.z + dir.z * depth * w))); }
+    const { h, w: half } = this.size;
+    if (Math.abs(dir.z) > 0.55 && Math.abs(at.z) > h * 0.55) { const k = at.z < 0 ? 0 : 1, lean = Math.max(-1, Math.min(1, at.x / half)); this.crush[k] = Math.min(0.5, this.crush[k] + depth * 2.2 * Math.abs(dir.z)); this.lean[k] = this.lean[k] * 0.6 + lean * 0.4; }
+    for (const p of this.panels) { const pos = p.g.attributes.position as THREE.BufferAttribute, a = pos.array as Float32Array;
+      for (let i = 0; i < pos.count; i++) { const k = i * 3, w = near(p.first[k], p.first[k + 1], p.first[k + 2]);
+        if (w) for (const [j, d] of [[0, dir.x], [1, dir.y], [2, dir.z]] as const) p.push[k + j] = Math.max(-most, Math.min(most, p.push[k + j] + d * depth * w));
+        const c = this.crumple(p.first[k], p.first[k + 1], p.first[k + 2]); a[k] = p.first[k] + p.push[k] + c[0]; a[k + 1] = p.first[k + 1] + p.push[k + 1] + c[1]; a[k + 2] = p.first[k + 2] + p.push[k + 2] + c[2]; }
+      pos.needsUpdate = true; p.g.computeVertexNormals(); }
+    for (const b of this.bits) { const w = near(b.first.x, b.first.y, b.first.z), q = b.push; if (w) q.set(Math.max(-most, Math.min(most, q.x + dir.x * depth * w)), 0, Math.max(-most, Math.min(most, q.z + dir.z * depth * w)));
+      const c = this.crumple(b.first.x, b.first.y, b.first.z); b.m.position.set(b.first.x + q.x + c[0], b.first.y + c[1] * 0.5, b.first.z + q.z + c[2]); }
+    // The underbody shortens with the ends, so it does not poke out of a crushed nose or tail.
+    for (const f of this.floor) { const len = (f.geometry as THREE.BoxGeometry).parameters.depth; f.scale.z = Math.max(0.5, (len - 0.85 * (this.crush[0] + this.crush[1])) / len); f.position.z = 0.85 * (this.crush[0] - this.crush[1]) / 2; }
+  }
+  /** Where the crumple zones move a point of the body built at (x, y, z). */
+  private crumple(x: number, y: number, z: number): [number, number, number] {
+    const { h, w: half, top } = this.size, out: [number, number, number] = [0, 0, 0], zone = 1.05;
+    for (const k of [0, 1]) { const c = this.crush[k]; if (!c) continue; const d = k ? h - z : z + h; if (d >= zone) continue;
+      const t = d / zone, side = Math.max(0.35, Math.min(1.65, 1 + this.lean[k] * (x / half) * 0.65)), w = (1 - t) ** 1.3 * side, dir = k ? -1 : 1;
+      out[2] += dir * c * w; // the end shortens
+      const across = 1 - Math.min(1, (x / half) ** 2);
+      if (y > top) out[1] += c * 0.42 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * across * side; // bonnet or boot lid folds up
+      out[0] += -Math.sign(x) * c * 0.1 * w + Math.sign(x) * c * 0.05 * Math.sin(t * 19) * (1 - t) * (1 - across); // wings pinch in and ripple
+      out[1] -= y <= top ? c * 0.08 * w * (1 - across) : 0; }
+    return out;
   }
   /** Lamps at the front or back go dark once that end is badly damaged. */
   smash(front: boolean, rear: boolean) { this.broken = [front, rear]; this.night(this.dark); }
   /** As new: every dent out and every lamp working. */
-  repair() { for (const p of this.panels) { (p.g.attributes.position as THREE.BufferAttribute).array.set(p.first); p.push.fill(0); p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); } for (const b of this.bits) b.m.position.copy(b.first); this.smash(false, false); }
+  repair() { this.crush = [0, 0]; this.lean = [0, 0]; for (const f of this.floor) { f.scale.z = 1; f.position.z = 0; } for (const b of this.bits) b.push.set(0, 0, 0); for (const p of this.panels) { (p.g.attributes.position as THREE.BufferAttribute).array.set(p.first); p.push.fill(0); p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); } for (const b of this.bits) b.m.position.copy(b.first); this.smash(false, false); }
 
   /** n: 0 by day, 1 at night. */
   night(n: number) { this.dark = n; this.beam.visible = n > 0 && !this.broken[0]; this.beam.intensity = n * 900; this.head.color.setScalar(this.broken[0] ? 0.15 : 0.85 + n * 3); }

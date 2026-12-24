@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 #dash { right: var(--edge-r); bottom: max(var(--space-3), env(safe-area-inset-bottom)); width: 270px; aspect-ratio: 220 / 176; font-family: var(--font-display); } #dash::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 63%, color-mix(in srgb, var(--surface) 86%, transparent) 50%, transparent 53%); }
 #tach { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } #tach path { fill: none; stroke-width: 9; } #tach .track { stroke: color-mix(in srgb, var(--line-strong) 45%, transparent); } #tach .red { stroke: color-mix(in srgb, var(--danger) 55%, transparent); } #tach .live { stroke: var(--cyan); } #tach .live.hot { stroke: var(--danger); }
 #tach .tick { stroke: var(--ink); stroke-width: 2; } #tach .hot.tick { stroke: var(--danger); } #tach text { fill: var(--ink); font: 600 14px var(--font-display); text-anchor: middle; } #tach text.hot { fill: var(--danger); } #tach text.unit { font-size: 9px; fill: var(--ink-muted); }
-.read { position: absolute; left: 10%; width: 49%; bottom: 9%; text-align: right; } #speed { display: block; font: italic 700 56px/0.95 var(--font-display); font-variant-numeric: tabular-nums; } #dash small { font: 600 13px var(--font-display); color: var(--ink-muted); }
+.read { position: absolute; left: 8%; width: 47%; bottom: 9%; text-align: right; } #speed { display: block; font: italic 700 56px/0.95 var(--font-display); font-variant-numeric: tabular-nums; } #dash small { font: 600 13px var(--font-display); color: var(--ink-muted); }
 .cog { position: absolute; right: 21%; bottom: 14%; width: 44px; padding: 3px 0 2px; text-align: center; border: 2px solid var(--cyan); border-radius: 6px; transform: skewX(-10deg); background: var(--glass); } #gear { display: block; font: 700 30px/1 var(--font-display); color: var(--cyan-ink); } #dash .cog small { font-size: 11px; }
 .sig { position: absolute; top: 46%; font-size: 17px; color: var(--success); opacity: 0; } .sig.on { opacity: 1; } #sig-left { left: 29%; } #sig-right { right: 29%; }
 #tools button { width: 48px; padding: 0; transform: skewX(-10deg); background: var(--glass); border-color: var(--rim); } #tools svg { width: 24px; height: 24px; margin: auto; display: block; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: skewX(10deg); }
@@ -26,7 +26,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 /* Phone landscape: the minimap top left with the rev counter, speed and gear under it, clear of the steering pad below; the road banner
    across the top between the minimap and the buttons; the pedals bottom right. The car in the middle stays clear. No overlaps at 844 x 390 or 932 x 430. */
 .touch #dash { bottom: auto; top: calc(max(var(--space-3), env(safe-area-inset-top)) + 110px); right: auto; left: var(--edge); width: 140px; } .touch #speed { font-size: 30px; } .touch #dash small { font-size: 10px; }
-.touch .cog { width: 30px; padding: 1px 0; } .touch #gear { font-size: 19px; } .touch #dash .cog small { font-size: 9px; } .touch .sig { font-size: 13px; }
+/* On a phone the dial is small, so the gear sits just outside it, beside the speed, where it covers nothing. */ .touch .read { left: 14%; width: 50%; } .touch .cog { right: auto; left: calc(100% + 6px); bottom: 8%; width: 30px; padding: 1px 0; } .touch #gear { font-size: 19px; } .touch #dash .cog small { font-size: 9px; } .touch .sig { font-size: 13px; }
 .touch #place { max-width: 40vw; } .touch #road { font-size: 16px; } .touch .slab { padding: 4px var(--space-5); }
 @media (max-width: 900px) { #brand { display: none; } #dash { width: 210px; } #speed { font-size: 48px; } #map-open { width: 150px; height: 150px; } #hint { font-size: 12px; } }
 #erp { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 92px); left: 50%; translate: -50% 0; padding: var(--space-2) var(--space-4); font: 600 15px var(--font-display); max-width: min(620px, 72vw); text-align: center; } #erp b { font: 700 16px var(--font-mono); color: var(--cyan-ink); }
@@ -81,7 +81,7 @@ dialog .row { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: v
 #damage { left: var(--edge); bottom: calc(max(var(--space-4), env(safe-area-inset-bottom)) + 208px); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); font: 600 13px var(--font-display); }
 #damage svg { width: 22px; height: 35px; } #damage rect { fill: var(--danger); stroke: var(--ink-muted); stroke-width: 1.5; fill-opacity: .15; } #damage path { stroke: var(--bg); stroke-width: 2; } #damage b { font-family: var(--font-mono); color: var(--danger); }
 @media (max-width: 900px) { #damage { bottom: calc(max(var(--space-4), env(safe-area-inset-bottom)) + 162px); } }
-.touch #damage { bottom: auto; left: calc(var(--edge) + 112px); top: calc(max(var(--space-3), env(safe-area-inset-top)) + 60px); } /* beside the minimap, under the road banner */
+.touch #damage { bottom: auto; left: auto; right: var(--edge-r); top: calc(max(var(--space-3), env(safe-area-inset-top)) + 62px); } /* under the buttons at the top right, clear of the mirror and the road banner */
 /* The route of each race, in the list. */
 .course.drawn { grid-template-columns: 144px 1fr auto; } .course.drawn .layout { grid-row: 1 / 3; width: 144px; height: 90px; border-radius: var(--radius-sm, 4px); background: var(--bg); }
 .course.drawn span, .course.drawn b { grid-column: 2; } .course.drawn small { grid-column: 3; }
@@ -89,3 +89,16 @@ dialog .row { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: v
 .layout .turn { fill: var(--bg); stroke: var(--cyan); stroke-width: 1.5px; vector-effect: non-scaling-stroke; } .layout .start { fill: var(--bg); stroke: var(--ink); } .layout .finish path { fill: var(--magenta); stroke: var(--ink); } .layout .finish path:first-child { fill: none; }
 .layout .inset { fill: var(--surface); stroke: var(--line); stroke-width: 1px; vector-effect: non-scaling-stroke; } .layout svg .roads { stroke-width: 1px; } .layout .here { fill: none; stroke: var(--cyan); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 @media (max-height: 460px) { .course.drawn { grid-template-columns: 112px 1fr auto; } .course.drawn .layout { width: 112px; height: 70px; } }
+
+/* The rear-view mirror: a frame at the top middle; the game draws the view behind inside it. The road banner moves down under it. */
+#mirror { display: none; top: max(var(--space-3), env(safe-area-inset-top)); left: 50%; translate: -50% 0; width: min(360px, 28vw); aspect-ratio: 4 / 1; box-sizing: border-box; border: 3px solid #0b0d12; border-radius: 12px; box-shadow: 0 2px 10px #0008; }
+.mirror-on #mirror { display: block; }
+.mirror-on #place { top: calc(max(var(--space-3), env(safe-area-inset-top)) + min(360px, 28vw) / 4 + 8px); }
+.touch #mirror { width: min(300px, 32vw); border-width: 2px; border-radius: 9px; }
+.touch.mirror-on #place { top: calc(max(var(--space-3), env(safe-area-inset-top)) + min(300px, 32vw) / 4 + 6px); left: 50%; right: auto; translate: -50% 0; max-width: 44vw; text-align: center; }
+.mirror-on #erp { top: calc(max(var(--space-3), env(safe-area-inset-top)) + min(360px, 28vw) / 4 + 96px); }
+.touch.mirror-on #erp { top: calc(max(var(--space-3), env(safe-area-inset-top)) + min(300px, 32vw) / 4 + 52px); }
+.touch.mirror-on #check { top: calc(max(var(--space-3), env(safe-area-inset-top)) + min(300px, 32vw) / 4 + 92px); }
+/* On a phone the damage read-out is just the car and the figure, under the buttons, and under the race panel during a race. */
+.touch #damage { padding: 4px 8px; gap: 6px; } .touch #damage svg { width: 16px; height: 26px; } .touch #damage span { font-size: 0; } .touch #damage b { font-size: 15px; }
+.touch:has(#race:not([hidden])) #damage { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 150px); }
