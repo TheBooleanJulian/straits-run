@@ -17,8 +17,8 @@ export const tears = (dv: number, crush: number) => dv >= BUMPER_OFF || (dv >= 3
 export const LAMPS = ['engine', 'temp', 'oil', 'battery', 'abs', 'steering', 'tyre', 'airbag'] as const;
 export type Lamp = typeof LAMPS[number];
 export const LAMP_RED: Record<Lamp, boolean> = { engine: false, temp: true, oil: true, battery: true, abs: false, steering: false, tyre: false, airbag: true };
-/** A hit this hard (change of speed in m/s, about 40 km/h) would have set off the airbags. */
-export const AIRBAG = 11;
+/** A hit this hard (change of speed in m/s, about 20 km/h) sets off the airbags. */
+export const AIRBAG = 5.5;
 
 export class Damage {
   /** fl, fr, rl, rr */

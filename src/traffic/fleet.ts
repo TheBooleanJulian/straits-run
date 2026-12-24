@@ -150,7 +150,7 @@ export class Fleet {
     const block = tube([at(0, 0, -0.045, 0.31, 0.1), at(0, -0.01, 0.07, 0.29, 0.085)], 20, 1, 6, 0.9); this.signBox = inst(block, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.2 }), true, Math.ceil(most / 4)); this.signBox.setColorAt(0, new THREE.Color());
   }
   /** A vehicle's body colour. */
-  paintOf(a: Vehicle, c = new THREE.Color()): THREE.Color { const t = this.sets.get(a.model)?.tints; return a.racer ? c.setHex(a.racer.paint) : a.taxi ? c.setHex(a.taxi.paint) : t ? c.copy(t[Math.floor(((a.tint * 9973) % 1) * t.length)]) : c.setHex(0xcccccc); }
+  paintOf(a: Vehicle, c = new THREE.Color()): THREE.Color { const t = this.sets.get(a.model)?.tints; return a.paint !== undefined ? c.setHex(a.paint) : a.racer ? c.setHex(a.racer.paint) : a.taxi ? c.setHex(a.taxi.paint) : t ? c.copy(t[Math.floor(((a.tint * 9973) % 1) * t.length)]) : c.setHex(0xcccccc); }
   night(n: number) { this.dark = n; this.headMat.color.setScalar(0.8 + n * 3); }
   /** back: seconds between the last physics step and the picture being drawn. */
   update(cars: Vehicle[], back: number, eye?: { x: number; y?: number; z: number }, clock = 0) {
@@ -176,15 +176,15 @@ export class Fleet {
       const tr = a.trailer, h = tr ? this.trailers.get(tr.box) : undefined; if (tr && h) { const k = hauled.get(tr.box) ?? 0; if (k < h.paint.instanceMatrix.count) { hauled.set(tr.box, k + 1); { const td = tr.dents; for (const g of h.meshes) { const q = g.geometry.attributes as Record<string, THREE.InstancedBufferAttribute>; q.dent.setXYZW(k, td?.front ?? 0, td?.rear ?? 0, td?.frontLean ?? 0, td?.rearLean ?? 0); q.flank.setXYZW(k, td?.left ?? 0, td?.leftAt ?? 0, td?.right ?? 0, td?.rightAt ?? 0); q.size.setXY(k, TRAILERS[tr.box].L / 2, TRAILERS[tr.box].W / 2); q.dent.needsUpdate = q.flank.needsUpdate = q.size.needsUpdate = true; } } e.set(tr.pitch, tr.yaw, 0); q2.setFromEuler(e);
         local.compose(v.set(tr.x - tr.vx * back, tr.y, tr.z - tr.vz * back), q2, one); for (const g of h.meshes) g.setMatrixAt(k, local); (h.meshes[1].geometry.attributes.spin as THREE.InstancedBufferAttribute).setX(k, -(rolled / TRAILERS[tr.box].r) % (2 * Math.PI)); h.paint.setColorAt(k, c.setHex(CONTAINERS[Math.floor(((a.tint * 6151) % 1) * CONTAINERS.length)])); h.tail.setColorAt(k, a.braking ? c.setRGB(1.7, 0.02, 0.03) : c.setRGB(0.22 + this.dark * 0.8, 0.01, 0.015));
         this.shade.setMatrixAt(all++, local.compose(v.set(tr.x, tr.y + 0.03, tr.z), q2, s.set(TRAILERS[tr.box].W * 1.3, 1, TRAILERS[tr.box].L * 1.1))); } }
-      if (a.racer && a.model.body.type === 'car' && a.model.body.race && neons < 12) { this.neon.setMatrixAt(neons, m.compose(v.set(x, a.y + 0.045, z), q, s.set(a.width * 2.1, 1, a.length * 1.42))); this.neon.setColorAt(neons++, c.setHex(a.model.body.race.glow).multiplyScalar(1.1 + this.dark * 0.7)); }
+      if (a.model.body.type === 'car' && a.model.body.race && neons < 12) { this.neon.setMatrixAt(neons, m.compose(v.set(x, a.y + 0.045, z), q, s.set(a.width * 2.1, 1, a.length * 1.42))); this.neon.setColorAt(neons++, c.setHex(a.model.body.race.glow).multiplyScalar(1.1 + this.dark * 0.7)); }
       const small = a.kind.id === 'motorcycle' || a.kind.id === 'bicycle' || a.kind.id === 'pmd';
       this.shade.setMatrixAt(all++, m.compose(v.set(x, a.y + 0.03, z), q, s.set(a.width * 1.45, 1, a.length * 1.25)));
-      if (on && !small && (a.signal || a.loose || a.hazard)) for (const side of a.loose || a.hazard ? [-1, 1] : [a.signal]) for (const end of [-1, 1]) {
+      if ((a.lit ?? on) && !small && (a.signal || a.loose || a.hazard)) for (const side of a.loose || a.hazard ? [-1, 1] : [a.signal]) for (const end of [-1, 1]) {
         // A glow on the lamp cluster itself, at that model's own lamp height, facing the camera and pulled in with a crushed end. end: -1 front, 1 back.
         const [out, high] = cluster(a.model, end), r = side * out, d = end * (a.length / 2 - 0.05 - (end < 0 ? dn?.front ?? 0 : dn?.rear ?? 0)); seat.set(x - fz * r - fx * d, a.y + high - Math.sin(a.pitch) * d, z + fx * r - fz * d);
         look.lookAt(to, seat, up); q2.setFromRotationMatrix(look); this.blink.setMatrixAt(blinks++, m.compose(seat, q2, s.set(0.42, 0.34, 1))); }
       // High beams flashed: a glare disc at each headlamp facing the camera, and a long bright pool on the road ahead.
-      const flashing = !!a.flash && isOn(a.flash.pattern, clock - a.flash.at); if (a.flash && clock - a.flash.at > 6) a.flash = undefined;
+      const flashing = !!a.beams || !!a.flash && isOn(a.flash.pattern, clock - a.flash.at); if (a.flash && clock - a.flash.at > 6) a.flash = undefined;
       if (flashing && eye) { const lamps = small ? [0] : [-1, 1], y = a.y + (a.kind.slow ? 1.0 : 0.72); for (const side of lamps) { if (glares >= this.glare.instanceMatrix.count) break; const r = side * (a.width / 2 - 0.32), d = a.length / 2 + 0.05; seat.set(x - fz * r + fx * d, y, z + fx * r + fz * d);
         look.lookAt(to, seat, up); q2.setFromRotationMatrix(look); const k = 0.9 + 0.6 * Math.min(1, Math.hypot(seat.x - to.x, seat.z - to.z) / 40); this.glare.setMatrixAt(glares++, m.compose(seat, q2, s.set(k, k, k))); }
         const d = a.length / 2 + 12; if (lit < this.beam.instanceMatrix.count) this.beam.setMatrixAt(lit++, m.compose(v.set(x + fx * d, a.y + 0.05, z + fz * d), q, s.set(7, 1, 26))); }

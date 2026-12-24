@@ -1,15 +1,15 @@
 # Straits Run
 
-Browser driving game on Singapore's expressways. Early prototype: one car, all ten expressways (PIE, AYE,
+Browser driving game on Singapore's expressways. Early prototype: all ten expressways (PIE, AYE,
 ECP, CTE, TPE, KPE, SLE, BKE, KJE, MCE) and about 4,000 km of real streets with their buildings, junctions, water and hills. Traffic on the expressways follows
-the time of day: cars, vans, lorries, buses, motorcycles, taxis and prime movers with bending trailers, plus bicycles and e-scooters on town roads. Five point-to-point races against five rivals. No garage yet.
+the time of day: cars, vans, lorries, buses, motorcycles, taxis and prime movers with bending trailers, plus bicycles and e-scooters on town roads. Five point-to-point races against five rivals. A garage lets you drive any vehicle in the game.
 Play at [straits-run.thebooleanjulian.dev](https://straits-run.thebooleanjulian.dev).
 
 ```
 npm install
 npm run dev         # http://localhost:8795
 npm run dev:phone   # port 8796, open to other devices on your Wi-Fi
-npm test            # about a minute; runs every race and drives all 620 km of road, eight cars at a time
+npm test            # about six minutes; runs every race and drives all 620 km of road, eight cars at a time
 npm run build
 npx wrangler deploy # builds and deploys to Cloudflare Workers
 ```
@@ -17,10 +17,15 @@ npx wrangler deploy # builds and deploys to Cloudflare Workers
 The start screen and the pause menu show the release number (`version` in `package.json`, raised with each change worth noticing),
 the commit and when it was built, so you can tell whether the newest version is live. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
-Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, H for the horn and high beams, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
+Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, X for hazard lights, H for the horn and high beams, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `morning`, `day`, `sunset`; also in Settings),
-`?traffic=off` (or `light`, `normal`).
+`?traffic=off` (or `light`, `normal`), `?ride=envyro` (drive a vehicle by its id), `?garage=skania` (open the garage at one).
+
+The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `src/traffic/designs.ts`, the taxis and the race cars. The player's own
+Aldis has a model and interior of its own; every other vehicle is drawn by the traffic's fleet, with driving figures worked out from its size and type, and
+borrows the Aldis's dashboard in the driver's view. From a quarter damage the engine knocks and may cut out (`src/vehicle/breakdown.ts`): the car coasts
+until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`src/vehicle/airbag.ts`), seen from the driver's seat.
 
 ## Safety
 

@@ -45,7 +45,7 @@ Turning wheels work on everything. Medium draws the nearest 6 vehicles in close-
 1. Clear headlamp covers, so the parts inside show by day
 2. Riders that lean into bends, and cyclists who pedal
 3. Rounder lorry cabs, and people on the buses
-4. A choice of car and paint, once the game has a garage
+4. A choice of paint, and a cab of its own for each sort of vehicle (all borrow the Aldis's dashboard for now)
 
 ## Every model
 

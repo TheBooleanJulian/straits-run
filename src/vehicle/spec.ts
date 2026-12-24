@@ -14,6 +14,8 @@ export interface VehicleSpec {
   stability: number;
   /** Which engine it has, from ENGINES in audio/synth.ts: only the sound reads this. */
   engine: string;
+  /** The collision outline: a car's (the default), a tall box, or a narrow one for two wheels. */
+  shape?: 'car' | 'box' | 'thin';
 }
 
 /** The player's car, the Doyoda Aldis: sized like a current Corolla Altis. The game shows only the made-up name; no maker's badge is drawn. */
