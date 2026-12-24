@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { SunLight } from 'three/addons/lights/SunLight.js';
 import { NOISE } from './noise.ts';
+import { RICH } from './surface.ts';
 import type { Time } from './quality.ts';
 
 interface Look { sun: [number, number, number]; sunColor: number; sunPower: number; sky: number; bounce: number; fill: number; top: number; low: number; cloud: number; cloudAmount: number; exposure: number; night: number; env: number }
@@ -9,15 +11,20 @@ const LOOKS: Record<Time, Look> = {
   sunset: { sun: [-0.82, 0.24, 0.3], sunColor: 0xffa261, sunPower: 3.4, sky: 0xb9a9c9, bounce: 0x7a6455, fill: 1.25, top: 0x3b4f8a, low: 0xf2b48c, cloud: 0xffc9a3, cloudAmount: 0.62, exposure: 0.95, night: 0.45, env: 0.8 },
   night: { sun: [0.3, 0.8, -0.4], sunColor: 0x9db4e6, sunPower: 0.28, sky: 0x5a6788, bounce: 0x5a4630, fill: 1.5, top: 0x060a18, low: 0x3a3340, cloud: 0x2c2c3c, cloudAmount: 0.5, exposure: 1.15, night: 1, env: 1.6 },
 };
+/** What rich lighting changes: at sunset the shade is lit by the blue half of the sky, so it goes cool against the warm sun. */
+const RICHER: Partial<Record<Time, Partial<Look>>> = { day: { sunColor: 0xfff8ee }, sunset: { sunColor: 0xffb07a, sky: 0x9db2e0, bounce: 0x6e6a66, top: 0x3f5fa6, low: 0xe3b79c, cloud: 0xf6cdb4, env: 0.95 } };
 /** Shared by every material that reacts to the time of day. */
 export const LIGHT = { night: { value: 0 }, horizon: { value: new THREE.Color() } };
 
 export class Sky {
-  readonly sun = new THREE.DirectionalLight(0xffffff, 1);
+  /** Its position is only a direction. Its shadows come in two maps, a sharp one close by and a wide one beyond. */
+  readonly sun = new SunLight(0xffffff, 1);
   readonly fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 1);
   readonly fog = new THREE.Fog(0xffffff, 200, 2000);
   readonly from = new THREE.Vector3();
   look: Look = LOOKS.day;
+  /** How much of the sun gets here: 1 in the open, 0 in a tunnel. */
+  open = 1;
   private dome: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private scene: THREE.Scene;
   private renderer: THREE.WebGLRenderer;
@@ -43,23 +50,26 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }` }));
-    this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome, this.sun, this.sun.target, this.fill); scene.fog = this.fog; scene.background = null;
+    this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome, this.sun, this.fill); scene.fog = this.fog; scene.background = null;
   }
 
   set(time: Time) {
-    const l = (this.look = LOOKS[time]), u = this.dome.material.uniforms;
+    const l = (this.look = RICH.on ? { ...LOOKS[time], ...RICHER[time] } : LOOKS[time]), u = this.dome.material.uniforms;
     u.top.value.set(l.top); LIGHT.horizon.value.set(l.low); u.cloud.value.set(l.cloud); u.sunColor.value.set(l.sunColor); u.amount.value = l.cloudAmount;
     u.sunDir.value.set(...l.sun).normalize(); LIGHT.night.value = l.night; this.fog.color.set(l.low);
-    this.sun.color.set(l.sunColor); this.fill.color.set(l.sky); this.fill.groundColor.set(l.bounce); this.from.set(...l.sun).normalize().multiplyScalar(150); this.renderer.toneMappingExposure = l.exposure;
+    this.sun.color.set(l.sunColor); this.fill.color.set(l.sky); this.fill.groundColor.set(l.bounce); this.from.set(...l.sun).normalize(); this.renderer.toneMappingExposure = l.exposure * (RICH.on ? 0.92 + 0.08 * l.night : 1);
     // Reflections come from the same sky, so the car matches its surroundings.
     const room = new THREE.Scene(), copy = this.dome.clone(); copy.scale.setScalar(50); room.add(copy);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(48, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(l.bounce).multiplyScalar(0.35 * (1 - l.night * 0.8)) })); floor.position.y = -2; room.add(floor);
     const pm = new THREE.PMREMGenerator(this.renderer); this.env?.dispose(); this.env = pm.fromScene(room, 0.02); this.scene.environment = this.env.texture; this.scene.environmentIntensity = l.env; pm.dispose(); floor.geometry.dispose(); floor.material.dispose();
   }
   /** dim: 1 in the open, lower inside a tunnel. */
-  update(p: THREE.Vector3, dim: number, t: number) {
-    this.sun.position.copy(p).add(this.from); this.sun.target.position.copy(p);
-    this.sun.intensity = this.look.sunPower * Math.max(0, dim * 2.22 - 1.22); this.fill.intensity = Math.max(this.look.fill * dim, dim < 0.99 ? 0.95 * (1 - dim) * 1.6 : 0);
+  update(dim: number, t: number) {
+    this.sun.position.copy(this.from); this.open = Math.max(0, dim * 2.22 - 1.22);
+    // In rich lighting the sky itself lights every surface, so the flat fill light nearly goes and the sun is stronger; that gap is what gives shape.
+    const day = 1 - this.look.night; this.sun.intensity = this.look.sunPower * (RICH.on ? 1 + 0.75 * day : 1) * this.open;
+    this.fill.intensity = Math.max(this.look.fill * (RICH.on ? 0.95 - 0.8 * day : 1) * dim, dim < 0.99 ? 0.95 * (1 - dim) * (RICH.on ? 4.2 : 1.6) : 0);
+    if (RICH.on) this.scene.environmentIntensity = this.look.env * (1 - 0.45 * day) * (0.25 + 0.75 * this.open); // no sky to reflect in a tunnel
     this.dome.material.uniforms.time.value = t;
   }
 }

@@ -11,6 +11,12 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Main menu, 2026-12-24
+
+- [x] First version: Drive, Race, Settings, Controls and About, with the start place and time of day.
+- [ ] Garage: choose a car and its paint. *Needs:* more than one car that can be driven.
+- [ ] *Needs Julian:* which other start places to offer, and whether the menu should have music.
+
 ## Phone controls, 2026-12-23
 
 - [ ] *Needs Julian:* on the phone, check the pedals and handbrake lever (they tilt and glow when held), that **Full screen** hides the
@@ -66,6 +72,45 @@ Everything below passes the tests, but most of it is visual and needs a drive to
       the estimates. *Needs Julian:* the gantries we placed ourselves are pins on the map; check each spot, the rate boards, the ERP
       Charge Zone sign and the blue ovals in the lanes against the real ones.
 
+## Bumpers and ERP pairs, 0.8.0 (2026-12-24)
+
+- [x] The second ERP gantry of each pair stands 14 m after the first (`secondFrame` in `src/game/gantries.ts`). *Needs Julian:* is the spacing right?
+- [x] Bumpers, front and back, come off the player's car and traffic cars, SUVs, MPVs and vans in a hard knock: about 25 km/h of sudden change, or less once
+      that end is badly crushed (`BUMPER_OFF` in `src/vehicle/damage.ts`). Lorries, buses and motorcycles keep theirs. *Needs Julian:* too easy or too hard?
+- [x] Cabin in black and beige with a drawn centre screen; rounded door mirrors and bumper gaps on close-up traffic.
+
+## Lighting, 0.8.0 (2026-12-24)
+
+- [ ] *Needs Julian:* frame rate on High and Ultra on the desktop (F3 shows it). It has only run on a software renderer here, where High took about half as long again per frame.
+- [ ] *Needs Julian:* the look at each time of day, and in a tunnel.
+- [x] Traffic indicators no longer float beside the car: a glow on each model's own lamps, which moves in with a crushed end.
+
+## Traffic models
+
+73 models: 10 each of saloons, SUVs, MPVs, vans, lorries and buses, 9 motorcycles, 3 bicycles and an e-scooter. The bodies are not being matched any more
+closely to real vehicles, and real liveries are not being copied (see the trademark note below).
+- [ ] Next, for every model alike: smoother surfaces, better wheels and lamp lenses, and less blocky motorcycles and riders.
+
+## Roadside, horns and OBU, 0.7.0 (2026-12-24)
+
+Branch `feature/obu-roadside`. Looked at in a desktop browser and at phone size (844 x 390); never on a real phone, and nobody has listened to it.
+
+- [ ] *Needs Julian:* a listen. NPC horns (car, motorcycle, lorry and bus), your own horn, and traffic passing: does the direction, distance and pitch feel right? Do drivers honk too often?
+- [ ] *Needs Julian:* on the phone, the OBU is now under the top right buttons (at the bottom it hid the car). Is it readable, and is the horn button easy to reach?
+- [ ] *Needs Julian:* the ERP gantries, direction signs and left-edge lamps against the real ones.
+- [x] Aldis size against the real Altis saloon: 4.60 m long, 1.80 m wide and 1.44 m tall on a 2.73 m wheelbase, against 4.63, 1.78, 1.435 and 2.70. Within 3 cm, so left alone; changing it would change the approved handling.
+- [x] Aldis door mirrors: a rounded shell with an indicator strip, black underside and glass, 2.09 m across ([picture](docs/aldis-side.png)).
+- [ ] Aldis outline: the rear screen ends further forward and the boot looks longer than on the real car. Not changed yet.
+- [ ] Overhead bridges: the code is ready, but `public/roads/bridges.json` needs `data/source/osm-bridges.json` (`npm run fetch:osm` on `feature/interchanges`, then `npm run import:bridges`).
+
+## Playtest of 0.7.0, fixed in 0.7.1 (2026-12-24)
+
+- [x] Traffic wheels turn with the distance rolled, trailers included (`hub` and `spin` in `src/traffic/fleet.ts`).
+- [x] Stopped vehicles no longer slide sideways towards their lane.
+- [x] Lorry and bus windscreens lean back with the cab; they were tilted the wrong way.
+- [x] The dials and warning lamps show through a slimmer steering wheel.
+- [x] Engine smoke no longer hides the road from the driver's seat or the bonnet view.
+
 ## Traffic line-up, 2026-12-23
 
 Worked on in the pull request "feat: sixty Singapore traffic models" (branch `feature/sg-fleet`).
@@ -92,7 +137,7 @@ Worked on in the pull request "feat: sixty Singapore traffic models" (branch `fe
 - [x] Car damage (2026-12-23): by corner. A knock at the front costs engine power and adds drag, a damaged corner loses grip, a
       front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
       hit. Repair is in the pause menu, and every race starts repaired. *Needs Julian:* a crash or two; pins on the map.
-- [ ] Car damage, later: parts that come loose, smoke, and a slower repair.
+- [ ] Car damage, later: more parts that come loose (bumpers do now), and a slower repair.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).
 - [ ] Races: tune how fast the rivals are after some real play (`RIVALS` in `src/game/race.ts`); more courses in `src/game/routes.ts`.

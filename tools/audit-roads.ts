@@ -3,6 +3,7 @@
 // the expressway directions it can reach: on to another expressway, back the way it came (rejoin), or the other way (U-turn).
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { pathToFileURL } from 'node:url';
 import { buildNetwork, partAt, type Network, type Turnoff } from '../src/game/network.ts';
 import type { Strip } from '../src/roads/strip.ts';
 
@@ -46,7 +47,7 @@ export function runOn(net: Network): [string, string][] {
 export function links(rows: Row[], on: [string, string][] = []): Map<string, Set<string>> { const m = new Map<string, Set<string>>(), add = (a: string, b: string) => { let s = m.get(a); if (!s) m.set(a, (s = new Set())); s.add(b); };
   for (const r of rows) for (const to of r.onward) add(r.road, to); for (const [a, b] of on) if (a.split('-')[0] !== b.split('-')[0]) add(a, b); return m; }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const packed = gunzipSync(readFileSync(new URL('../public/roads/network.bin', import.meta.url)));
   const net = buildNetwork(packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.byteLength) as ArrayBuffer), rows = audit(net), md = !!process.env.MD;
   const total = rows.length, open = rows.filter(r => r.open).length, uTurn = rows.filter(r => r.uTurn).length, rejoin = rows.filter(r => r.rejoin).length;

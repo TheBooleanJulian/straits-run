@@ -2,11 +2,13 @@ import './ui/style.css';
 import './ui/pedals.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CarSound } from './audio/carsound.ts';
+import { CarSound, hornFor, type At } from './audio/carsound.ts';
 import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
 import { Sky } from './core/sky.ts';
+import { Finish } from './core/post.ts';
+import { RICH, softFog } from './core/surface.ts';
 import { Buildings } from './game/buildings.ts';
 import { nearSpot, placeChecks, type Check, type Spot } from './game/checks.ts';
 import { gate, scrap } from './game/gate.ts';
@@ -23,11 +25,14 @@ import { Scenery } from './game/scenery.ts';
 import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
 import { sourced } from './game/erp-rates.ts';
 import { ErpGantries } from './game/gantries.ts';
+import { Bridges } from './game/bridges.ts';
+import { LampStrip } from './ui/lamps.ts';
+import { Smoke } from './vehicle/smoke.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input } from './input/input.ts';
 import { FLAG } from './game/netfile.ts';
 import { frameAt, JOINT, type Hit } from './roads/strip.ts';
-import { Fleet } from './traffic/fleet.ts';
+import { bumperTops, Fleet } from './traffic/fleet.ts';
 import { Traffic, laneAt } from './traffic/traffic.ts';
 import { Atlas } from './ui/atlas.ts';
 import { Hud } from './ui/hud.ts';
@@ -35,7 +40,11 @@ import { Minimap } from './ui/minimap.ts';
 import { follow } from './vehicle/autopilot.ts';
 import { Car, rotate } from './vehicle/car.ts';
 import { Skids } from './vehicle/skids.ts';
+import { Debris, plainBumper } from './vehicle/debris.ts';
+import { HARMLESS, tears } from './vehicle/damage.ts';
 import { CarModel } from './vehicle/model.ts';
+import { PLACES, placeOf } from './game/places.ts';
+import { RearMirror } from './ui/mirror.ts';
 import { TUNER } from './vehicle/spec.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -44,6 +53,7 @@ const STEP = 1 / 120;
 const CHECK_FILES = import.meta.glob<{ CHECKS: Check[] }>('./game/checks/*.ts', { eager: true });
 const credits = (src: { attributionUrl: string; provider: string; licenceUrl: string; licence: string }) => { for (const id of ['credit', 'credit2']) {
   const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
+  if (id === 'credit') $('credit0').append('Road map data © ', link(src.attributionUrl, src.provider));
   $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Road heights, trees, traffic and many building heights are invented. A game, not a guide to real driving.');
 } };
 
@@ -54,28 +64,42 @@ function version() {
 }
 version();
 
+/** The OBU's pretend stored-value card: it starts with this much, and ERP charges come off it. Nothing real is ever charged. */
+const CARD = 50;
+/** A clock in minutes after midnight, as the OBU shows it: "8:30 AM". */
+const clockText = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${Math.floor(m / 60) % 24 < 12 ? 'AM' : 'PM'}`;
+
 async function boot() {
   await RAPIER.init();
   const settings = loadSettings(), params = new URLSearchParams(location.search), [net, city] = await Promise.all([loadNetwork('/roads/network.bin'), Buildings.load('/roads/buildings.bin')]); credits(net.source);
-  const canvas = $<HTMLCanvasElement>('view');
+  const canvas = $<HTMLCanvasElement>('view'); RICH.on = QUALITY[settings.quality].rich; if (RICH.on) softFog(); // before any material is made
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky, sc = sun.shadow.camera; sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.near = 10; sc.far = 320; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null, heavy = 0, tooSlow = false;
   const ground = new Ground(net.strips); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
-  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
+  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group); void Bridges.load('/roads/bridges.json', net).then(b => scene.add(b.group));
   const car = new Car(physics, TUNER), model = new CarModel(TUNER);
+  // The body has no floor, so its tops must cast the shadow as well; otherwise the sun shines through onto the road below.
+  model.group.traverse(o => { if (o instanceof THREE.Mesh && o.castShadow) for (const m of [o.material].flat()) m.shadowSide = THREE.DoubleSide; });
   // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
-  car.damage.onImpact = i => { model.dent(i.point, i.dir, i.depth); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
-  const repair = () => { car.damage.clear(); model.repair(); dented = true; };
-  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
+  const debris = new Debris(physics); scene.add(debris.group);
+  /** A bumper comes away: it carries on roughly as fast as the car was going, thrown up a little and tumbling. */
+  const fling = (look: THREE.Object3D, size: { x: number; y: number; z: number }, at: THREE.Vector3, q: THREE.Quaternion, v: { x: number; z: number }, out: THREE.Vector3) => debris.add(look, size, at, q, { x: v.x * 0.8 + out.x * 2.5, y: 1.6 + Math.random(), z: v.z * 0.8 + out.z * 2.5 }, { x: (Math.random() - 0.5) * 7, y: (Math.random() - 0.5) * 5, z: (Math.random() - 0.5) * 7 });
+  const lose = (k: 0 | 1) => { const b = model.shed(k); if (!b) return; const p = car.body.translation(), r = car.body.rotation(), q = new THREE.Quaternion(r.x, r.y, r.z, r.w), out = new THREE.Vector3(0, 0, k ? 1 : -1).applyQuaternion(q); fling(b.look, b.size, b.middle.applyQuaternion(q).add(new THREE.Vector3(p.x, p.y, p.z)).addScaledVector(out, 0.15), q, car.body.linvel(), out); };
+  car.damage.onImpact = i => { model.dent(i.point, i.dir, i.depth); if (Math.abs(i.dir.z) > 0.6) { const k = i.dir.z > 0 ? 0 : 1; if (tears(i.severity + HARMLESS, model.ends.crush[k])) lose(k); } car.reshape(model.ends.crush, model.ends.lean); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
+  const lamps = new LampStrip($('lamps')), lit = () => car.damage.lamps(); lamps.check(lit);
+  const repair = () => { debris.clear(); car.damage.clear(); model.repair(); smoke.clear(); car.reshape([0, 0], [0, 0]); dented = true; lamps.check(lit); };
+  const mirror = new RearMirror(), mirrorBox = $('mirror'), glass = model.interior.mirror.material as THREE.MeshBasicMaterial;
+  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(), smoke = new Smoke(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
-  const spawn = find(net, params.get('road') ?? 'TPE-E', Number(params.get('s') ?? 5600) || 0) ?? { strip: net.strips[0], s: 100 };
+  const startAt = (id: string) => { const [road, s] = placeOf(id).at; return find(net, road, s) ?? { strip: net.strips[0], s: 100 }; };
+  let spawn = params.has('road') ? find(net, params.get('road')!, Number(params.get('s') ?? 5600) || 0) ?? startAt('') : startAt(settings.start);
   const now = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, old = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
   let last = spawn, here: Hit | undefined, off = 0;
@@ -107,7 +131,7 @@ async function boot() {
   const showSpots = $<HTMLInputElement>('show-checks'); showSpots.checked = settings.checks; showSpots.onchange = () => { settings.checks = showSpots.checked; saveSettings(settings); useChecks(); };
   sheet.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
-  for (const d of [menu, sheet]) d.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
+  for (const d of [menu, sheet]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } }); // controls were cleared on opening; clearing again would drop a key pressed just now
   const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); }, map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; } });
   // Indicators switch themselves off once the wheel comes back, as in a real car.
   let blinker: -1 | 0 | 1 = 0, turned = false; const hud = new Hud(TUNER.redline); $('camera').onclick = () => { chase.next(); canvas.focus(); };
@@ -131,12 +155,15 @@ async function boot() {
   const apply = () => {
     const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio)); renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
-    fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; input.sensitivity = settings.steer; resize();
+    // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
+    if (q.rich && RICH.on && !tooSlow) finish ??= new Finish(); else { finish?.free(); finish = null; } $('quality-note').hidden = q.rich === RICH.on;
+    fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; fleet.close = q.close; input.sensitivity = settings.steer; resize();
     const rush = RUSH[settings.time]; traffic.pace = rush.pace; traffic.tide(rush.tide);
     traffic.target = Math.round((race ? Math.min(rush.cars, 60) * 0.7 : rush.cars) * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
   };
-  const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); };
+  const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); traffic.night = n > 0.5; };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
+  const mirrorPick = $<HTMLInputElement>('mirror-on'); mirrorPick.checked = settings.mirror; mirrorPick.onchange = () => { settings.mirror = mirrorPick.checked; saveSettings(settings); };
   addEventListener('resize', resize);
   const touch = (on: boolean) => document.documentElement.classList.toggle('touch', on);
   touch(matchMedia('(pointer: coarse)').matches); addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch(true); }); addEventListener('keydown', () => touch(false));
@@ -144,7 +171,8 @@ async function boot() {
   quality.onchange = () => { settings.quality = quality.value as Preset; saveSettings(settings); apply(); };
   sens.oninput = () => { settings.steer = Number(sens.value); saveSettings(settings); apply(); };
   const time = $<HTMLSelectElement>('time'), asked = params.get('time') as Time; if (TIMES.includes(asked)) settings.time = asked; time.value = settings.time;
-  time.onchange = () => { settings.time = time.value as Time; saveSettings(settings); setTime(settings.time); apply(); };
+  const frontTime = $<HTMLSelectElement>('front-time'); frontTime.value = settings.time;
+  time.onchange = frontTime.onchange = e => { settings.time = (e.target as HTMLSelectElement).value as Time; time.value = frontTime.value = settings.time; saveSettings(settings); setTime(settings.time); apply(); };
   const busy = $<HTMLSelectElement>('busy'), askedBusy = params.get('traffic') as Busy; if (Object.hasOwn(TRAFFIC, askedBusy ?? '')) settings.traffic = askedBusy; busy.value = settings.traffic;
   busy.onchange = () => { settings.traffic = busy.value as Busy; saveSettings(settings); apply(); };
   // Full screen: asked for on a tap that starts or resumes driving, because browsers only allow it then. Leaving it (the back
@@ -157,19 +185,22 @@ async function boot() {
   full.onchange = () => { settings.full = full.checked; saveSettings(settings); if (settings.full) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } };
   const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
   volume.oninput = () => { settings.volume = Number(volume.value); muted = false; saveSettings(settings); sound?.setVolume(settings.volume); };
-  $('pause').onclick = pause; $('resume').onclick = () => { goFull(); menu.close(); }; $('home').onclick = () => { putAt(spawn); menu.close(); }; $('repair').onclick = () => { repair(); menu.close(); }; $('reset').onclick = () => putAt(back());
+  $('pause').onclick = pause; $('resume').onclick = () => { if (playing) goFull(); menu.close(); }; $('home').onclick = () => { putAt(spawn); menu.close(); }; $('repair').onclick = () => { repair(); menu.close(); }; $('reset').onclick = () => putAt(back());
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('status').hidden = false; $('front-nav').hidden = $('front-setup').hidden = true; $('cover').hidden = false; });
 
   putAt(spawn); apply(); setTime(settings.time);
-  const q0 = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q0.draw, q0.scenery, 400); city.update(now.p.x, now.p.z, q0.draw, 400);
+  /** Puts the car down on its wheels before the menu shows it, as physics stands still there, and fills in the scenery around it. */
+  const settle = () => { for (let i = 0; i < 180; i++) { car.update(STEP, { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true }); physics.step(); } read(); old.p.copy(now.p); old.q.copy(now.q); hit = 0; const q = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q.draw, q.scenery, 400); city.update(now.p.x, now.p.z, q.draw, 400); }; settle();
   let under: Hit[] = [], ticks = 0;
   let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
-  const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
 
   const frame = (t: number) => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (t - before) / 1000)); if (t - before > 0) { frames.push(t - before); if (frames.length > 240) frames.shift(); } before = t;
+    // A graphics card that can't keep up (under about 30 frames a second for some seconds) loses the finishing passes, not the lighting.
+    if (finish && !paused && !document.hidden && frames.length >= 120 && ++heavy % 60 === 0) { const mid = [...frames.slice(-120)].sort((a, b) => a - b)[60]; if (mid > 32) { if (heavy > 240) { tooSlow = true; apply(); $('slow-note').hidden = false; } } else heavy = 0; }
     const q = QUALITY[settings.quality]; let work = 0;
     if (!paused) {
       input.update(dt); acc += dt;
@@ -191,7 +222,7 @@ async function boot() {
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
       if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(race ? race.back : last);
       // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
-      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? `ERP ${dollars(paid.amount)}${guess}, ${where}. Not deducted. Today: ${dollars(toll.total)}` : where ? `ERP, ${where}: no charge at this hour` : 'ERP gantry, not in use', t); sound?.beep(paid.amount ? 2 : 1); } }
+      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? dollars(paid.amount) : where ? 'No charge' : 'Not in use', paid.amount ? `Deducted from card${guess}. ${where}` : where ? `${where}, at this hour` : 'This gantry is not charging', t); sound?.beep(paid.amount ? 2 : 1); } }
     } else world.update(now.p.x, now.p.z, 0, 0, q.draw, 6);
 
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
@@ -200,25 +231,46 @@ async function boot() {
     if (blinker && tel.speed > 3 && !paused) { const pull = -tel.steer * blinker * -1; if (pull > 0.035) turned = true; else if (turned && pull < 0.008) { blinker = 0; turned = false; } }
     const flash = t % 760 < 400, left = blinker < 0 && flash, right = blinker > 0 && flash;
     model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt, { left, right, reverse: tel.gear < 0 });
+    // The horn and the high beams go together: held, they stay on; each press asks the driver just ahead to move over.
+    model.highBeam(input.horn && !paused); if (!paused && input.horn && !honking) traffic.nudge(player(), fwd.x, fwd.z); honking = input.horn;
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !!here && !!(here.strip.flags[here.i] & FLAG.roof);
-    chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25);
-    light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(pos, light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
-    scenery.update(pos.x, pos.z, q.draw, q.scenery); city.update(pos.x, pos.z, q.draw); fleet.update(traffic.cars, (1 - k) * STEP);
+    model.cockpit(playing && chase.view === 'driver'); if (!playing) chase.pose(pos, yaw, still ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
+    light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
+    scenery.update(pos.x, pos.z, q.draw, q.scenery); city.update(pos.x, pos.z, q.draw); fleet.update(traffic.cars, (1 - k) * STEP, chase.camera.position, traffic.clock);
+    // Bumpers off traffic: a plain one in the vehicle's paint, sized to it.
+    for (const { car: c, end } of traffic.shed.splice(0)) { const top = bumperTops(c.model)[end < 0 ? 0 : 1], tall = top - 0.2, out = new THREE.Vector3(-Math.sin(c.yaw) * -end, 0, -Math.cos(c.yaw) * -end), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), c.yaw);
+      fling(plainBumper(c.width * 0.97, tall, fleet.paintOf(c), end), { x: c.width * 0.97, y: tall, z: 0.3 }, new THREE.Vector3(c.x, c.y + 0.2 + tall / 2, c.z).addScaledVector(out, c.length / 2 + 0.1), q, { x: c.vx, z: c.vz }, out); }
+    if (!paused) debris.update(dt, pos);
     if (sound) {
       sound.setLive(playing && !paused);
       if (!paused) {
-        const v = car.body.linvel(), right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
-        sound.passing(traffic.cars.filter(c => c.model.power !== 'none').map(c => { const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz, c.y - pos.y) || 1; return { id: c.id, dist: d, side: Math.max(-1, Math.min(1, (dx * right.x + dz * right.z) / (d + 3))), closing: ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d, speed: c.speed, heavy: c.kind.slow, power: c.model.power }; }).filter(c => c.dist < 70).sort((a, b) => a.dist - b.dist).slice(0, 3));
+        const v = car.body.linvel();
+        // Every sound is placed where its vehicle is, relative to the camera, so it pans, fades with distance and shifts pitch as it passes.
+        const cam = chase.camera, inv = cam.matrixWorldInverse, rel = (x: number, y: number, z: number): At => { const p = spot.set(x, y, z).applyMatrix4(inv); return { x: p.x, y: p.y, z: p.z }; };
+        const closing = (c: { x: number; z: number; vx: number; vz: number }) => { const dx = c.x - cam.position.x, dz = c.z - cam.position.z, d = Math.hypot(dx, dz) || 1; return ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d; };
+        sound.passing(traffic.cars.filter(c => c.model.power !== 'none').map(c => ({ c, d: Math.hypot(c.x - cam.position.x, c.z - cam.position.z, c.y - cam.position.y) })).filter(o => o.d < (o.c.kind.slow ? 160 : 110)).sort((a, b) => a.d - b.d).slice(0, 5)
+          .map(({ c }) => ({ id: c.id, at: rel(c.x, c.y + 0.6, c.z), closing: closing(c), speed: c.speed, heavy: c.kind.slow, power: c.model.power })));
+        // Horns: a driver's outburst starts one; while it sounds it follows the vehicle.
+        for (const c of traffic.cars) { if (c.honk?.horn) sound.horn(c.id, c.honk.horn, hornFor(c.kind.id), c.honk.level, rel(c.x, c.y + 0.8, c.z)); c.honk = undefined; if (sound.sounding(c.id)) sound.place(c.id, rel(c.x, c.y + 0.8, c.z), closing(c)); }
+        sound.hold(input.horn);
         sound.update(dt, { rpm: tel.rpm, idle: TUNER.idle, redline: TUNER.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, skid: Math.max(...tel.skid), grounded: tel.grounded, scrape, covered }, hit);
         const j = here ? Math.floor((here.s + JOINT / 2) / JOINT) : joint; if (j !== joint && tel.grounded > 2) sound.joint(tel.speed, TUNER.wheelbase); joint = j;
       }
     }
     hit = 0;
-    renderer.render(scene, chase.camera); skids.drawn();
+    // The rear-view mirror: drawn first, then shown in its frame at the top of the screen, or on the glass inside the car from the driver's seat.
+    const inside = chase.view === 'driver', mirrorOn = settings.mirror && playing; document.documentElement.classList.toggle('mirror-on', mirrorOn && !inside);
+    if (mirrorOn) { mirror.aim(model.group, model.interior.eye.y + 0.27, 0.7); mirror.draw(renderer, scene); }
+    if (!!glass.map !== mirrorOn) { glass.map = mirrorOn ? mirror.texture : null; glass.color.setHex(mirrorOn ? 0xffffff : 0x5a6670); glass.needsUpdate = true; }
+    // Steam, then smoke, from the shut line at the back of the bonnet; it lingers and drifts while the car moves on.
+    { const v = car.body.linvel(), cam = chase.camera; bay.set(0, 0.92 - TUNER.cgHeight, -TUNER.body.length / 2 + 1.0); model.group.localToWorld(bay);
+      smoke.update(paused ? 0 : dt, car.damage.smoke(), bay, v, renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), 0.35 + 0.65 * (1 - sky.look.night) * light.now, Math.min(1, tel.rpm / TUNER.redline), chase.view === 'driver' || chase.view === 'bonnet' ? 0.3 : 1); }
+    if (finish) finish.render(renderer, scene, chase.camera, sky.from, sun.color, sky.open * (1 - sky.look.night * 0.85) * 1.4); else renderer.render(scene, chase.camera); skids.drawn();
+    if (mirrorOn && !inside) mirror.show(renderer, mirrorBox);
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); if (dented) { dented = false; hud.damage(car.damage.zones); } hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
+      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges(tel.speed, tel.rpm); if (dented) { dented = false; hud.damage(car.damage.zones); lamps.set(lit()); model.interior.lamps(lit()); } hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);
@@ -235,8 +287,16 @@ async function boot() {
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume, ENGINES[TUNER.engine]); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
-  const begin = () => { goFull(); $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
+  const begin = () => { goFull(); $('start').textContent = 'Continue driving'; $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
-  $('status').hidden = true; $('start').hidden = $('start-race').hidden = false; $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
+  // The main menu, over the car standing on the road. Settings there is the pause menu without its driving buttons.
+  const front = () => { leave(); if (menu.open) menu.close(); playing = false; paused = true; input.clear(); traffic.clear(now.p.x, now.p.z, 30); $('play').hidden = true; $('cover').hidden = false; $('start').focus(); };
+  const nav = $('front-nav'), place = $<HTMLSelectElement>('place'); place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
+  place.onchange = () => { settings.start = place.value; saveSettings(settings); spawn = startAt(place.value); putAt(spawn); settle(); traffic.populate(player(), true); $('start').textContent = 'Drive'; };
+  $('to-front').onclick = front; $('open-settings').onclick = () => { menu.classList.add('setup'); $('menu-title').textContent = 'Settings'; $('resume').textContent = 'Done'; menu.showModal(); };
+  menu.addEventListener('close', () => { menu.classList.remove('setup'); $('menu-title').textContent = 'Paused'; $('resume').textContent = 'Keep driving'; });
+  for (const id of ['controls', 'about']) { const d = $<HTMLDialogElement>(id); $(`open-${id}`).onclick = () => { d.showModal(); d.scrollTop = 0; }; d.querySelector<HTMLElement>('[data-close]')!.onclick = () => d.close(); }
+  nav.addEventListener('keydown', e => { const step = e.code === 'ArrowDown' ? 1 : e.code === 'ArrowUp' ? -1 : 0, all = [...nav.children] as HTMLElement[]; if (step) { e.preventDefault(); all[(all.indexOf(document.activeElement as HTMLElement) + step + all.length) % all.length].focus(); } });
+  $('status').hidden = true; nav.hidden = $('front-setup').hidden = false; $('cover').classList.add('ready'); $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
 }
 boot().catch(e => { console.error(e); $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });

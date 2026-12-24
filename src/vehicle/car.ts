@@ -36,18 +36,40 @@ export class Car {
   private yawInertia: number;
   /** Dents and what they cost the car. */
   readonly damage = new Damage();
+  /** The body's collision shape: the car's own outline, made again whenever a crumple zone gives, so a crushed nose is really shorter. */
+  private collider: RAPIER.Collider;
 
   constructor(world: RAPIER.World, spec: VehicleSpec) {
     this.world = world; this.spec = spec;
-    const { width: w, height: h, length: l } = spec.body, m = spec.mass;
+    const { width: w, length: l } = spec.body, m = spec.mass;
     this.yawInertia = (m * (w * w + l * l)) / 12;
     this.body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCanSleep(false).setCcdEnabled(true).setAngularDamping(0.4)
       .setAdditionalMassProperties(m, { x: 0, y: 0, z: 0 }, { x: (m * (l * l + 1.4)) / 12, y: this.yawInertia, z: (m * (w * w + 1.4)) / 12 }, { x: 0, y: 0, z: 0, w: 1 }));
-    world.createCollider(RAPIER.ColliderDesc.roundCuboid(w / 2 - 0.12, h / 2 - 0.12, l / 2 - 0.12, 0.12).setDensity(0).setTranslation(0, h / 2 + 0.17 - spec.cgHeight, 0)
-      .setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.05), this.body);
+    this.collider = this.shape([0, 0], [0, 0]);
     const rest = (m * 9.81) / 4 / spec.spring, y = spec.wheelRadius - spec.cgHeight + spec.travel - rest;
     this.anchors = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: (x * spec.track) / 2, y, z: (z * spec.wheelbase) / 2 }));
   }
+
+  /**
+   * The outline that other things hit: a hull around the lower body, the bonnet and boot, and the glasshouse up to the roof, each end
+   * pulled in by how far it is crushed (in metres), most on the side that took the knock (lean: -1 left to 1 right).
+   */
+  private shape(crush: number[], lean: number[]): RAPIER.Collider {
+    const { width: W, length: L } = this.spec.body, base = -this.spec.cgHeight, h = L / 2, pts: number[] = [];
+    const at = (x: number, y: number, z: number) => { let zz = z; for (const k of [0, 1]) { const end = k ? h - z : z + h; if (end > 1.05 || !crush[k]) continue; const side = Math.max(0.35, Math.min(1.65, 1 + lean[k] * Math.sign(x) * 0.65)), give = crush[k] * side * (1 - end / 1.05) ** 0.6; zz += k ? -give : give; } pts.push(x, base + y, zz); };
+    for (const s of [-1, 1]) {
+      const x = s * (W / 2 - 0.02);
+      at(x * 0.93, 0.22, -h); at(x * 0.93, 0.7, -h); at(x, 0.24, -h + 0.25); at(x, 0.86, -h + 0.4); at(x, 0.95, -0.98); // nose, bumper and bonnet
+      at(x, 0.24, h - 0.3); at(x, 0.98, h - 0.35); at(x * 0.93, 0.3, h); at(x * 0.93, 0.92, h); // tail and boot
+      at(s * 0.62, 1.42, -0.12); at(s * 0.6, 1.41, 0.66); at(s * 0.66, 1.05, 1.42); // roof and the foot of the rear screen
+    }
+    const desc = RAPIER.ColliderDesc.roundConvexHull(new Float32Array(pts), 0.04) ?? RAPIER.ColliderDesc.roundCuboid(W / 2 - 0.12, 0.21, h - 0.12, 0.12).setTranslation(0, base + 0.5, 0);
+    return this.world.createCollider(desc.setDensity(0).setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.05), this.body);
+  }
+  /** Fits the collision shape to the crumple zones. Call between physics steps. */
+  reshape(crush: readonly number[], lean: readonly number[]) { this.world.removeCollider(this.collider, false); this.collider = this.shape([...crush], [...lean]); }
+  /** The ends of the collision shape along the car, in body space: nose (negative) and tail. */
+  reach(): [number, number] { const v = this.collider.shape instanceof RAPIER.RoundConvexPolyhedron || this.collider.shape instanceof RAPIER.ConvexPolyhedron ? this.collider.shape.vertices : null; if (!v) return [-this.spec.body.length / 2, this.spec.body.length / 2]; let lo = Infinity, hi = -Infinity; for (let i = 2; i < v.length; i += 3) { lo = Math.min(lo, v[i]); hi = Math.max(hi, v[i]); } return [lo, hi]; }
 
   place(x: number, y: number, z: number, tx: number, tz: number, speed = 0) {
     const yaw = Math.atan2(-tx, -tz), b = this.body;

@@ -17,16 +17,58 @@ npx wrangler deploy # builds and deploys to Cloudflare Workers
 The start screen and the pause menu show the release number (`version` in `package.json`, raised with each change worth noticing),
 the commit and when it was built, so you can tell whether the newest version is live. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
-Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in the pause menu (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
+Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, H for the horn and high beams, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in the pause menu (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
 `?traffic=off` (or `light`, `normal`).
+
+## Safety
+
+The start screen and the race picker remind players that this is a game and that real roads call for the speed limit, the Highway Code and care for others.
 
 ## Damage
 
 The car takes damage by corner (`src/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
 grip, a front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
-hit (`CarModel.dent`). **Repair the car** is in the pause menu, and every race starts repaired.
+hit (`CarModel.dent`), and a knock to the nose or tail crushes that end's crumple zone as a whole: the last metre shortens by up to
+half a metre, most on the side that was hit, the bonnet or boot lid folds up in the middle and the wings ripple ([before and after](docs/crumple.png);
+`DENT=1 npm run render:car` draws it). A hard enough knock tears a bumper off: it tumbles down the road (`src/vehicle/debris.ts`) and leaves the crash beam showing ([picture](docs/bumpers-off.png)). **Repair the car** is in the pause menu, and every race starts repaired.
+
+## Driver's seat and mirror
+
+The driver's-seat view (Change camera) shows the Aldis's interior ([picture](docs/aldis-interior.png)): trimmed A, B and C pillars and a roof
+lining that follow the body, a dashboard with a working rev counter and speedometer, a centre screen, climate controls, vents, a steering
+wheel that turns, door cards, seats and sun visors. A rear-view mirror shows the road behind: in a frame at the top of the screen in the
+other views, and on the mirror glass inside the car from the driver's seat. It draws at a low resolution every other frame, and **Rear-view
+mirror** in the pause menu turns it off (it starts off on Low graphics). On a phone the gear sits just outside the dial.
+
+## Road screen (OBU) and ERP
+
+The road, heading, next exit, time and a pretend card balance show on a screen after the ERP 2.0 on-board unit: at the lower right on a
+computer, and under the buttons at the top right on a phone, where it doesn't cover the car. Passing a gantry that is charging shows the
+rate there and takes it off the pretend $50 card; nothing real is ever charged.
+
+## Horns and high beams
+
+Hold H, the horn button on a phone, or B on a gamepad to sound the horn and flash the high beams. The driver just ahead in your lane moves
+over one lane if there is room. Other drivers answer back (`src/traffic/temper.ts`): cut in close, brake hard in front, block the way or
+hit them and they flash or honk, from a double tap to leaning on it; dawdle in the fast lane and they flash first. Horns and passing
+engines come from where the vehicle is, fade and dull with distance, and shift in pitch as they pass (`src/audio/carsound.ts`).
+
+## Lighting
+
+High and Ultra graphics use physically based lighting ([before and after](docs/lighting.jpg), [sunset](docs/lighting-sunset.jpg)): rough asphalt with polished wheel tracks, window
+glass that mirrors the sky, clear-coated paint, leaves that glow against the sun, and shadows out to about 400 m in two maps (`SunLight`
+from three.js). `src/core/post.ts` adds contact shadows, a glow round lamps, sunlit haze and a light colour grade. Low and Medium keep the
+plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of those. Changing between Medium and High finishes on the next page load.
+
+## Main menu
+
+![The main menu: Drive, Race, Settings, Controls and About beside the car on the road](docs/menu.jpg)
+
+The menu opens over the car standing on the road. **Start from** and **Time of day** change the scene behind it straight away and are
+remembered; the start places are in `src/game/places.ts`. **Main menu** in the pause menu comes back here, and **Continue driving** carries
+on from the same spot. The view holds still for anyone whose system asks for reduced motion.
 
 ## Races
 
@@ -111,7 +153,11 @@ engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINE
 Traffic has 60 models, ten in each group (saloons and hatchbacks, SUVs, MPVs, vans and pick-ups, lorries, buses), picked from what is
 most common on Singapore's roads. Each is a close look-alike under a made-up name (Doyoda Aldis, Honta Vesel, Tezla Modal Y and so on),
 with no real maker's name, badge or logo. Each model is a few lines of numbers in `src/traffic/designs.ts`, built by `src/traffic/bodies.ts`.
-`npm run render:fleet` draws them all into [docs/fleet.png](docs/fleet.png) without a browser. Passing electric cars whine instead of
+`npm run render:fleet` draws them all into [docs/fleet.png](docs/fleet.png) without a browser (`FINE=1` draws the close-up versions). Each model also
+has a close-up version, built the first time it comes near: lamps with dark surrounds that wrap round the corners, slatted grilles, number plates,
+rounded tyres with spoked or steel wheels, door shut lines, handles, mirrors with glass, wipers and more ([far and close compared](docs/fleet-close.png)).
+Only the nearest few vehicles use it: none on Low graphics, 6 on Medium, 12 on High and 20 on Ultra, within 60 m. A close-up car is about 7,700
+triangles against 2,900 far away. Passing electric cars whine instead of
 growl, and hybrids do too below about 45 km/h. Names this close to the real ones may still carry trademark risk in a commercial release.
 
 Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /** Third-person camera that follows the car's direction of travel and looks further ahead with speed. */
-export const VIEWS = ['near', 'far', 'bonnet'] as const;
+export const VIEWS = ['near', 'far', 'bonnet', 'driver'] as const;
 export class ChaseCamera {
   view: (typeof VIEWS)[number] = 'near';
   next() { this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length]; this.fresh = true; }
@@ -10,8 +10,17 @@ export class ChaseCamera {
   private height = 0;
   private fresh = true;
   private turned = 0;
+  private at = new THREE.Vector3(); private to = new THREE.Vector3();
   snap() { this.fresh = true; }
-  update(dt: number, p: THREE.Vector3, facing: number, speed: number, look: number, ceiling: number, reversing = false) {
+  /** The main menu's view: low, by the front corner, swaying slowly. The car stands right of centre, clear of the menu on the left. */
+  pose(p: THREE.Vector3, facing: number, seconds: number, height: number) {
+    const a = facing + Math.PI - 0.62 + Math.sin(seconds * 0.12) * 0.3, away = 6.4, c = this.camera, aside = 1.35 * Math.min(1.25, c.aspect / 1.78);
+    c.position.set(p.x + Math.sin(a) * away, p.y + height, p.z + Math.cos(a) * away); c.up.set(0, 1, 0);
+    c.lookAt(p.x - Math.cos(a) * aside, p.y + 0.1, p.z + Math.sin(a) * aside);
+    if (c.fov !== 42) { c.fov = 42; c.updateProjectionMatrix(); } this.fresh = true;
+  }
+  /** seat: for the driver's-seat view, the car's own frame and where the driver's eyes are in it. */
+  update(dt: number, p: THREE.Vector3, facing: number, speed: number, look: number, ceiling: number, reversing = false, seat?: { frame: THREE.Object3D; eye: THREE.Vector3 }) {
     // Look behind the car while it backs up, with a quick swing either way.
     this.turned = this.fresh ? 0 : this.turned + ((reversing ? 1 : 0) - this.turned) * (1 - Math.exp(-dt * 7));
     if (Math.abs(this.turned - (reversing ? 1 : 0)) < 0.002) this.turned = reversing ? 1 : 0;
@@ -19,7 +28,8 @@ export class ChaseCamera {
     this.yaw = this.fresh ? facing : this.yaw + diff * (1 - Math.exp(-dt * (4 + speed * 0.09)));
     this.height = this.fresh ? p.y : this.height + (p.y - this.height) * (1 - Math.exp(-dt * 12)); this.fresh = false;
     const far = this.view === 'far', bonnet = this.view === 'bonnet', back = bonnet ? 0 : (far ? 8.6 : 5.6) + Math.min(speed, 75) * 0.022, a = this.yaw + look + this.turned * Math.PI, up = Math.min(far ? 2.9 : bonnet ? 0.86 : 1.95, ceiling);
-    if (bonnet) { const b = facing + look + this.turned * Math.PI; this.camera.position.set(p.x - Math.sin(b) * 0.55, p.y + up, p.z - Math.cos(b) * 0.55); this.camera.lookAt(p.x - Math.sin(b) * 20, p.y + 0.5, p.z - Math.cos(b) * 20); }
+    if (this.view === 'driver' && seat) { seat.frame.updateMatrixWorld(); const eye = seat.frame.localToWorld(this.at.copy(seat.eye)), ahead = seat.frame.localToWorld(this.to.set(seat.eye.x + Math.sin(-look - this.turned * Math.PI) * 20, seat.eye.y - 0.6, seat.eye.z - Math.cos(look + this.turned * Math.PI) * 20)); this.camera.position.copy(eye); this.camera.up.set(0, 1, 0); this.camera.lookAt(ahead); }
+    else if (bonnet) { const b = facing + look + this.turned * Math.PI; this.camera.position.set(p.x - Math.sin(b) * 0.55, p.y + up, p.z - Math.cos(b) * 0.55); this.camera.lookAt(p.x - Math.sin(b) * 20, p.y + 0.5, p.z - Math.cos(b) * 20); }
     else {
     this.camera.position.set(p.x + Math.sin(a) * back, this.height + up, p.z + Math.cos(a) * back);
     this.camera.lookAt(p.x - Math.sin(a) * (3 + speed * 0.12), this.height + 0.75, p.z - Math.cos(a) * (3 + speed * 0.12)); }

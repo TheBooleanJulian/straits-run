@@ -1,11 +1,15 @@
 export type Preset = 'low' | 'medium' | 'high' | 'ultra';
-export interface Quality { pixelRatio: number; antialias: boolean; shadows: number; draw: number; scenery: number }
+export interface Quality { pixelRatio: number; antialias: boolean; shadows: number; draw: number; scenery: number;
+  /** How many of the nearest traffic vehicles are drawn in full detail. */
+  close: number;
+  /** Physically based lighting with contact shadows and glow (core/surface.ts, core/post.ts). */
+  rich: boolean }
 /** Visual settings only. Physics and collision never read these. */
 export const QUALITY: Record<Preset, Quality> = {
-  low: { pixelRatio: 0.8, antialias: false, shadows: 0, draw: 700, scenery: 0.35 },
-  medium: { pixelRatio: 1.25, antialias: true, shadows: 0, draw: 1100, scenery: 0.65 },
-  high: { pixelRatio: 1.5, antialias: true, shadows: 2048, draw: 1800, scenery: 1 },
-  ultra: { pixelRatio: 2, antialias: true, shadows: 4096, draw: 2800, scenery: 1 },
+  low: { pixelRatio: 0.8, antialias: false, shadows: 0, draw: 700, scenery: 0.35, close: 0, rich: false },
+  medium: { pixelRatio: 1.25, antialias: true, shadows: 0, draw: 1100, scenery: 0.65, close: 6, rich: false },
+  high: { pixelRatio: 1.5, antialias: true, shadows: 2048, draw: 1800, scenery: 1, close: 12, rich: true },
+  ultra: { pixelRatio: 2, antialias: true, shadows: 3072, draw: 2800, scenery: 1, close: 20, rich: true },
 };
 export const PRESETS = Object.keys(QUALITY) as Preset[];
 
@@ -18,14 +22,18 @@ export const RUSH: Record<Time, { cars: number; pace: number; tide: Record<strin
   morning: { cars: 130, pace: 0.86, tide: { 'KPE-S': 1.7, 'KPE-N': 0.7, 'CTE-S': 1.7, 'CTE-N': 0.7, 'AYE-E': 1.5, 'AYE-W': 0.8, 'ECP-W': 1.6, 'ECP-E': 0.8, 'BKE-S': 1.4, 'BKE-N': 0.8 } }, day: { cars: 56, pace: 1, tide: {} },
   sunset: { cars: 140, pace: 0.84, tide: { 'KPE-S': 0.7, 'KPE-N': 1.7, 'CTE-S': 0.7, 'CTE-N': 1.7, 'AYE-E': 0.8, 'AYE-W': 1.5, 'ECP-W': 0.8, 'ECP-E': 1.6, 'BKE-S': 0.8, 'BKE-N': 1.4 } }, night: { cars: 22, pace: 1.06, tide: {} },
 };
-export interface Settings { quality: Preset; steer: number; time: Time; volume: number; traffic: Busy; checks: boolean; full: boolean }
+export interface Settings { quality: Preset; steer: number; time: Time; volume: number; traffic: Busy; checks: boolean; full: boolean;
+  /** The rear-view mirror at the top of the screen and inside the car. */
+  mirror: boolean;
+  /** Where a drive starts: an id from game/places.ts. */
+  start: string }
 const KEY = 'straits-run.settings.v1';
 export function recommended(): Preset {
   const touch = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4;
   return touch ? (cores >= 6 ? 'medium' : 'low') : cores >= 8 ? 'high' : 'medium';
 }
 export function loadSettings(): Settings {
-  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: matchMedia('(pointer: coarse)').matches };
+  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: matchMedia('(pointer: coarse)').matches, mirror: true, start: '' };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (PRESETS.includes(s.quality)) base.quality = s.quality;
@@ -34,6 +42,8 @@ export function loadSettings(): Settings {
     if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) base.volume = s.volume;
     if (typeof s.checks === 'boolean') base.checks = s.checks;
     if (typeof s.full === 'boolean') base.full = s.full;
+    if (typeof s.start === 'string') base.start = s.start;
+    if (typeof s.mirror === 'boolean') base.mirror = s.mirror; else if (base.quality === 'low') base.mirror = false;
     if (typeof s.steer === 'number' && s.steer >= 0.5 && s.steer <= 1.5) base.steer = s.steer;
   } catch { /* storage blocked or damaged: use the defaults */ }
   return base;
