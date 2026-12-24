@@ -7,8 +7,9 @@ import { plan } from '../src/game/route.ts';
 import { COURSES } from '../src/game/routes.ts';
 import { Link, placeAt } from '../src/online/link.ts';
 import { Times, withDb, type Posted } from '../server/board.ts';
+import { LATE, WAIT } from '../server/rooms.ts';
 import { MOST, World } from '../server/world.ts';
-import { cleanChat, cleanName, LENGTHS, parseClient, quickest, RIDE, type State, type ToClient } from '../shared/online.ts';
+import { cleanChat, cleanName, LENGTHS, parseClient, quickest, RIDE, type Class, type Room, type State, type ToClient, type ToServer } from '../shared/online.ts';
 import { RIDES } from '../src/vehicle/garage.ts';
 
 // The leaderboard's own tests need a Postgres: `npm run db:local` starts one and prints the address to put in TEST_DATABASE_URL.
@@ -74,4 +75,22 @@ test('chat passes ordinary lines on to everyone, and stops links, phone numbers,
 
 test('paint travels with the vehicle, and anything odd becomes the usual paint', () => {
   assert.deepEqual(parseClient('{"t":"ride","ride":"cyvic","colour":255,"finish":2}'), { t: 'ride', ride: 'cyvic', colour: 255, finish: 2 }); assert.deepEqual(parseClient('{"t":"ride","ride":"cyvic","colour":-5,"finish":9}'), { t: 'ride', ride: 'cyvic', colour: -1, finish: 0 });
+});
+
+test('a versus room: open, enter, start together, and finish by the server\'s own clock', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), rooms = (id: number): Room[] => { const l = (box.get(id) ?? []).filter(m => m.t === 'rooms'); return (l[l.length - 1] as { list: Room[] })?.list ?? []; }, say = (id: number, m: ToServer, now: number) => w.hear(id, m, now);
+  for (const id of [1, 2, 3]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', colour: -1, finish: 0 }, 0, id); say(1, { t: 'open', course: C }, 0); const room = rooms(3)[0]; assert.deepEqual([room.host, room.in, room.racing], [1, [1], false], 'everyone sees it');
+  say(1, { t: 'go' }, 5); assert.equal(rooms(1)[0].racing, false, 'not alone'); say(2, { t: 'enter', room: room.id }, 10); say(2, { t: 'go' }, 20); assert.equal(rooms(1)[0].racing, false, 'only the host starts it'); say(1, { t: 'go' }, 1000); const go = 1000 + WAIT;
+  const grid = (id: number) => box.get(id)?.find(m => m.t === 'grid'); assert.deepEqual(grid(2), { t: 'grid', course: C, slot: 1, field: [1, 2], wait: WAIT }); assert.equal(grid(3), undefined);
+  say(2, { t: 'done' }, go + 1000); assert.deepEqual(rooms(3)[0].home, [], 'too soon to be true'); const ms = Math.ceil(quickest(C)) + 5000; say(2, { t: 'done' }, go + ms); say(2, { t: 'done' }, go + ms + 9000); assert.deepEqual(rooms(3)[0].home, [[2, ms]]);
+  say(1, { t: 'done' }, go + ms + 3000); assert.deepEqual([rooms(3)[0].racing, rooms(3)[0].last], [false, [['P2', ms], ['P1', ms + 3000]]]);
+  // Someone who never finishes doesn't hold the room for ever, and the host's leaving hands it on.
+  say(1, { t: 'go' }, 1e6); say(1, { t: 'done' }, 1e6 + WAIT + ms); for (const id of [1, 2, 3]) say(id, { t: 'at', s: at(0) }, 1e6 + WAIT + ms + LATE); w.tick(1e6 + WAIT + ms + LATE + 1); assert.deepEqual(rooms(3)[0].last, [['P1', ms], ['P2', null]]);
+  w.leave(1); assert.equal(rooms(3)[0].host, 2); say(2, { t: 'exit' }, 3e6); assert.deepEqual(rooms(3), []);
+});
+
+test('each class of vehicle has its own board beside the one for all', { skip }, async () => {
+  await empty(); const [a, b] = [someone(), someone()], race = async (p: string, ms: number, ride: string, kind: Class) => t.finish(p, await begin(p, p === a ? 'Ann' : 'Ben', ms), ms, ride, kind); await race(a, good, 'cyvic', 'car'); await race(a, good + 9000, 'envyro', 'heavy'); await race(b, good + 5000, 'envyro', 'heavy');
+  const names = async (k: Class | null) => (await t.board(C, null, k))!.top.map(e => [e.name, e.ms]); assert.deepEqual(await names(null), [['Ann', good], ['Ben', good + 5000]]); assert.deepEqual(await names('heavy'), [['Ben', good + 5000], ['Ann', good + 9000]]); assert.deepEqual(await names('car'), [['Ann', good]]); assert.deepEqual(await names('two'), []);
+  await t.forget(a); assert.deepEqual(await names('heavy'), [['Ben', good + 5000]], 'deleted with the rest');
 });

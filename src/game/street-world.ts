@@ -27,7 +27,7 @@ export class StreetWorld implements Listener {
     const data = buildStreets(c.runs, this.island.all, c.x, c.z), group = new THREE.Group(); group.position.set(c.x, 0, c.z);
     const add = (mat: THREE.Material, idx: number[], attrs: Record<string, [number[], number]>, shadow: boolean) => { if (!idx.length) return; const g = new THREE.BufferGeometry(); for (const [k, [v, n]] of Object.entries(attrs)) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); g.setIndex(idx); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.castShadow = shadow; o.matrixAutoUpdate = false; group.add(o); };
     const r = data.road, s = data.solid, l = data.glow, grey = (t: number[]) => t.flatMap(v => [v * 0.98, v * 0.97, v * 0.93]);
-    add(this.mats.road, r.idx, { position: [r.pos, 3], normal: [r.nor, 3], uv: [r.uv, 2], lane: [r.lane, 4], join: [r.join, 4] }, false); add(this.mats.solid, s.idx, { position: [s.pos, 3], normal: [s.nor, 3], color: [grey(s.tone), 3] }, true); add(this.mats.glow, l.idx, { position: [l.pos, 3], normal: [l.nor, 3], color: [grey(l.tone), 3] }, false);
+    add(this.mats.road, r.idx, { position: [r.pos, 3], normal: [r.nor, 3], uv: [r.uv, 2], lane: [r.lane, 4], join: [r.join, 4], open: [r.open, 1] }, false); add(this.mats.solid, s.idx, { position: [s.pos, 3], normal: [s.nor, 3], color: [grey(s.tone), 3] }, true); add(this.mats.glow, l.idx, { position: [l.pos, 3], normal: [l.nor, 3], color: [grey(l.tone), 3] }, false);
     this.group.add(group); c.live = { group, data, body: null };
   }
   /** Is there a road in a cutting here, with nothing over it? */

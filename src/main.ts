@@ -18,7 +18,7 @@ import { RICH, softFog } from './core/surface.ts';
 import { Buildings } from './game/buildings.ts';
 import { nearSpot, placeChecks, type Check, type Spot } from './game/checks.ts';
 import { gate, scrap } from './game/gate.ts';
-import { Race } from './game/race.ts';
+import { Race, type Versus } from './game/race.ts';
 import { ahead, cue } from './game/forks.ts';
 import { Guidance } from './game/guidance.ts';
 import { plan, type Route } from './game/route.ts';
@@ -61,7 +61,7 @@ import { PLACES, placeOf } from './game/places.ts';
 import { DoorMirrors, RearMirror } from './ui/mirror.ts';
 import { TUNER } from './vehicle/spec.ts';
 import { Sparks } from './vehicle/sparks.ts';
-import { kindOf, rideOf, specOf, standIn, twoWheeled, type Ride } from './vehicle/garage.ts';
+import { classOf, kindOf, rideOf, specOf, standIn, twoWheeled, type Ride } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
 import { Boards, askName } from './ui/online.ts';
 import { myName, postTime, startRun } from './online/player.ts';
@@ -70,6 +70,9 @@ import { Crowd } from './online/crowd.ts';
 import { CameraPosts, readCameras, Watch } from './game/cameras.ts';
 import { size, type Design } from './traffic/designs.ts';
 import { topSpeed } from './vehicle/ratings.ts';
+import { bay as bayFor, covers, DEPOT, Depot, PLOT } from './game/depot.ts';
+import { Lobby } from './online/lobby.ts';
+import { GROUP } from './roads/collision.ts';
 import { Social } from './online/chat.ts';
 import { Photo } from './ui/photo.ts';
 import type { Coat } from '../shared/online.ts';
@@ -127,7 +130,8 @@ async function boot() {
   const ground = new Ground(net.strips, island); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
-  const world = new RoadWorld(net, physics), streets = new StreetWorld(island, physics), furniture = new Furniture(island), scenery = new Scenery(net, island), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); streets.walls = city; island.listeners.push(streets, city, furniture, scenery, ground); const cameras = readCameras(await fetch('/map/cameras.json').then(r => r.ok ? r.json() : []).catch(() => []), net.shift), watch = new Watch(cameras), posts = new CameraPosts(cameras, (x, z) => { const h = island.all.at(x, z, 9).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; return h ? h.y : island.squares.size ? island.ground.at(x, z) + GRASS : null; }); scene.add(posts.group); scene.add(streets.group, furniture.group, city.group, world.group, scenery.group, signs.group);
+  const world = new RoadWorld(net, physics), streets = new StreetWorld(island, physics), furniture = new Furniture(island), scenery = new Scenery(net, island), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z) || covers(PLOT, x, z, 4); streets.walls = city; island.listeners.push(streets, city, furniture, scenery, ground); const cameras = readCameras(await fetch('/map/cameras.json').then(r => r.ok ? r.json() : []).catch(() => []), net.shift), watch = new Watch(cameras), posts = new CameraPosts(cameras, (x, z) => { const h = island.all.at(x, z, 9).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; return h ? h.y : island.squares.size ? island.ground.at(x, z) + GRASS : null; }); scene.add(posts.group); scene.add(streets.group, furniture.group, city.group, world.group, scenery.group, signs.group);
+  const tone = getComputedStyle(document.documentElement), depot = new Depot(physics, RAPIER, GROUP.floor, GROUP.wall, tone.getPropertyValue('--cyan').trim() || '#00e5ff', tone.getPropertyValue('--magenta').trim() || '#ff2bd6'); scene.add(depot.group);
   const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
   const car = new Car(physics, TUNER), model = new CarModel(TUNER);
   /** What the player drives. body: how it is drawn when it isn't the player's own car; that one has a model of its own. */
@@ -150,18 +154,20 @@ async function boot() {
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: car.spec.body.length, width: car.spec.body.width }; };
   const startAt = (id: string) => { const [road, s] = placeOf(id).at; return find(net, road, s) ?? { strip: net.strips[0], s: 100 }; };
   /** Loads the map round a start in the city and puts it on its street; an expressway start stays as it is. */
-  const inTown = async (id: string) => { const on = placeOf(id).street; if (!on) return startAt(id); await island.arrive(on.x, on.z, 700); const h = island.all.at(on.x, on.z, 40).filter(q => q.strip.street?.name === on.name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; return h ? { strip: h.strip, s: h.s } : startAt(id); };
+  const inTown = async (id: string): Promise<{ strip: Strip; s: number; depot?: boolean }> => { const on = placeOf(id).street; if (!on) return startAt(id); await island.arrive(on.x, on.z, 700); const h = island.all.at(on.x, on.z, 40).filter(q => q.strip.street?.name === on.name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; return h ? { strip: h.strip, s: h.s, depot: on === DEPOT } : startAt(id); };
   let spawn = params.has('road') ? find(net, params.get('road')!, Number(params.get('s') ?? 5600) || 0) ?? startAt('') : startAt(settings.start);
   const now = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, old = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const yawNow = () => { const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); return Math.atan2(-f.x, -f.z); };
   const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
-  let last: { strip: Strip; s: number; back?: boolean } = spawn, here: Hit | undefined, off = 0;
+  let last: { strip: Strip; s: number; back?: boolean; /** In the garage beside it. */ depot?: boolean } = spawn, here: Hit | undefined, off = 0;
   const putAt = (at: typeof last, lane = -1) => {
     /* Not on top of a rival. */ for (let k = 0; k < 6 && traffic.cars.some(c => { const g = frameAt(at.strip, at.s); return c.racer && Math.hypot(c.x - g.x, c.z - g.z) < 9; }) && lane < 0 && at.s > 20; k++) at = { ...at, s: at.s - 12 };
     const f = frameAt(at.strip, at.s), draw = QUALITY[settings.quality].draw; world.update(f.x, f.z, 0, 0, draw, 0); streets.update(f.x, f.z, Math.min(draw, STREETS), 0); physics.step();
     // On a two-way street: the lane next to the middle, on the left, facing the way the car was going.
-    const st = at.strip.street, i = Math.max(0, at.strip.s.findIndex(v => v >= at.s)), way = st && at.back ? -1 : 1, mid = st && !st.one ? -f.half + EDGE + st.f[i] * LANE_W : 0, lat = st ? (st.one ? 0 : mid - (way * LANE_W) / 2) : lane < 0 ? 0 : laneAt(at.strip, at.s, lane), px = f.x - f.tz * lat, pz = f.z + f.tx * lat; car.place(px, levelAt(at.strip, f, px, pz), pz, f.tx * way, f.tz * way); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; car.grass = false; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0; toll.reset();
+    const st = at.strip.street, i = Math.max(0, at.strip.s.findIndex(v => v >= at.s)), way = st && at.back ? -1 : 1, mid = st && !st.one ? -f.half + EDGE + st.f[i] * LANE_W : 0, lat = st ? (st.one ? 0 : mid - (way * LANE_W) / 2) : lane < 0 ? 0 : laneAt(at.strip, at.s, lane), px = f.x - f.tz * lat, pz = f.z + f.tx * lat; car.place(px, levelAt(at.strip, f, px, pz), pz, f.tx * way, f.tz * way); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = { strip: at.strip, s: at.s, back: at.back }; off = 0; car.grass = false; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0; toll.reset();
+    if (at.depot) { const b = bayFor(PLOT, car.spec.body.length, Math.floor(Math.random() * 6)); car.place(b.x, b.y, b.z, PLOT.tx, PLOT.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last.depot = true; }
   };
+  const inDepot = () => covers(PLOT, now.p.x, now.p.z) && now.p.y > PLOT.y - 1 && now.p.y < PLOT.y + 4;
 
   /** A knock on the player's vehicle: sparks where it landed, the airbags if it was hard, and dents on a vehicle drawn as traffic is. */
   const struck = (i: Impact, was: { x: number; z: number }, is: { x: number; z: number }) => {
@@ -201,28 +207,28 @@ async function boot() {
   sheet.addEventListener('keydown', e => { if (shell.codes('map').includes(e.code) && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
   sheet.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } }); // controls were cleared on opening; clearing again would drop a key pressed just now
-  const input = new Input($('app'), { codes: a => shell.codes(a), reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => shell.set({ muted: !shell.settings.muted }), map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; blinkFrom = performance.now(); }, photo: () => { if (playing && !photo.on && !paused) { paused = true; input.clear(); photo.start(car.spec.body.length, yawNow()); } }, chat: () => { if (playing && !paused) social.open(); }, who: () => { if (playing && !paused) social.list(); }, hazard: () => { hazard = !hazard; blinkFrom = performance.now(); $('hazard').setAttribute('aria-pressed', String(hazard)); } });
+  const input = new Input($('app'), { codes: a => shell.codes(a), reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => shell.set({ muted: !shell.settings.muted }), map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; blinkFrom = performance.now(); }, photo: () => { if (playing && !photo.on && !paused) { paused = true; input.clear(); photo.start(car.spec.body.length, yawNow()); } }, chat: () => { if (playing && !paused) social.open(); }, who: () => { if (playing && !paused) social.list(); }, swap: () => { if (!$('swap').hidden) { atRoad = true; playing = false; paused = true; input.clear(); $('swap').hidden = true; $('play').hidden = true; startSound(); openGarage(); } }, hazard: () => { hazard = !hazard; blinkFrom = performance.now(); $('hazard').setAttribute('aria-pressed', String(hazard)); } });
   // Indicators switch themselves off once the wheel comes back, as in a real car.
   let hazard = false, blinker: -1 | 0 | 1 = 0, turned = false, blinkFrom = 0, relay = false; const hud = new Hud(), topOf = () => topSpeed(car.spec) * 1.06; hud.fit(topOf(), car.spec.redline); $('hazard').onclick = () => { input.press.hazard(); canvas.focus(); }; $('sig-left').onclick = () => input.press.signal(-1); $('sig-right').onclick = () => input.press.signal(1); $('camera').onclick = () => { chase.next(); canvas.focus(); };
   $('debug').hidden = !debug;
 
   // Races. The clock and the order run inside the physics steps, so pausing pauses them too.
-  let race: Race | null = null, guide: Guidance | null = null, chimed = 0, gates: THREE.Group[] = []; const raceHud = new RaceHud(), pick = $<HTMLDialogElement>('pick'), result = $<HTMLDialogElement>('result');
+  let atRoad = false; $('swap').onclick = () => input.press.swap(); let race: Race | null = null, guide: Guidance | null = null, chimed = 0, gates: THREE.Group[] = []; const raceHud = new RaceHud(), pick = $<HTMLDialogElement>('pick'), result = $<HTMLDialogElement>('result');
   const trace = (r: Route) => { const p = new Path2D(); for (let d = 0; d <= r.length; d += 25) { const o = spotAt(r, d), f = frameAt(o.strip, o.s); if (d) p.lineTo(f.x, f.z); else p.moveTo(f.x, f.z); } return p; };
-  const leave = () => { race = null; guide?.dispose(); guide = null; hud.guide(null); traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); apply(); };
+  const leave = () => { if (race?.versus && race.finish === null) peers.ask({ t: 'exit' }); /* the others need not wait */ race = null; guide?.dispose(); guide = null; hud.guide(null); traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); apply(); };
   /** The run the server opened for this race, if the player has a name there. */
   let run: Promise<string | null> | null = null, closed = false;
   const post = (time: number) => { const e = $('result-online'), r = run, mine = race; run = null; if (!r) { e.textContent = myName() ? '' : 'Choose a name under Leaderboards to post your times.'; return; } e.textContent = 'Posting your time…';
-    void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = closed ? 'The leaderboards are not open yet.' : 'This time could not be posted to the leaderboard.'; }); };
-  const enter = (c: Course) => {
-    leave(); repair(); const r = new Race(net, c, traffic), a = spotAt(r.route, 5 * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140);
+    void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id, classOf(ride)); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = closed ? 'The leaderboards are not open yet.' : 'This time could not be posted to the leaderboard.'; }); };
+  const enter = (c: Course, versus: Versus | null = null) => {
+    leave(); repair(); const r = new Race(net, c, traffic, versus), a = spotAt(r.route, Math.max(5, versus?.foes.length ?? 0) * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140);
     run = myName() ? startRun(c.id).catch((e: Error) => { closed = e.message.includes('not open'); return null; }) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
     const ink = getComputedStyle(document.documentElement); scene.add((guide = new Guidance(net, r.route, ink.getPropertyValue('--cyan').trim() || '#00e5ff', ink.getPropertyValue('--magenta').trim() || '#ff2bd6')).group);
     for (const d of [pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
   };
   const routes = new Map<string, Route>(), routeOf = (c: Course) => { let r = routes.get(c.id); if (!r) routes.set(c.id, (r = plan(net, c.from, c.to))); return r; }, drawn = { roads: roadsPath(net.strips), island: islandBox(net.strips), of: (c: Course) => routeLayout(routeOf(c)) };
   const choose = () => { if (result.open) result.close(); listCourses(COURSES, c => routeOf(c).length, c => { enter(c); startSound(); }, drawn); paused = true; input.clear(); pick.showModal(); };
-  $('result-pick').onclick = choose; $('pick-close').onclick = () => pick.close(); $('result-again').onclick = () => { if (race) enter(race.course); };
+  $('result-pick').onclick = choose; $('pick-close').onclick = () => pick.close(); $('result-again').onclick = () => { if (race?.versus) { result.close(); lobby.open(); } else if (race) enter(race.course); };
   $('result-drive').onclick = () => result.close(); result.addEventListener('close', () => { if (race?.finish != null && !pick.open) leave(); });
   for (const d of [pick, result]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } else if (!result.open && !pick.open) shell.menu(); });
 
@@ -281,18 +287,23 @@ async function boot() {
   let under: Hit[] = [], ticks = 0;
   let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
   const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
-  function hintText() { const k = (a: KeyAction) => `<kbd>${shell.keyName(a).replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</kbd>`; $('hint').innerHTML = `${k('gas')} ${k('left')} ${k('brake')} ${k('right')} or arrows to drive, ${k('hand')} handbrake, ${k('signal-left')} ${k('signal-right')} indicators, ${k('hazard')} hazard lights, ${k('horn')} horn and high beams, ${k('photo')} photo, ${k('camera')} camera, ${k('reset')} back to the road, ${k('map')} map, ${k('mute')} sound, <kbd>Esc</kbd> pause`; } hintText();
+  function hintText() { $('swap').querySelector('kbd')!.textContent = shell.keyName('swap'); const k = (a: KeyAction) => `<kbd>${shell.keyName(a).replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</kbd>`; $('hint').innerHTML = `${k('gas')} ${k('left')} ${k('brake')} ${k('right')} or arrows to drive, ${k('hand')} handbrake, ${k('signal-left')} ${k('signal-right')} indicators, ${k('hazard')} hazard lights, ${k('horn')} horn and high beams, ${k('photo')} photo, ${k('camera')} camera, ${k('reset')} back to the road, ${k('map')} map, ${k('mute')} sound, <kbd>Esc</kbd> pause`; } hintText();
 
   // The garage: the vehicle on a turntable in a room of its own, reached from the main menu.
   const css = getComputedStyle(document.documentElement), room = new Showroom(css.getPropertyValue('--cyan').trim() || '#00e5ff', css.getPropertyValue('--magenta').trim() || '#ff2bd6'); scene.add(room.group); let spinning = 0.6; const tableTurn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), turnOf = new THREE.Euler(), seatEye = new THREE.Vector3();
   const showCamera = () => { const c = chase.camera, L = car.spec.body.length, H = ride.design ? car.spec.body.height : 1.45, narrow = c.aspect < 1.2, away = (3.4 + L * 0.95 + H * 0.5) * garage.zoom * (narrow ? 1.7 : 1), a = 0.5 + garage.turn, aside = narrow ? 0 : away * 0.2; c.position.set(pos.x + Math.sin(a) * away, cruise.at.y + 1.0 + H * 0.55, pos.z + Math.cos(a) * away); c.up.set(0, 1, 0); c.lookAt(pos.x - Math.cos(a) * aside, cruise.at.y + H * 0.36 - away * (c.aspect > 2 ? 0.19 : 0.08), pos.z + Math.sin(a) * aside); if (c.fov !== 46) { c.fov = 46; c.updateProjectionMatrix(); } };
   const garage = new GarageScreen({ show: r => { takeRide(r); room.fit(car.spec.body.length); return car.spec; }, coat: r => coatOf(r), paint: (r, c) => { if (c.colour < 0 && !c.finish) delete settings.coats[r.id]; else settings.coats[r.id] = c; saveSettings(settings); wear(c); }, horn: on => { startSound(); sound?.hold(on); },
-    drive: r => { settings.ride = r.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); void drive(); }, close: () => { settings.ride = garage.at.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); shell.menu(); } });
+    drive: r => { settings.ride = r.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); atRoad = false; void drive(); }, close: () => { const back = atRoad; atRoad = false; settings.ride = garage.at.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); if (back) void drive(); else shell.menu(); } });
   const shutGarage = () => { sound?.hold(false); garage.close(); hazard = false; blinker = 0; }, openGarage = (id = ride.id) => { fleet.close = Math.max(1, fleet.close); shell.hideMenu(); spinning = 3.5; garage.open(rideOf(id)); };
 
   // Online: the other players in the shared world, once the player has chosen to join it.
   const peers = new Peers(), crowd = new Crowd(peers); scene.add(crowd.group); map.others = atlas.others = { *[Symbol.iterator]() { for (const o of peers.others.values()) yield { x: o.x, z: o.z, name: o.name, yaw: o.trail[o.trail.length - 1]?.s[3] }; } }; let online = false, crowdNow: Vehicle[] = [];
-  peers.onChange = () => { const e = $('online'), n = peers.others.size; e.hidden = peers.state === 'off'; e.classList.toggle('off', peers.state !== 'on'); e.textContent = peers.state === 'on' ? (n ? `Online with ${n} other${n > 1 ? 's' : ''}` : 'Online. Nobody else yet') : peers.state === 'joining' ? 'Joining…' : peers.state === 'full' ? 'Every world is full' : 'Connection lost'; social.sync(); };
+  peers.onChange = () => { const e = $('online'), n = peers.others.size; e.hidden = peers.state === 'off'; e.classList.toggle('off', peers.state !== 'on'); e.textContent = peers.state === 'on' ? (n ? `Online with ${n} other${n > 1 ? 's' : ''}` : 'Online. Nobody else yet') : peers.state === 'joining' ? 'Joining…' : peers.state === 'full' ? 'Every world is full' : 'Connection lost'; social.sync(); lobby.fill(); };
+  const lobby = new Lobby(peers, { stop: () => input.clear(), back: () => back2() });
+  peers.onRooms = () => { lobby.fill(); const mine = lobby.mine; if (!race?.versus) return; if (mine) race.hear(mine.racing ? mine.home : race.foes.flatMap((f): [number, number][] => { const l = mine.last.find(([n, ms]) => n === f.name && ms !== null); return l ? [[f.id, l[1]!]] : []; }), mine.in); if (result.open) raceHud.results(race, false); };
+    peers.onGrid = g => { const c = COURSES.find(o => o.id === g.course); if (!c) return; if (garage.isOpen) shutGarage(); atRoad = false; lobby.close(); for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close(); if (photo.on) photo.stop(); 
+    enter(c, { slot: g.slot, go: performance.now() + g.wait, foes: g.field.filter(id => id !== peers.me).map(id => ({ id, name: peers.others.get(id)?.name ?? 'Someone' })) }); if (!playing) begin(); else { $('play').hidden = false; paused = false; } canvas.focus(); };
+  const goVersus = async () => { if (!online) await goOnline(); if (online) lobby.open(); };
   /** Lets go of the controls while the player types or reads. The world carries on, as others are in it. */
   const back2 = () => { if (playing && !paused) canvas.focus(); }, social = new Social(peers, { stop: () => input.clear(), back: back2, go: o => void visit(o),
     where: o => { const what = rideOf(o.ride).name; if (!Number.isFinite(o.x)) return what; const far = Math.hypot(o.x - pos.x, o.z - pos.z); return `${what}, ${far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1)} km`} away`; } });
@@ -323,9 +334,9 @@ async function boot() {
         car.update(STEP, auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : input.controls);
         { const did = ride.design?.power === 'none' ? null : car.engine.step(STEP, car.damage.total, auto ? 1 : input.controls.throttle); if (did) { dented = true; sound?.engineNote(did === 'start'); } }
         skids.update(car.telemetry); traffic.step(STEP, player()); const was = car.body.linvel(); physics.step(); traffic.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); { const i = car.collide(was); if (i) { dented = true; struck(i, was, is); } } read(); acc -= STEP;
-        if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5); race.step(STEP, under); }
+        if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5); race.step(STEP, under); if (race.versus && ticks % 30 === 0) for (const f of race.foes) { const o = peers.others.get(f.id); if (o && Number.isFinite(o.x)) race.see(f.id, net.index.at(o.x, o.z, 1)); } }
       }
-      if (race?.finish != null && !result.open) { raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); post(race.finish); paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
+      if (race?.finish != null && !result.open) { raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); post(race.finish); if (race.versus) peers.ask({ t: 'done' }); $('result-again').textContent = race.versus ? 'Back to the room' : 'Race again'; paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
       work = performance.now() - t0;
       scrape = false; grind = 0; const shell = car.body.collider(0), going = car.body.linvel(); physics.contactPairsWith(shell, o => physics.contactPair(shell, o, m => { if (!m.numContacts()) return; scrape = true;
         // Metal dragged along something hard throws sparks back along its path.
@@ -335,7 +346,7 @@ async function boot() {
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
       // Off the road is allowed: the grass and the pavements are solid. Back to the road only from the water, from under the ground, upside down, or after a while off it in a race.
       const deep = now.p.y - island.ground.at(now.p.x, now.p.z) - GRASS, stuck = !upright || (!found && (race || deep < -1.2 || (deep < 1.6 && island.cover(now.p.x, now.p.z) === LAND.water)));
-      car.grass = !found && !island.all.at(now.p.x, now.p.z, 2.3).length; /* the pavement is firm */ if (found) here = found; if (found && upright) { const st = found.strip, back = st.street && !st.street.one && Math.sin(yawNow()) * -st.tx[found.i] + Math.cos(yawNow()) * -st.tz[found.i] < 0; last = { strip: st, s: st.street ? Math.max(4, Math.min(st.s[st.n - 1] - 4, found.s)) : found.s, back }; } if (!stuck) off = 0; else if ((off += dt) > (deep < -1.2 && !found ? 0.6 : 2.5)) putAt(race ? race.back : last);
+      car.grass = !found && !inDepot() && !island.all.at(now.p.x, now.p.z, 2.3).length; /* the pavement is firm */ if (found) here = found; if (found && upright) { const st = found.strip, back = st.street && !st.street.one && Math.sin(yawNow()) * -st.tx[found.i] + Math.cos(yawNow()) * -st.tz[found.i] < 0; last = { strip: st, s: st.street ? Math.max(4, Math.min(st.s[st.n - 1] - 4, found.s)) : found.s, back }; } if (!stuck) off = 0; else if ((off += dt) > (deep < -1.2 && !found ? 0.6 : 2.5)) putAt(race ? race.back : last);
       // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
       if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? dollars(paid.amount) : where ? 'No charge' : 'Not in use', paid.amount ? `Deducted from card${guess}. ${where}` : where ? `${where}, at this hour` : 'This gantry is not charging', t); sound?.beep(paid.amount ? 2 : 1); } }
     } else { island.update(now.p.x, now.p.z, Math.max(STREETS + 300, q.draw + 200), 6); world.update(now.p.x, now.p.z, 0, 0, q.draw, 6); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 2); }
@@ -364,7 +375,7 @@ async function boot() {
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); 
     const storm = WEATHER[settings.weather], open = covered ? 0 : 1, wetFor = paused && playing ? 0 : dt, bolt = lightning.step(wetFor, storm.thunder && playing); if (bolt) sound?.thunder(bolt.delay, bolt.level); sky.flash = shell.motion() ? 0 : lightning.flash; LIGHT.rain.value = storm.rain;
     const bright = (1 - sky.look.night * 0.8) * (0.4 + 0.6 * light.now) + sky.flash * 0.5; sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw)); erp.update(pos.x, pos.z, Math.min(1200, q.draw));
-    if (online && !onMenu) { const e = turnOf.setFromQuaternion(rot, 'YXZ'), low = car.spec.cgHeight; peers.tell([pos.x, pos.y - low, pos.z, e.y, e.x, Math.max(0, tel.forward), (both || lean < 0 ? 1 : 0) | (both || lean > 0 ? 2 : 0) | (braking ? 4 : 0) | (beaming ? 8 : 0)], t); } crowdNow = online && !onMenu ? crowd.update(t, dt, chase.camera.position) : []; crowd.group.visible = crowdNow.length > 0;
+    if (online && (!onMenu || atRoad)) { const e = turnOf.setFromQuaternion(atRoad ? now.q : rot, 'YXZ'), low = car.spec.cgHeight, p = atRoad ? now.p : pos; /* still parked there while choosing */ peers.tell([p.x, p.y - low, p.z, e.y, e.x, Math.max(0, tel.forward), (both || lean < 0 ? 1 : 0) | (both || lean > 0 ? 2 : 0) | (braking ? 4 : 0) | (beaming ? 8 : 0)], t); } crowdNow = online && !onMenu ? crowd.update(t, dt, chase.camera.position) : []; crowd.group.visible = crowdNow.length > 0;
     scenery.update(pos.x, pos.z, q.draw, q.scenery * pace.now.plants); city.update(pos.x, pos.z, q.draw); { const t = onMenu ? cruise.traffic : traffic; fleet.update(inGarage ? (body ? [body] : []) : body && !(playing && !photo.on && chase.view === 'driver') ? [...t.cars, body, ...crowdNow] : crowdNow.length ? [...t.cars, ...crowdNow] : t.cars, onMenu ? 0 : (1 - k) * STEP, chase.camera.position, t.clock); }
     // Bumpers off traffic: a plain one in the vehicle's paint, sized to it.
     for (const { car: c, end } of traffic.shed.splice(0)) { const top = bumperTops(c.model)[end < 0 ? 0 : 1], tall = top - 0.2, out = new THREE.Vector3(-Math.sin(c.yaw) * -end, 0, -Math.cos(c.yaw) * -end), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), c.yaw);
@@ -414,6 +425,8 @@ async function boot() {
       { const on = shell.motion() || t % 900 < 520; if (on !== redOn) { redOn = on; if (chase.view === 'driver') { const l = lit(); if (l.temp || l.oil || l.battery || l.airbag) model.interior.lamps(l, on); } } } hud.tick(t); hud.signals(left, right); if (race && guide) { raceHud.update(race, ahead(race.route, guide.forks, race.d)); const c = cue(race.route, guide.forks, race.d); hud.guide(race.lost > 1 ? null : c); if (c.soon && race.d + c.left > chimed + 5) { chimed = race.d + c.left; sound?.chime(); } }
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
+      if (!here && inDepot()) hud.road('', 'Straits Run Garage', 'Punggol Road', 'Stop here to change vehicle');
+      $('swap').hidden = !!race || paused || tel.speed > 3 || !inDepot();
       map.draw(pos.x, pos.z, yaw);
       const near = settings.checks ? nearSpot(spots, pos.x, pos.z) : null, note = $('check'); if (near) note.innerHTML = `<b>To check ${near.n}:</b> ${near.look.replace(/[&<>]/g, ch => `&#${ch.charCodeAt(0)};`)}`; note.hidden = !near;
       if (!paused && hintFor > 0 && tel.speed > 3) { hintFor -= 0.066; if (hintFor <= 0) hint.style.opacity = '0'; }
@@ -434,11 +447,11 @@ async function boot() {
   const drive = async () => { begin(); startSound(); paused = true; await shell.coach(); if (playing && !document.querySelector('dialog[open]')) { paused = false; canvas.focus(); } };
   hooks.play = () => { if (driven) putAt(spawn); void drive(); };
   hooks.continue = () => driven ? { label: here ? describe(net, here.strip, here.i).name : undefined, run: () => void drive() } : null;
-  hooks.menu = () => [{ id: 'race', label: 'Race', run: choose }, { id: 'garage', label: 'Garage', run: () => { startSound(); openGarage(); } }, { id: 'online', label: 'Drive online', run: () => void goOnline() }, { id: 'boards', label: 'Leaderboards', run: () => boards.open() }];
+  hooks.menu = () => [{ id: 'race', label: 'Race', run: choose }, { id: 'garage', label: 'Garage', run: () => { startSound(); openGarage(); } }, { id: 'online', label: 'Drive online', run: () => void goOnline() }, { id: 'versus', label: 'Versus', run: () => void goVersus() }, { id: 'boards', label: 'Leaderboards', run: () => boards.open() }];
   hooks.onMenu = () => { playing = false; paused = true; $('play').hidden = true; input.clear(); goOffline(); };
   hooks.pause = { can: () => playing, stop: () => { paused = true; input.clear(); }, go: () => { if (!playing) return; goFull(); paused = false; canvas.focus(); }, quit: () => { leave(); traffic.clear(now.p.x, now.p.z, 30); if (shell.bare) location.href = '/'; else shell.menu(); },
-    get restart() { return race ? () => { if (race) enter(race.course); } : undefined; },
-    extra: () => [online ? { label: 'Leave online', run: goOffline } : { label: 'Drive online', run: () => { paused = true; void goOnline().then(() => { paused = false; canvas.focus(); }); } }, ...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Back to the start point', run: () => putAt(spawn) }]), { label: 'Repair the car', run: repair }] };
+    get restart() { return race && !race.versus ? () => { if (race) enter(race.course); } : undefined; },
+    extra: () => [online ? { label: 'Leave online', run: goOffline } : { label: 'Drive online', run: () => { paused = true; void goOnline().then(() => { paused = false; canvas.focus(); }); } }, ...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Versus', run: () => { paused = true; void goVersus().then(() => { paused = false; }); } }, { label: 'Go to the garage', run: () => { paused = true; void inTown('garage').then(at => { putAt(at); traffic.clear(now.p.x, now.p.z, 60); paused = !playing; canvas.focus(); }); } }]), { label: 'Repair the car', run: repair }] };
   const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
   place.onchange = () => { settings.start = place.value; saveSettings(settings); const id = place.value; void inTown(id).then(at => { if (settings.start !== id || playing) return; spawn = at; putAt(at); settle(); traffic.populate(player(), true); driven = false; }); };
   hooks.aside = () => [setup, para('For entertainment purposes only. Drive with care on real roads.'), para(...map0())];
