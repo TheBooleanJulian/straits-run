@@ -185,3 +185,7 @@ own horn, voiced by us and not copied from a real one.
 
 Ten, in `src/traffic/sports.ts`, about 3 in 100 saloons met. Size, engine place, weight, power and top speed follow the kind of car; the bodies are our own shapes, so they don't match photos of any real car, on purpose.
 Porsha Karrera, Porsha Kaymen, Porsha Taikun (electric), Ferrary Tribuno, Ferrary Rumo, Lambogina Hurakan, MacLarren 720X, Astin Martyn Vantij, Lotas Emora, Merzedes-Bens GT-Klass.
+
+## Bonnets (0.23.1)
+
+`topLine` in `src/traffic/bodies.ts` shapes every bonnet from the nose to the windscreen: it rises all the way and never curves upwards. `tests/bonnet.test.ts` checks every model.
