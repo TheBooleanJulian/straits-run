@@ -137,3 +137,18 @@ dialog .row { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: v
 @keyframes lamp-new { 50% { opacity: 0.15; } }
 @media (prefers-reduced-motion: reduce) { #lamps svg.new { animation: none; } }
 .touch #lamps { bottom: auto; top: calc(100% + 4px); gap: 3px; padding: 2px 5px; } .touch #lamps svg { width: 16px; height: 16px; }
+
+/* One layout for computers and phones: the map at the top left with the dial under it, the buttons at the top right with the OBU and the race
+   panel under them, the mirror in the middle. Only the sizes differ, and phones add their pedals and steering at the bottom. */
+#play { --map: 190px; --dial: 210px; --unit: 300px; --top: max(var(--space-3), env(safe-area-inset-top)); } .touch #play { --map: 100px; --dial: 140px; --unit: 186px; }
+#map-open, .touch #map-open { left: var(--edge); top: var(--top); bottom: auto; width: var(--map); height: var(--map); }
+#dash, .touch #dash { left: var(--edge); right: auto; top: calc(var(--top) + var(--map) + 10px); bottom: auto; width: var(--dial); }
+#obu, .touch #obu { right: var(--edge-r); left: auto; bottom: auto; top: calc(var(--top) + 60px); width: var(--unit); }
+#race, .touch #race { right: var(--edge-r); left: auto; top: calc(var(--top) + 60px); width: var(--unit); }
+html:has(#race:not([hidden])) #obu { top: calc(var(--top) + 60px + 268px); } .touch:has(#race:not([hidden])) #obu { top: 152px; }
+#damage, .touch #damage, .touch:has(#race:not([hidden])) #damage { left: auto; bottom: auto; top: calc(var(--top) + 60px); right: calc(var(--edge-r) + var(--unit) + 10px); }
+#lamps { bottom: auto; top: calc(100% + 4px); } #brand { left: var(--edge); top: auto; bottom: max(var(--space-3), env(safe-area-inset-bottom)); }
+#speed { font-size: 46px; } .cog { width: 38px; } #gear { font-size: 26px; }
+@media (max-width: 900px) { #play { --map: 140px; --dial: 170px; --unit: 220px; } #speed { font-size: 38px; } }
+.tilting #steer { display: none; } label.phone, .phone { display: none; } .touch label.phone { display: flex; }
+#cover .foot .built { font-weight: 600; color: var(--ink); }

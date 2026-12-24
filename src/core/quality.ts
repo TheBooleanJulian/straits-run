@@ -25,6 +25,8 @@ export const RUSH: Record<Time, { cars: number; pace: number; tide: Record<strin
 export interface Settings { quality: Preset; steer: number; time: Time; volume: number; traffic: Busy; checks: boolean; full: boolean;
   /** The rear-view mirror at the top of the screen and inside the car. */
   mirror: boolean;
+  /** Phones: steer by tilting instead of with the thumb pad. */
+  tilt: boolean;
   /** Where a drive starts: an id from game/places.ts. */
   start: string }
 const KEY = 'straits-run.settings.v1';
@@ -33,7 +35,7 @@ export function recommended(): Preset {
   return touch ? (cores >= 6 ? 'medium' : 'low') : cores >= 8 ? 'high' : 'medium';
 }
 export function loadSettings(): Settings {
-  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: matchMedia('(pointer: coarse)').matches, mirror: true, start: '' };
+  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: matchMedia('(pointer: coarse)').matches, mirror: true, tilt: false, start: '' };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (PRESETS.includes(s.quality)) base.quality = s.quality;
@@ -42,6 +44,7 @@ export function loadSettings(): Settings {
     if (typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1) base.volume = s.volume;
     if (typeof s.checks === 'boolean') base.checks = s.checks;
     if (typeof s.full === 'boolean') base.full = s.full;
+    if (typeof s.tilt === 'boolean') base.tilt = s.tilt;
     if (typeof s.start === 'string') base.start = s.start;
     if (typeof s.mirror === 'boolean') base.mirror = s.mirror; else if (base.quality === 'low') base.mirror = false;
     if (typeof s.steer === 'number' && s.steer >= 0.5 && s.steer <= 1.5) base.steer = s.steer;

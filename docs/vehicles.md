@@ -1,14 +1,21 @@
 # Vehicles
 
-Where the vehicle models stand, as of version 0.10.0 (24 December 2026). Models are in `src/traffic/designs.ts`, their bodies in
+Where the vehicle models stand, as of version 0.11.0 (24 December 2026). Models are in `src/traffic/designs.ts`, their bodies in
 `src/traffic/bodies.ts` and `riders.ts`, rounded shapes in `round.ts`, the player's car in `src/vehicle/model.ts` and horns in `src/audio/horns.ts`.
 
-All 73 traffic models and the player's Aldis are in the game. They are unbranded and carry made-up names. Bodies stay as they are: they are
+All 84 traffic models and the player's Aldis are in the game. They are unbranded and carry made-up names. Bodies stay as they are: they are
 not shaped closer to real cars, and real taxi or bus liveries are not copied. The names need a trademark check before any commercial release.
 
 ![Motorcycles close up](vehicles-bikes.jpg)
 
 ![Cars and a van close up](vehicles-cars.jpg)
+
+![Heavy vehicles close up](vehicles-heavy.jpg)
+
+![Buses with their service numbers](vehicles-buses.jpg)
+
+Buses show a real service that uses the expressway they are on (`src/traffic/services.ts`, with its sources). About one van or box lorry in three
+carries "Your ad here. Contact TheBooleanJulian". Tow trucks, fire engines and ambulances are drawn from the trade, not from any one service.
 
 ## What works on each type
 
@@ -19,8 +26,8 @@ not shaped closer to real cars, and real taxi or bus liveries are not copied. Th
 | SUVs | 10 | Yes | Yes | Yes | Headlamps look plain white by day |
 | MPVs | 10 | Yes | Yes | Yes | Plain sides |
 | Vans and pick-ups | 10 | Yes | Yes | Yes | Plain sides |
-| Lorries and prime movers | 10 | Yes | No | Yes | Boxy cabs |
-| Buses and coaches | 10 | Yes | No | Yes | Flat windows |
+| Lorries and prime movers | 19 | Yes | No | Yes | Cabs share one plain shape |
+| Buses and coaches | 12 | Yes | No | Yes | Nobody aboard |
 | Motorcycles | 9 | No | No | Yes | No leaning into bends |
 | Bicycles and e-scooter | 4 | No | No | None | Legs don't pedal |
 
@@ -30,7 +37,7 @@ Turning wheels work on everything. Medium draws the nearest 6 vehicles in close-
 
 1. Clear headlamp covers, so the parts inside show by day
 2. Riders that lean into bends, and cyclists who pedal
-3. Rounder lorry cabs and bus windows with depth
+3. Rounder lorry cabs, and people on the buses
 4. A choice of car and paint, once the game has a garage
 
 ## Every model
@@ -87,45 +94,56 @@ own horn, voiced by us and not copied from a real one.
 
 | Model | Kind | Power | Length (m) | Share | Horn |
 |---|---|---|---|---|---|
-| Doyoda Hyace | Van | Diesel | 4.70 | 18% | 415 + 498 |
-| Nisson Urban 350 | Van | Diesel | 4.70 | 15% | 390 + 492 |
-| Nisson NV202 | Van | Petrol | 4.40 | 13% | 390 + 492 |
-| Doyoda Hylux | Pick-up | Diesel | 5.33 | 11% | 415 + 498 |
-| Izuzu D-Maks | Pick-up | Diesel | 5.26 | 10% | 382 + 458 |
-| Doyoda Taunace | Van | Petrol | 4.07 | 9% | 415 + 498 |
-| Mitsubashi Tryton | Pick-up | Diesel | 5.32 | 8% | 415 + 523 |
-| Fourd Rangr | Pick-up | Diesel | 5.37 | 8% | 357 + 476 |
-| Merzedes-Bens Sprynter | Van | Diesel | 5.93 | 5% | 349 + 436 |
-| Maksus eDelyver 3 | Van | Electric | 4.55 | 5% | 486 + 583 |
+| Doyoda Hyace | Van | Diesel | 4.70 | 26% | 415 + 498 |
+| Nisson Urban 350 | Van | Diesel | 4.70 | 22% | 390 + 492 |
+| Nisson NV202 | Van | Petrol | 4.40 | 18% | 390 + 492 |
+| Doyoda Taunace | Van | Petrol | 4.07 | 13% | 415 + 498 |
+| Merzedes-Bens Sprynter | Van | Diesel | 5.93 | 7% | 349 + 436 |
+| Maksus eDelyver 3 | Van | Electric | 4.55 | 7% | 486 + 583 |
+| Doyoda Hylux | Pick-up | Diesel | 5.33 | 2% | 415 + 498 |
+| Izuzu D-Maks | Pick-up | Diesel | 5.26 | 2% | 382 + 458 |
+| Mitsubashi Tryton | Pick-up | Diesel | 5.32 | 1% | 415 + 523 |
+| Fourd Rangr | Pick-up | Diesel | 5.37 | 1% | 357 + 476 |
 
 ### Lorries and prime movers
 
 | Model | Kind | Power | Length (m) | Share | Horn |
 |---|---|---|---|---|---|
-| Izuzu Elv | Box body | Diesel | 6.90 | 17% | 214 + 257 |
-| Hyno Dutroh | Flatbed | Diesel | 6.60 | 16% | 233 + 294 |
-| Fuzo Kanter | Canvas top | Diesel | 6.70 | 15% | 252 + 302 |
-| Izuzu Forwerd | Box body | Diesel | 9.50 | 11% | 214 + 257 |
-| Doyoda Dyner | Flatbed | Diesel | 5.90 | 9% | 233 + 280 |
-| Hyno Rangar | Crane | Diesel | 9.00 | 9% | 233 + 294 |
-| Fuzo Fyter | Tipper | Diesel | 8.00 | 7% | 252 + 302 |
+| Izuzu Elv | Box body | Diesel | 6.90 | 11% | 214 + 257 |
+| Hyno Dutroh | Flatbed | Diesel | 6.60 | 10% | 233 + 294 |
+| Fuzo Kanter | Canvas top | Diesel | 6.70 | 10% | 252 + 302 |
+| Hyno Heavy Tipper | Heavy tipper | Diesel | 8.60 | 8% | 233 + 294 |
+| Izuzu Forwerd | Box body | Diesel | 9.50 | 7% | 214 + 257 |
 | Skania G-Serie | Prime mover, 40 ft container | Diesel | 6.10 | 6% | 177 + 223 + 266 |
-| Izuzu Gyga | Concrete mixer | Diesel | 8.40 | 6% | 214 + 257 |
+| Doyoda Dyner | Flatbed | Diesel | 5.90 | 6% | 233 + 280 |
+| Hyno Rangar | Crane | Diesel | 9.00 | 6% | 233 + 294 |
+| Skania Site Tipper | Heavy tipper | Diesel | 8.00 | 6% | 177 + 223 + 266 |
+| Fuzo Fyter | Tipper | Diesel | 8.00 | 5% | 252 + 302 |
 | Volvoe FN | Prime mover, 20 ft container | Diesel | 6.10 | 5% | 191 + 255 |
+| Izuzu Gyga | Concrete mixer | Diesel | 8.40 | 4% | 214 + 257 |
+| Izuzu Refuse Truck | Refuse compactor | Diesel | 9.00 | 4% | 214 + 257 |
+| Volvoe Fuel Tanker | Fuel tanker | Diesel | 9.40 | 3% | 191 + 255 |
+| Mitsubashi Stake Truck | Slatted sides | Diesel | 6.80 | 3% | 233 + 294 |
+| Izuzu Recovery Truck | Recovery flatbed | Diesel | 7.60 | 3% | 214 + 257 |
+| Hyno Lift Truck | Work platform | Diesel | 7.20 | 2% | 233 + 294 |
+| Merzedes-Bens Ambulance | Ambulance | Diesel | 6.00 | 1% | 196 + 245 |
+| MAAN Fire Engine | Fire engine | Diesel | 8.20 | 1% | 205 + 244 + 308 |
 
 ### Buses and coaches
 
 | Model | Kind | Power | Length (m) | Share | Horn |
 |---|---|---|---|---|---|
-| Volvoe B9DL | Double-decker | Diesel | 12.00 | 21% | 191 + 255 |
-| Merzedes-Bens Zitaro | Single-decker | Diesel | 11.95 | 15% | 196 + 245 |
-| Skania K232UB | Single-decker | Diesel | 12.00 | 14% | 177 + 223 + 266 |
-| MAAN A-22 | Single-decker | Diesel | 12.00 | 12% | 205 + 244 + 308 |
-| Yootong ZK6122 | Coach | Diesel | 12.00 | 12% | 280 + 336 |
-| Doyoda Koaster | Minibus | Diesel | 6.99 | 10% | 233 + 280 |
-| MAAN A-95 | Double-decker | Diesel | 12.00 | 8% | 205 + 244 + 308 |
-| BYT B12 | Single-decker | Electric | 12.00 | 4% | 263 + 351 |
-| Alexandre Denis Envyro 500 | Double-decker | Diesel | 12.10 | 4% | 266 + 355 |
+| Volvoe B9DL | Double-decker | Diesel | 12.00 | 17% | 191 + 255 |
+| Merzedes-Bens Zitaro | Single-decker | Diesel | 11.95 | 13% | 196 + 245 |
+| Skania K232UB | Single-decker | Diesel | 12.00 | 12% | 177 + 223 + 266 |
+| MAAN A-22 | Single-decker | Diesel | 12.00 | 10% | 205 + 244 + 308 |
+| Yootong ZK6122 | Coach | Diesel | 12.00 | 10% | 280 + 336 |
+| Doyoda Koaster | Minibus | Diesel | 6.99 | 9% | 233 + 280 |
+| Nisson School Minibus | School minibus | Diesel | 7.10 | 8% | 219 + 276 |
+| Izuzu School Excursion Bus | School excursion bus | Diesel | 11.40 | 8% | 214 + 257 |
+| MAAN A-95 | Double-decker | Diesel | 12.00 | 7% | 205 + 244 + 308 |
+| BYT B12 | Single-decker | Electric | 12.00 | 3% | 263 + 351 |
+| Alexandre Denis Envyro 500 | Double-decker | Diesel | 12.10 | 3% | 266 + 355 |
 | Volvoe B5HL | Single-decker | Hybrid | 12.00 | 2% | 191 + 255 |
 
 ### Motorcycles

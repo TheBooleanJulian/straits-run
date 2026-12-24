@@ -221,7 +221,10 @@ export class Traffic {
   }
   private cruise(c: Vehicle): number {
     if (c.racer) { let v = c.racer.top * c.racer.push; for (let d = 0; d <= 200; d += 14) { const a = frameAt(c.strip, c.s + d), b = frameAt(c.strip, c.s + d + 14), turn = Math.abs(Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz)) / 14; if (turn > 0.002) v = Math.min(v, Math.sqrt(5.5 / turn + 2 * 4.5 * Math.max(0, d - 8))); } return Math.max(v, 6); }
-    const st = c.strip; let v = (c.kind.speed + (c.town ? 0 : clamp(lanesAt(st, c.s) - 1 - c.lane, 0, 3) * 2)) * c.eager * (c.town ? 1 : this.pace);
+    const st = c.strip, many = lanesAt(st, c.s); let v = (c.kind.speed + (c.town ? 0 : clamp(many - 1 - c.lane, 0, 3) * 2)) * c.eager;
+    // On an expressway cars keep to about 90 km/h or a little under, and do 90 to 110 in the fast lane on the right.
+    if (!c.kind.slow && !c.town && EXPRESSWAYS.has(st.road) && st.kind === 'carriageway') { const fast = c.lane === 0 && many >= 3; v = ((fast ? 30.5 : 25.6) + (c.kind.speed - 21) * 0.3) * (1 + (c.eager - 1) * (fast ? 0.9 : 0.5)); }
+    if (!c.town) v *= this.pace;
     if (c.filter) v = Math.min(v, 9); // squeezing between stopped cars, slowly
     if (st.kind !== 'carriageway') v = Math.min(v, 18);
     // Slow down for bends within reach.

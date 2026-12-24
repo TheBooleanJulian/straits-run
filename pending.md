@@ -11,6 +11,12 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Release 0.11.0, 2026-12-24
+
+- [ ] *Needs Julian:* tilt steering on a real phone (Settings, **Steer by tilting the phone**): is it the right way round, and strong enough?
+- [ ] *Needs Julian:* the crash sounds, the louder horn, and how far the body leans.
+- [ ] *Needs Julian:* bus services per expressway in `src/traffic/services.ts`: add any that are missing.
+
 ## Vehicles, 2026-12-24
 
 - [x] Rounder motorcycles, bicycles and riders; a smoother Aldis; rounded lamps; new wheels; a horn for each make; indicator tick.

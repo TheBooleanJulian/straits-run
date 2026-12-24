@@ -12,12 +12,12 @@ export class ChaseCamera {
   private turned = 0;
   private at = new THREE.Vector3(); private to = new THREE.Vector3();
   snap() { this.fresh = true; }
-  /** The main menu's view: low, by the front corner, swaying slowly. The car stands right of centre, clear of the menu on the left. */
+  /** The main menu's view: ahead of the car over the lane line on its right, swaying a little, so traffic passes close on either side. The car is right of centre, clear of the menu. */
   pose(p: THREE.Vector3, facing: number, seconds: number, height: number) {
-    const a = facing + Math.PI - 0.62 + Math.sin(seconds * 0.12) * 0.3, away = 6.4, c = this.camera, aside = 1.35 * Math.min(1.25, c.aspect / 1.78);
+    const a = facing + Math.PI - 0.36 + Math.sin(seconds * 0.16) * 0.045, away = 5.3, c = this.camera, aside = 1.25 * Math.min(1.25, c.aspect / 1.78);
     c.position.set(p.x + Math.sin(a) * away, p.y + height, p.z + Math.cos(a) * away); c.up.set(0, 1, 0);
     c.lookAt(p.x - Math.cos(a) * aside, p.y + 0.1, p.z + Math.sin(a) * aside);
-    if (c.fov !== 42) { c.fov = 42; c.updateProjectionMatrix(); } this.fresh = true;
+    if (c.fov !== 46) { c.fov = 46; c.updateProjectionMatrix(); } this.fresh = true;
   }
   /** seat: for the driver's-seat view, the car's own frame and where the driver's eyes are in it. */
   update(dt: number, p: THREE.Vector3, facing: number, speed: number, look: number, ceiling: number, reversing = false, seat?: { frame: THREE.Object3D; eye: THREE.Vector3 }) {

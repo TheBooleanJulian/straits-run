@@ -71,9 +71,10 @@ plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of thos
 
 ![The main menu: Drive, Race, Settings, Controls and About beside the car on the road](docs/menu.jpg)
 
-The menu opens over the car standing on the road. **Start from** and **Time of day** change the scene behind it straight away and are
-remembered; the start places are in `src/game/places.ts`. **Main menu** in the pause menu comes back here, and **Continue driving** carries
-on from the same spot. The view holds still for anyone whose system asks for reduced motion.
+Behind the menu the car cruises along an endless straight expressway (`src/game/straight.ts`), built by the same code as the real roads and
+with the same traffic: slower on its left, faster on its right. **Time of day** changes the scene straight away and **Start from** sets where a
+drive begins (`src/game/places.ts`); both are remembered. **Main menu** in the pause menu comes back here, and **Continue driving** carries on
+from the same spot. The view holds still for anyone whose system asks for reduced motion.
 
 ## Races
 

@@ -42,7 +42,7 @@
       <button id="start" class="go">Drive</button><button id="start-race">Race</button><button id="open-settings">Settings</button><button id="open-controls">Controls</button><button id="open-about">About</button>
     </nav>
     <div id="front-setup" hidden><label>Start from <select id="place"></select></label><label>Time of day <select id="front-time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label></div>
-    <div class="foot"><p class="credit">This is a game. On real roads, keep to the speed limit and drive with care.</p><p class="credit" id="credit0"></p><p class="credit version" data-version></p></div>
+    <div class="foot"><p class="credit">For entertainment purposes only. On real roads, keep to the speed limit and drive with care.</p><p class="credit" id="credit0"></p><p class="credit built">Built by <a href="https://thebooleanjulian.dev" target="_blank" rel="noopener">TheBooleanJulian</a></p><p class="credit version" data-version></p></div>
   </div></div>
   <div id="turn">Turn your phone sideways to drive.</div>
   <dialog id="menu" aria-labelledby="menu-title">
@@ -57,7 +57,9 @@
     <p id="full-note" class="note" hidden>This browser can't go full screen from a page. On an iPhone, tap Share, then Add to Home Screen, and start the game from there.</p>
     <label>Rear-view mirror <input id="mirror-on" type="checkbox"></label>
     <label>Show spots to check <input id="show-checks" type="checkbox"></label>
-    <label>Touch steering sensitivity <input id="sens" type="range" min="0.5" max="1.5" step="0.1"></label>
+    <label class="phone">Steer by tilting the phone <input id="tilt" type="checkbox"></label>
+    <p id="tilt-note" class="note" hidden>This browser won't share how the phone is tilted, so the thumb pad stays on. On an iPhone, reload the page, switch this on again and tap Allow.</p>
+    <label>Phone steering sensitivity <input id="sens" type="range" min="0.5" max="1.5" step="0.1"></label>
     <div class="row"><button id="resume" class="go">Keep driving</button><button id="races">Race</button><button id="again" hidden>Restart race</button><button id="leave" hidden>Leave race</button><button id="repair">Repair the car</button><button id="home">Back to the start point</button><button id="to-front">Main menu</button></div>
     <p class="credit" id="credit2"></p>
     <p class="credit version" data-version></p>
@@ -65,18 +67,18 @@
   <dialog id="controls" aria-labelledby="controls-title">
     <h2 id="controls-title">Controls</h2>
     <div class="keys"><h3>Keyboard</h3><dl><dt><kbd>W A S D</kbd> or arrows</dt><dd>Drive</dd><dt><kbd>Space</kbd></dt><dd>Handbrake</dd><dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>Indicators</dd><dt><kbd>H</kbd></dt><dd>Horn and high beams</dd><dt><kbd>C</kbd></dt><dd>Change camera</dd><dt><kbd>R</kbd></dt><dd>Back to the road</dd><dt><kbd>M</kbd></dt><dd>Map</dd><dt><kbd>N</kbd></dt><dd>Sound on or off</dd><dt><kbd>Esc</kbd></dt><dd>Pause</dd></dl></div>
-    <h3>Phone</h3><p>Turn it sideways. Steer with your left thumb; the pedals and handbrake are on the right. Tap the small map to open the big one.</p>
+    <h3>Phone</h3><p>Turn it sideways. Steer with your left thumb, or switch on tilt steering in Settings and turn the phone like a wheel; the pedals and handbrake are on the right. Tap the small map to open the big one.</p>
     <div class="row"><button class="go" data-close>Close</button></div>
   </dialog>
   <dialog id="about" aria-labelledby="about-title">
     <h2 id="about-title">About</h2>
     <p>Drive all ten of Singapore's expressways, or race five rivals from A to B. This is an early prototype with one car.</p>
-    <p class="safety">This is a game. On real roads, keep to the speed limit, follow the Highway Code and drive with care for everyone around you.</p>
+    <p class="safety">For entertainment purposes only. On real roads, keep to the speed limit, follow the Highway Code and drive with care for everyone around you.</p>
     <p class="credit" id="credit"></p><p class="credit version" data-version></p>
     <div class="row"><button class="go" data-close>Close</button></div>
   </dialog>
   <dialog id="pick" aria-labelledby="pick-title">
-    <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic.</p><p class="safety">Racing belongs in the game only. Never race or speed on real roads.</p>
+    <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic.</p><p class="safety">For entertainment purposes only. Never race or speed on real roads.</p>
     <div id="courses"></div>
     <div class="row"><button id="pick-close">Close</button></div>
   </dialog>
