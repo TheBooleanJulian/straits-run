@@ -72,7 +72,7 @@ async function boot() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
-  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null;
+  const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null, heavy = 0, tooSlow = false;
   const ground = new Ground(net.strips); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
@@ -145,7 +145,7 @@ async function boot() {
     const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio)); renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
     // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
-    if (q.rich && RICH.on) finish ??= new Finish(); else { finish?.free(); finish = null; } $('quality-note').hidden = q.rich === RICH.on;
+    if (q.rich && RICH.on && !tooSlow) finish ??= new Finish(); else { finish?.free(); finish = null; } $('quality-note').hidden = q.rich === RICH.on;
     fog.near = q.draw * 0.3; fog.far = q.draw * 0.98; fleet.close = q.close; input.sensitivity = settings.steer; resize();
     const rush = RUSH[settings.time]; traffic.pace = rush.pace; traffic.tide(rush.tide);
     traffic.target = Math.round((race ? Math.min(rush.cars, 60) * 0.7 : rush.cars) * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
@@ -186,6 +186,8 @@ async function boot() {
   const frame = (t: number) => {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (t - before) / 1000)); if (t - before > 0) { frames.push(t - before); if (frames.length > 240) frames.shift(); } before = t;
+    // A graphics card that can't keep up (under about 30 frames a second for some seconds) loses the finishing passes, not the lighting.
+    if (finish && !paused && !document.hidden && frames.length >= 120 && ++heavy % 60 === 0) { const mid = [...frames.slice(-120)].sort((a, b) => a - b)[60]; if (mid > 32) { if (heavy > 240) { tooSlow = true; apply(); $('slow-note').hidden = false; } } else heavy = 0; }
     const q = QUALITY[settings.quality]; let work = 0;
     if (!paused) {
       input.update(dt); acc += dt;
