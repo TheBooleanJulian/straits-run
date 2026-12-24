@@ -14,6 +14,7 @@ export class Atlas {
   /** The race route, if there is one. */
   route: Path2D | null = null;
   /** Spots to go and look at, and the one picked on the map or in the list. */
+  /** Other players, as green dots. */ others: Iterable<{ x: number; z: number }> = [];
   checks: Spot[] = []; picked: Spot | null = null;
   /** Called when a spot is tapped on the map. */
   onPick: (s: Spot | null) => void = () => {};
@@ -89,6 +90,7 @@ export class Atlas {
     }
     g.save(); g.translate(mx, my); g.rotate(-this.me.yaw); g.fillStyle = ink('--cyan'); g.strokeStyle = ink('--bg'); g.lineWidth = 3; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
     // Spots to check: a numbered pin each, the picked one larger with its note beside it.
+    g.fillStyle = '#6dff9c'; for (const o of this.others) if (Number.isFinite(o.x)) { const [x, y] = at(o.x, o.z); g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill(); }
     for (const c of this.checks) { const [x, y] = at(c.x, c.z); if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue; const big = c === this.picked, r = big ? 13 : 10;
       g.fillStyle = ink('--magenta'); g.strokeStyle = ink('--bg'); g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.arc(x, y - r - 6, r, Math.PI * 0.75, Math.PI * 2.25); g.closePath(); g.stroke(); g.fill();
       g.fillStyle = ink('--on-accent'); g.font = `700 ${big ? 13 : 11}px ${ink('--font-mono')}`; g.fillText(String(c.n), x, y - r - 5); }
