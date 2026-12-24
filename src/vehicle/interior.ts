@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { LAMPS, type Lamp } from './damage.ts';
+import { drawLamps } from '../ui/lamps.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleSpec } from './spec.ts';
 
@@ -17,6 +19,7 @@ export class Interior {
   readonly mirror: THREE.Mesh;
   private wheel = new THREE.Group();
   private needles: THREE.Group[] = [];
+  private band!: HTMLCanvasElement; private bandTex!: THREE.CanvasTexture;
   private top = 8000;
 
   constructor(spec: VehicleSpec) {
@@ -73,6 +76,10 @@ export class Interior {
       this.group.add(tilted); this.needles.push(pivot); };
     dial(D + 0.12, this.top / 1000, 1, spec.redline / 1000, 'x1000 rpm'); dial(D - 0.12, 240, 20, 999, 'km/h');
     this.gauges(0, 0);
+    // The warning lamps in a band under the dials; dark until damage lights one.
+    const band = document.createElement('canvas'); band.width = 512; band.height = 64; this.band = band; this.bandTex = new THREE.CanvasTexture(band); this.bandTex.colorSpace = THREE.SRGBColorSpace;
+    const tell = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.0375), new THREE.MeshBasicMaterial({ map: this.bandTex })); tell.position.set(D, at(0.98) - 0.072, -0.5845 - 0.011); tell.rotation.x = -tilt; this.group.add(tell);
+    this.lamps(Object.fromEntries(LAMPS.map(k => [k, false])) as Record<Lamp, boolean>);
 
     // Steering wheel: a thick rim, three spokes, a horn pad and buttons on the spokes, tilted towards the driver; it turns with the front wheels.
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.026, 10, 40), mats.soft), hub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.06, 18).rotateX(Math.PI / 2), mats.plastic); this.wheel.add(rim, hub);
@@ -93,6 +100,8 @@ export class Interior {
   }
   /** steer: the front wheels' angle; the steering wheel turns about fourteen times as far, up to one and a half turns. */
   update(steer: number) { this.wheel.rotation.z = Math.max(-9.4, Math.min(9.4, -steer * 14)); }
+  /** Lights the cluster's warning lamps. */
+  lamps(on: Record<Lamp, boolean>) { const g = this.band.getContext('2d'); if (!g) return; drawLamps(g, this.band.width, this.band.height, on); this.bandTex.needsUpdate = true; }
   /** The needles: speed in metres per second and engine speed. Each sweeps 240 degrees clockwise from the bottom left. */
   gauges(speed: number, rpm: number) {
     const swing = (f: number) => (2 / 3) * Math.PI - Math.max(0, Math.min(1, f)) * (4 / 3) * Math.PI;

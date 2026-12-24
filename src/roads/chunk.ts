@@ -49,7 +49,7 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
     for (const [p, u] of [[l, 0], [r, h * 2]] as [V, number][]) {
       road.pos.push(...p); road.nor.push((-slope * st.tx[i]) / nl, 1 / nl, (-slope * st.tz[i]) / nl);
       road.uv.push(u, st.s[i]);
-      const f = st.flags[i]; road.extra.push(h * 2, 0, st.phase[i], f & FLAG.roof ? 0 : st.median[i] === 255 ? -1 : 1); road.mark.push(f & FLAG.bareL ? 3 : f & FLAG.goreL ? 2 : f & FLAG.dashL ? 1 : 0, f & FLAG.bareR ? 3 : f & FLAG.goreR ? 2 : f & FLAG.dashR ? 1 : 0); floor.v.push(...p);
+      const f = st.flags[i]; road.extra.push(h * 2, 0, st.phase[i], f & FLAG.roof ? 0 : -1 /* lamps stand on the left edge, so their light falls there */); road.mark.push(f & FLAG.bareL ? 3 : f & FLAG.goreL ? 2 : f & FLAG.dashL ? 1 : 0, f & FLAG.bareR ? 3 : f & FLAG.goreR ? 2 : f & FLAG.dashR ? 1 : 0); floor.v.push(...p);
     }
     if (i < to) { const q = [k, k + 1, k + 3, k, k + 3, k + 2]; road.idx.push(...q); floor.i.push(...q); }
   }

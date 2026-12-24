@@ -2,7 +2,7 @@ import './ui/style.css';
 import './ui/pedals.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { CarSound } from './audio/carsound.ts';
+import { CarSound, hornFor, type At } from './audio/carsound.ts';
 import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, QUALITY, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Preset, type Time } from './core/quality.ts';
@@ -23,6 +23,9 @@ import { Scenery } from './game/scenery.ts';
 import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
 import { sourced } from './game/erp-rates.ts';
 import { ErpGantries } from './game/gantries.ts';
+import { Bridges } from './game/bridges.ts';
+import { LampStrip } from './ui/lamps.ts';
+import { Smoke } from './vehicle/smoke.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input } from './input/input.ts';
 import { FLAG } from './game/netfile.ts';
@@ -55,6 +58,11 @@ function version() {
 }
 version();
 
+/** The OBU's pretend stored-value card: it starts with this much, and ERP charges come off it. Nothing real is ever charged. */
+const CARD = 50;
+/** A clock in minutes after midnight, as the OBU shows it: "8:30 AM". */
+const clockText = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${Math.floor(m / 60) % 24 < 12 ? 'AM' : 'PM'}`;
+
 async function boot() {
   await RAPIER.init();
   const settings = loadSettings(), params = new URLSearchParams(location.search), [net, city] = await Promise.all([loadNetwork('/roads/network.bin'), Buildings.load('/roads/buildings.bin')]); credits(net.source);
@@ -67,13 +75,14 @@ async function boot() {
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
-  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
+  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group); void Bridges.load('/roads/bridges.json', net).then(b => scene.add(b.group));
   const car = new Car(physics, TUNER), model = new CarModel(TUNER);
   // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
-  car.damage.onImpact = i => { model.dent(i.point, i.dir, i.depth); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
-  const repair = () => { car.damage.clear(); model.repair(); dented = true; };
+  car.damage.onImpact = i => { model.dent(i.point, i.dir, i.depth); car.reshape(model.ends.crush, model.ends.lean); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
+  const lamps = new LampStrip($('lamps')), lit = () => car.damage.lamps(); lamps.check(lit);
+  const repair = () => { car.damage.clear(); model.repair(); smoke.clear(); car.reshape([0, 0], [0, 0]); dented = true; lamps.check(lit); };
   const mirror = new RearMirror(), mirrorBox = $('mirror'), glass = model.interior.mirror.material as THREE.MeshBasicMaterial;
-  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
+  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(), smoke = new Smoke(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
@@ -137,7 +146,7 @@ async function boot() {
     const rush = RUSH[settings.time]; traffic.pace = rush.pace; traffic.tide(rush.tide);
     traffic.target = Math.round((race ? Math.min(rush.cars, 60) * 0.7 : rush.cars) * TRAFFIC[settings.traffic] * (settings.quality === 'low' ? 0.6 : 1)); traffic.populate(player(), paused);
   };
-  const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); };
+  const light = { now: 1 }, setTime = (t: Time) => { sky.set(t); const n = sky.look.night; scenery.night(n); signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); traffic.night = n > 0.5; };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
   const mirrorPick = $<HTMLInputElement>('mirror-on'); mirrorPick.checked = settings.mirror; mirrorPick.onchange = () => { settings.mirror = mirrorPick.checked; saveSettings(settings); };
   addEventListener('resize', resize);
@@ -194,7 +203,7 @@ async function boot() {
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
       if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(race ? race.back : last);
       // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
-      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? `ERP ${dollars(paid.amount)}${guess}, ${where}. Not deducted. Today: ${dollars(toll.total)}` : where ? `ERP, ${where}: no charge at this hour` : 'ERP gantry, not in use', t); sound?.beep(paid.amount ? 2 : 1); } }
+      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? dollars(paid.amount) : where ? 'No charge' : 'Not in use', paid.amount ? `Deducted from card${guess}. ${where}` : where ? `${where}, at this hour` : 'This gantry is not charging', t); sound?.beep(paid.amount ? 2 : 1); } }
     } else world.update(now.p.x, now.p.z, 0, 0, q.draw, 6);
 
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
@@ -203,16 +212,25 @@ async function boot() {
     if (blinker && tel.speed > 3 && !paused) { const pull = -tel.steer * blinker * -1; if (pull > 0.035) turned = true; else if (turned && pull < 0.008) { blinker = 0; turned = false; } }
     const flash = t % 760 < 400, left = blinker < 0 && flash, right = blinker > 0 && flash;
     model.update(car.anchors, tel.compression, tel.steer, tel.forward, tel.brake > 0.05, paused ? 0 : dt, { left, right, reverse: tel.gear < 0 });
+    // The horn and the high beams go together: held, they stay on; each press asks the driver just ahead to move over.
+    model.highBeam(input.horn && !paused); if (!paused && input.horn && !honking) traffic.nudge(player(), fwd.x, fwd.z); honking = input.horn;
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !!here && !!(here.strip.flags[here.i] & FLAG.roof);
     model.cockpit(chase.view === 'driver'); chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(pos, light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
-    scenery.update(pos.x, pos.z, q.draw, q.scenery); city.update(pos.x, pos.z, q.draw); fleet.update(traffic.cars, (1 - k) * STEP, chase.camera.position);
+    scenery.update(pos.x, pos.z, q.draw, q.scenery); city.update(pos.x, pos.z, q.draw); fleet.update(traffic.cars, (1 - k) * STEP, chase.camera.position, traffic.clock);
     if (sound) {
       sound.setLive(playing && !paused);
       if (!paused) {
-        const v = car.body.linvel(), right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
-        sound.passing(traffic.cars.filter(c => c.model.power !== 'none').map(c => { const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz, c.y - pos.y) || 1; return { id: c.id, dist: d, side: Math.max(-1, Math.min(1, (dx * right.x + dz * right.z) / (d + 3))), closing: ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d, speed: c.speed, heavy: c.kind.slow, power: c.model.power }; }).filter(c => c.dist < 70).sort((a, b) => a.dist - b.dist).slice(0, 3));
+        const v = car.body.linvel();
+        // Every sound is placed where its vehicle is, relative to the camera, so it pans, fades with distance and shifts pitch as it passes.
+        const cam = chase.camera, inv = cam.matrixWorldInverse, rel = (x: number, y: number, z: number): At => { const p = spot.set(x, y, z).applyMatrix4(inv); return { x: p.x, y: p.y, z: p.z }; };
+        const closing = (c: { x: number; z: number; vx: number; vz: number }) => { const dx = c.x - cam.position.x, dz = c.z - cam.position.z, d = Math.hypot(dx, dz) || 1; return ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d; };
+        sound.passing(traffic.cars.filter(c => c.model.power !== 'none').map(c => ({ c, d: Math.hypot(c.x - cam.position.x, c.z - cam.position.z, c.y - cam.position.y) })).filter(o => o.d < (o.c.kind.slow ? 160 : 110)).sort((a, b) => a.d - b.d).slice(0, 5)
+          .map(({ c }) => ({ id: c.id, at: rel(c.x, c.y + 0.6, c.z), closing: closing(c), speed: c.speed, heavy: c.kind.slow, power: c.model.power })));
+        // Horns: a driver's outburst starts one; while it sounds it follows the vehicle.
+        for (const c of traffic.cars) { if (c.honk?.horn) sound.horn(c.id, c.honk.horn, hornFor(c.kind.id), c.honk.level, rel(c.x, c.y + 0.8, c.z)); c.honk = undefined; if (sound.sounding(c.id)) sound.place(c.id, rel(c.x, c.y + 0.8, c.z), closing(c)); }
+        sound.hold(input.horn);
         sound.update(dt, { rpm: tel.rpm, idle: TUNER.idle, redline: TUNER.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, skid: Math.max(...tel.skid), grounded: tel.grounded, scrape, covered }, hit);
         const j = here ? Math.floor((here.s + JOINT / 2) / JOINT) : joint; if (j !== joint && tel.grounded > 2) sound.joint(tel.speed, TUNER.wheelbase); joint = j;
       }
@@ -222,11 +240,14 @@ async function boot() {
     const inside = chase.view === 'driver', mirrorOn = settings.mirror && playing; document.documentElement.classList.toggle('mirror-on', mirrorOn && !inside);
     if (mirrorOn) { mirror.aim(model.group, model.interior.eye.y + 0.27, 0.7); mirror.draw(renderer, scene); }
     if (!!glass.map !== mirrorOn) { glass.map = mirrorOn ? mirror.texture : null; glass.color.setHex(mirrorOn ? 0xffffff : 0x5a6670); glass.needsUpdate = true; }
+    // Steam, then smoke, from the shut line at the back of the bonnet; it lingers and drifts while the car moves on.
+    { const v = car.body.linvel(), cam = chase.camera; bay.set(0, 0.92 - TUNER.cgHeight, -TUNER.body.length / 2 + 1.0); model.group.localToWorld(bay);
+      smoke.update(paused ? 0 : dt, car.damage.smoke(), bay, v, renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), 0.35 + 0.65 * (1 - sky.look.night) * light.now, Math.min(1, tel.rpm / TUNER.redline)); }
     renderer.render(scene, chase.camera); skids.drawn();
     if (mirrorOn && !inside) mirror.show(renderer, mirrorBox);
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); if (chase.view === 'driver') model.interior.gauges(tel.speed, tel.rpm); if (dented) { dented = false; hud.damage(car.damage.zones); } hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
+      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, TUNER.redline); hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges(tel.speed, tel.rpm); if (dented) { dented = false; hud.damage(car.damage.zones); lamps.set(lit()); model.interior.lamps(lit()); } hud.tick(t); hud.signals(left, right); if (race) raceHud.update(race);
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       map.draw(pos.x, pos.z, yaw);

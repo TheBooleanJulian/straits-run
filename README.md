@@ -17,7 +17,7 @@ npx wrangler deploy # builds and deploys to Cloudflare Workers
 The start screen and the pause menu show the release number (`version` in `package.json`, raised with each change worth noticing),
 the commit and when it was built, so you can tell whether the newest version is live. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
-Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in the pause menu (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
+Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, H for the horn and high beams, C to change camera, R to reset, M for the map, N to mute, Esc to pause, F3 for timings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in the pause menu (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
 `?traffic=off` (or `light`, `normal`).
@@ -40,8 +40,20 @@ The driver's-seat view (Change camera) shows the Aldis's interior ([picture](doc
 lining that follow the body, a dashboard with a working rev counter and speedometer, a centre screen, climate controls, vents, a steering
 wheel that turns, door cards, seats and sun visors. A rear-view mirror shows the road behind: in a frame at the top of the screen in the
 other views, and on the mirror glass inside the car from the driver's seat. It draws at a low resolution every other frame, and **Rear-view
-mirror** in the pause menu turns it off (it starts off on Low graphics). On a phone the road banner sits under the mirror, the gear sits
-just outside the dial, and the damage read-out moves under the buttons at the top right.
+mirror** in the pause menu turns it off (it starts off on Low graphics). On a phone the gear sits just outside the dial.
+
+## Road screen (OBU) and ERP
+
+The road, heading, next exit, time and a pretend card balance show on a screen after the ERP 2.0 on-board unit: at the lower right on a
+computer, and under the buttons at the top right on a phone, where it doesn't cover the car. Passing a gantry that is charging shows the
+rate there and takes it off the pretend $50 card; nothing real is ever charged.
+
+## Horns and high beams
+
+Hold H, the horn button on a phone, or B on a gamepad to sound the horn and flash the high beams. The driver just ahead in your lane moves
+over one lane if there is room. Other drivers answer back (`src/traffic/temper.ts`): cut in close, brake hard in front, block the way or
+hit them and they flash or honk, from a double tap to leaning on it; dawdle in the fast lane and they flash first. Horns and passing
+engines come from where the vehicle is, fade and dull with distance, and shift in pitch as they pass (`src/audio/carsound.ts`).
 
 ## Races
 
