@@ -62,6 +62,14 @@ glass that mirrors the sky, clear-coated paint, leaves that glow against the sun
 from three.js). `src/core/post.ts` adds contact shadows, a glow round lamps, sunlit haze and a light colour grade. Low and Medium keep the
 plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of those. Changing between Medium and High finishes on the next page load.
 
+## Main menu
+
+![The main menu: Drive, Race, Settings, Controls and About beside the car on the road](docs/menu.jpg)
+
+The menu opens over the car standing on the road. **Start from** and **Time of day** change the scene behind it straight away and are
+remembered; the start places are in `src/game/places.ts`. **Main menu** in the pause menu comes back here, and **Continue driving** carries
+on from the same spot. The view holds still for anyone whose system asks for reduced motion.
+
 ## Races
 
 The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the

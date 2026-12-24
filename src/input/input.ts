@@ -21,13 +21,13 @@ export class Input {
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // A key held while the menu closes only shows up as repeats, so driving keys accept them.
-      if (e.repeat) { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!(e.target instanceof HTMLElement && e.target.closest('dialog[open]'))) this.keys.add(e.code); return; }
+      if (e.repeat) { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!(e.target instanceof HTMLElement && e.target.closest('dialog[open], #cover'))) this.keys.add(e.code); return; }
       if (e.code === 'Escape' || e.code === 'KeyP') {
         // An open dialog closes itself on Escape. Without preventDefault, the same key press would open and shut it.
         if (e.code === 'Escape' && document.querySelector('dialog[open]')) return;
         e.preventDefault(); return actions.pause();
       }
-      if (e.target instanceof HTMLElement && e.target.closest('dialog[open]')) return;
+      if (e.target instanceof HTMLElement && e.target.closest('dialog[open], #cover')) return;
       if (e.code === 'KeyR') actions.reset();
       if (e.code === 'KeyN') actions.mute();
       if (e.code === 'KeyC') actions.camera();
