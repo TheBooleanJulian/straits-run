@@ -58,8 +58,12 @@ Everything below passes the tests, but most of it is visual and needs a drive to
       diesel six. The player's car now has a 2.0 litre turbo four (it was a generic six); passing cars and lorries have their own.
       *Needs Julian:* a listen, since the sound approved on 2026-12-23 has changed.
 - [x] **ERP gantries.** All 32 drawn on their roads, with a rate panel. Morning and evening peaks beep and show a charge; nothing is
-      deducted. Rates are a simplified schedule ($1 to $4) from LTA's car rates of 23 Nov 2026, not each gantry's own.
-      *Open:* match each gantry to its real rates.
+      deducted.
+- [~] **ERP: each gantry's own rates** (2026-12-23). 19 LTA gantry groups with their numbers, names, directions and car rates by
+      half-hour (`src/game/erp-rates.ts`). Rates come from LTA's release of 23 Nov 2026 and the May 2026 tables; the slots no source
+      gave are estimates (listed in `known`). *Needs:* LTA's rate table PDF from OneMotoring, which couldn't be read here, to replace
+      the estimates. *Needs Julian:* the gantries we placed ourselves are pins on the map; check each spot, the rate boards, the ERP
+      Charge Zone sign and the blue ovals in the lanes against the real ones.
 
 ## Traffic line-up, 2026-12-23
 
@@ -72,8 +76,13 @@ Worked on in the pull request "feat: sixty Singapore traffic models" (branch `fe
 - [ ] *Needs Julian:* listen to passing electric cars and hybrids (a motor whine in place of the engine).
 - [x] Where a lane ends, a car stopped behind now lets the waiting car in. This fixed jams that the random-traffic test found with
       other seeds. The BKE southbound to KJE merge still lets cars overlap with some seeds (it did before too).
-- [ ] Not in this change: motorcycles (15% of Singapore's vehicles) and taxis in their liveries. Both need their own traffic rules.
-- [ ] Prime movers carry a 20-foot container as one rigid body; a 40-foot trailer would need to bend round corners.
+- [x] Motorcycles (nine models, about 12% of traffic) ride anywhere in their lane, squeeze between lanes in a jam and lean into
+      bends. Taxis (a tenth of saloons) wear a fleet colour and a TAXI sign, green when free and red when hired; on town roads they
+      sometimes stop at the kerb with hazard lights. *Needs Julian:* a look; pins on the map.
+- [x] Prime movers pull 20 and 40 foot containers on semi-trailers that bend behind them and cut the inside of a bend.
+- [x] Bicycles and e-scooters ride on town roads only (Lornie Highway, Braddell Road and the links across street junctions), at the
+      kerb side. In Singapore e-scooters may not use roads at all; they are here because Julian asked for them.
+- [ ] Not yet: motorcycle engine sound (they use the car's), pedalling, and riders falling off when hit (they slide like a car).
 
 ## Next for the code
 

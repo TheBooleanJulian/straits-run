@@ -2,7 +2,7 @@
 
 Browser driving game on Singapore's expressways. Early prototype: one car and all ten expressways (PIE, AYE,
 ECP, CTE, TPE, KPE, SLE, BKE, KJE, MCE), plus Lornie Highway and Braddell Road between the PIE and the CTE. Traffic follows
-the time of day. Five point-to-point races against five rivals. No garage yet.
+the time of day: cars, vans, lorries, buses, motorcycles, taxis and prime movers with bending trailers, plus bicycles and e-scooters on town roads. Five point-to-point races against five rivals. No garage yet.
 Play at [straits-run.thebooleanjulian.dev](https://straits-run.thebooleanjulian.dev).
 
 ```
@@ -27,6 +27,11 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 The car takes damage by corner (`src/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
 grip, a front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
 hit (`CarModel.dent`). **Repair the car** is in the pause menu, and every race starts repaired.
+
+## Races
+
+The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the
+finish, a dot wherever it changes road, and a small map of the island showing where it is (`src/game/layout.ts`).
 
 ## Spots to check
 
@@ -78,9 +83,11 @@ the builder looks for the slip roads nearby that go back up and joins them with 
 drawn. Where no link fits (buildings, other roads or a turn too tight), the exit stops at a glowing screen; R goes back to the main
 road.
 
-ERP gantries stand at the 32 places OpenStreetMap maps them (`src/game/erp.ts`). At peak hours they beep and show a charge on the
-display, but nothing is ever deducted. The charges are a simplified schedule in the range LTA publishes for cars, not each gantry's
-own rates.
+ERP gantries: OpenStreetMap maps 32, and LTA's list of the gantries that charge (`src/game/erp-rates.ts`, our own content) adds the
+ones it lacks. Each charging gantry has its own car rates by half-hour from LTA (its release of 23 November 2026, and the May 2026
+tables for slots that release didn't change); where no source gave a slot, the rate is our estimate and the display says so. At
+peak hours they beep and show the charge, but nothing is ever deducted. Gantries LTA no longer lists stand bare and stay silent.
+Charging gantries have a rate board, an ERP Charge Zone sign and the blue ERP ovals painted in each lane since October 2026.
 
 LTA's Road Section Line dataset (`data/roads/network.json`, `npm run import:roads`) is an independent second source for the TPE
 and northern KPE. The tests check that our carriageways run either side of its centrelines. It isn't part of the game itself.

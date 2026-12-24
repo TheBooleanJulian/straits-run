@@ -12,6 +12,7 @@ import { nearSpot, placeChecks, type Check, type Spot } from './game/checks.ts';
 import { gate, scrap } from './game/gate.ts';
 import { Race } from './game/race.ts';
 import { plan, type Route } from './game/route.ts';
+import { islandBox, roadsPath, routeLayout } from './game/layout.ts';
 import { spotAt } from './roads/route.ts';
 import { COURSES, type Course } from './game/routes.ts';
 import { listCourses, RaceHud, record } from './ui/racing.ts';
@@ -19,7 +20,8 @@ import { Ground } from './game/ground.ts';
 import { Signs } from './game/signs.ts';
 import { describe, find, loadNetwork, wayBack } from './game/network.ts';
 import { Scenery } from './game/scenery.ts';
-import { CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
+import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
+import { sourced } from './game/erp-rates.ts';
 import { ErpGantries } from './game/gantries.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input } from './input/input.ts';
@@ -64,12 +66,8 @@ async function boot() {
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
-  const gantries = placeGantries(net), erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
-  const car = new Car(physics, TUNER), model = new CarModel(TUNER);
-  // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
-  car.damage.onImpact = i => { model.dent(i.point, i.dir, i.depth); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
-  const repair = () => { car.damage.clear(); model.repair(); dented = true; };
-  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
+  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
+  const car = new Car(physics, TUNER), model = new CarModel(TUNER), chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(); scene.add(model.group, skids.mesh); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
@@ -120,7 +118,8 @@ async function boot() {
     gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); $('again').hidden = $('leave').hidden = false; $('races').hidden = $('home').hidden = true;
     for (const d of [menu, pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
   };
-  const choose = () => { for (const d of [menu, result]) if (d.open) d.close(); listCourses(COURSES, c => plan(net, c.from, c.to).length, c => { enter(c); startSound(); }); paused = true; input.clear(); pick.showModal(); };
+  const routes = new Map<string, Route>(), routeOf = (c: Course) => { let r = routes.get(c.id); if (!r) routes.set(c.id, (r = plan(net, c.from, c.to))); return r; }, drawn = { roads: roadsPath(net.strips), island: islandBox(net.strips), of: (c: Course) => routeLayout(routeOf(c)) };
+  const choose = () => { for (const d of [menu, result]) if (d.open) d.close(); listCourses(COURSES, c => routeOf(c).length, c => { enter(c); startSound(); }, drawn); paused = true; input.clear(); pick.showModal(); };
   $('races').onclick = $('start-race').onclick = $('result-pick').onclick = choose; $('pick-close').onclick = () => pick.close(); $('again').onclick = $('result-again').onclick = () => { if (race) enter(race.course); };
   $('leave').onclick = () => { leave(); menu.close(); }; $('result-drive').onclick = () => result.close(); result.addEventListener('close', () => { if (race?.finish != null && !pick.open) leave(); });
   for (const d of [pick, result]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } });
@@ -188,7 +187,7 @@ async function boot() {
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
       if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(race ? race.back : last);
       // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
-      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { hud.erp(paid.amount ? `ERP ${dollars(paid.amount)}, peak hour. Not deducted. Today: ${dollars(toll.total)}` : 'ERP gantry: no charge at this hour', t); sound?.beep(paid.amount ? 2 : 1); } }
+      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? `ERP ${dollars(paid.amount)}${guess}, ${where}. Not deducted. Today: ${dollars(toll.total)}` : where ? `ERP, ${where}: no charge at this hour` : 'ERP gantry, not in use', t); sound?.beep(paid.amount ? 2 : 1); } }
     } else world.update(now.p.x, now.p.z, 0, 0, q.draw, 6);
 
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
@@ -206,7 +205,7 @@ async function boot() {
       sound.setLive(playing && !paused);
       if (!paused) {
         const v = car.body.linvel(), right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
-        sound.passing(traffic.cars.map(c => { const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz, c.y - pos.y) || 1; return { id: c.id, dist: d, side: Math.max(-1, Math.min(1, (dx * right.x + dz * right.z) / (d + 3))), closing: ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d, speed: c.speed, heavy: c.kind.slow, power: c.model.power }; }).filter(c => c.dist < 70).sort((a, b) => a.dist - b.dist).slice(0, 3));
+        sound.passing(traffic.cars.filter(c => c.model.power !== 'none').map(c => { const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz, c.y - pos.y) || 1; return { id: c.id, dist: d, side: Math.max(-1, Math.min(1, (dx * right.x + dz * right.z) / (d + 3))), closing: ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d, speed: c.speed, heavy: c.kind.slow, power: c.model.power }; }).filter(c => c.dist < 70).sort((a, b) => a.dist - b.dist).slice(0, 3));
         sound.update(dt, { rpm: tel.rpm, idle: TUNER.idle, redline: TUNER.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, skid: Math.max(...tel.skid), grounded: tel.grounded, scrape, covered }, hit);
         const j = here ? Math.floor((here.s + JOINT / 2) / JOINT) : joint; if (j !== joint && tel.grounded > 2) sound.joint(tel.speed, TUNER.wheelbase); joint = j;
       }
