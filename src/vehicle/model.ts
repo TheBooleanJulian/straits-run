@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { curve, mirror, skin, type P } from './shape.ts';
 import type { VehicleSpec } from './spec.ts';
 import { Interior } from './interior.ts';
+import { pool } from '../core/glow.ts';
 
 /**
  * An original compact saloon, modelled in code, with the proportions of a current Corolla-class saloon (about 4.6 m long, 1.8 m wide,
@@ -16,6 +17,8 @@ export class CarModel {
   private tail = new THREE.MeshBasicMaterial({ color: 0x5a0a12 });
   private head = new THREE.MeshBasicMaterial({ color: 0xe8eef5 });
   private beam = new THREE.SpotLight(0xfff1d8, 0, 120, 0.52, 0.75, 1.6);
+  /** The high beams: a glare at each headlamp and a long bright pool on the road, shown while they are flashed. */
+  private high = new THREE.Group();
   private amber = [0, 1].map(() => new THREE.MeshBasicMaterial({ color: 0x4a2a08 }));
   private white = new THREE.MeshBasicMaterial({ color: 0x8a8f94 });
   private spin = 0;
@@ -100,6 +103,8 @@ export class CarModel {
     const box = (w: number, hh: number, d: number, x: number, y: number, z: number, mat: THREE.Material, yaw = 0, roll = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat); m.position.set(x, base + y, z); m.rotation.set(0, yaw, roll); this.group.add(m); return m; };
     this.floor = [box(1.18, 0.34, L - 0.36, 0, 0.34, 0, dark), box(W - 0.2, 0.05, L - 0.5, 0, 0.19, 0, dark)]; box(1.2, 0.03, 0.2, 0, 0.235, -h + 0.08, dark); // underbody and the black lip under the nose
 
+    for (const z of [-wb, wb]) box(1.2, 0.2, R * 2 - 0.02, 0, 0.61, z, dark); // wheel wells, so the far side doesn't show through the arches
+
     // Front: slim headlamps that start beside a thin upper grille and sweep up and back round the corners, a light bar along their top edge,
     // a wide trapezoid lower grille, and black C-shaped intakes in the lower corners. No badge.
     const lampMid = (s: number) => base + curve([[0, 0.655], [0.6, 0.69], [1, 0.725]], s), lampThick = (s: number) => curve([[0, 0.045], [0.32, 0.105], [0.62, 0.095], [0.88, 0.045], [1, 0.01]], s);
@@ -127,7 +132,7 @@ export class CarModel {
       band(false, 0.31, 0.72, 0.3, s => tailMid(s) - tailThick(s) / 2 + 0.013, () => 0.016, amber, x, 0.016, 0.22, 0.46); // indicator
       band(false, 0.31, 0.72, 0.3, s => tailMid(s) - tailThick(s) / 2 + 0.013, () => 0.016, this.white, x, 0.016, 0.03, 0.2); // reversing lamp
       band(false, 0.58, 0.68, 0.01, () => base + 0.44, () => 0.03, catseye, x, 0.01, 0, 1, 0.99); // reflector
-      const mirrorArm = box(0.2, 0.1, 0.13, x * (W / 2 + 0.02), 1.0, -0.86, body); mirrorArm.castShadow = true; box(0.17, 0.075, 0.01, x * (W / 2 + 0.02), 1.0, -0.79, glass); box(0.08, 0.03, 0.06, x * (W / 2 - 0.08), 0.96, -0.88, dark);
+this.sideMirror(x, base, W, body, trim, dark, amber);
       box(0.03, 0.05, 1.7, x * (W / 2 - 0.02), 0.2, 0, dark); for (const z of [0.12, 1.0]) box(0.03, 0.022, 0.17, x * (W / 2 - 0.018), 0.82, z, body); for (const z of [-0.86, 0.2, 1.08]) box(0.012, 0.5, 0.012, x * (W / 2 - 0.022), 0.57, z, dark); // handles and door gaps
     }
     const r = spec.wheelRadius, pts = [[r * 0.66, -0.115], [r * 0.93, -0.115], [r, -0.085], [r, 0.085], [r * 0.93, 0.115], [r * 0.66, 0.115]].map(([a, b]) => new THREE.Vector2(a, b));
@@ -149,6 +154,29 @@ export class CarModel {
       if (o.position.lengthSq() === 0 && !(o.geometry instanceof THREE.BoxGeometry)) { o.geometry = o.geometry.clone(); const g = o.geometry; this.panels.push({ g, first: Float32Array.from((g.attributes.position as THREE.BufferAttribute).array), push: new Float32Array(p.count * 3) }); }
       else this.bits.push({ m: o, first: o.position.clone(), push: new THREE.Vector3() }); }
     this.size = { h, w: W / 2, top: base + 0.62 };
+    // Added after the dents' list, so they never bend. The glare is hidden behind the body from the back, as a real lamp would be.
+    const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }, glare = new THREE.SpriteMaterial({ ...add, map: pool('rgba(255,255,250,1)', 'rgba(255,250,235,0)'), toneMapped: false });
+    for (const x of [-0.62, 0.62]) { const s = new THREE.Sprite(glare); s.position.set(x, base + 0.69, -h - 0.04); s.renderOrder = 3; this.high.add(s); }
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(7, 26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...add, map: pool('rgba(255,240,212,.5)', 'rgba(255,240,212,0)'), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); road.position.set(0, base + 0.06, -h - 12.5); road.renderOrder = 1;
+    this.high.add(road); this.high.visible = false; this.group.add(this.high);
+  }
+
+  /**
+   * A door mirror, as on the Corolla Altis: a rounded shell in the body colour with a black underside, standing off the door on a black
+   * foot, an indicator strip round its outer front edge and the glass facing back. Mirror to mirror the car is 2.09 m wide, like the real one.
+   */
+  private sideMirror(x: number, base: number, W: number, body: THREE.Material, trim: THREE.Material, dark: THREE.Material, amber: THREE.Material) {
+    const half = [0.115, 0.078, 0.085], at = [x * (1.045 - half[0]), base + 1.015, -0.8] as const, out = x > 0 ? Math.PI : 1.5 * Math.PI;
+    /** Part of the shell: a squared-off ball, cut flat at the back where the glass sits, lower towards the door. k makes it a little larger, to lie on top. */
+    const shell = (theta0: number, theta1: number, phi0: number, phi1: number, mat: THREE.Material, k = 1) => {
+      const g = new THREE.SphereGeometry(1, 28, 14, phi0, phi1, theta0 * Math.PI, (theta1 - theta0) * Math.PI), p = g.attributes.position as THREE.BufferAttribute, soft = (v: number) => Math.sign(v) * Math.abs(v) ** 0.62;
+      for (let i = 0; i < p.count; i++) { const u = soft(p.getX(i)), v = soft(p.getY(i)), w = p.getZ(i), narrow = 1 - 0.16 * (1 - u * x) / 2; p.setXYZ(i, u * half[0] * k, v * half[1] * narrow * k, Math.min(0.035, w * half[2] * (1 - 0.12 * v) * k) + 0.02 * (1 - u * x) / 2); }
+      g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.set(...at); m.castShadow = true; this.group.add(m); return m;
+    };
+    shell(0, 0.6, 0, Math.PI * 2, body); shell(0.6, 1, 0, Math.PI * 2, trim); shell(0.535, 0.585, out, Math.PI / 2, amber, 1.025);
+    const pane = new THREE.CircleGeometry(1, 32), q = pane.attributes.position as THREE.BufferAttribute; for (let i = 0; i < q.count; i++) q.setXY(i, Math.sign(q.getX(i)) * Math.abs(q.getX(i)) ** 0.62 * half[0] * 0.8, Math.sign(q.getY(i)) * Math.abs(q.getY(i)) ** 0.62 * half[1] * 0.74);
+    const glass = new THREE.Mesh(pane, new THREE.MeshStandardMaterial({ color: 0x9fb2c0, metalness: 0.9, roughness: 0.08 })); glass.position.set(at[0] + x * 0.002, at[1], at[2] + 0.052); this.group.add(glass);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.028, 0.07), dark); foot.position.set(x * (W / 2 - 0.03), base + 0.945, at[2] + 0.005); foot.rotation.z = x * 0.18; this.group.add(foot);
   }
 
   /**
@@ -170,6 +198,8 @@ export class CarModel {
     // The underbody shortens with the ends, so it does not poke out of a crushed nose or tail.
     for (const f of this.floor) { const len = (f.geometry as THREE.BoxGeometry).parameters.depth; f.scale.z = Math.max(0.5, (len - 0.85 * (this.crush[0] + this.crush[1])) / len); f.position.z = 0.85 * (this.crush[0] - this.crush[1]) / 2; }
   }
+  /** How far the nose and the tail are crushed in (metres), and which side took more of each (-1 left to 1 right). */
+  get ends() { return { crush: this.crush as readonly number[], lean: this.lean as readonly number[] }; }
   /** Where the crumple zones move a point of the body built at (x, y, z). */
   private crumple(x: number, y: number, z: number): [number, number, number] {
     const { h, w: half, top } = this.size, out: [number, number, number] = [0, 0, 0], zone = 1.05;
@@ -188,7 +218,10 @@ export class CarModel {
   repair() { this.crush = [0, 0]; this.lean = [0, 0]; for (const f of this.floor) { f.scale.z = 1; f.position.z = 0; } for (const b of this.bits) b.push.set(0, 0, 0); for (const p of this.panels) { (p.g.attributes.position as THREE.BufferAttribute).array.set(p.first); p.push.fill(0); p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); } for (const b of this.bits) b.m.position.copy(b.first); this.smash(false, false); }
 
   /** n: 0 by day, 1 at night. */
-  night(n: number) { this.dark = n; this.beam.visible = n > 0 && !this.broken[0]; this.beam.intensity = n * 900; this.head.color.setScalar(this.broken[0] ? 0.15 : 0.85 + n * 3); }
+  night(n: number) { this.dark = n; this.beam.visible = n > 0 && !this.broken[0]; this.lamps(); }
+  /** Flashes the high beams while on; broken headlamps stay dark. By day only the glare and the pool show, because switching the spotlight itself on would rebuild every shader and stutter. */
+  highBeam(on: boolean) { on &&= !this.broken[0]; this.high.position.z = this.crush[0]; if (on === this.high.visible) return; this.high.visible = on; this.lamps(); }
+  private lamps() { const on = this.high.visible; this.beam.intensity = this.dark * (on ? 2600 : 900); this.head.color.setScalar(this.broken[0] ? 0.15 : on ? 5 : 0.85 + this.dark * 3); }
 
   /** From the driver's seat: the interior shows, and the dark glass goes so the road shows through the windows. */
   cockpit(on: boolean) { this.interior.group.visible = on; this.glass.visible = !on; this.under.visible = !on; }

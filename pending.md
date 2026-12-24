@@ -66,6 +66,18 @@ Everything below passes the tests, but most of it is visual and needs a drive to
       the estimates. *Needs Julian:* the gantries we placed ourselves are pins on the map; check each spot, the rate boards, the ERP
       Charge Zone sign and the blue ovals in the lanes against the real ones.
 
+## Roadside, horns and OBU, 0.7.0 (2026-12-24)
+
+Branch `feature/obu-roadside`. Looked at in a desktop browser and at phone size (844 x 390); never on a real phone, and nobody has listened to it.
+
+- [ ] *Needs Julian:* a listen. NPC horns (car, motorcycle, lorry and bus), your own horn, and traffic passing: does the direction, distance and pitch feel right? Do drivers honk too often?
+- [ ] *Needs Julian:* on the phone, the OBU is now under the top right buttons (at the bottom it hid the car). Is it readable, and is the horn button easy to reach?
+- [ ] *Needs Julian:* the ERP gantries, direction signs and left-edge lamps against the real ones.
+- [x] Aldis size against the real Altis saloon: 4.60 m long, 1.80 m wide and 1.44 m tall on a 2.73 m wheelbase, against 4.63, 1.78, 1.435 and 2.70. Within 3 cm, so left alone; changing it would change the approved handling.
+- [x] Aldis door mirrors: a rounded shell with an indicator strip, black underside and glass, 2.09 m across ([picture](docs/aldis-side.png)).
+- [ ] Aldis outline: the rear screen ends further forward and the boot looks longer than on the real car. Not changed yet.
+- [ ] Overhead bridges: the code is ready, but `public/roads/bridges.json` needs `data/source/osm-bridges.json` (`npm run fetch:osm` on `feature/interchanges`, then `npm run import:bridges`).
+
 ## Traffic line-up, 2026-12-23
 
 Worked on in the pull request "feat: sixty Singapore traffic models" (branch `feature/sg-fleet`).
@@ -92,7 +104,7 @@ Worked on in the pull request "feat: sixty Singapore traffic models" (branch `fe
 - [x] Car damage (2026-12-23): by corner. A knock at the front costs engine power and adds drag, a damaged corner loses grip, a
       front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
       hit. Repair is in the pause menu, and every race starts repaired. *Needs Julian:* a crash or two; pins on the map.
-- [ ] Car damage, later: parts that come loose, smoke, and a slower repair.
+- [ ] Car damage, later: parts that come loose, and a slower repair.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).
 - [ ] Races: tune how fast the rivals are after some real play (`RIVALS` in `src/game/race.ts`); more courses in `src/game/routes.ts`.

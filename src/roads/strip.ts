@@ -22,7 +22,7 @@ export interface Strip {
   s: Float64Array; half: Float64Array;
   /** Barriers, markings, roofs and decks at each sample: see FLAG in game/netfile.ts. */
   flags: Uint16Array;
-  /** Whole at each street lamp. Lamps stand in the median where there is one, otherwise on the left edge. */
+  /** Whole at each street lamp. Lamps stand on the left edge of each carriageway, their arms reaching over the road. */
   phase: Float64Array;
   /** Width of the median beside each sample, in tenths of a metre; 255 where there is none. */
   median: Uint8Array;

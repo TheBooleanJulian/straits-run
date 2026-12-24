@@ -9,7 +9,9 @@ export class Input {
   look = 0;
   sensitivity = 1;
   private keys = new Set<string>();
-  private touch = { steer: 0, throttle: 0, brake: 0, handbrake: false };
+  private touch = { steer: 0, throttle: 0, brake: 0, handbrake: false, horn: false };
+  /** The horn (H, the horn button, or the pad's B button): sounds and flashes the high beams while held. */
+  horn = false;
   private drag: { id: number; x: number } | null = null;
   private padButtons = 0;
   private actions: Actions;
@@ -60,6 +62,7 @@ export class Input {
     hold('#gas', on => (this.touch.throttle = on ? 1 : 0));
     hold('#stop', on => (this.touch.brake = on ? 1 : 0));
     hold('#hand', on => (this.touch.handbrake = on));
+    hold('#horn', on => (this.touch.horn = on));
 
     const view = root.querySelector<HTMLElement>('canvas')!;
     view.addEventListener('pointerdown', e => { this.drag = { id: e.pointerId, x: e.clientX }; view.setPointerCapture(e.pointerId); });
@@ -67,20 +70,20 @@ export class Input {
     for (const n of ['pointerup', 'pointercancel'] as const) view.addEventListener(n, () => (this.drag = null));
   }
 
-  clear() { this.keys.clear(); Object.assign(this.touch, { steer: 0, throttle: 0, brake: 0, handbrake: false }); this.drag = null; }
+  clear() { this.keys.clear(); Object.assign(this.touch, { steer: 0, throttle: 0, brake: 0, handbrake: false, horn: false }); this.drag = null; }
 
   update(dt: number) {
     const k = this.keys, c = this.controls, on = (...codes: string[]) => (codes.some(x => k.has(x)) ? 1 : 0);
     let steer = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + this.touch.steer;
-    let gas = Math.max(on('KeyW', 'ArrowUp'), this.touch.throttle), brake = Math.max(on('KeyS', 'ArrowDown'), this.touch.brake), hand = !!on('Space') || this.touch.handbrake;
+    let gas = Math.max(on('KeyW', 'ArrowUp'), this.touch.throttle), brake = Math.max(on('KeyS', 'ArrowDown'), this.touch.brake), hand = !!on('Space') || this.touch.handbrake; let horn = !!on('KeyH') || this.touch.horn;
     const pad = navigator.getGamepads?.().find(g => g?.connected && g.mapping === 'standard');
     if (pad) {
       const x = pad.axes[0]; if (Math.abs(x) > 0.12) steer += Math.sign(x) * ((Math.abs(x) - 0.12) / 0.88) ** 1.5;
-      gas = Math.max(gas, pad.buttons[7].value); brake = Math.max(brake, pad.buttons[6].value); hand ||= pad.buttons[0].pressed;
+      gas = Math.max(gas, pad.buttons[7].value); brake = Math.max(brake, pad.buttons[6].value); hand ||= pad.buttons[0].pressed; horn ||= !!pad.buttons[1]?.pressed;
       const now = (pad.buttons[3].pressed ? 1 : 0) | (pad.buttons[9].pressed ? 2 : 0) | (pad.buttons[8].pressed ? 4 : 0) | (pad.buttons[4].pressed ? 8 : 0) | (pad.buttons[5].pressed ? 16 : 0), fresh = now & ~this.padButtons; this.padButtons = now;
       if (fresh & 1) this.actions.reset(); if (fresh & 2) this.actions.pause(); if (fresh & 4) this.actions.camera(); if (fresh & 8) this.actions.signal(-1); if (fresh & 16) this.actions.signal(1);
     }
-    c.steer = Math.max(-1, Math.min(1, steer)); c.throttle = gas; c.brake = brake; c.handbrake = hand;
+    c.steer = Math.max(-1, Math.min(1, steer)); c.throttle = gas; c.brake = brake; c.handbrake = hand; this.horn = horn;
     if (!this.drag) this.look *= Math.exp(-dt * 2.5);
   }
 }

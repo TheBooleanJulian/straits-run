@@ -1,4 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
+import { boxFor, fresh, knock, type Dents } from './dents.ts';
+import { calm, react, type Outburst, type Temper } from './temper.ts';
 import { clamp } from '../roads/line.ts';
 import { GROUP } from '../roads/collision.ts';
 import { spotAt, type Route } from '../roads/route.ts';
@@ -68,6 +70,10 @@ export interface Vehicle extends Mover {
   /** Both indicators on: a taxi stopped at the kerb. */
   hazard: boolean;
   trailer?: Trailer;
+  /** Dents from knocks, kept while it is on the road; and the velocity it was given before the last physics step. */
+  dents?: Dents; pre?: { x: number; z: number };
+  /** How the driver feels about the player (temper.ts); an outburst waiting to be heard and seen; the high-beam flash under way (started at this clock time); and until when it moves over for a player behind who flashed or honked. */
+  mood?: Temper; honk?: Outburst; flash?: { pattern: number[]; at: number }; yieldUntil?: number; struck?: boolean;
 }
 export interface Player { x: number; y: number; z: number; vx: number; vz: number; length: number; width: number }
 
@@ -85,7 +91,7 @@ export class Traffic {
   /** Scales everyone's speed: below 1 in heavy traffic. */
   pace = 1;
   private index: StripIndex; private world: RAPIER.World | null; private rnd: () => number;
-  private ids = 0; private clock = 0; private player: Mover = { spots: [], speed: 0, length: 4.3, width: 1.8 };
+  private ids = 0; /** Seconds of traffic time. */ clock = 0; private player: Mover = { spots: [], speed: 0, length: 4.3, width: 1.8 };
   /** The one road each strip runs into; nothing where it forks. */
   private leads = new Map<Strip, Spot>();
   private slips = new Map<Strip, { strip: Strip; s: number }[]>();
@@ -245,15 +251,16 @@ export class Traffic {
     if (c.town) { c.want = c.lane = many - 1; c.signal = 0; c.accel = clamp(accel, -6, 1.2); c.braking = c.accel < -0.9 || c.speed < 0.3; return; } // bicycles and e-scooters keep to the kerb
     if (ends < 150 && !(c.exit && this.slipAhead(st, c.s, c.seen))) hold(Math.max(ends - 12 - c.length / 2, 0.5), 0);
     if (g) this.pickLane(c, g, time, hold);
-    else if (time > c.nextLook && c.want === c.lane && !c.filter && !c.hazard) {
+    else if ((time > c.nextLook || (c.yieldUntil ?? 0) > time) && c.want === c.lane && !c.filter && !c.hazard) {
       const left = st.s[st.n - 1] - c.s;
       c.nextLook = time + (ending ? 0.4 : (c.kind === RIDERS.moto || c.taxi ? 0.8 : 1.5) + this.rnd() * 3);
-      if (left > 90 || ending) for (const lane of ending ? [c.lane - 1] : blocked && !c.kind.slow ? [c.lane - 1, c.lane + 1] : this.rnd() < (c.kind.slow || c.exit ? 0.5 : 0.12) ? [c.lane + 1] : []) {
+      if (left > 90 || ending) for (const lane of ending ? [c.lane - 1] : (c.yieldUntil ?? 0) > time ? [c.lane + 1] : blocked && !c.kind.slow ? [c.lane - 1, c.lane + 1] : this.rnd() < (c.kind.slow || c.exit ? 0.5 : 0.12) ? [c.lane + 1] : []) {
         if (lane < 0 || lane >= many || (lane > c.lane && this.laneEnds(st, c.s, lane) < 400)) continue; const lat = laneAt(st, c.s, lane), a = this.nearest(c, st, c.s, lat, 1, 90), b = this.nearest(c, st, c.s, lat, -1, 90);
         // Where a lane ends, a car that has stopped behind to let this one in only needs a little room.
         const waved = (o: Mover, d: number) => ending && o.speed < 0.5 && d < 0;
         const side = this.cars.some(o => o !== c && o.spots.some(p => { const d = this.ahead(p, st, c.s); return d !== null && Math.abs(d) < (o.length + c.length) / 2 + (o.back ?? 0) + (c.back ?? 0) + (waved(o, d) ? 2.5 : 6) && o.strip === p.strip && o.want === lane; }));
         if (side || (a && a.gap < 9 + c.speed * 0.8 + Math.max(0, c.speed - a.car.speed) * 3) || (b && b.gap < (waved(b.car, -1) ? 2.5 : 9) + Math.max(0, b.car.speed - c.speed) * (ending ? 2.5 : 4))) continue;
+        if (lane > c.lane) c.yieldUntil = 0; // moved over once for the player behind; that is enough
         c.want = lane; break;
       }
     }
@@ -294,12 +301,14 @@ export class Traffic {
 
   /** One physics step. Call before world.step(), then call after(). */
   step(dt: number, p: Player) {
+    this.at = p;
     this.clock += dt; const tick = Math.floor(this.clock / TICK) !== Math.floor((this.clock - dt) / TICK);
     if (tick) {
       const v = Math.hypot(p.vx, p.vz), q = this.player; q.speed = v; q.length = p.length; q.width = p.width; q.spots = [];
       for (const h of this.index.at(p.x, p.z, 0.4)) if (Math.abs(h.y - p.y) < 1.8) { q.spots.push({ strip: h.strip, s: h.s, lat: h.lateral }); q.speed = p.vx * h.strip.tx[h.i] + p.vz * h.strip.tz[h.i]; }
       for (const c of this.cars) c.spots = this.spots(c.x, c.y, c.z, -Math.sin(c.yaw), -Math.cos(c.yaw));
       for (const c of this.cars) if (!c.loose) this.think(c, this.clock);
+      this.tempers(p);
     }
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i]; if (c.loose) { this.slide(c, dt); continue; }
@@ -321,18 +330,44 @@ export class Traffic {
       if (this.world) this.steer(c, x, z, p);
     }
   }
+  /** The player as last given to step(). */
+  private at: Player = { x: 1e9, y: 0, z: 1e9, vx: 0, vz: 0, length: 4.6, width: 1.8 };
+  /** It's dark: drivers flash their lights more and honk less. */
+  night = false;
+  /** Each driver near the player reacts to how the player drives (temper.ts): an outburst goes in honk for the sound, and a flash in flash. */
+  private tempers(p: Player) {
+    for (const c of this.cars) {
+      if (c.town || c.kind.id === 'bicycle' || c.kind.id === 'pmd' || c.racer) continue;
+      const dx = p.x - c.x, dz = p.z - c.z; if (dx * dx + dz * dz > 75 * 75 || Math.abs(p.y - c.y) > 3) { if (c.mood && !c.mood.temper) c.mood = undefined; continue; }
+      const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), o = react(c.mood ??= calm(), { ahead: dx * fx + dz * fz - (c.length + p.length) / 2, across: dx * -fz + dz * fx, mine: c.loose ? 0 : c.speed, theirs: p.vx * fx + p.vz * fz, lane: c.lane, night: this.night, hit: !!c.struck }, TICK, c.eager * (c.kind.slow ? 0.8 : 1), this.rnd);
+      c.struck = false; if (!o) continue; c.honk = o; if (o.flash) c.flash = { pattern: o.flash, at: this.clock };
+    }
+  }
+  /** The player flashed or sounded the horn: the driver just ahead in the same lane moves over to the left if it can, in the next few seconds. */
+  nudge(p: Player, fx: number, fz: number) {
+    let best: Vehicle | null = null, near = 45;
+    for (const c of this.cars) { if (c.loose || c.town) continue; const dx = c.x - p.x, dz = c.z - p.z, ahead = dx * fx + dz * fz, across = Math.abs(dx * -fz + dz * fx); if (ahead > 2 && ahead < near && across < 1.8 && Math.abs(c.y - p.y) < 3 && Math.cos(c.yaw) * -fz + Math.sin(c.yaw) * -fx > 0.8) { best = c; near = ahead; } }
+    if (best) { best.yieldUntil = this.clock + 6; best.nextLook = 0; }
+    return best;
+  }
   /** Near the player a vehicle gets a physics body that is driven along its path. */
   private steer(c: Vehicle, x: number, z: number, p: Player) {
     const d = Math.hypot(c.x - p.x, c.z - p.z);
     if (!c.body && d < NEAR) {
-      const k = { ...size(c.model), mass: c.kind.mass * size(c.model).length / c.kind.length }, h = k.height; c.body = this.world!.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setGravityScale(0).enabledRotations(false, true, false).setCanSleep(false).setTranslation(x, c.y, z)
+      c.body = this.world!.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setGravityScale(0).enabledRotations(false, true, false).setCanSleep(false).setTranslation(x, c.y, z)
         .setRotation({ x: 0, y: Math.sin(c.yaw / 2), z: 0, w: Math.cos(c.yaw / 2) }));
-      this.world!.createCollider(RAPIER.ColliderDesc.roundCuboid(k.width / 2 - 0.1, (h - 0.35) / 2 - 0.1, k.length / 2 - 0.1, 0.1).setTranslation(0, 0.35 + (h - 0.35) / 2, 0).setMass(k.mass).setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.1), c.body);
-    } else if (c.body && d > NEAR * 1.3) { this.world!.removeRigidBody(c.body); c.body = null; if (c.trailer?.body) { this.world!.removeRigidBody(c.trailer.body); c.trailer.body = null; } }
+      this.shape(c);
+    } else if (c.body && d > NEAR * 1.3) { this.world!.removeRigidBody(c.body); c.body = null; c.pre = undefined; if (c.trailer?.body) { this.world!.removeRigidBody(c.trailer.body); c.trailer.body = null; } }
     if (!c.body) return;
     c.body.setTranslation({ x, y: c.y, z }, true); c.body.setRotation({ x: 0, y: Math.sin(c.yaw / 2), z: 0, w: Math.cos(c.yaw / 2) }, true);
-    c.body.setLinvel({ x: c.vx, y: 0, z: c.vz }, true); c.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    c.body.setLinvel({ x: c.vx, y: 0, z: c.vz }, true); c.body.setAngvel({ x: 0, y: 0, z: 0 }, true); c.pre = { x: c.vx, z: c.vz };
     if (c.trailer) this.steerTrailer(c.trailer);
+  }
+  /** The vehicle's collision box, cut short at whichever end is crushed. */
+  private shape(c: Vehicle) {
+    const b = c.body!; for (let i = b.numColliders() - 1; i >= 0; i--) this.world!.removeCollider(b.collider(i), false);
+    const k = size(c.model), h = k.height, box = c.dents ? boxFor(c.dents, k.length) : { length: k.length, shift: 0 };
+    this.world!.createCollider(RAPIER.ColliderDesc.roundCuboid(k.width / 2 - 0.1, (h - 0.35) / 2 - 0.1, box.length / 2 - 0.1, 0.1).setTranslation(0, 0.35 + (h - 0.35) / 2, box.shift).setMass(c.kind.mass * k.length / c.kind.length).setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.1), b);
   }
   /** The trailer gets a body of its own, driven to where it is dragged. */
   private steerTrailer(tr: Trailer) {
@@ -343,6 +378,8 @@ export class Traffic {
   }
   /** After world.step(): anything pushed off its path has been hit. */
   after() {
+    // A knock: the body's velocity after the step is not what it was given. Two-wheelers fall over rather than dent.
+    for (const c of this.cars) if (c.body && c.pre && !twoWheel(c.kind)) { const v = c.body.linvel(); if (knock(c.dents ??= fresh(), v.x - c.pre.x, v.z - c.pre.z, c.yaw, c.length)) { this.shape(c); if (Math.hypot(this.at.x - c.x, this.at.z - c.z) < (c.length + this.at.length) / 2 + 2.5) c.struck = true; } }
     for (const c of this.cars) if (c.body && !c.loose) { const v = c.body.linvel(), w = c.body.angvel(), t = c.trailer?.body, tv = t?.linvel(), hit = !!t && !!tv && (Math.hypot(tv.x - c.trailer!.vx, tv.z - c.trailer!.vz) > 0.25 || Math.abs(t.angvel().y) > 0.15);
       if (hit || Math.hypot(v.x - c.vx, v.z - c.vz) > 0.25 || Math.abs(w.y) > 0.15) { c.loose = true; c.still = 0; c.braking = true; c.hazard = false; if (c.taxi) c.taxi.stopAt = null; } }
   }
@@ -350,7 +387,7 @@ export class Traffic {
     const b = c.body!, v = b.linvel(), t = b.translation(), q = b.rotation(); c.yaw = 2 * Math.atan2(q.y, q.w); c.x = t.x; c.z = t.z; c.speed = Math.hypot(v.x, v.z); c.vx = v.x; c.vz = v.z;
     const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), along = v.x * fx + v.z * fz, across = v.x * -fz + v.z * fx, cut = (a: number, by: number) => Math.sign(a) * Math.max(0, Math.abs(a) - by * dt), a = cut(along, 3.6), s = cut(across, 7.5);
     const hit = this.index.at(c.x, c.z, 3).filter(h => Math.abs(h.y - c.y) < 1.5).sort((m, n) => Math.abs(m.y - c.y) - Math.abs(n.y - c.y))[0]; if (hit) c.y = hit.y;
-    b.setTranslation({ x: t.x, y: c.y, z: t.z }, true); b.setLinvel({ x: a * fx - s * fz, y: 0, z: a * fz + s * fx }, true); if (c.trailer) { this.haul(c, dt); if (c.trailer.body) this.steerTrailer(c.trailer); } b.setAngvel({ x: 0, y: b.angvel().y * Math.exp(-2.4 * dt), z: 0 }, true);
+    b.setTranslation({ x: t.x, y: c.y, z: t.z }, true); b.setLinvel({ x: a * fx - s * fz, y: 0, z: a * fz + s * fx }, true); c.pre = { x: a * fx - s * fz, z: a * fz + s * fx }; if (c.trailer) { this.haul(c, dt); if (c.trailer.body) this.steerTrailer(c.trailer); } b.setAngvel({ x: 0, y: b.angvel().y * Math.exp(-2.4 * dt), z: 0 }, true);
     c.still = c.speed < 0.4 ? c.still + dt : 0; if (c.still < (c.racer ? 0.6 : 3)) return;
     // Drive on if it is still pointing roughly the right way; otherwise wait there with its brake lights on.
     const home = this.spots(c.x, c.y, c.z, fx, fz).filter(p => { const f = frameAt(p.strip, p.s); return f.tx * fx + f.tz * fz > 0.93 && Math.abs(p.lat) < f.half - 1.2 && p.strip.s[p.strip.n - 1] - p.s > 20; })[0];

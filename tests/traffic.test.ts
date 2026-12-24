@@ -42,6 +42,9 @@ test('hitting traffic knocks it aside and leaves both on the road', () => {
   const c = t.cars[0], lat = laneAt(st, s + 60, 1), g = frameAt(st, s + 60); Object.assign(c, { strip: st, s: s + 60, lat, lane: 1, want: 1, speed: 20, x: g.x - g.tz * lat, z: g.z + g.tx * lat }); let hit = false, top = 0;
   for (let i = 0; i < 6 / DT; i++) { if (i % 30 === 0) room.near(at().x, at().z); car.update(DT, { steer: 0, throttle: 0.3, brake: 0, handbrake: false }); t.step(DT, at()); world.step(); t.after(); hit ||= c.loose; top = Math.max(top, car.body.translation().y); }
   assert.ok(hit, 'the crash was noticed'); assert.ok(top < 6, `player was thrown to ${top.toFixed(1)} m`);
+  // Hit from behind: its tail is crushed, and its collision box is shorter to match (dents.ts).
+  assert.ok((c.dents?.rear ?? 0) > 0.05, `tail crushed by ${(c.dents?.rear ?? 0).toFixed(2)} m`); assert.ok((c.dents?.front ?? 0) < (c.dents?.rear ?? 0), 'the nose less than the tail');
+  if (c.body) { const half = (c.body.collider(0).shape as unknown as { halfExtents: { z: number } }).halfExtents.z; assert.ok(half < c.length / 2 - 0.15, `box half length ${half.toFixed(2)} for a ${c.length.toFixed(2)} m body`); }
   for (const [n, x, y, z] of [['player', at().x, at().y, at().z], ['traffic', c.x, c.y, c.z]] as [string, number, number, number][]) assert.ok(net.index.at(x, z, 1).some(h => y > h.y - 0.4 && y < h.y + 2.5), `${n} left the road`);
   world.free();
 });
