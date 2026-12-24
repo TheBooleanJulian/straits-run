@@ -26,10 +26,14 @@ export function reach(net: Network, first: Strip): Set<string> {
   return got;
 }
 export interface Row { road: string; s: number; num: string; lines: string; open: boolean; reach: string[]; rejoin: boolean; uTurn: boolean; onward: string[] }
+/** The expressway a point of a carriageway belongs to: past its last named part (a slip road at the very end) it is still that expressway. */
+export function roadAt(st: Strip, i: number): string { const here = partAt(st, i).id; return isExpressway(here) ? here : st.parts.filter(p => p.at <= i && isExpressway(p.id)).at(-1)?.id ?? here; }
+/** The expressway an exit belongs to: one in the first 100 m after the name changes is still an exit of the road before (exit 1A of the MCE, not of the AYE). */
+export const exitRoad = (st: Strip, i: number): string => { const j = Math.max(0, st.s.findIndex(v => v >= st.s[i] - 100)), before = partAt(st, j).id; return isExpressway(before) ? before : roadAt(st, i); };
 /** One row for every exit off an expressway, in order along each direction. */
 export function audit(net: Network): Row[] {
   const rows: Row[] = [];
-  for (const e of net.exits) { if (e.strip.kind !== 'carriageway') continue; const i = Math.max(0, e.strip.s.findIndex(v => v >= e.s)), road = partAt(e.strip, i).id; if (!isExpressway(road)) continue;
+  for (const e of net.exits) { if (e.strip.kind !== 'carriageway') continue; const i = Math.max(0, e.strip.s.findIndex(v => v >= e.s)), road = exitRoad(e.strip, i); if (!isExpressway(road)) continue;
     const got = e.closed ? new Set<string>() : reach(net, e.to), list = [...got].sort();
     rows.push({ road, s: Math.round(e.s - e.strip.s[e.strip.parts.find(p => p.id === road)?.at ?? 0]), num: e.num, lines: e.lines.filter(Boolean).join(' / '), open: !e.closed, reach: list, rejoin: got.has(road), uTurn: got.has(opposite(road)), onward: list.filter(r => r.split('-')[0] !== road.split('-')[0]) }); }
   return rows.sort((a, b) => a.road.localeCompare(b.road) || a.s - b.s);
@@ -40,7 +44,14 @@ export function runOn(net: Network): [string, string][] {
   for (const st of net.strips) { if (st.kind !== 'carriageway') continue; const ids = st.parts.map(p => p.id).filter(isExpressway);
     for (let k = 0; k + 1 < ids.length; k++) out.push([ids[k], ids[k + 1]]);
     // and on into the next carriageway, past any stretch of slip road at the end of this one or the start of that one
-    const last = ids.at(-1), t = st.to; if (last && t?.kind === 'carriageway') { const first = t.parts.map(p => p.id).find(isExpressway); if (first && first !== last) out.push([last, first]); } }
+    const last = ids.at(-1), t = st.to; if (last && t?.kind === 'carriageway') { const h = landing(net, st, t), here = h ? partAt(t, h.i).id : t.parts[0].id, first = isExpressway(here) ? here : t.parts.find(p => p.at > (h?.i ?? 0) && isExpressway(p.id))?.id; if (first && first !== last) out.push([last, first]); } }
+  return out;
+}
+/** Where one expressway splits off another without a slip road, as the TPE leaves the SLE: the strip left, how far along, and the strip taken. */
+export function forks(net: Network): { from: string; to: string; strip: Strip; s: number; into: Strip }[] {
+  const out: { from: string; to: string; strip: Strip; s: number; into: Strip }[] = [];
+  for (const t of net.strips) { if (t.kind !== 'carriageway' || t.shut[0]) continue; const to = t.parts.map(p => p.id).find(isExpressway); if (!to) continue;
+    for (const h of net.index.at(t.x[0], t.z[0], 0)) { const q = h.strip; if (q === t || q.kind !== 'carriageway' || Math.abs(h.y - t.y[0]) > 0.5 || q.tx[h.i] * t.tx[0] + q.tz[h.i] * t.tz[0] < 0.9) continue; const from = roadAt(q, h.i); if (isExpressway(from)) out.push({ from, to, strip: q, s: h.s, into: t }); } }
   return out;
 }
 /** Which direction of one expressway reaches which direction of another: by a slip road from an exit, or running straight on. */
@@ -52,7 +63,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const net = buildNetwork(packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.byteLength) as ArrayBuffer), rows = audit(net), md = !!process.env.MD;
   const total = rows.length, open = rows.filter(r => r.open).length, uTurn = rows.filter(r => r.uTurn).length, rejoin = rows.filter(r => r.rejoin).length;
   console.log(`${total} exits off expressways: ${open} open, ${uTurn} with a U-turn back the other way, ${rejoin} with a way back on the same way, ${rows.filter(r => !r.uTurn && !r.rejoin).length} with neither.`);
-  const m = links(rows, runOn(net)), pairs = new Set<string>(); for (const [a, s] of m) for (const b of s) pairs.add([a.split('-')[0], b.split('-')[0]].sort().join('|'));
+  const m = links(rows, [...runOn(net), ...forks(net).map(f => [f.from, f.to] as [string, string])]), pairs = new Set<string>(); for (const [a, s] of m) for (const b of s) pairs.add([a.split('-')[0], b.split('-')[0]].sort().join('|'));
   const dirsOf = (R: string) => [...new Set(rows.filter(r => r.road.startsWith(R + '-')).map(r => r.road))];
   const foundFor = (A: string, B: string) => { const f: string[] = []; for (const a of dirsOf(A)) for (const b of dirsOf(B)) { if (m.get(a)?.has(b)) f.push(`${a}→${b}`); if (m.get(b)?.has(a)) f.push(`${b}→${a}`); } return f; };
   const missingFor = (A: string, B: string) => { const f = foundFor(A, B); return [...new Set(f.map(x => { const [a, b] = x.split('→'); return `${opposite(b)}→${opposite(a)}`; }).filter(x => !f.includes(x)))]; };

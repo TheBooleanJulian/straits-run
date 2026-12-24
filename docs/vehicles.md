@@ -1,6 +1,6 @@
 # Vehicles
 
-Where the vehicle models stand, as of version 0.15.0 (24 December 2026). Models are in `src/traffic/designs.ts`, their bodies in
+Where the vehicle models stand, as of version 0.16.0 (24 December 2026). Models are in `src/traffic/designs.ts`, their bodies in
 `src/traffic/bodies.ts` and `riders.ts`, rounded shapes in `round.ts`, the player's car in `src/vehicle/model.ts` and horns in `src/audio/horns.ts`.
 
 All 84 traffic models and the player's Aldis are in the game. They are unbranded and carry made-up names. Bodies stay as they are: they are

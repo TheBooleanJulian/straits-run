@@ -1,9 +1,12 @@
 { "schema": 1, "game": "straits-run", "entries": [
-  { "id": "0.15.0", "type": "release", "version": "0.15.0", "date": "2026-12-24", "title": { "en": "Races that show the way" }, "changes": [
+  { "id": "0.16.0", "type": "release", "version": "0.16.0", "date": "2026-12-24", "title": { "en": "Races that show the way" }, "changes": [
     { "kind": "new", "text": { "en": "Arrows on and over the road lead you to every turn in a race, and see-through walls mark the wrong exits." } },
     { "kind": "new", "text": { "en": "Your on-board unit gives directions in a race, with a chime before each turn." } },
     { "kind": "improved", "text": { "en": "Rivals have wings, body kits, racing numbers and underglow." } },
     { "kind": "improved", "text": { "en": "Rivals brake later, take smaller gaps, use your slipstream and defend their place." } } ] },
+  { "id": "0.15.0", "type": "release", "version": "0.15.0", "date": "2026-12-24", "title": { "en": "More ways between expressways" }, "changes": [
+    { "kind": "new", "text": { "en": "Five more links between expressways, by real streets: AYE and MCE to CTE, ECP to PIE both ways, and PIE to TPE." } },
+    { "kind": "fixed", "text": { "en": "CTE northbound exit 8B has its way back again." } } ] },
   { "id": "0.14.0", "type": "release", "version": "0.14.0", "date": "2026-12-24", "title": { "en": "Heavy vehicles and heavier crashes" }, "changes": [
     { "kind": "new", "text": { "en": "Tippers, tankers, tow trucks, fire engines, ambulances and school buses join the traffic." } },
     { "kind": "new", "text": { "en": "Buses show the number of a real service that uses the road they are on." } },
