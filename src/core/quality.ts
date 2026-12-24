@@ -23,7 +23,7 @@ export const TRAFFIC: Record<Busy, { times: number; least: number; space: number
   off: { times: 0, least: 0, space: 32, pace: 1 }, light: { times: 0.45, least: 0, space: 32, pace: 1 }, normal: { times: 1, least: 0, space: 32, pace: 1 },
   high: { times: 1.7, least: 130, space: 20, pace: 0.94 }, max: { times: 3, least: 300, space: 11, pace: 0.84 } };
 /** The most vehicles there can be at once. */
-export const MOST_CARS = 420;
+export const MOST_CARS = 420, /** and on the streets */ MOST_TOWN = 90;
 /** Vehicles around the player at each time of day, how briskly they drive, and how much busier one direction is. */
 export const RUSH: Record<Time, { cars: number; pace: number; tide: Record<string, number> }> = {
   morning: { cars: 130, pace: 0.86, tide: { 'KPE-S': 1.7, 'KPE-N': 0.7, 'CTE-S': 1.7, 'CTE-N': 0.7, 'AYE-E': 1.5, 'AYE-W': 0.8, 'ECP-W': 1.6, 'ECP-E': 0.8, 'BKE-S': 1.4, 'BKE-N': 0.8 } }, day: { cars: 56, pace: 1, tide: {} },

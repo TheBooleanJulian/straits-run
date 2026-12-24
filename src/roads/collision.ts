@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { ChunkData } from './chunk.ts';
 
-const bits = (member: number, filter: number) => (member << 16) | filter;
+export const bits = (member: number, filter: number) => (member << 16) | filter;
 /** Wheels feel only the road; the body hits everything. */
 export const GROUP = { floor: bits(1, 0xffff), wall: bits(2, 0xffff), car: bits(4, 0xffff), wheelRay: bits(8, 1), /* loose bumpers: only the road and the walls stop them */ debris: bits(16, 3) };
 
