@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { NOISE } from '../core/noise.ts';
 import { LIGHT } from '../core/sky.ts';
 import { matt, RICH, RICH_PARS, richer } from '../core/surface.ts';
-import { KIND, unpackCity, type Building } from './cityfile.ts';
+import { FLAT, type Land } from '../roads/land.ts';
+import { KIND, type Building } from './cityfile.ts';
+import type { Listener, Square } from './island.ts';
 
-const CELL = 400;
+const CELL = 250;
 /** One material for every building. Walls carry how far along and up they are, so windows line up with real corners and storeys. */
 function material(): THREE.Material {
   const m = matt({ vertexColors: true });
@@ -57,30 +59,30 @@ const WALLS = [[0.78, 0.76, 0.71], [0.80, 0.78, 0.74], [0.72, 0.73, 0.73], [0.74
 const hash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 const inside = (r: number[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 
-/** Real buildings beside the roads, loaded once and built in squares around the car. They are scenery only: the barriers keep cars off them. */
-export class Buildings {
+/** Every building on the map near the car, built in squares around it. */
+export class Buildings implements Listener {
   readonly group = new THREE.Group();
   private cells = new Map<string, Building[]>(); private live = new Map<string, THREE.Mesh | null>(); private near = new Map<string, Building[]>(); private skin = material();
-  private constructor(list: Building[]) {
-    for (const b of list) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < b.ring.length; i += 2) { x0 = Math.min(x0, b.ring[i]); x1 = Math.max(x1, b.ring[i]); z0 = Math.min(z0, b.ring[i + 1]); z1 = Math.max(z1, b.ring[i + 1]); }
-      const put = (m: Map<string, Building[]>, k: string) => { const l = m.get(k); if (l) l.push(b); else m.set(k, [b]); }; put(this.cells, `${Math.floor((x0 + x1) / 2 / CELL)},${Math.floor((z0 + z1) / 2 / CELL)}`);
-      for (let a = Math.floor((x0 - 5) / 50); a <= Math.floor((x1 + 5) / 50); a++) for (let c = Math.floor((z0 - 5) / 50); c <= Math.floor((z1 + 5) / 50); c++) put(this.near, `${a},${c}`); }
-  }
-  static async load(url: string): Promise<Buildings> {
-    const r = await fetch(url); if (!r.ok || !r.body) throw new Error(`The buildings did not load (${r.status})`);
-    return new Buildings(unpackCity(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).list);
-  }
+  private land: Land;
+  constructor(land: Land = FLAT) { this.land = land; }
+  /** Calls f with each square of `size` metres that a building's outline comes near. */
+  private cover(b: Building, size: number, room: number, f: (key: string) => void) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < b.ring.length; i += 2) { x0 = Math.min(x0, b.ring[i]); x1 = Math.max(x1, b.ring[i]); z0 = Math.min(z0, b.ring[i + 1]); z1 = Math.max(z1, b.ring[i + 1]); } if (!room) return f(`${Math.floor((x0 + x1) / 2 / size)},${Math.floor((z0 + z1) / 2 / size)}`); for (let a = Math.floor((x0 - room) / size); a <= Math.floor((x1 + room) / size); a++) for (let c = Math.floor((z0 - room) / size); c <= Math.floor((z1 + room) / size); c++) f(`${a},${c}`); }
+  add(s: Square) { const put = (m: Map<string, Building[]>, k: string, b: Building) => { const l = m.get(k); if (l) l.push(b); else m.set(k, [b]); }; for (const b of s.tile.buildings) { this.cover(b, CELL, 0, k => { put(this.cells, k, b); this.scrap(k); }); this.cover(b, 50, 5, k => put(this.near, k, b)); } }
+  drop(s: Square) { const gone = new Set(s.tile.buildings), cut = (m: Map<string, Building[]>, k: string) => { const l = m.get(k)?.filter(o => !gone.has(o)); if (l?.length) m.set(k, l); else m.delete(k); }, cells = new Set<string>(), near = new Set<string>(); for (const b of s.tile.buildings) { this.cover(b, CELL, 0, k => cells.add(k)); this.cover(b, 50, 5, k => near.add(k)); } for (const k of cells) { cut(this.cells, k); this.scrap(k); } for (const k of near) cut(this.near, k); }
+  private scrap(k: string) { const m = this.live.get(k); if (m) { this.group.remove(m); m.geometry.dispose(); } this.live.delete(k); }
+  /** The outlines of buildings in the square of 50 m that this spot is in. */
+  round(x: number, z: number): Building[] { return this.near.get(`${Math.floor(x / 50)},${Math.floor(z / 50)}`) ?? []; }
   get count() { return this.live.size; }
   /** Is this spot inside a building, or right against one? */
   covers(x: number, z: number, room = 3): boolean { return !!this.near.get(`${Math.floor(x / 50)},${Math.floor(z / 50)}`)?.some(b => [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].some(([a, c]) => inside(b.ring, x + a, z + c))); }
 
   private build(key: string): THREE.Mesh | null {
     const list = this.cells.get(key); if (!list) return null; const [cx, cz] = key.split(',').map(Number), ox = cx * CELL, oz = cz * CELL, pos: number[] = [], nor: number[] = [], col: number[] = [], wall: number[] = [], site: number[] = [], idx: number[] = [];
-    for (const b of list) { const r = b.ring, n = r.length / 2, seed = hash(r[0], r[1]), base = b.kind === KIND.canopy ? b.height - 0.5 : 0, shade = 0.9 + seed * 0.16, w = WALLS[b.kind], f = ROOF[b.kind];
+    for (const b of list) { const r = b.ring, n = r.length / 2, seed = hash(r[0], r[1]), base = b.kind === KIND.canopy ? b.height - 0.5 : 0, heights = [0, n >> 2, n >> 1, (3 * n) >> 2].map(q => this.land.at(r[q * 2], r[q * 2 + 1])), lie = heights.reduce((p, q) => p + q, 0) / 4 + 0.9, foot = b.kind === KIND.canopy ? base + lie : Math.min(...heights) - 0.5, roof = lie + b.height, shade = 0.9 + seed * 0.16, w = WALLS[b.kind], f = ROOF[b.kind];
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = r[i * 2], az = r[i * 2 + 1], bx = r[j * 2], bz = r[j * 2 + 1], d = Math.hypot(bx - ax, bz - az); if (d < 0.05) continue; const nx = (bz - az) / d, nz = -(bx - ax) / d, k = pos.length / 3;
-        pos.push(ax - ox, base, az - oz, bx - ox, base, bz - oz, bx - ox, b.height, bz - oz, ax - ox, b.height, az - oz); for (let q = 0; q < 4; q++) { nor.push(nx, 0, nz); col.push(w[0] * shade, w[1] * shade, w[2] * shade); site.push(seed, b.height, b.kind); }
-        wall.push(-d / 2, base, d, 0, d / 2, base, d, 0, d / 2, b.height, d, 0, -d / 2, b.height, d, 0); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); }
-      const flat = Array.from({ length: n }, (_, i) => new THREE.Vector2(r[i * 2], r[i * 2 + 1])), k = pos.length / 3; for (const p of flat) { pos.push(p.x - ox, b.height, p.y - oz); nor.push(0, 1, 0); col.push(f[0] * shade, f[1] * shade, f[2] * shade); site.push(seed, b.height, -1); wall.push(p.x, p.y, 0, 0); }
+        pos.push(ax - ox, foot, az - oz, bx - ox, foot, bz - oz, bx - ox, roof, bz - oz, ax - ox, roof, az - oz); for (let q = 0; q < 4; q++) { nor.push(nx, 0, nz); col.push(w[0] * shade, w[1] * shade, w[2] * shade); site.push(seed, b.height, b.kind); }
+        wall.push(-d / 2, foot - lie, d, 0, d / 2, foot - lie, d, 0, d / 2, b.height, d, 0, -d / 2, b.height, d, 0); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); }
+      const flat = Array.from({ length: n }, (_, i) => new THREE.Vector2(r[i * 2], r[i * 2 + 1])), k = pos.length / 3; for (const p of flat) { pos.push(p.x - ox, roof, p.y - oz); nor.push(0, 1, 0); col.push(f[0] * shade, f[1] * shade, f[2] * shade); site.push(seed, b.height, -1); wall.push(p.x, p.y, 0, 0); }
       for (const [p, q, s] of THREE.ShapeUtils.triangulateShape(flat, [])) idx.push(k + p, k + s, k + q);
     }
     const g = new THREE.BufferGeometry(), set = (name: string, v: number[], size: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(v, size)); set('position', pos, 3); set('normal', nor, 3); set('color', col, 3); set('wall', wall, 4); set('site', site, 3); g.setIndex(idx);

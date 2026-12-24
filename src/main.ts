@@ -33,13 +33,18 @@ import { Scenery } from './game/scenery.ts';
 import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
 import { sourced } from './game/erp-rates.ts';
 import { ErpGantries } from './game/gantries.ts';
-import { Bridges } from './game/bridges.ts';
+import { Furniture } from './game/furniture.ts';
+import { Island } from './game/island.ts';
+import { LAND } from './game/mapfile.ts';
+import { StreetWorld } from './game/street-world.ts';
+import { EDGE, LANE_W } from './game/streets.ts';
+import { GRASS } from './roads/land.ts';
 import { LampStrip } from './ui/lamps.ts';
 import { Smoke } from './vehicle/smoke.ts';
 import { RoadWorld } from './game/world.ts';
 import { Input, KEYS, type KeyAction } from './input/input.ts';
 import { FLAG } from './game/netfile.ts';
-import { frameAt, JOINT, type Hit } from './roads/strip.ts';
+import { frameAt, JOINT, levelAt, type Hit, type Strip } from './roads/strip.ts';
 import { bumperTops, Fleet } from './traffic/fleet.ts';
 import { Traffic, laneAt } from './traffic/traffic.ts';
 import { Atlas } from './ui/atlas.ts';
@@ -58,6 +63,8 @@ import { TUNER } from './vehicle/spec.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const STEP = 1 / 120;
+/** Metres at which streets, unlike the big roads, are drawn. */
+const STREETS = 1000;
 /** Every list of spots to check, one file per piece of work in src/game/checks/. */
 const CHECK_FILES = import.meta.glob<{ CHECKS: Check[] }>('./game/checks/*.ts', { eager: true });
 const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
@@ -73,7 +80,7 @@ type Hooks = Pick<TBJShellOptions<never>, 'play' | 'pause' | 'credits' | 'aside'
 /** Filled in by boot() once there is a road to drive on; the menu only shows after that. */
 const hooks: Partial<Hooks> = {}, was = oldChoices();
 const shell: TBJShellInstance<never> = TBJShell.create<never>({
-  id: 'straits-run', title: 'Straits Run', version: __BUILD__.release, hash: __BUILD__.commit, tagline: "Singapore's expressways, end to end.", news: '/news.json', repo: 'TheBooleanJulian/straits-run',
+  id: 'straits-run', title: 'Straits Run', version: __BUILD__.release, hash: __BUILD__.commit, tagline: "Singapore's expressways and streets, end to end.", news: '/news.json', repo: 'TheBooleanJulian/straits-run',
   defaults: { sfx: 100, ...(was.volume !== undefined ? { master: Math.round(was.volume * 100), muted: was.volume === 0 } : {}), ...(was.quality ? { quality: was.quality } : {}) },
   controls: KEYS, sound: ['sfx'], ultra: true, orientation: 'landscape', playLabel: 'Drive',
   graphicsNote: () => tooSlow ? 'The game was running slowly, so the picture is softer until you reload or change this. Medium runs faster still.' : RICH.on !== QUALITY[shell.settings.quality === 'auto' ? recommended() : shell.settings.quality].rich ? 'Reload the page to finish changing the lighting.' : 'Changes the picture only, never the driving.',
@@ -94,18 +101,18 @@ async function boot() {
   const settings = loadSettings(), params = new URLSearchParams(location.search);
   // The splash, menus, settings, news and pause menu come from the shell every TheBooleanJulian game shares: docs/shell.md.
   const best = () => shell.settings.quality === 'auto' ? recommended() : shell.settings.quality; settings.quality = best();
-  shell.progress(0.25); const net = await loadNetwork('/roads/network.bin'); shell.progress(0.5); const city = await Buildings.load('/roads/buildings.bin'); shell.progress(0.75);
-  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Road heights, trees, traffic and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser only.')];
+  shell.progress(0.25); const net = await loadNetwork('/roads/network.bin'); shell.progress(0.5); const island = await Island.load(net), city = new Buildings(island.ground); shell.progress(0.7);
+  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser only.')];
   const canvas = $<HTMLCanvasElement>('view'); RICH.on = QUALITY[settings.quality].rich; if (RICH.on) softFog(); // before any material is made
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null; const pace = new Pace(), lens = new Lens(), rainfall = new Rainfall(), spray = new Spray(), lightning = new Lightning(); scene.add(rainfall.mesh, spray.points);
-  const ground = new Ground(net.strips); scene.add(ground.mesh);
+  const ground = new Ground(net.strips, island); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
-  const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
-  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group); void Bridges.load('/roads/bridges.json', net).then(b => scene.add(b.group));
+  const world = new RoadWorld(net, physics), streets = new StreetWorld(island, physics), furniture = new Furniture(island), scenery = new Scenery(net, island), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); streets.walls = city; island.listeners.push(streets, city, furniture, scenery, ground); scene.add(streets.group, furniture.group, city.group, world.group, scenery.group, signs.group);
+  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
   const car = new Car(physics, TUNER), model = new CarModel(TUNER);
   // The body has no floor, so its tops must cast the shadow as well; otherwise the sun shines through onto the road below.
   model.group.traverse(o => { if (o instanceof THREE.Mesh && o.castShadow) for (const m of [o.material].flat()) m.shadowSide = THREE.DoubleSide; });
@@ -119,19 +126,23 @@ async function boot() {
   const lamps = new LampStrip($('lamps')), lit = () => car.damage.lamps(); lamps.check(lit);
   const repair = () => { debris.clear(); car.damage.clear(); model.repair(); smoke.clear(); car.reshape([0, 0], [0, 0]); dented = true; lamps.check(lit); };
   const doors = new DoorMirrors(); let wasV = { x: 0, z: 0 }, pulls = [0, 0], springs = 0; const mirror = new RearMirror(), mirrorBox = $('mirror'), glass = model.interior.mirror.material as THREE.MeshBasicMaterial;
-  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); const skids = new Skids(), smoke = new Smoke(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points); let backing = 0;
+  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); island.listeners.push(map); const skids = new Skids(), smoke = new Smoke(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(MOST_CARS + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
   const startAt = (id: string) => { const [road, s] = placeOf(id).at; return find(net, road, s) ?? { strip: net.strips[0], s: 100 }; };
+  /** Loads the map round a start in the city and puts it on its street; an expressway start stays as it is. */
+  const inTown = async (id: string) => { const on = placeOf(id).street; if (!on) return startAt(id); await island.arrive(on.x, on.z, 700); const h = island.all.at(on.x, on.z, 40).filter(q => q.strip.street?.name === on.name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; return h ? { strip: h.strip, s: h.s } : startAt(id); };
   let spawn = params.has('road') ? find(net, params.get('road')!, Number(params.get('s') ?? 5600) || 0) ?? startAt('') : startAt(settings.start);
   const now = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, old = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+  const yawNow = () => { const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); return Math.atan2(-f.x, -f.z); };
   const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
-  let last = spawn, here: Hit | undefined, off = 0;
+  let last: { strip: Strip; s: number; back?: boolean } = spawn, here: Hit | undefined, off = 0;
   const putAt = (at: typeof last, lane = -1) => {
     /* Not on top of a rival. */ for (let k = 0; k < 6 && traffic.cars.some(c => { const g = frameAt(at.strip, at.s); return c.racer && Math.hypot(c.x - g.x, c.z - g.z) < 9; }) && lane < 0 && at.s > 20; k++) at = { ...at, s: at.s - 12 };
-    const f = frameAt(at.strip, at.s), draw = QUALITY[settings.quality].draw; world.update(f.x, f.z, 0, 0, draw, 0); physics.step();
-    const lat = lane < 0 ? 0 : laneAt(at.strip, at.s, lane); car.place(f.x - f.tz * lat, f.y, f.z + f.tx * lat, f.tx, f.tz); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0; toll.reset();
+    const f = frameAt(at.strip, at.s), draw = QUALITY[settings.quality].draw; world.update(f.x, f.z, 0, 0, draw, 0); streets.update(f.x, f.z, Math.min(draw, STREETS), 0); physics.step();
+    // On a two-way street: the lane next to the middle, on the left, facing the way the car was going.
+    const st = at.strip.street, i = Math.max(0, at.strip.s.findIndex(v => v >= at.s)), way = st && at.back ? -1 : 1, mid = st && !st.one ? -f.half + EDGE + st.f[i] * LANE_W : 0, lat = st ? (st.one ? 0 : mid - (way * LANE_W) / 2) : lane < 0 ? 0 : laneAt(at.strip, at.s, lane), px = f.x - f.tz * lat, pz = f.z + f.tx * lat; car.place(px, levelAt(at.strip, f, px, pz), pz, f.tx * way, f.tz * way); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last = at; off = 0; car.grass = false; traffic.clear(f.x, f.z, 45); skids.lift(); backing = 0; toll.reset();
   };
 
   /** Near the closed end of an exit, going back means the main road; anywhere else it is this very spot. */
@@ -139,7 +150,7 @@ async function boot() {
   let dented = false;
   let sound: CarSound | null = null, hit = 0, scrape = false, joint = 0;
   let playing = false, paused = true, debug = params.has('debug');
-  const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net);
+  const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net, island);
   const open = (d: HTMLDialogElement) => { if (!playing) return false; if (d.open) { d.close(); return false; } if (document.querySelector('dialog[open]')) return false; paused = true; input.clear(); d.showModal(); return true; };
   const pause = () => { if (playing) shell.pause(); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); $('atlas-close').focus(); };
   // Spots to check: pins on both maps, a list beside the big one, and a note on the display when driving past one.
@@ -223,10 +234,11 @@ async function boot() {
 
   // The menu's own road: a straight expressway made by the same code as the real ones, with its own traffic. Only one of the two roads shows at a time.
   const cruise = new Cruise(), menuWorld = new RoadWorld(cruise.net, cruise.world), menuTrees = new Scenery(cruise.net), menuGround = new Ground(cruise.net.strips); scene.add(menuWorld.group, menuTrees.group, menuGround.mesh);
-  const realRoad = [city.group, world.group, scenery.group, signs.group, erp.group, ground.mesh, skids.mesh, smoke.points], menuRoad = [menuWorld.group, menuTrees.group, menuGround.mesh], stand = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), cruise.yaw);
-  putAt(spawn); apply(); setTime(settings.time);
+  const realRoad = [streets.group, furniture.group, city.group, world.group, scenery.group, signs.group, erp.group, ground.mesh, skids.mesh, smoke.points], menuRoad = [menuWorld.group, menuTrees.group, menuGround.mesh], stand = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), cruise.yaw);
+  if (!params.has('road')) spawn = await inTown(settings.start);
+  { const f = frameAt(spawn.strip, spawn.s); await island.arrive(f.x, f.z, 700); shell.progress(0.85); } putAt(spawn); apply(); setTime(settings.time);
   /** Puts the car down on its wheels before the menu shows it, as physics stands still there, and fills in the scenery around it. */
-  const settle = () => { for (let i = 0; i < 180; i++) { car.update(STEP, { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true }); physics.step(); } read(); old.p.copy(now.p); old.q.copy(now.q); hit = 0; const q = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q.draw, q.scenery, 400); city.update(now.p.x, now.p.z, q.draw, 400); }; settle();
+  const settle = () => { for (let i = 0; i < 180; i++) { car.update(STEP, { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true }); physics.step(); } read(); old.p.copy(now.p); old.q.copy(now.q); hit = 0; const q = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q.draw, q.scenery, 400); city.update(now.p.x, now.p.z, q.draw, 400); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 400); }; settle();
   let under: Hit[] = [], ticks = 0;
   let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
   const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
@@ -241,26 +253,29 @@ async function boot() {
     const q = QUALITY[settings.quality], began = performance.now(); let work = 0; renderer.info.autoReset = false;
     if (!paused) {
       input.update(dt); acc += dt;
-      const v = car.body.linvel(); world.update(now.p.x, now.p.z, v.x, v.z, q.draw, 3);
+      const v = car.body.linvel(); island.update(now.p.x, now.p.z, Math.max(STREETS + 300, q.draw + 200)); world.update(now.p.x, now.p.z, v.x, v.z, q.draw, 3); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 1);
       const t0 = performance.now();
       if (t - trafficAt > 500) { trafficAt = t; traffic.populate(player()); }
       const lead = auto ? traffic.leader(120) : null;
       while (acc >= STEP) {
         old.p.copy(now.p); old.q.copy(now.q);
-        car.update(STEP, auto && here ? follow(car, here.strip, net.index, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 10, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : input.controls);
+        car.update(STEP, auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : input.controls);
         skids.update(car.telemetry); traffic.step(STEP, player()); const was = car.body.linvel(); physics.step(); traffic.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); if (car.collide(was)) dented = true; read(); acc -= STEP;
         if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + TUNER.cgHeight - now.p.y) < 1.5); race.step(STEP, under); }
       }
       if (race?.finish != null && !result.open) { raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
       work = performance.now() - t0;
       scrape = false; const shell = car.body.collider(0); physics.contactPairsWith(shell, o => physics.contactPair(shell, o, m => { if (m.numContacts() > 0) scrape = true; }));
-      const hits = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + TUNER.cgHeight - now.p.y) < 1.5).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral));
+      const hits = island.all.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + TUNER.cgHeight - now.p.y) < 1.5).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral));
       const kept = hits.find(h => h.strip === here?.strip && h.s < h.strip.s[h.strip.n - 1] - 7), found = kept ?? hits.find(h => h.strip !== here?.strip) ?? hits[0];
       const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
-      if (found && upright) { here = found; last = { strip: found.strip, s: found.s }; off = 0; } else if ((off += dt) > 2.5) putAt(race ? race.back : last);
+      // Off the road is allowed: the grass and the pavements are solid. Back to the road only from the water, from under the ground, upside down, or after a while off it in a race.
+      const deep = now.p.y - island.ground.at(now.p.x, now.p.z) - GRASS, stuck = !upright || (!found && (race || deep < -1.2 || (deep < 1.6 && island.cover(now.p.x, now.p.z) === LAND.water)));
+      car.grass = !found && !island.all.at(now.p.x, now.p.z, 2.3).length; /* the pavement is firm */ if (found) here = found; if (found && upright) { const st = found.strip, back = st.street && !st.street.one && Math.sin(yawNow()) * -st.tx[found.i] + Math.cos(yawNow()) * -st.tz[found.i] < 0; last = { strip: st, s: st.street ? Math.max(4, Math.min(st.s[st.n - 1] - 4, found.s)) : found.s, back }; } if (!stuck) off = 0; else if ((off += dt) > (deep < -1.2 && !found ? 0.6 : 2.5)) putAt(race ? race.back : last);
       // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
       if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? dollars(paid.amount) : where ? 'No charge' : 'Not in use', paid.amount ? `Deducted from card${guess}. ${where}` : where ? `${where}, at this hour` : 'This gantry is not charging', t); sound?.beep(paid.amount ? 2 : 1); } }
-    } else world.update(now.p.x, now.p.z, 0, 0, q.draw, 6);
+    } else { island.update(now.p.x, now.p.z, Math.max(STREETS + 300, q.draw + 200), 6); world.update(now.p.x, now.p.z, 0, 0, q.draw, 6); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 2); }
+    furniture.update(paused ? 0 : dt, now.p.x, now.p.z, q.draw);
 
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
     // On the menu the car cruises along its own road instead of standing where the drive will start.
@@ -281,7 +296,7 @@ async function boot() {
     model.cockpit(playing && chase.view === 'driver'); if (!playing) chase.pose(pos, yaw, shell.motion() ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); 
     const storm = WEATHER[settings.weather], open = covered ? 0 : 1, wetFor = paused && playing ? 0 : dt, bolt = lightning.step(wetFor, storm.thunder && playing); if (bolt) sound?.thunder(bolt.delay, bolt.level); sky.flash = shell.motion() ? 0 : lightning.flash; LIGHT.rain.value = storm.rain;
-    const bright = (1 - sky.look.night * 0.8) * (0.4 + 0.6 * light.now) + sky.flash * 0.5; sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
+    const bright = (1 - sky.look.night * 0.8) * (0.4 + 0.6 * light.now) + sky.flash * 0.5; sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw)); erp.update(pos.x, pos.z, Math.min(1200, q.draw));
     scenery.update(pos.x, pos.z, q.draw, q.scenery * pace.now.plants); city.update(pos.x, pos.z, q.draw); { const t = onMenu ? cruise.traffic : traffic; fleet.update(t.cars, onMenu ? 0 : (1 - k) * STEP, chase.camera.position, t.clock); }
     // Bumpers off traffic: a plain one in the vehicle's paint, sized to it.
     for (const { car: c, end } of traffic.shed.splice(0)) { const top = bumperTops(c.model)[end < 0 ? 0 : 1], tall = top - 0.2, out = new THREE.Vector3(-Math.sin(c.yaw) * -end, 0, -Math.cos(c.yaw) * -end), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), c.yaw);
@@ -330,12 +345,12 @@ async function boot() {
       if (!paused && hintFor > 0 && tel.speed > 3) { hintFor -= 0.066; if (hintFor <= 0) hint.style.opacity = '0'; }
       if (debug) {
         const s = [...frames].sort((a, b) => a - b), mid = s[s.length >> 1] || 0, slow = s[Math.floor(s.length * 0.95)] || 0;
-        $('debug').textContent = `frame ${mid.toFixed(1)} ms, slowest 5% ${slow.toFixed(1)} ms\nscript ${script.toFixed(1)} ms, of which driving ${work.toFixed(1)} ms\ndraw calls ${counts.calls}, triangles ${(counts.triangles / 1e6).toFixed(2)}m\npicture ${renderer.domElement.width}x${renderer.domElement.height}, step ${pace.level}, vehicles ${traffic.cars.length}\nchunks ${world.count}, bodies ${physics.bodies.len()}\n${here?.strip.id} s=${here?.s.toFixed(0)} side=${here?.lateral.toFixed(1)}\nslip ${(tel.slip * 57.3).toFixed(1)} deg, wheels ${tel.grounded}, rpm ${tel.rpm.toFixed(0)}`;
+        $('debug').textContent = `frame ${mid.toFixed(1)} ms, slowest 5% ${slow.toFixed(1)} ms\nscript ${script.toFixed(1)} ms, of which driving ${work.toFixed(1)} ms\ndraw calls ${counts.calls}, triangles ${(counts.triangles / 1e6).toFixed(2)}m\npicture ${renderer.domElement.width}x${renderer.domElement.height}, step ${pace.level}, vehicles ${traffic.cars.length}\nchunks ${world.count}, streets ${streets.count}, map squares ${island.squares.size}, bodies ${physics.bodies.len()}\n${here?.strip.id} s=${here?.s.toFixed(0)} side=${here?.lateral.toFixed(1)}\nslip ${(tel.slip * 57.3).toFixed(1)} deg, wheels ${tel.grounded}, rpm ${tel.rpm.toFixed(0)}`;
       }
     }
   };
   requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { game: { find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
@@ -351,7 +366,7 @@ async function boot() {
     get restart() { return race ? () => { if (race) enter(race.course); } : undefined; },
     extra: () => [...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Back to the start point', run: () => putAt(spawn) }]), { label: 'Repair the car', run: repair }] };
   const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
-  place.onchange = () => { settings.start = place.value; saveSettings(settings); spawn = startAt(place.value); putAt(spawn); settle(); traffic.populate(player(), true); driven = false; };
+  place.onchange = () => { settings.start = place.value; saveSettings(settings); const id = place.value; void inTown(id).then(at => { if (settings.start !== id || playing) return; spawn = at; putAt(at); settle(); traffic.populate(player(), true); driven = false; }); };
   hooks.aside = () => [setup, para('For entertainment purposes only. Drive with care on real roads.'), para(...map0())];
   await shell.start(); if (auto) begin();
 }

@@ -43,7 +43,7 @@ export class RoadWorld {
   }
 
   private build(ref: ChunkRef, solid: boolean) {
-    const data = buildChunk(ref, this.net.index);
+    const data = buildChunk(ref, this.net.all ?? this.net.index);
     let l = this.live.get(ref);
     if (!l) {
       const group = new THREE.Group(); group.position.set(ref.x, 0, ref.z);

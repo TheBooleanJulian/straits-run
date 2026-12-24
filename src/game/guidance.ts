@@ -4,7 +4,7 @@ import { forks, type Fork } from './forks.ts';
 import type { Network } from './network.ts';
 import type { Route } from './route.ts';
 import { spotAt } from '../roads/route.ts';
-import { frameAt, LANE, lanesAt, MARGIN, type Strip } from '../roads/strip.ts';
+import { frameAt, levelAt, LANE, lanesAt, MARGIN, type Strip } from '../roads/strip.ts';
 
 const TALL = 3.4, PERIOD = 3.2, SEEN = 900;
 type Draw = (g: CanvasRenderingContext2D) => void;
@@ -20,7 +20,7 @@ const bend: Draw = g => { g.lineJoin = 'round'; g.beginPath(); for (const [x, y]
 class Quads { p: number[] = []; uv: number[] = []; add(c: number[][], u0: number, u1: number) { for (const k of [0, 1, 2, 0, 2, 3]) { this.p.push(...c[k]); this.uv.push(k === 0 || k === 3 ? u0 : u1, k < 2 ? 0 : 1); } }
   mesh(m: THREE.Material) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); const o = new THREE.Mesh(g, m); o.renderOrder = 4; return o; } }
 /** A point on a road: x metres right of its middle, h above it. */
-const on = (st: Strip, s: number, x: number, h: number) => { const f = frameAt(st, s); return [f.x - f.tz * x, f.y + h, f.z + f.tx * x]; };
+const on = (st: Strip, s: number, x: number, h: number) => { const f = frameAt(st, s); const px = f.x - f.tz * x, pz = f.z + f.tx * x; return [px, levelAt(st, f, px, pz) + h, pz]; };
 
 /** Shows the way during a race: arrows on the road and over it before each turn, and see-through walls across the roads that lead off the route. Nothing here can be hit. */
 export class Guidance {
