@@ -175,6 +175,9 @@ Worked on in the pull request "feat: sixty Singapore traffic models" (branch `fe
 - [x] Car damage (2026-12-23): by corner. A knock at the front costs engine power and adds drag, a damaged corner loses grip, a
       front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
       hit. Repair is in the pause menu, and every race starts repaired. *Needs Julian:* a crash or two; pins on the map.
+- [x] Garage, sparks, airbags, breakdowns, hazard lights, new screen layout, guardrails and tunnel detail (0.19.0, 2026-12-24).
+      *Needs Julian:* how often the engine cuts out, how each vehicle drives, the sounds, and the screen on a real phone.
+- [ ] Airbags cannot be seen from outside (the windows are dark); prime movers are driven without a trailer; two-wheelers cannot fall over.
 - [ ] Car damage, later: more parts that come loose (bumpers do now), and a slower repair.
 - [ ] Traffic: indicators, and going round a stopped car more cleverly.
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).

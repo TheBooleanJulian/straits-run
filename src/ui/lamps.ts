@@ -21,7 +21,7 @@ export class LampStrip {
   private shown = ''; private el: HTMLElement;
   constructor(el: HTMLElement) {
     this.el = el;
-    el.innerHTML = LAMPS.map(k => `<svg viewBox="0 0 24 24" data-lamp="${k}" role="img" aria-label="${SYMBOL[k].label}" style="--lamp:${lampColour(k)}" hidden><path d="${SYMBOL[k].d}"/>${SYMBOL[k].text ? `<text x="12" y="14.6">${SYMBOL[k].text}</text>` : ''}</svg>`).join('');
+    el.innerHTML = LAMPS.map(k => `<svg viewBox="0 0 24 24" data-lamp="${k}"${LAMP_RED[k] ? ' class="red"' : ''} role="img" aria-label="${SYMBOL[k].label}" style="--lamp:${lampColour(k)}" hidden><path d="${SYMBOL[k].d}"/>${SYMBOL[k].text ? `<text x="12" y="14.6">${SYMBOL[k].text}</text>` : ''}</svg>`).join('');
   }
   /** Lights the lamps that are on; a lamp that has just come on blinks a few times first. */
   set(on: Record<Lamp, boolean>) {
@@ -33,12 +33,12 @@ export class LampStrip {
   check(then: () => Record<Lamp, boolean>, ms = 1400) { this.set(Object.fromEntries(LAMPS.map(k => [k, true])) as Record<Lamp, boolean>); setTimeout(() => { this.shown = ''; this.set(then()); }, ms); }
 }
 
-/** Draws the lamps that are on into a strip of the car's own cluster: a black band with the lit symbols in a row. */
-export function drawLamps(g: CanvasRenderingContext2D, w: number, h: number, on: Record<Lamp, boolean>) {
+/** red: false in the dark half of the flash that red lamps make. Draws the lamps that are on into a strip of the car's own cluster: a black band with the lit symbols in a row. */
+export function drawLamps(g: CanvasRenderingContext2D, w: number, h: number, on: Record<Lamp, boolean>, red = true) {
   g.fillStyle = '#05070a'; g.fillRect(0, 0, w, h); const size = h * 0.8, gap = (w - size * LAMPS.length) / (LAMPS.length + 1);
   if (typeof Path2D === 'undefined') return;
   LAMPS.forEach((k, i) => {
-    if (!on[k]) return; const c = lampColour(k); g.save(); g.translate(gap + i * (size + gap), (h - size) / 2); g.scale(size / 24, size / 24);
+    if (!on[k] || (!red && LAMP_RED[k])) return; const c = lampColour(k); g.save(); g.translate(gap + i * (size + gap), (h - size) / 2); g.scale(size / 24, size / 24);
     g.strokeStyle = c; g.fillStyle = c; g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round'; g.shadowColor = c; g.shadowBlur = 6; g.stroke(new Path2D(SYMBOL[k].d));
     if (SYMBOL[k].text) { g.font = '700 6px Arial, sans-serif'; g.textAlign = 'center'; g.fillText(SYMBOL[k].text!, 12, 14.4); } g.restore();
   });

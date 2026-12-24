@@ -1,0 +1,50 @@
+import { DESIGNS, size, TAXI_COLOURS, type Design, type Group } from '../traffic/designs.ts';
+import { RIVALS } from '../traffic/rivals.ts';
+import { HIRE, SCHOOL } from '../traffic/services.ts';
+import { KINDS, RIDERS, type Kind, type Vehicle } from '../traffic/traffic.ts';
+import { TUNER, type VehicleSpec } from './spec.ts';
+
+/** The player's own car, with its own model, interior and crumple zones. Every other vehicle is drawn as traffic is. */
+export const OWN = 'aldis-own';
+export const KIND_NAMES: Record<Group | 'race' | 'taxi', string> = { saloon: 'Saloons', suv: 'SUVs', mpv: 'MPVs', van: 'Vans and pickups', lorry: 'Lorries', bus: 'Buses', moto: 'Motorcycles', cycle: 'Bicycles', pmd: 'E-scooters', race: 'Race cars', taxi: 'Taxis' };
+/** One vehicle in the garage. design is null for the player's own car. */
+export interface Ride { id: string; name: string; group: keyof typeof KIND_NAMES; design: Design | null; paint?: number; taxi?: boolean; top?: number }
+const design = (id: string) => DESIGNS.find(d => d.id === id)!;
+export const RIDES: Ride[] = [
+  { id: OWN, name: TUNER.name, group: 'saloon', design: null },
+  ...DESIGNS.map((d): Ride => ({ id: d.id, name: d.id === 'aldis' ? `${d.name} (standard)` : d.name, group: d.group, design: d })),
+  ...(['pryus', 'aldis', 'konna'] as const).map((id, k): Ride => ({ id: `taxi-${id}`, name: `${design(id).name} taxi`, group: 'taxi', design: design(id), taxi: true, paint: TAXI_COLOURS[k].hex })),
+  ...RIVALS.map((r): Ride => ({ id: r.design.id, name: `${r.design.name}, ${r.name}'s race car`, group: 'race', design: r.design, paint: r.paint, top: r.top * 1.15 })),
+];
+export const rideOf = (id: string) => RIDES.find(r => r.id === id) ?? RIDES[0];
+export const kindOf = (d: Design): Kind => d.group === 'moto' ? RIDERS.moto : d.group === 'cycle' ? RIDERS.cycle : d.group === 'pmd' ? RIDERS.pmd : KINDS.find(k => k.id === d.group)!;
+
+/** How each sort of vehicle goes: top speed (m/s), the pull in first gear (m/s2), grip, braking (m/s2), frontal drag area, and the height of its weight. Our own figures, chosen to feel right. */
+const WAYS: Record<Group, { top: number; pull: number; grip: number; stop: number; drag: number; cg: number; steer: number }> = {
+  saloon: { top: 52, pull: 5.5, grip: 1.05, stop: 11, drag: 0.72, cg: 0.47, steer: 0.58 }, suv: { top: 50, pull: 5.2, grip: 1, stop: 10.5, drag: 0.85, cg: 0.55, steer: 0.58 }, mpv: { top: 48, pull: 4.6, grip: 0.97, stop: 10, drag: 0.9, cg: 0.56, steer: 0.58 },
+  van: { top: 42, pull: 4, grip: 0.93, stop: 9.5, drag: 1.2, cg: 0.6, steer: 0.62 }, lorry: { top: 27, pull: 2.6, grip: 0.82, stop: 7.5, drag: 4.5, cg: 0.9, steer: 0.68 }, bus: { top: 26, pull: 2.4, grip: 0.82, stop: 7, drag: 4.8, cg: 0.95, steer: 0.72 },
+  moto: { top: 46, pull: 7, grip: 1.05, stop: 9.5, drag: 0.35, cg: 0.5, steer: 0.5 }, cycle: { top: 11, pull: 2.6, grip: 0.9, stop: 6, drag: 0.3, cg: 0.5, steer: 0.5 }, pmd: { top: 7, pull: 2.4, grip: 0.85, stop: 5.5, drag: 0.3, cg: 0.45, steer: 0.5 },
+};
+export const twoWheeled = (g: Group) => g === 'moto' || g === 'cycle' || g === 'pmd';
+/** Which engine sound: an electric or pedalled vehicle has none of ENGINES. */
+const engineOf = (d: Design, race: boolean) => race ? 'i4t' : d.power === 'ev' ? 'ev' : d.power === 'none' ? 'none' : d.group === 'lorry' || d.group === 'bus' ? 'diesel6' : 'i4';
+
+/** The driving figures of any vehicle, from its model's size and the sort of vehicle it is. */
+export function specOf(r: Ride): VehicleSpec {
+  const d = r.design; if (!d) return TUNER; const w = WAYS[d.group], b = d.body, { length, width, height } = size(d), kind = kindOf(d), race = r.group === 'race', two = twoWheeled(d.group);
+  const axles = 'axles' in b && Array.isArray(b.axles) ? b.axles as number[] : null, wheelbase = 'wb' in b && typeof b.wb === 'number' ? b.wb : axles ? axles[axles.length - 1] - axles[0] : length * 0.62;
+  const R = Math.max(0.24, Math.min(0.55, b.r)), mass = race ? 1200 : two ? kind.mass : Math.round(kind.mass * Math.max(0.6, Math.min(1.9, (length / kind.length) * (width / kind.width)))), diesel = d.group === 'lorry' || d.group === 'bus', redline = race ? 7600 : diesel ? 2800 : d.group === 'moto' ? 9500 : 6600, top = r.top ?? w.top, gears = TUNER.gears;
+  // Geared so that the redline in top is a little past the top speed, with as much torque as the pull in first gear needs.
+  const finalDrive = (redline * R) / (top * 1.06 * 9.5493 * gears[gears.length - 1]), pull = (race ? 8.4 : w.pull) * (d.power === 'ev' ? 1.2 : 1), torque = (mass * pull * R) / (gears[0] * finalDrive * TUNER.efficiency), k = redline / TUNER.redline, grip = race ? 1.2 : w.grip;
+  return { id: r.id, name: r.name, mass, wheelbase: Math.max(1.0, wheelbase), track: two ? 0.9 : width * 0.86, wheelRadius: R, cgHeight: w.cg, body: { width, height, length },
+    spring: (TUNER.spring / TUNER.mass) * mass, damper: (TUNER.damper / TUNER.mass) * mass, travel: TUNER.travel, gripFront: grip, gripRear: grip * 1.06, stiffness: 11,
+    torque: TUNER.torque.map(([rpm, t]): [number, number] => [rpm * k, (t / 400) * torque]), idle: diesel ? 600 : d.power === 'ev' || d.power === 'none' ? 0 : d.group === 'moto' ? 1300 : 800, redline, gears, reverse: 3.3, finalDrive, efficiency: TUNER.efficiency, driveRear: diesel || race || two ? 1 : 0.4,
+    brakeForce: mass * w.stop, brakeFront: 0.6, dragArea: w.drag, downforce: race ? 0.8 : 0.1, steerMax: w.steer, steerRate: diesel ? 2.4 : 3.2, stability: 0.6, engine: engineOf(d, race), shape: diesel || d.group === 'van' ? 'box' : two ? 'thin' : 'car' };
+}
+
+/** A vehicle for the fleet to draw where the player is, or in the garage: just enough of one, with the traffic's fields it never uses left out. */
+export function standIn(r: Ride): Vehicle {
+  const d = r.design!, s = size(d), bus = d.body.type === 'bus' ? d.body : null;
+  return { id: -7, kind: kindOf(d), model: d, tint: 0.31, paint: r.paint, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vz: 0, speed: 0, accel: 0, nod: 0, rolled: 0, braking: false, loose: false, hazard: false, signal: 0, lit: false, beams: false, length: s.length, width: s.width,
+    sign: bus ? (bus.school ? SCHOOL : bus.hire ? HIRE : 6) : undefined, ad: d.group === 'van' || d.group === 'lorry' ? 1 : undefined, taxi: r.taxi ? { paint: r.paint!, hired: false, stopAt: null, wait: 0 } : undefined } as unknown as Vehicle;
+}

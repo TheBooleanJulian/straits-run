@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { clamp, lerp } from '../roads/line.ts';
 import { GROUP } from '../roads/collision.ts';
+import { Breakdown } from './breakdown.ts';
 import { Damage, type Impact } from './damage.ts';
 import type { VehicleSpec } from './spec.ts';
 
@@ -26,16 +27,18 @@ export function rotate(q: { x: number; y: number; z: number; w: number }, v: V):
 /** Arcade-leaning car: a rigid body on four spring rays with a simple tyre model. Local axes: -z forward, +x right. */
 export class Car {
   readonly body: RAPIER.RigidBody;
-  readonly spec: VehicleSpec;
+  spec: VehicleSpec;
   readonly telemetry: Telemetry = { speed: 0, forward: 0, lateral: 0, rpm: 0, gear: 1, steer: 0, throttle: 0, brake: 0, slip: 0, grounded: 0, compression: [0, 0, 0, 0], skid: [0, 0, 0, 0], contacts: [null, null, null, null] };
   /** Hub positions in body space: front left, front right, rear left, rear right. */
-  readonly anchors: V[];
+  readonly anchors: V[] = [];
   private world: RAPIER.World;
   private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   private shiftWait = 0;
-  private yawInertia: number;
+  private yawInertia = 0;
   /** Dents and what they cost the car. */
   readonly damage = new Damage();
+  /** Whether the engine is running. main.ts steps it. */
+  readonly engine = new Breakdown();
   /** How wet the road is, 0 to 1: a soaked road has about a quarter less grip. */
   wet = 0;
   /** Off the road: grass gives a third less grip and holds the wheels back. */
@@ -46,30 +49,37 @@ export class Car {
 
   constructor(world: RAPIER.World, spec: VehicleSpec) {
     this.world = world; this.spec = spec;
-    const { width: w, length: l } = spec.body, m = spec.mass;
-    this.yawInertia = (m * (w * w + l * l)) / 12;
-    this.body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCanSleep(false).setCcdEnabled(true).setAngularDamping(0.4)
-      .setAdditionalMassProperties(m, { x: 0, y: 0, z: 0 }, { x: (m * (l * l + 1.4)) / 12, y: this.yawInertia, z: (m * (w * w + 1.4)) / 12 }, { x: 0, y: 0, z: 0, w: 1 }));
-    this.collider = this.shape([0, 0], [0, 0]);
-    const rest = (m * 9.81) / 4 / spec.spring, y = spec.wheelRadius - spec.cgHeight + spec.travel - rest;
-    this.anchors = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: (x * spec.track) / 2, y, z: (z * spec.wheelbase) / 2 }));
+    this.body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCanSleep(false).setCcdEnabled(true).setAngularDamping(0.4));
+    this.collider = this.shape([0, 0], [0, 0]); this.fit();
   }
+  /** Weight, wheels and outline from the figures in spec. */
+  private fit() {
+    const spec = this.spec, { width: w, length: l } = spec.body, m = spec.mass; this.yawInertia = (m * (w * w + l * l)) / 12;
+    this.body.setAdditionalMassProperties(m, { x: 0, y: 0, z: 0 }, { x: (m * (l * l + 1.4)) / 12, y: this.yawInertia, z: (m * (w * w + 1.4)) / 12 }, { x: 0, y: 0, z: 0, w: 1 }, true);
+    const rest = (m * 9.81) / 4 / spec.spring, y = spec.wheelRadius - spec.cgHeight + spec.travel - rest;
+    this.anchors.splice(0, 4, ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: (x * spec.track) / 2, y, z: (z * spec.wheelbase) / 2 })));
+  }
+  /** Becomes another vehicle, as new. Call between physics steps, and place() it afterwards. */
+  swap(spec: VehicleSpec) { this.spec = spec; this.damage.clear(); this.engine.clear(); this.telemetry.rpm = spec.idle; this.fit(); this.reshape([0, 0], [0, 0]); }
 
   /**
    * The outline that other things hit: a hull around the lower body, the bonnet and boot, and the glasshouse up to the roof, each end
    * pulled in by how far it is crushed (in metres), most on the side that took the knock (lean: -1 left to 1 right).
    */
   private shape(crush: number[], lean: number[]): RAPIER.Collider {
-    const { width: W, length: L } = this.spec.body, base = -this.spec.cgHeight, h = L / 2, pts: number[] = [];
-    const at = (x: number, y: number, z: number) => { let zz = z; for (const k of [0, 1]) { const end = k ? h - z : z + h; if (end > 1.05 || !crush[k]) continue; const side = Math.max(0.35, Math.min(1.65, 1 + lean[k] * Math.sign(x) * 0.65)), give = crush[k] * side * (1 - end / 1.05) ** 0.6; zz += k ? -give : give; } pts.push(x, base + y, zz); };
+    const { width: W, length: L, height: H } = this.spec.body, base = -this.spec.cgHeight, h = L / 2, pts: number[] = [], sort = this.spec.shape;
+    const make = (desc: RAPIER.ColliderDesc) => this.world.createCollider(desc.setDensity(0).setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.05), this.body);
+    if (sort === 'box' || sort === 'thin') { const low = 0.28, l = Math.max(L * 0.6, L - crush[0] - crush[1]) / 2, w = Math.max(0.12, W / 2 - 0.1), t = Math.max(0.1, (H - low) / 2 - 0.1); return make(RAPIER.ColliderDesc.roundCuboid(w, t, l - 0.1, 0.1).setTranslation(0, base + low + t + 0.1, (crush[0] - crush[1]) / 2)); }
+    const up = sort ? H / 1.42 : 1, wide = sort ? W / 1.8 : 1, long = sort ? L / 4.6 : 1; // the player's own car is the pattern; others are stretched to their size
+    const at = (x: number, y: number, z: number) => { let zz = z; for (const k of [0, 1]) { const end = k ? h - z : z + h; if (end > 1.05 || !crush[k]) continue; const side = Math.max(0.35, Math.min(1.65, 1 + lean[k] * Math.sign(x) * 0.65)), give = crush[k] * side * (1 - end / 1.05) ** 0.6; zz += k ? -give : give; } pts.push(x, base + (y > 0.5 ? y * up : y), zz); };
     for (const s of [-1, 1]) {
       const x = s * (W / 2 - 0.02);
-      at(x * 0.93, 0.22, -h); at(x * 0.93, 0.7, -h); at(x, 0.24, -h + 0.25); at(x, 0.86, -h + 0.4); at(x, 0.95, -0.98); // nose, bumper and bonnet
+      at(x * 0.93, 0.22, -h); at(x * 0.93, 0.7, -h); at(x, 0.24, -h + 0.25); at(x, 0.86, -h + 0.4); at(x, 0.95, -0.98 * long); // nose, bumper and bonnet
       at(x, 0.24, h - 0.3); at(x, 0.98, h - 0.35); at(x * 0.93, 0.3, h); at(x * 0.93, 0.92, h); // tail and boot
-      at(s * 0.62, 1.42, -0.12); at(s * 0.6, 1.41, 0.66); at(s * 0.66, 1.05, 1.42); // roof and the foot of the rear screen
+      at(s * 0.62 * wide, 1.42, -0.12 * long); at(s * 0.6 * wide, 1.41, 0.66 * long); at(s * 0.66 * wide, 1.05, 1.42 * long); // roof and the foot of the rear screen
     }
     const desc = RAPIER.ColliderDesc.roundConvexHull(new Float32Array(pts), 0.04) ?? RAPIER.ColliderDesc.roundCuboid(W / 2 - 0.12, 0.21, h - 0.12, 0.12).setTranslation(0, base + 0.5, 0);
-    return this.world.createCollider(desc.setDensity(0).setCollisionGroups(GROUP.car).setFriction(0.3).setRestitution(0.05), this.body);
+    return make(desc);
   }
   /** Fits the collision shape to the crumple zones. Call between physics steps. */
   reshape(crush: readonly number[], lean: readonly number[]) { this.world.removeCollider(this.collider, false); this.collider = this.shape([...crush], [...lean]); }
@@ -94,6 +104,7 @@ export class Car {
     const sp = this.spec, t = this.telemetry, ratio = (g: number) => (g < 0 ? sp.reverse : sp.gears[g - 1]) * sp.finalDrive;
     const rpmIn = (g: number) => (Math.abs(forward) / sp.wheelRadius) * ratio(g) * 9.5493;
     this.shiftWait -= dt;
+    if (this.engine.stalled) { t.rpm = lerp(t.rpm, this.engine.cranking ? 260 : 0, 1 - Math.exp(-dt * (this.engine.cranking ? 12 : 2.2))); return 0; } // no drive and no engine braking: it coasts
     if (t.gear > 0 && this.shiftWait <= 0) {
       if (t.gear < sp.gears.length && rpmIn(t.gear) > sp.redline * lerp(0.55, 0.96, throttle)) { t.gear++; this.shiftWait = 0.35; }
       else if (t.gear > 1 && rpmIn(t.gear - 1) < sp.redline * lerp(0.36, 0.82, throttle)) { t.gear--; this.shiftWait = 0.35; }
@@ -101,7 +112,7 @@ export class Car {
     const rpm = Math.max(sp.idle, rpmIn(t.gear));
     // Pulling away, the clutch slips: the engine revs freely and the wheels catch up. Only the needle and the sound follow
     // this; the pull still comes from `slipping`, so a full-throttle start is no more likely to spin the car.
-    const low = t.gear === 1 || t.gear < 0, caught = Math.min(1, rpm / sp.redline) ** 2.4, slipping = Math.max(rpm, low ? sp.idle + throttle * 2400 : 0);
+    const low = t.gear === 1 || t.gear < 0, caught = Math.min(1, rpm / sp.redline) ** 2.4, slipping = Math.max(rpm, low ? sp.idle + throttle * (sp.redline / 3) : 0);
     const shown = Math.max(slipping, low ? lerp(sp.idle + throttle * (sp.redline * 0.98 - sp.idle), rpm, caught) : 0);
     t.rpm = lerp(t.rpm, Math.min(shown, sp.redline), 1 - Math.exp(-dt * (low && t.rpm < shown ? 9 : 14)));
     if (rpm > sp.redline) return 0;

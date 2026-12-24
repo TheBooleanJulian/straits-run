@@ -16,14 +16,14 @@ export class RoadWorld {
   readonly group = new THREE.Group();
   private refs: ChunkRef[];
   private live = new Map<ChunkRef, Live>();
-  private mats: { road: THREE.Material; solid: THREE.Material; glow: THREE.Material; paint: THREE.Material; fence: THREE.Material };
+  private mats: { road: THREE.Material; solid: THREE.Material; glow: THREE.Material; lit: THREE.Material; metal: THREE.Material; paint: THREE.Material; fence: THREE.Material };
   private net: Network;
   private physics: RAPIER.World;
   shadows = false;
 
   constructor(net: Network, physics: RAPIER.World) {
     this.net = net; this.physics = physics; this.refs = chunksOf(net.strips);
-    this.mats = { road: roadMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }), paint: matt({ color: 0xc4c4bc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), fence: fenceMaterial(accent()) };
+    this.mats = { road: roadMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }), lit: new THREE.MeshBasicMaterial({ vertexColors: true, fog: true, side: THREE.DoubleSide }), metal: matt({ vertexColors: true, side: THREE.DoubleSide }, 0.62, 0.25), paint: matt({ color: 0xc4c4bc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), fence: fenceMaterial(accent()) };
   }
   get count() { return this.live.size; }
 
@@ -53,11 +53,11 @@ export class RoadWorld {
         g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nor, 3));
         if (mat === this.mats.fence) g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2));
         if (road) { g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2)); g.setAttribute('road', new THREE.Float32BufferAttribute(m.extra, 4)); g.setAttribute('mark', new THREE.Float32BufferAttribute(m.mark, 2)); }
-        else if (mat !== this.mats.fence) g.setAttribute('color', new THREE.Float32BufferAttribute(m.extra.flatMap(t => [t * 0.98, t * 0.97, t * 0.93]), 3));
+        else if (mat !== this.mats.fence) g.setAttribute('color', new THREE.Float32BufferAttribute(mat === this.mats.lit ? m.extra : m.extra.flatMap(t => mat === this.mats.metal ? [t * 0.5, t * 0.52, t * 0.54] : [t * 0.98, t * 0.97, t * 0.93]), 3));
         g.setIndex(m.idx);
-        const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = mat !== this.mats.fence; if (mat === this.mats.fence) mesh.renderOrder = 2; mesh.castShadow = mat === this.mats.solid; mesh.matrixAutoUpdate = false; group.add(mesh);
+        const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = mat !== this.mats.fence; if (mat === this.mats.fence) mesh.renderOrder = 2; mesh.castShadow = mat === this.mats.solid || mat === this.mats.metal; mesh.matrixAutoUpdate = false; group.add(mesh);
       };
-      add(data.road, this.mats.road, true); add(data.solid, this.mats.solid); add(data.glow, this.mats.glow); add(data.paint, this.mats.paint); add(data.fence, this.mats.fence);
+      add(data.road, this.mats.road, true); add(data.solid, this.mats.solid); add(data.glow, this.mats.glow); add(data.lit, this.mats.lit); add(data.metal, this.mats.metal); add(data.paint, this.mats.paint); add(data.fence, this.mats.fence);
       this.group.add(group); l = { group, body: null }; this.live.set(ref, l);
     }
     if (solid && !l.body) l.body = addChunkColliders(this.physics, data);

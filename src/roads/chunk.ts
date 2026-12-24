@@ -1,13 +1,13 @@
 import { FLAG } from '../game/netfile.ts';
 import { GRASS } from './land.ts';
 import { lerp } from './line.ts';
-import { headroom, LANE, MARGIN, type Strip, type StripIndex } from './strip.ts';
+import { headroom, LANE, MARGIN, SHOULDER, type Strip, type StripIndex } from './strip.ts';
 
 export interface Mesh { pos: number[]; nor: number[]; idx: number[]; uv: number[]; extra: number[]; mark: number[] }
 export interface ChunkRef { strip: Strip; from: number; to: number; x: number; z: number; radius: number }
 /** Plain arrays, relative to the chunk's origin, so both the renderer and headless tests can use them. */
 /** fence: the glowing screen where the drivable area ends, with uv in metres across and 0 to 1 up. */
-export interface ChunkData { ref: ChunkRef; road: Mesh; solid: Mesh; glow: Mesh; paint: Mesh; fence: Mesh; floor: { v: number[]; i: number[] }; walls: { v: number[]; i: number[] } }
+export interface ChunkData { ref: ChunkRef; road: Mesh; solid: Mesh; glow: Mesh; /** Coloured lights: lane signals and exit signs in tunnels, with a colour per point in `extra`. */ lit: Mesh; /** Guardrails, fans and other bare metal. */ metal: Mesh; paint: Mesh; fence: Mesh; floor: { v: number[]; i: number[] }; walls: { v: number[]; i: number[] } }
 
 const SAMPLES = 40, FENCE_H = 2.2, WALL_H = 0.95, WALL_T = 0.35, DECK = 1.2, TUNNEL_H = 5.6, BLOCK_H = 3.2;
 export const FLYOVER = 3.2; // decks above this stand on piers; lower ones sit on an embankment
@@ -38,9 +38,15 @@ function quad(m: Mesh, a: V, b: V, c: V, d: V, tone: number) {
   m.idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
 }
 
+/** Metres apart, along a tunnel: jet fans, lane signals, and the exit signs with their cabinets on the left wall. */
+export const FANS = 72, SIGNALS = 160, EXITS = 96;
+/** A guardrail's profile, from its foot up: how far out from the road (m) and how high. Two waves, as on real W-beam rails. */
+const BEAM: [number, number][] = [[0.13, 0.42], [0.05, 0.46], [0.05, 0.51], [0.14, 0.56], [0.14, 0.6], [0.05, 0.65], [0.05, 0.7], [0.13, 0.74]];
+type RGB = [number, number, number];
+
 export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
   const { strip: st, from, to } = ref;
-  const road = mesh(), solid = mesh(), glow = mesh(), paint = mesh(), fence = mesh(), floor = { v: [] as number[], i: [] as number[] }, walls = { v: [] as number[], i: [] as number[] };
+  const road = mesh(), solid = mesh(), glow = mesh(), lit = mesh(), metal = mesh(), paint = mesh(), fence = mesh(), floor = { v: [] as number[], i: [] as number[] }, walls = { v: [] as number[], i: [] as number[] };
   /** Point at sample i, `right` metres right of centre and `up` metres above the surface. */
   const at = (i: number, right: number, up: number): V => { const x = st.x[i] - st.tz[i] * right, z = st.z[i] + st.tx[i] * right; return [x - ref.x, st.up[i] + st.land.at(x, z) + up, z - ref.z]; };
 
@@ -70,12 +76,25 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
       const bit = side < 0 ? FLAG.wallL : FLAG.wallR, need = either & bit;
       // Order corners so each face looks the right way on either side of the road.
       const face = (a: V, b: V, c: V, d: V, tone: number, m = solid) => side < 0 ? quad(m, b, a, d, c, tone) : quad(m, a, b, c, d, tone);
-      if (need) {
+      // On the ground a steel guardrail does; walls of concrete are for bridges, cuttings and tunnels.
+      const rail = need && !tunnel && !high && Math.min(st.up[i], st.up[j]) > 0.75 && Math.max(st.up[i], st.up[j]) <= FLYOVER;
+      if (rail) {
+        const [u0, u1] = reach(i, j, side, bit), r0 = lerp(st.half[i], st.half[j], u0), r1 = lerp(st.half[i], st.half[j], u1), p = (u: number, r: number, out: number, up: number) => along(i, u, (r + out) * side, up);
+        for (let q = 1; q < BEAM.length; q++) { const [o0, h0] = BEAM[q - 1], [o1, h1] = BEAM[q]; face(p(u1, r1, o0, h0), p(u0, r0, o0, h0), p(u0, r0, o1, h1), p(u1, r1, o1, h1), 0.86, metal); }
+        const w = 0.05 / Math.max(1, st.s[j] - st.s[i]); for (const u of [u0 + 0.02, (u0 + u1) / 2]) { const r = lerp(st.half[i], st.half[j], u), a = p(u - w, r, 0.17, -0.5), b = p(u + w, r, 0.17, -0.5), c = p(u + w, r, 0.17, 0.72), d = p(u - w, r, 0.17, 0.72), e = p(u - w, r, 0.3, -0.5), f = p(u - w, r, 0.3, 0.72); face(b, a, d, c, 0.6, metal); quad(metal, a, e, f, d, 0.5); quad(metal, e, a, d, f, 0.5); }
+        const k = walls.v.length / 3, hi = r0 * side, hj = r1 * side; walls.v.push(...along(i, u1, hj, -0.4), ...along(i, u0, hi, -0.4), ...along(i, u0, hi, BLOCK_H), ...along(i, u1, hj, BLOCK_H)); walls.i.push(...(side < 0 ? [k + 1, k, k + 3, k + 1, k + 3, k + 2] : [k, k + 1, k + 2, k, k + 2, k + 3]));
+      } else if (need) {
         // Where the barrier ends because another road begins beside this one, it stops where that road's surface does, not a sample later inside its lanes.
         const [u0, u1] = reach(i, j, side, bit), p0 = (right: number, up: number) => along(i, u0, right, up), p1 = (right: number, up: number) => along(i, u1, right, up);
         const hi = lerp(st.half[i], st.half[j], u0) * side, hj = lerp(st.half[i], st.half[j], u1) * side;
         const lid = !tunnel && Math.min(st.up[i], st.up[j]) < 0 ? Math.min(headroom(index, st, i, st.half[i] * side), headroom(index, st, j, st.half[j] * side)) - 0.4 : Infinity, lip = (u: number) => tunnel ? TUNNEL_H : Math.min(lid, Math.max(WALL_H, GRASS + 0.9 - lerp(st.up[i], st.up[j], u))), top = lip(u0), topJ = lip(u1), t = WALL_T * side; // below ground the wall holds back the earth
-        face(p1(hj, -0.05), p0(hi, -0.05), p0(hi, top), p1(hj, topJ), tunnel ? 0.8 : 0.72);
+        if (tunnel) { // a dark kerb, pale enamel panels with a coloured line along the top, and bare concrete above
+          face(p1(hj, -0.05), p0(hi, -0.05), p0(hi, 0.85), p1(hj, 0.85), 0.42); face(p1(hj, 0.85), p0(hi, 0.85), p0(hi, 3.3), p1(hj, 3.3), i % 2 ? 0.98 : 0.92); face(p1(hj, 3.5), p0(hi, 3.5), p0(hi, top), p1(hj, topJ), 0.4);
+          const line = (a: V, b: V, c: V, d: V, col: RGB) => { const m = lit.pos.length; face(a, b, c, d, 0, lit); lit.extra.splice(lit.extra.length - 4, 4); for (let q = m; q < lit.pos.length; q += 3) lit.extra.push(...col); }; line(p1(hj, 3.3), p0(hi, 3.3), p0(hi, 3.5), p1(hj, 3.5), [0.02, 0.2, 0.42]);
+          // Cable tray and pipes high on the wall.
+          face(p1(hj - 0.28 * side, 4.35), p0(hi - 0.28 * side, 4.35), p0(hi - 0.28 * side, 4.5), p1(hj - 0.28 * side, 4.5), 0.5, metal); quad(metal, ...(side < 0 ? [p0(hi, 4.35), p1(hj, 4.35), p1(hj - 0.28 * side, 4.35), p0(hi - 0.28 * side, 4.35)] : [p1(hj, 4.35), p0(hi, 4.35), p0(hi - 0.28 * side, 4.35), p1(hj - 0.28 * side, 4.35)]) as [V, V, V, V], 0.35);
+          if (side < 0 && Math.floor(st.s[i] / EXITS) !== Math.floor(st.s[j] / EXITS)) { const inn = hi + 0.06; quad(solid, along(i, 0.2, inn, 0.9), along(i, 0.48, inn, 0.9), along(i, 0.48, inn, 2.05), along(i, 0.2, inn, 2.05), 0.3); line(along(i, 0.9, inn, 2.5), along(i, 0.55, inn, 2.5), along(i, 0.55, inn, 3.0), along(i, 0.9, inn, 3.0), [0.04, 0.85, 0.3]); line(along(i, 0.46, inn, 1.0), along(i, 0.22, inn, 1.0), along(i, 0.22, inn, 1.4), along(i, 0.46, inn, 1.4), [0.75, 0.06, 0.05]); }
+        } else face(p1(hj, -0.05), p0(hi, -0.05), p0(hi, top), p1(hj, topJ), 0.72);
         if (!tunnel) {
           face(p1(hj, topJ), p0(hi, top), p0(hi + t, top), p1(hj + t, topJ), 0.85);
           face(p0(hi + t, -0.05), p1(hj + t, -0.05), p1(hj + t, topJ), p0(hi + t, top), 0.6);
@@ -88,7 +107,7 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
       }
       const hi = st.half[i] * side, hj = st.half[j] * side;
       const out = WALL_T * side, drop = high ? DECK : Math.max(0.3, st.up[i] + 0.3), dropJ = high ? DECK : Math.max(0.3, st.up[j] + 0.3);
-      if (need || high) face(at(i, hi + out, -drop), at(j, hj + out, -dropJ), at(j, hj + out, 0), at(i, hi + out, 0), high ? 0.62 : 0.4);
+      if (rail) face(at(i, hi + out * 1.6, -drop), at(j, hj + out * 1.6, -dropJ), at(j, hj, 0), at(i, hi, 0), 0.36); else if (need || high) face(at(i, hi + out, -drop), at(j, hj + out, -dropJ), at(j, hj + out, 0), at(i, hi + out, 0), high ? 0.62 : 0.4);
       if (tunnel) face(at(i, hi + out, -drop), at(j, hj + out, -dropJ), at(j, hj + out, TUNNEL_H + 0.8), at(i, hi + out, TUNNEL_H + 0.8), 0.45);
     }
     const h = st.half[i], g = st.half[j];
@@ -102,9 +121,20 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
     }
     if (tunnel) {
       const T = TUNNEL_H;
-      quad(solid, at(i, h, T), at(i, -h, T), at(j, -g, T), at(j, g, T), 0.5);
+      quad(solid, at(i, h, T), at(i, -h, T), at(j, -g, T), at(j, g, T), 0.24);
       quad(solid, at(i, -h - 0.4, T + 0.8), at(i, h + 0.4, T + 0.8), at(j, g + 0.4, T + 0.8), at(j, -g - 0.4, T + 0.8), 0.45);
-      if (i % 3 === 0) for (const u of [-h * 0.55, h * 0.55]) quad(glow, at(i, u + 0.18, T - 0.06), at(i, u - 0.18, T - 0.06), at(j, u - 0.18, T - 0.06), at(j, u + 0.18, T - 0.06), 1);
+      // Lights in two rows, jet fans in pairs between them, and a signal over every lane.
+      if (i % 3 !== 2) for (const u of [-h * 0.62, h * 0.62]) quad(glow, along(i, 0.06, u + 0.16, T - 0.1), along(i, 0.06, u - 0.16, T - 0.1), along(i, 0.94, u - 0.16, T - 0.1), along(i, 0.94, u + 0.16, T - 0.1), 1);
+      const lanes = Math.max(1, Math.floor((2 * h - SHOULDER - MARGIN) / LANE + 0.12));
+      if (Math.floor(st.s[i] / FANS) !== Math.floor(st.s[j] / FANS)) for (const u of h > 6 ? [-h * 0.24, h * 0.24] : [0]) { // a drum hung from the roof, darker inside
+        const R = 0.52, y = T - 0.72, N = 14, ring = (f: number, r: number, k: number): V => along(i, f, u + Math.cos((k / N) * 2 * Math.PI) * r, y + Math.sin((k / N) * 2 * Math.PI) * r);
+        for (let k = 0; k < N; k++) { const tone = 0.62 + 0.25 * Math.sin((k / N) * 2 * Math.PI); quad(metal, ring(0.02, R, k), ring(0.02, R, k + 1), ring(0.98, R, k + 1), ring(0.98, R, k), tone); quad(metal, ring(0.02, R, k + 1), ring(0.02, R, k), ring(0.02, R * 0.84, k), ring(0.02, R * 0.84, k + 1), 0.95); quad(metal, ring(0.98, R, k), ring(0.98, R, k + 1), ring(0.98, R * 0.84, k + 1), ring(0.98, R * 0.84, k), 0.95);
+          for (const [f, flip] of [[0.1, 0], [0.9, 1]]) { const a = ring(f, R * 0.84, k), b = ring(f, R * 0.84, k + 1), c = along(i, f, u, y), dark = k % 2 ? 0.05 : 0.22; if (flip) quad(metal, a, b, c, c, dark); else quad(metal, b, a, c, c, dark); } }
+        for (const f of [0.2, 0.8]) for (const s of [-1, 1]) { const x = u + s * R * 0.6, w = 0.012; quad(metal, along(i, f - w, x, y + 0.3), along(i, f + w, x, y + 0.3), along(i, f + w, x, T), along(i, f - w, x, T), 0.5); quad(metal, along(i, f + w, x, y + 0.3), along(i, f - w, x, y + 0.3), along(i, f - w, x, T), along(i, f + w, x, T), 0.5); } }
+      if (Math.floor((st.s[i] + 40) / SIGNALS) !== Math.floor((st.s[j] + 40) / SIGNALS)) for (let k = 0; k < lanes; k++) { const mid = h - MARGIN - (k + 0.5) * LANE, y = T - 0.75, box = (x0: number, x1: number, y0: number, y1: number, f: number): [V, V, V, V] => [along(i, f, mid + x0, y + y0), along(i, f, mid + x1, y + y0), along(i, f, mid + x1, y + y1), along(i, f, mid + x0, y + y1)];
+        quad(solid, ...box(-0.42, 0.42, -0.42, 0.42, 0.5), 0.04); { const b = box(-0.42, 0.42, -0.42, 0.42, 0.53); quad(solid, b[1], b[0], b[3], b[2], 0.08); } for (const s of [-0.3, 0.3]) quad(metal, ...box(s - 0.03, s + 0.03, 0.42, 0.75, 0.51), 0.5);
+        // The arrow that says this lane is open: a stem and a point, facing the traffic.
+        const from0 = lit.pos.length; quad(lit, ...box(-0.06, 0.06, -0.05, 0.3, 0.49), 0); const tip = box(-0.24, 0.24, -0.05, -0.05, 0.49), low = along(i, 0.49, mid, y - 0.32); quad(lit, low, tip[1], tip[0], tip[0], 0); lit.extra.length -= 8; for (let q = from0; q < lit.pos.length; q += 3) lit.extra.push(0.12, 2.2, 0.5); }
       for (const flip of [false, true]) if (!roofed(flip ? i + 1 : i - 1) && i > 0 && j < st.n - 1) { // portal headwall
         const p = flip ? j : i, w = st.half[p] + 0.4, q: [V, V, V, V] = [at(p, -w, T), at(p, w, T), at(p, w, T + 0.8), at(p, -w, T + 0.8)];
         if (flip) quad(solid, q[1], q[0], q[3], q[2], 0.75); else quad(solid, q[0], q[1], q[2], q[3], 0.75);
@@ -125,5 +155,5 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
       const q = fence.pos.length / 3, nx = st.tx[w], nz = st.tz[w]; for (const [p, u, v] of [[at(w, r, 0), r, 0], [at(w, e, 0), e, 0], [at(w, e, FENCE_H), e, 1], [at(w, r, FENCE_H), r, 1]] as [V, number, number][]) { fence.pos.push(...p); fence.nor.push(-nx, 0, -nz); fence.uv.push(u, v); }
       fence.idx.push(q, q + 1, q + 2, q, q + 2, q + 3); }
   }
-  return { ref, road, solid, glow, paint, fence, floor, walls };
+  return { ref, road, solid, glow, lit, metal, paint, fence, floor, walls };
 }
