@@ -49,7 +49,7 @@ const credits = (src: { attributionUrl: string; provider: string; licenceUrl: st
 
 /** Which build this is, on the start screen and in the pause menu, so it is easy to tell whether the newest version is live. */
 function version() {
-  const when = new Date(__BUILD__.time), text = `Version ${__BUILD__.commit}, built ${Number.isNaN(when.getTime()) ? __BUILD__.time : when.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+  const when = new Date(__BUILD__.time), text = `Version ${__BUILD__.release} (${__BUILD__.commit}), built ${Number.isNaN(when.getTime()) ? __BUILD__.time : when.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
   for (const p of document.querySelectorAll<HTMLElement>('[data-version]')) p.textContent = text;
 }
 version();
