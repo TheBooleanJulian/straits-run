@@ -14,6 +14,9 @@ export interface Span { kind: BridgeLine['kind']; w: number; deck: number; groun
 export const CLEAR: Record<BridgeLine['kind'], number> = { foot: 5.8, road: 6.2, rail: 6.8 };
 const STEP = 2;
 
+/** The file holds true map positions; the road network is moved so its start is near zero (net.shift), and the bridges must move with it. */
+export const placed = (net: Network, lines: BridgeLine[]): BridgeLine[] => lines.map(b => ({ ...b, pts: b.pts.map(([x, z]) => [x - net.shift[0], z - net.shift[1]] as [number, number]) }));
+
 /** Where each bridge crosses an expressway or slip road, and how it must stand there. A bridge already in the road network is left out. */
 export function planBridges(net: Network, lines: BridgeLine[]): Span[] {
   const spans: Span[] = [];
@@ -66,6 +69,6 @@ export class Bridges {
   }
   /** Fetches the bridges file; before npm run import:bridges has made one, there are simply no bridges. */
   static async load(url: string, net: Network): Promise<Bridges> {
-    try { const r = await fetch(url); if (!r.ok) return new Bridges(net, []); const d = await r.json() as { bridges: BridgeLine[] }; return new Bridges(net, d.bridges ?? []); } catch { return new Bridges(net, []); }
+    try { const r = await fetch(url); if (!r.ok) return new Bridges(net, []); const d = await r.json() as { bridges: BridgeLine[] }; return new Bridges(net, placed(net, d.bridges ?? [])); } catch { return new Bridges(net, []); }
   }
 }

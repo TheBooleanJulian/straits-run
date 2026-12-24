@@ -11,6 +11,13 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Overhead bridges, 2026-12-24 (not released)
+
+- [x] Map file fetched, and bridges now line up with the roads (they ignored `net.shift` before).
+- [ ] 168 of 430 crossings put a pier in a lane or slip road (`node --experimental-strip-types tools/check-bridges.ts`).
+- [ ] Join the pieces of one footbridge: each piece now gets its own stair towers.
+- [ ] Leave out bridges the road network already draws, such as flyovers mapped twice, and anything planned from a tunnel's level.
+
 ## Main menu, 2026-12-24
 
 - [x] First version: Drive, Race, Settings, Controls and About, with the start place and time of day.
