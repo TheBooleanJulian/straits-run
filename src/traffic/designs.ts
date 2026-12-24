@@ -1,4 +1,4 @@
-import type { Body, Panel, Tone } from './bodies.ts';
+import type { Body, Panel, Tone, TrailerBody } from './bodies.ts';
 
 /**
  * The traffic line-up: ten of the most common vehicles on Singapore's roads in each group, drawn as close look-alikes under made-up
@@ -9,10 +9,14 @@ import type { Body, Panel, Tone } from './bodies.ts';
  * sellers named by the importers, and the public bus fleet lists. LTA does not count cars model by model, so `weight` (how often a
  * model turns up within its group) is our own estimate, not a statistic.
  */
-export type Group = 'saloon' | 'suv' | 'mpv' | 'van' | 'lorry' | 'bus';
+export type Group = 'saloon' | 'suv' | 'mpv' | 'van' | 'lorry' | 'bus' | Riders;
+/** Two-wheelers, which have their own traffic rules (RIDERS in traffic.ts): motorcycles anywhere, bicycles and e-scooters on town roads only. */
+export type Riders = 'moto' | 'cycle' | 'pmd';
 /** What makes it go, for the sound of passing traffic. A hybrid runs on electric power at low speed. */
-export type Power = 'petrol' | 'hybrid' | 'ev' | 'diesel';
-export interface Design { id: string; name: string; group: Group; power: Power; weight: number; tints?: number[]; body: Body }
+export type Power = 'petrol' | 'hybrid' | 'ev' | 'diesel' | 'none';
+export interface Design { id: string; name: string; group: Group; power: Power; weight: number; tints?: number[]; body: Body;
+  /** A prime mover pulls a semi-trailer that bends behind it (TRAILERS). */
+  trailer?: 20 | 40 }
 
 const P = (x0: number, x1: number, y0: number, y1: number, c: Tone, d?: number): Panel => ({ x: [x0, x1], y: [y0, y1], c, d });
 /** A panel across the middle, w either side of the centre line. */
@@ -308,13 +312,13 @@ export const DESIGNS: Design[] = [
     cab: { L: 1.85, W: 2.3, H: 2.55, screen: 1.65, slope: 0.2 },
     front: [P(0.78, 1.1, 1.1, 1.36, 'head'), M(0.72, 1.15, 1.55, 'black'), M(0.7, 1.3, 1.33, 'chrome', 0.02), M(0.7, 1.45, 1.48, 'chrome', 0.02), M(1.12, 0.6, 0.86, 'dark'), M(0.26, 0.86, 0.98, 'plate', 0.03)],
     rear: [P(0.9, 1.15, 0.72, 0.86, 'tail'), M(0.26, 0.72, 0.84, 'plate')] } },
-  // Scania P/G-series prime mover with a 20-foot container
-  { id: 'skania', name: 'Skania G-Serie', group: 'lorry', power: 'diesel', weight: 0.5, tints: [0xeeeeea, 0xc8202a, 0x2a4f8a, 0x1a1c1f], body: { type: 'lorry', L: 12.2, W: 2.5, r: 0.52, axles: [1.4, 5.0, 9.6, 10.9], load: 'container', loadH: 2.59, loadTone: 0xc8622a,
+  // Scania P/G-series prime mover, pulling a 40-foot container on a semi-trailer that bends behind it
+  { id: 'skania', name: 'Skania G-Serie', group: 'lorry', power: 'diesel', weight: 0.5, trailer: 40, tints: [0xeeeeea, 0xc8202a, 0x2a4f8a, 0x1a1c1f], body: { type: 'lorry', L: 6.1, W: 2.5, r: 0.52, axles: [1.4, 5.0], load: 'fifth', loadH: 0, loadTone: 0x1a1c1f,
     cab: { L: 2.2, W: 2.5, H: 3.0, screen: 1.95, slope: 0.12, pod: 0.35, round: 0.06 },
     front: [M(0.95, 1.35, 1.9, 'black'), M(0.92, 1.5, 1.53, 'grey', 0.02), M(0.92, 1.65, 1.68, 'grey', 0.02), M(0.92, 1.8, 1.83, 'grey', 0.02), P(0.85, 1.22, 0.82, 1.02, 'head'), M(1.24, 0.6, 0.9, 'dark'), M(0.26, 0.9, 1.02, 'plate', 0.03)],
     rear: [P(0.95, 1.2, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
-  // Volvo FM prime mover with a 20-foot container
-  { id: 'volvoe', name: 'Volvoe FN', group: 'lorry', power: 'diesel', weight: 0.4, tints: [0xeeeeea, 0x2a4f8a, 0x8a8f94], body: { type: 'lorry', L: 12.2, W: 2.5, r: 0.52, axles: [1.4, 5.0, 9.6, 10.9], load: 'container', loadH: 2.59, loadTone: 0x8c2a28,
+  // Volvo FM prime mover, pulling a 20-foot container on a semi-trailer
+  { id: 'volvoe', name: 'Volvoe FN', group: 'lorry', power: 'diesel', weight: 0.4, trailer: 20, tints: [0xeeeeea, 0x2a4f8a, 0x8a8f94], body: { type: 'lorry', L: 6.1, W: 2.5, r: 0.52, axles: [1.4, 5.0], load: 'fifth', loadH: 0, loadTone: 0x1a1c1f,
     cab: { L: 2.2, W: 2.5, H: 2.95, screen: 1.9, slope: 0.14, pod: 0.3, round: 0.07 },
     front: [M(0.9, 1.3, 1.85, 'black'), M(0.88, 1.55, 1.6, 'chrome', 0.02), P(0.8, 1.22, 0.85, 1.15, 'head'), M(1.24, 0.6, 0.85, 'dark'), M(0.26, 0.9, 1.02, 'plate', 0.03)],
     rear: [P(0.95, 1.2, 0.66, 0.78, 'tail'), M(0.26, 0.66, 0.78, 'plate')] } },
@@ -355,12 +359,53 @@ export const DESIGNS: Design[] = [
   // Yutong ZK6122 coach: high floor and tinted glass
   { id: 'zk6122', name: 'Yootong ZK6122', group: 'bus', power: 'diesel', weight: 0.9, tints: WHITES, body: { type: 'bus', L: 12.0, W: 2.55, H: 3.7, r: 0.5, axles: [2.75, 9.0], decks: 1, coach: true, rake: 0.3, round: 0.12, doors: [[0.6, 1.6], [6.0, 6.9]], band: 0x4a5c80,
     front: [P(0.7, 1.18, 0.62, 0.86, 'head'), M(0.6, 0.7, 0.95, 'black'), M(1.22, 0.32, 0.55, 'grey'), M(0.26, 0.4, 0.52, 'plate', 0.03)], rear: [P(1.0, 1.2, 0.8, 1.8, 'tail'), M(0.9, 2.0, 3.3, 'glass'), M(0.26, 0.5, 0.62, 'plate')] } },
+  // ---------- Two-wheelers ----------
+  // Motorcycles are about one vehicle in seven in Singapore (LTA, 2025). Bicycles and e-scooters only ride on town roads in the game.
+  // Honda CB400 Super Four: the commonest big bike here
+  { id: 'cbfour', name: 'Honta CB-Fore 400', group: 'moto', power: 'petrol', weight: 1.4, tints: [0xb02a2a, 0xe8e9e8, 0x1a1c1f, 0x2f62a8], body: { type: 'rider', style: 'naked', L: 2.08, W: 0.76, H: 1.65, wb: 1.41, r: 0.31, seat: 0.78 } },
+  // Yamaha Y15ZR: the underbone moped, often with a food delivery box
+  { id: 'y15', name: 'Yamahar Y-15ZX', group: 'moto', power: 'petrol', weight: 1.2, tints: [0x2f62a8, 0x1a1c1f, 0xe8e9e8], body: { type: 'rider', style: 'moped', L: 1.94, W: 0.7, H: 1.67, wb: 1.24, r: 0.29, seat: 0.78, box: 0xd8417a } },
+  { id: 'wayve', name: 'Honta Wayve 125', group: 'moto', power: 'petrol', weight: 0.8, tints: [0xb02a2a, 0x1a1c1f], body: { type: 'rider', style: 'moped', L: 1.92, W: 0.7, H: 1.65, wb: 1.23, r: 0.29, seat: 0.76, box: 0x3f8f3a } },
+  // Honda RS150R
+  { id: 'rs150', name: 'Honta RS-150X', group: 'moto', power: 'petrol', weight: 0.8, tints: [0xb02a2a, 0x1a1c1f, 0x2f62a8], body: { type: 'rider', style: 'moped', L: 1.98, W: 0.7, H: 1.67, wb: 1.28, r: 0.29, seat: 0.78 } },
+  // Yamaha NMAX 155 and Honda ADV 160 scooters
+  { id: 'nmaks', name: 'Yamahar N-Maks 155', group: 'moto', power: 'petrol', weight: 1.0, tints: [0x1a1c1f, 0xe8e9e8, 0x55595e], body: { type: 'rider', style: 'scooter', L: 1.94, W: 0.74, H: 1.66, wb: 1.34, r: 0.27, seat: 0.77 } },
+  { id: 'adv', name: 'Honta AVD-160', group: 'moto', power: 'petrol', weight: 0.8, tints: [0x55595e, 0x1a1c1f, 0xb02a2a], body: { type: 'rider', style: 'scooter', L: 1.95, W: 0.76, H: 1.67, wb: 1.32, r: 0.29, seat: 0.78 } },
+  // Yamaha XMAX 300
+  { id: 'xmaks', name: 'Yamahar X-Maks 300', group: 'moto', power: 'petrol', weight: 0.6, tints: [0x24416e, 0x1a1c1f, 0xaeb3b8], body: { type: 'rider', style: 'scooter', L: 2.19, W: 0.8, H: 1.69, wb: 1.54, r: 0.31, seat: 0.8 } },
+  // Kawasaki Ninja 400
+  { id: 'ninya', name: 'Kawasaky Ninya 400', group: 'moto', power: 'petrol', weight: 0.6, tints: [0x3f8f3a, 0x1a1c1f, 0xd8d8d4], body: { type: 'rider', style: 'sport', L: 1.99, W: 0.71, H: 1.55, wb: 1.37, r: 0.3, seat: 0.79 } },
+  // BMW R 1250 GS
+  { id: 'gz', name: 'BWM R-1250 GZ', group: 'moto', power: 'petrol', weight: 0.4, tints: [0xd8d8d4, 0x1a1c1f, 0x24416e], body: { type: 'rider', style: 'adventure', L: 2.21, W: 0.95, H: 1.74, wb: 1.52, r: 0.33, seat: 0.85 } },
+  // Bicycles: a road bike, a folding bike and a power-assisted bicycle (allowed on roads in Singapore). No maker's name.
+  { id: 'roadbike', name: 'Road bike', group: 'cycle', power: 'none', weight: 1.0, tints: [0xe8e9e8, 0xb02a2a, 0x1a1c1f, 0x2f62a8], body: { type: 'rider', style: 'bicycle', L: 1.72, W: 0.54, H: 1.79, wb: 1.0, r: 0.34, seat: 0.98 } },
+  { id: 'folding', name: 'Folding bike', group: 'cycle', power: 'none', weight: 0.6, tints: [0xe8e9e8, 0x3f8f3a, 0xd8a020], body: { type: 'rider', style: 'bicycle', L: 1.45, W: 0.56, H: 1.76, wb: 0.98, r: 0.22, seat: 0.95 } },
+  { id: 'pab', name: 'Power-assisted bicycle', group: 'cycle', power: 'none', weight: 0.6, tints: [0x1a1c1f, 0x55595e], body: { type: 'rider', style: 'bicycle', L: 1.65, W: 0.6, H: 1.73, wb: 1.05, r: 0.26, seat: 0.92 } },
+  // An e-scooter. In Singapore these may only use cycling paths and park connectors, not roads; the game puts them on town roads as asked.
+  { id: 'escooter', name: 'E-scooter', group: 'pmd', power: 'none', weight: 1.0, tints: [0x1a1c1f, 0x55595e, 0xe8e9e8], body: { type: 'rider', style: 'pmd', L: 1.12, W: 0.54, H: 1.77, wb: 0.86, r: 0.11, seat: 0 } },
 ];
+
+/** Semi-trailers for the prime movers: kingpin from the trailer's front, axles from its front. */
+export const TRAILERS: Record<20 | 40, TrailerBody> = {
+  40: { type: 'trailer', L: 12.5, W: 2.5, r: 0.5, kingpin: 1.1, axles: [9.3, 10.6, 11.9], box: 40 },
+  20: { type: 'trailer', L: 7.2, W: 2.5, r: 0.5, kingpin: 1.0, axles: [5.4, 6.7], box: 20 },
+};
+/** Where a prime mover's coupling is, from its nose. */
+export const FIFTH = 4.75;
+/** Shipping container colours. */
+export const CONTAINERS = [0xc8622a, 0x8c2a28, 0x2a5a9a, 0x3f7f4a, 0x8a8f94, 0xd9a83a, 0xe8e8e2, 0x2b6f78];
+
+/** Taxis: models that serve as taxis here and the colours of the fleets, by how common each is (our estimate). No company's name or
+ * logo is drawn: a taxi shows only its colour and a TAXI sign on the roof, green when it's free and red when it's hired. */
+export const TAXI_MODELS: { id: string; weight: number }[] = [{ id: 'pryus', weight: 0.45 }, { id: 'aldis', weight: 0.25 }, { id: 'konna', weight: 0.3 }];
+export const TAXI_COLOURS: { hex: number; weight: number }[] = [{ hex: 0x1f5fbf, weight: 0.5 }, { hex: 0xf2c200, weight: 0.12 }, { hex: 0xb3222a, weight: 0.1 }, { hex: 0xe8e9e8, weight: 0.15 }, { hex: 0x14161a, weight: 0.05 }, { hex: 0x2aa7a0, weight: 0.08 }];
+/** One of a weighted list; `r` is between 0 and 1. */
+export function weighted<T extends { weight: number }>(list: T[], r: number): T { const total = list.reduce((a, d) => a + d.weight, 0); let at = r * total; for (const d of list) { if (at < d.weight) return d; at -= d.weight; } return list[list.length - 1]; }
 
 /** Overall size, for traffic spacing and physics. */
 export function size(d: Design): { length: number; width: number; height: number } {
   const b = d.body;
-  if (b.type === 'lorry') return { length: b.L, width: Math.max(b.W, b.cab.W), height: Math.max(b.cab.H + (b.cab.pod ?? 0), b.load === 'container' ? b.r + 0.62 + 2.59 : b.load === 'mixer' ? b.r + 2.84 : b.r + 0.5 + b.loadH) };
+  if (b.type === 'lorry') return { length: b.L, width: Math.max(b.W, b.cab.W), height: Math.max(b.cab.H + (b.cab.pod ?? 0), b.load === 'fifth' ? 0 : b.load === 'container' ? b.r + 0.62 + 2.59 : b.load === 'mixer' ? b.r + 2.84 : b.r + 0.5 + b.loadH) };
   return { length: b.L, width: b.W, height: b.H + (b.type === 'bus' && b.pod ? b.pod[2] : 0) };
 }
 /** One design picked by weight from its group; `r` is between 0 and 1. */

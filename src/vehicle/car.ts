@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { clamp, lerp } from '../roads/line.ts';
 import { GROUP } from '../roads/collision.ts';
+import { Damage, type Impact } from './damage.ts';
 import type { VehicleSpec } from './spec.ts';
 
 /** steer: -1 left to 1 right. Pedals: 0 to 1. Holding the brake at a standstill selects reverse. */
@@ -33,6 +34,8 @@ export class Car {
   private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   private shiftWait = 0;
   private yawInertia: number;
+  /** Dents and what they cost the car. */
+  readonly damage = new Damage();
 
   constructor(world: RAPIER.World, spec: VehicleSpec) {
     this.world = world; this.spec = spec;
@@ -77,7 +80,13 @@ export class Car {
     if (rpm > sp.redline) return 0;
     const shifting = this.shiftWait > 0.22 ? 0.25 : 1; // a short lift while the gear changes
     const engineBrake = throttle < 0.05 && Math.abs(forward) > 2 ? 28 * Math.sign(forward) * (t.gear < 0 ? -1 : 1) : 0;
-    return ((this.torqueAt(slipping) * throttle * shifting - engineBrake) * ratio(t.gear) * sp.efficiency * (t.gear < 0 ? -1 : 1)) / sp.wheelRadius;
+    return ((this.torqueAt(slipping) * throttle * shifting * this.damage.power() - engineBrake) * ratio(t.gear) * sp.efficiency * (t.gear < 0 ? -1 : 1)) / sp.wheelRadius;
+  }
+
+  /** Call after world.step() with the velocity from just before it: a sudden change means the car hit something. */
+  collide(was: V): Impact | null {
+    const v = this.body.linvel(), q = this.body.rotation(), back = { x: -q.x, y: -q.y, z: -q.z, w: q.w }, d = rotate(back, { x: v.x - was.x, y: 0, z: v.z - was.z }), b = this.spec.body;
+    return this.damage.hit(d.x, d.z, b.width / 2, b.length / 2, 0.55 - this.spec.cgHeight);
   }
 
   /** Applies one step of forces. Call before world.step(). */
@@ -93,7 +102,7 @@ export class Car {
 
     // At speed, full lock asks for roughly what the tyres can give, so a tap doesn't spin the car.
     const v2 = Math.max(forward * forward, 1), limit = Math.min(sp.steerMax, Math.atan((sp.wheelbase * 9.81 * sp.gripFront) / v2) + 0.055);
-    const target = clamp(input.steer, -1, 1) * limit, rate = sp.steerRate * dt * (Math.abs(target) < Math.abs(t.steer) ? 1.6 : 1) * clamp(12 / (speed + 1), 0.22, 1);
+    const target = clamp(input.steer, -1, 1) * limit + this.damage.pull() * clamp(forward / 8, -1, 1), rate = sp.steerRate * dt * (Math.abs(target) < Math.abs(t.steer) ? 1.6 : 1) * clamp(12 / (speed + 1), 0.22, 1);
     t.steer += clamp(target - t.steer, -rate, rate);
 
     const driveForce = this.drive(dt, throttle, forward), share = sp.mass / 4;
@@ -115,7 +124,7 @@ export class Car {
       const st = front ? t.steer : 0, dir = add({ x: fwd.x * Math.cos(st), y: fwd.y * Math.cos(st), z: fwd.z * Math.cos(st) }, right, Math.sin(st));
       const along = unit(add(dir, n, -dot(dir, n))), across = cross(along, n);
       const vx = dot(vel, along), vy = dot(vel, across), slip = Math.atan2(vy, Math.abs(vx) + 0.6);
-      const grip = (front ? sp.gripFront : sp.gripRear) * load, hand = !front && input.handbrake;
+      const grip = (front ? sp.gripFront : sp.gripRear) * load * this.damage.grip(i), hand = !front && input.handbrake;
 
       let fx = driveForce * (front ? 1 - sp.driveRear : sp.driveRear) * 0.5;
       const hold = Math.abs(vx) * share / dt; // never brake past a standstill
@@ -136,7 +145,7 @@ export class Car {
       b.applyImpulseAtPoint(push, add(contact, up, sp.cgHeight * 0.6), true);
     });
 
-    const drag = 0.5 * 1.2 * sp.dragArea * speed;
+    const drag = 0.5 * 1.2 * sp.dragArea * this.damage.drag() * speed;
     b.applyImpulse({ x: -v.x * drag * dt, y: (-v.y * drag - sp.downforce * forward * forward) * dt, z: -v.z * drag * dt }, true);
     if (t.grounded >= 3 && speed > 4 && !input.handbrake) {
       const most = (sp.gripFront * 9.81) / Math.max(speed, 1), want = clamp((-forward * Math.tan(t.steer)) / sp.wheelbase, -most, most);

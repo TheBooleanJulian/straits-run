@@ -1,0 +1,23 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Damage } from '../src/vehicle/damage.ts';
+import { DT, net, place, setup, start } from './helpers.ts';
+
+test('a knock damages the corners it lands on, and damage costs power, grip and a straight line', () => {
+  const d = new Damage(), front = d.hit(0, 12, 0.9, 2.3, 0.1)!; // pushed back hard: a hit at the front
+  assert.ok(front.point.z < -2.2 && front.dir.z > 0.9, 'dents the front, pushed inwards'); assert.ok(d.zones[0] > 0.5 && d.zones[1] > 0.5 && d.zones[2] === 0 && d.zones[3] === 0);
+  assert.ok(d.power() < 0.8 && d.drag() > 1.15 && d.grip(0) < 0.9 && d.grip(3) === 1); assert.equal(d.hit(0.3, 0.2, 0.9, 2.3, 0.1), null, 'a light brush does nothing');
+  const side = new Damage(); side.hit(5, -5, 0.9, 2.3, 0.1); assert.ok(side.zones[0] > side.zones[1] && side.pull() < 0, 'a hit on the front left pulls left');
+  d.clear(); assert.deepEqual(d.zones, [0, 0, 0, 0]); assert.equal(d.power(), 1);
+});
+
+test('driving into the end of a closed exit dents the front, and a damaged car is slower', () => {
+  const st = net.strips.find(s => s.dead && s.kind === 'ramp' && s.shut[1] && s.s[s.n - 1] > 150 && Math.abs(Math.atan2(s.tx[s.n - 1] * s.tz[s.n - 60] - s.tz[s.n - 1] * s.tx[s.n - 60], s.tx[s.n - 1] * s.tx[s.n - 60] + s.tz[s.n - 1] * s.tz[s.n - 60])) < 0.05)!;
+  assert.ok(st, 'a straight closed exit'); const room = setup(), { world, car } = room; start(room, st, st.s[st.n - 1] - 70, 17);
+  for (let i = 0; i < 4 / DT; i++) { const p = car.body.translation(); if (i % 30 === 0) room.near(p.x, p.z); car.update(DT, { steer: 0, throttle: 0.6, brake: 0, handbrake: false }); const was = car.body.linvel(); world.step(); car.collide(was); }
+  assert.ok(car.damage.front > 0.15, `front damage ${car.damage.front.toFixed(2)}`); assert.ok(car.damage.rear < car.damage.front / 2);
+  world.free();
+  const run = (front: number) => { const r = setup(), to = place('PIE-W', 5000); start(r, to.strip, to.s, 10); r.car.damage.zones[0] = r.car.damage.zones[1] = front; let top = 0;
+    for (let i = 0; i < 8 / DT; i++) { const p = r.car.body.translation(); if (i % 30 === 0) r.near(p.x, p.z); r.car.update(DT, { steer: 0, throttle: 1, brake: 0, handbrake: false }); r.world.step(); top = Math.max(top, r.car.telemetry.speed); } r.world.free(); return top; };
+  const fine = run(0), hurt = run(0.8); assert.ok(hurt < fine - 2, `as new ${(fine * 3.6).toFixed(0)} km/h, damaged ${(hurt * 3.6).toFixed(0)} km/h`);
+});
