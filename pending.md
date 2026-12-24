@@ -11,6 +11,12 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Main menu, 2026-12-24
+
+- [x] First version: Drive, Race, Settings, Controls and About, with the start place and time of day.
+- [ ] Garage: choose a car and its paint. *Needs:* more than one car that can be driven.
+- [ ] *Needs Julian:* which other start places to offer, and whether the menu should have music.
+
 ## Phone controls, 2026-12-23
 
 - [ ] *Needs Julian:* on the phone, check the pedals and handbrake lever (they tilt and glow when held), that **Full screen** hides the

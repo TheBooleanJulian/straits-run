@@ -43,6 +43,7 @@ import { Skids } from './vehicle/skids.ts';
 import { Debris, plainBumper } from './vehicle/debris.ts';
 import { HARMLESS, tears } from './vehicle/damage.ts';
 import { CarModel } from './vehicle/model.ts';
+import { PLACES, placeOf } from './game/places.ts';
 import { RearMirror } from './ui/mirror.ts';
 import { TUNER } from './vehicle/spec.ts';
 
@@ -52,6 +53,7 @@ const STEP = 1 / 120;
 const CHECK_FILES = import.meta.glob<{ CHECKS: Check[] }>('./game/checks/*.ts', { eager: true });
 const credits = (src: { attributionUrl: string; provider: string; licenceUrl: string; licence: string }) => { for (const id of ['credit', 'credit2']) {
   const link = (href: string, textContent: string) => Object.assign(document.createElement('a'), { href, textContent, target: '_blank', rel: 'noopener' });
+  if (id === 'credit') $('credit0').append('Road map data © ', link(src.attributionUrl, src.provider));
   $(id).append('Road map data © ', link(src.attributionUrl, src.provider), ', available under the ', link(src.licenceUrl, src.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. Road heights, trees, traffic and many building heights are invented. A game, not a guide to real driving.');
 } };
 
@@ -81,6 +83,8 @@ async function boot() {
   const world = new RoadWorld(net, physics), scenery = new Scenery(net), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z); scene.add(city.group, world.group, scenery.group, signs.group);
   const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group); void Bridges.load('/roads/bridges.json', net).then(b => scene.add(b.group));
   const car = new Car(physics, TUNER), model = new CarModel(TUNER);
+  // The body has no floor, so its tops must cast the shadow as well; otherwise the sun shines through onto the road below.
+  model.group.traverse(o => { if (o instanceof THREE.Mesh && o.castShadow) for (const m of [o.material].flat()) m.shadowSide = THREE.DoubleSide; });
   // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
   const debris = new Debris(physics); scene.add(debris.group);
   /** A bumper comes away: it carries on roughly as fast as the car was going, thrown up a little and tumbling. */
@@ -94,7 +98,8 @@ async function boot() {
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(Math.max(...Object.values(RUSH).map(r => r.cars)) + 5); scene.add(fleet.group); let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: TUNER.body.length, width: TUNER.body.width }; };
-  const spawn = find(net, params.get('road') ?? 'TPE-E', Number(params.get('s') ?? 5600) || 0) ?? { strip: net.strips[0], s: 100 };
+  const startAt = (id: string) => { const [road, s] = placeOf(id).at; return find(net, road, s) ?? { strip: net.strips[0], s: 100 }; };
+  let spawn = params.has('road') ? find(net, params.get('road')!, Number(params.get('s') ?? 5600) || 0) ?? startAt('') : startAt(settings.start);
   const now = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, old = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
   let last = spawn, here: Hit | undefined, off = 0;
@@ -126,7 +131,7 @@ async function boot() {
   const showSpots = $<HTMLInputElement>('show-checks'); showSpots.checked = settings.checks; showSpots.onchange = () => { settings.checks = showSpots.checked; saveSettings(settings); useChecks(); };
   sheet.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   $('map-open').onclick = showMap; $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
-  for (const d of [menu, sheet]) d.addEventListener('close', () => { paused = false; canvas.focus(); }); // controls were cleared on opening; clearing again would drop a key pressed just now
+  for (const d of [menu, sheet]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } }); // controls were cleared on opening; clearing again would drop a key pressed just now
   const input = new Input($('app'), { reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => { muted = !muted; sound?.setVolume(muted ? 0 : settings.volume); }, map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; } });
   // Indicators switch themselves off once the wheel comes back, as in a real car.
   let blinker: -1 | 0 | 1 = 0, turned = false; const hud = new Hud(TUNER.redline); $('camera').onclick = () => { chase.next(); canvas.focus(); };
@@ -166,7 +171,8 @@ async function boot() {
   quality.onchange = () => { settings.quality = quality.value as Preset; saveSettings(settings); apply(); };
   sens.oninput = () => { settings.steer = Number(sens.value); saveSettings(settings); apply(); };
   const time = $<HTMLSelectElement>('time'), asked = params.get('time') as Time; if (TIMES.includes(asked)) settings.time = asked; time.value = settings.time;
-  time.onchange = () => { settings.time = time.value as Time; saveSettings(settings); setTime(settings.time); apply(); };
+  const frontTime = $<HTMLSelectElement>('front-time'); frontTime.value = settings.time;
+  time.onchange = frontTime.onchange = e => { settings.time = (e.target as HTMLSelectElement).value as Time; time.value = frontTime.value = settings.time; saveSettings(settings); setTime(settings.time); apply(); };
   const busy = $<HTMLSelectElement>('busy'), askedBusy = params.get('traffic') as Busy; if (Object.hasOwn(TRAFFIC, askedBusy ?? '')) settings.traffic = askedBusy; busy.value = settings.traffic;
   busy.onchange = () => { settings.traffic = busy.value as Busy; saveSettings(settings); apply(); };
   // Full screen: asked for on a tap that starts or resumes driving, because browsers only allow it then. Leaving it (the back
@@ -179,15 +185,16 @@ async function boot() {
   full.onchange = () => { settings.full = full.checked; saveSettings(settings); if (settings.full) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } };
   const volume = $<HTMLInputElement>('volume'); volume.value = String(settings.volume);
   volume.oninput = () => { settings.volume = Number(volume.value); muted = false; saveSettings(settings); sound?.setVolume(settings.volume); };
-  $('pause').onclick = pause; $('resume').onclick = () => { goFull(); menu.close(); }; $('home').onclick = () => { putAt(spawn); menu.close(); }; $('repair').onclick = () => { repair(); menu.close(); }; $('reset').onclick = () => putAt(back());
+  $('pause').onclick = pause; $('resume').onclick = () => { if (playing) goFull(); menu.close(); }; $('home').onclick = () => { putAt(spawn); menu.close(); }; $('repair').onclick = () => { repair(); menu.close(); }; $('reset').onclick = () => putAt(back());
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('start').hidden = true; $('cover').hidden = false; });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('status').hidden = false; $('front-nav').hidden = $('front-setup').hidden = true; $('cover').hidden = false; });
 
   putAt(spawn); apply(); setTime(settings.time);
-  const q0 = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q0.draw, q0.scenery, 400); city.update(now.p.x, now.p.z, q0.draw, 400);
+  /** Puts the car down on its wheels before the menu shows it, as physics stands still there, and fills in the scenery around it. */
+  const settle = () => { for (let i = 0; i < 180; i++) { car.update(STEP, { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true }); physics.step(); } read(); old.p.copy(now.p); old.q.copy(now.q); hit = 0; const q = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q.draw, q.scenery, 400); city.update(now.p.x, now.p.z, q.draw, 400); }; settle();
   let under: Hit[] = [], ticks = 0;
   let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
-  const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
 
   const frame = (t: number) => {
     requestAnimationFrame(frame);
@@ -228,7 +235,7 @@ async function boot() {
     model.highBeam(input.horn && !paused); if (!paused && input.horn && !honking) traffic.nudge(player(), fwd.x, fwd.z); honking = input.horn;
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !!here && !!(here.strip.flags[here.i] & FLAG.roof);
-    model.cockpit(chase.view === 'driver'); chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
+    model.cockpit(playing && chase.view === 'driver'); if (!playing) chase.pose(pos, yaw, still ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: model.interior.eye });
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw));
     scenery.update(pos.x, pos.z, q.draw, q.scenery); city.update(pos.x, pos.z, q.draw); fleet.update(traffic.cars, (1 - k) * STEP, chase.camera.position, traffic.clock);
     // Bumpers off traffic: a plain one in the vehicle's paint, sized to it.
@@ -280,8 +287,16 @@ async function boot() {
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(muted ? 0 : settings.volume, ENGINES[TUNER.engine]); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
-  const begin = () => { goFull(); $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
+  const begin = () => { goFull(); $('start').textContent = 'Continue driving'; $('cover').hidden = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
-  $('status').hidden = true; $('start').hidden = $('start-race').hidden = false; $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
+  // The main menu, over the car standing on the road. Settings there is the pause menu without its driving buttons.
+  const front = () => { leave(); if (menu.open) menu.close(); playing = false; paused = true; input.clear(); traffic.clear(now.p.x, now.p.z, 30); $('play').hidden = true; $('cover').hidden = false; $('start').focus(); };
+  const nav = $('front-nav'), place = $<HTMLSelectElement>('place'); place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
+  place.onchange = () => { settings.start = place.value; saveSettings(settings); spawn = startAt(place.value); putAt(spawn); settle(); traffic.populate(player(), true); $('start').textContent = 'Drive'; };
+  $('to-front').onclick = front; $('open-settings').onclick = () => { menu.classList.add('setup'); $('menu-title').textContent = 'Settings'; $('resume').textContent = 'Done'; menu.showModal(); };
+  menu.addEventListener('close', () => { menu.classList.remove('setup'); $('menu-title').textContent = 'Paused'; $('resume').textContent = 'Keep driving'; });
+  for (const id of ['controls', 'about']) { const d = $<HTMLDialogElement>(id); $(`open-${id}`).onclick = () => { d.showModal(); d.scrollTop = 0; }; d.querySelector<HTMLElement>('[data-close]')!.onclick = () => d.close(); }
+  nav.addEventListener('keydown', e => { const step = e.code === 'ArrowDown' ? 1 : e.code === 'ArrowUp' ? -1 : 0, all = [...nav.children] as HTMLElement[]; if (step) { e.preventDefault(); all[(all.indexOf(document.activeElement as HTMLElement) + step + all.length) % all.length].focus(); } });
+  $('status').hidden = true; nav.hidden = $('front-setup').hidden = false; $('cover').classList.add('ready'); $('start').onclick = () => { begin(); startSound(); }; $('start').focus(); if (auto) begin();
 }
 boot().catch(e => { console.error(e); $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });
