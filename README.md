@@ -22,6 +22,12 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 `?time=night` (or `morning`, `day`, `sunset`; also in the pause menu),
 `?traffic=off` (or `light`, `normal`).
 
+## Damage
+
+The car takes damage by corner (`src/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
+grip, a front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
+hit (`CarModel.dent`). **Repair the car** is in the pause menu, and every race starts repaired.
+
 ## Races
 
 The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the

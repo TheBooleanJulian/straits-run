@@ -19,6 +19,11 @@ export class CarModel {
   private spin = 0;
   private dark = 0;
   private spec: VehicleSpec;
+  /** For dents: the body panels' first shapes and how far each point has been pushed in, and the small parts' first places. */
+  private panels: { g: THREE.BufferGeometry; first: Float32Array; push: Float32Array }[] = [];
+  private bits: { m: THREE.Object3D; first: THREE.Vector3 }[] = [];
+  /** Lamps broken in a crash: front, back. */
+  private broken = [false, false];
 
   constructor(spec: VehicleSpec, paint = 0x1c56a6) {
     this.spec = spec;
@@ -78,10 +83,28 @@ export class CarModel {
     // Soft contact shadow, so the car sits on the road even with shadows turned off.
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.9, L + 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: contact(), transparent: true, depthWrite: false, color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.position.y = base + 0.035; blob.renderOrder = 1; this.group.add(blob);
     this.beam.position.set(0, base + 0.7, -h + 0.1); this.beam.target.position.set(0, base - 0.4, -h - 22); this.beam.visible = false; this.group.add(this.beam, this.beam.target);
+    // Remember the shapes a dent can change: skinned panels are in the car's own axes; boxes, lamps and pipes move as a whole.
+    for (const o of this.group.children) { if (!(o instanceof THREE.Mesh) || o === blob) continue; const p = o.geometry.attributes.position as THREE.BufferAttribute;
+      if (o.position.lengthSq() === 0 && !(o.geometry instanceof THREE.BoxGeometry)) { o.geometry = o.geometry.clone(); const g = o.geometry; this.panels.push({ g, first: Float32Array.from((g.attributes.position as THREE.BufferAttribute).array), push: new Float32Array(p.count * 3) }); }
+      else this.bits.push({ m: o, first: o.position.clone() }); }
   }
 
+  /** Pushes the body in round a point, in the car's own axes. Nothing moves more than a hand's width from where it was built. */
+  dent(at: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, depth: number, reach = 0.75) {
+    const most = 0.24, near = (x: number, y: number, z: number) => { const d = Math.hypot(x - at.x, (y - at.y) * 1.4, z - at.z); return d < reach ? (1 - d / reach) ** 2 : 0; };
+    for (const p of this.panels) { const pos = p.g.attributes.position as THREE.BufferAttribute, a = pos.array as Float32Array; let moved = false;
+      for (let i = 0; i < pos.count; i++) { const k = i * 3, w = near(p.first[k], p.first[k + 1], p.first[k + 2]); if (!w) continue; moved = true;
+        for (const [j, d] of [[0, dir.x], [1, dir.y], [2, dir.z]] as const) p.push[k + j] = Math.max(-most, Math.min(most, p.push[k + j] + d * depth * w)); a[k] = p.first[k] + p.push[k]; a[k + 1] = p.first[k + 1] + p.push[k + 1]; a[k + 2] = p.first[k + 2] + p.push[k + 2]; }
+      if (moved) { pos.needsUpdate = true; p.g.computeVertexNormals(); } }
+    for (const b of this.bits) { const w = near(b.first.x, b.first.y, b.first.z); if (!w) continue; const m = b.m.position; m.set(Math.max(b.first.x - most, Math.min(b.first.x + most, m.x + dir.x * depth * w)), m.y, Math.max(b.first.z - most, Math.min(b.first.z + most, m.z + dir.z * depth * w))); }
+  }
+  /** Lamps at the front or back go dark once that end is badly damaged. */
+  smash(front: boolean, rear: boolean) { this.broken = [front, rear]; this.night(this.dark); }
+  /** As new: every dent out and every lamp working. */
+  repair() { for (const p of this.panels) { (p.g.attributes.position as THREE.BufferAttribute).array.set(p.first); p.push.fill(0); p.g.attributes.position.needsUpdate = true; p.g.computeVertexNormals(); } for (const b of this.bits) b.m.position.copy(b.first); this.smash(false, false); }
+
   /** n: 0 by day, 1 at night. */
-  night(n: number) { this.dark = n; this.beam.visible = n > 0; this.beam.intensity = n * 900; this.head.color.setScalar(0.85 + n * 3); }
+  night(n: number) { this.dark = n; this.beam.visible = n > 0 && !this.broken[0]; this.beam.intensity = n * 900; this.head.color.setScalar(this.broken[0] ? 0.15 : 0.85 + n * 3); }
 
   update(anchors: { x: number; y: number; z: number }[], compression: number[], steer: number, forward: number, braking: boolean, dt: number, lamps = { left: false, right: false, reverse: false }) {
     [lamps.left, lamps.right].forEach((on, i) => on ? this.amber[i].color.setRGB(2.3, 0.85, 0.04) : this.amber[i].color.setRGB(0.22, 0.1, 0.02));
@@ -91,7 +114,7 @@ export class CarModel {
       const a = anchors[i]; w.position.set(a.x * 0.985, a.y - this.spec.travel + compression[i], a.z);
       w.rotation.y = i < 2 ? -steer : 0; w.children[0].rotation.x = this.spin;
     });
-    if (braking) this.tail.color.setRGB(1.9, 0.03, 0.05); else this.tail.color.setRGB(0.2 + this.dark * 0.8, 0.008, 0.015);
+    if (this.broken[1]) this.tail.color.setRGB(0.12, 0.01, 0.01); else if (braking) this.tail.color.setRGB(1.9, 0.03, 0.05); else this.tail.color.setRGB(0.2 + this.dark * 0.8, 0.008, 0.015);
   }
 }
 function plate() {

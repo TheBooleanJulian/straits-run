@@ -26,5 +26,11 @@ export class Hud {
   /** A short note after passing under an ERP gantry. */
   erp(text: string, now: number) { const e = $('erp'); e.textContent = text; e.hidden = false; this.erpUntil = now + 4500; }
   tick(now: number) { if (this.erpUntil && now > this.erpUntil) { $('erp').hidden = true; this.erpUntil = 0; } }
+  /** The damage plate: a car seen from above, each corner redder the worse it is. Hidden while the car is as new. */
+  damage(zones: readonly number[]) {
+    const e = $('damage'), worst = Math.max(...zones); e.hidden = worst < 0.03; if (e.hidden) return;
+    zones.forEach((z, k) => { const c = document.getElementById(`dmg-${k}`); if (c) c.style.fillOpacity = String(0.15 + 0.85 * z); });
+    $('dmg-text').textContent = `${Math.round((zones.reduce((a, b) => a + b, 0) / 4) * 100)}%`;
+  }
   signals(left: boolean, right: boolean) { $('sig-left').classList.toggle('on', left); $('sig-right').classList.toggle('on', right); }
 }
