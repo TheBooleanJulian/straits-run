@@ -204,7 +204,7 @@ async function boot() {
       sound.setLive(playing && !paused);
       if (!paused) {
         const v = car.body.linvel(), right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
-        sound.passing(traffic.cars.map(c => { const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz, c.y - pos.y) || 1; return { id: c.id, dist: d, side: Math.max(-1, Math.min(1, (dx * right.x + dz * right.z) / (d + 3))), closing: ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d, speed: c.speed, heavy: c.kind.slow, power: c.model.power }; }).filter(c => c.dist < 70).sort((a, b) => a.dist - b.dist).slice(0, 3));
+        sound.passing(traffic.cars.filter(c => c.model.power !== 'none').map(c => { const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz, c.y - pos.y) || 1; return { id: c.id, dist: d, side: Math.max(-1, Math.min(1, (dx * right.x + dz * right.z) / (d + 3))), closing: ((v.x - c.vx) * dx + (v.z - c.vz) * dz) / d, speed: c.speed, heavy: c.kind.slow, power: c.model.power }; }).filter(c => c.dist < 70).sort((a, b) => a.dist - b.dist).slice(0, 3));
         sound.update(dt, { rpm: tel.rpm, idle: TUNER.idle, redline: TUNER.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, skid: Math.max(...tel.skid), grounded: tel.grounded, scrape, covered }, hit);
         const j = here ? Math.floor((here.s + JOINT / 2) / JOINT) : joint; if (j !== joint && tel.grounded > 2) sound.joint(tel.speed, TUNER.wheelbase); joint = j;
       }
