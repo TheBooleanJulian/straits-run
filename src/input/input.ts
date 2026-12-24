@@ -1,6 +1,19 @@
 import type { Controls } from '../vehicle/car.ts';
 
-export interface Actions { reset(): void; pause(): void; debug(): void; mute(): void; map(): void; camera(): void; signal(side: -1 | 1): void }
+/** What a key can do, with the keys it starts with. Players change them in Settings. */
+export const KEYS = [
+  { id: 'gas', label: 'Accelerate', keys: ['KeyW', 'ArrowUp'] }, { id: 'brake', label: 'Brake and reverse', keys: ['KeyS', 'ArrowDown'] },
+  { id: 'left', label: 'Steer left', keys: ['KeyA', 'ArrowLeft'] }, { id: 'right', label: 'Steer right', keys: ['KeyD', 'ArrowRight'] },
+  { id: 'hand', label: 'Handbrake', keys: ['Space'] }, { id: 'signal-left', label: 'Left indicator', keys: ['KeyQ'] }, { id: 'signal-right', label: 'Right indicator', keys: ['KeyE'] },
+  { id: 'horn', label: 'Horn and high beams', keys: ['KeyH'] }, { id: 'camera', label: 'Change camera', keys: ['KeyC'] }, { id: 'reset', label: 'Back to the road', keys: ['KeyR'] },
+  { id: 'map', label: 'Map', keys: ['KeyM'] }, { id: 'mute', label: 'Sound on or off', keys: ['KeyN'] },
+];
+export type KeyAction = 'gas' | 'brake' | 'left' | 'right' | 'hand' | 'signal-left' | 'signal-right' | 'horn' | 'camera' | 'reset' | 'map' | 'mute';
+
+export interface Actions { codes(action: KeyAction): string[]; reset(): void; pause(): void; debug(): void; mute(): void; map(): void; camera(): void; signal(side: -1 | 1): void }
+
+/** Keys pressed in here are for the menus, not the car. */
+const BUSY = 'dialog[open], #cover, #tbj-shell';
 
 /** Keyboard, touch and gamepad merged into one set of controls. */
 export class Input {
@@ -21,19 +34,15 @@ export class Input {
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       // A key held while the menu closes only shows up as repeats, so driving keys accept them.
-      if (e.repeat) { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!(e.target instanceof HTMLElement && e.target.closest('dialog[open], #cover'))) this.keys.add(e.code); return; }
-      if (e.code === 'Escape' || e.code === 'KeyP') {
-        // An open dialog closes itself on Escape. Without preventDefault, the same key press would open and shut it.
-        if (e.code === 'Escape' && document.querySelector('dialog[open]')) return;
-        e.preventDefault(); return actions.pause();
-      }
-      if (e.target instanceof HTMLElement && e.target.closest('dialog[open], #cover')) return;
-      if (e.code === 'KeyR') actions.reset();
-      if (e.code === 'KeyN') actions.mute();
-      if (e.code === 'KeyC') actions.camera();
-      if (e.code === 'KeyQ') actions.signal(-1);
-      if (e.code === 'KeyE') actions.signal(1);
-      if (e.code === 'KeyM') { e.preventDefault(); return actions.map(); }
+      if (e.repeat) { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (!(e.target instanceof HTMLElement && e.target.closest(BUSY))) this.keys.add(e.code); return; }
+      if (e.target instanceof HTMLElement && e.target.closest(BUSY)) return; // Escape belongs to the shell
+      const is = (a: KeyAction) => actions.codes(a).includes(e.code);
+      if (is('reset')) actions.reset();
+      if (is('mute')) actions.mute();
+      if (is('camera')) actions.camera();
+      if (is('signal-left')) actions.signal(-1);
+      if (is('signal-right')) actions.signal(1);
+      if (is('map')) { e.preventDefault(); return actions.map(); }
       if (e.code === 'F3') { e.preventDefault(); actions.debug(); }
       if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
       this.keys.add(e.code);
@@ -73,9 +82,9 @@ export class Input {
   clear() { this.keys.clear(); Object.assign(this.touch, { steer: 0, throttle: 0, brake: 0, handbrake: false, horn: false }); this.drag = null; }
 
   update(dt: number) {
-    const k = this.keys, c = this.controls, on = (...codes: string[]) => (codes.some(x => k.has(x)) ? 1 : 0);
-    let steer = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + this.touch.steer;
-    let gas = Math.max(on('KeyW', 'ArrowUp'), this.touch.throttle), brake = Math.max(on('KeyS', 'ArrowDown'), this.touch.brake), hand = !!on('Space') || this.touch.handbrake; let horn = !!on('KeyH') || this.touch.horn;
+    const k = this.keys, c = this.controls, on = (a: KeyAction) => (this.actions.codes(a).some(x => k.has(x)) ? 1 : 0);
+    let steer = on('right') - on('left') + this.touch.steer;
+    let gas = Math.max(on('gas'), this.touch.throttle), brake = Math.max(on('brake'), this.touch.brake), hand = !!on('hand') || this.touch.handbrake; let horn = !!on('horn') || this.touch.horn;
     const pad = navigator.getGamepads?.().find(g => g?.connected && g.mapping === 'standard');
     if (pad) {
       const x = pad.axes[0]; if (Math.abs(x) > 0.12) steer += Math.sign(x) * ((Math.abs(x) - 0.12) / 0.88) ** 1.5;

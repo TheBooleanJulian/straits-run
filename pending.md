@@ -20,6 +20,8 @@
 ## Main menu, 2026-12-24
 
 - [x] First version: Drive, Race, Settings, Controls and About, with the start place and time of day.
+- [x] 0.11.0: the shared game shell, with keys you can change, a tour, news and text size.
+- [ ] *Needs Julian:* on the phone, check the new menu, the tour and Pause.
 - [ ] Garage: choose a car and its paint. *Needs:* more than one car that can be driven.
 - [ ] *Needs Julian:* which other start places to offer, and whether the menu should have music.
 
