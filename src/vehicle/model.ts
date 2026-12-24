@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { curve, mirror, skin, type P } from './shape.ts';
 import type { VehicleSpec } from './spec.ts';
+import { Interior } from './interior.ts';
 
 /**
  * An original compact saloon, modelled in code, with the proportions of a current Corolla-class saloon (about 4.6 m long, 1.8 m wide,
@@ -20,6 +21,10 @@ export class CarModel {
   private spin = 0;
   private dark = 0;
   private spec: VehicleSpec;
+  /** Seen only from the driver's seat. */
+  readonly interior: Interior;
+  private glass!: THREE.Material;
+  private under!: THREE.Material;
   /** For dents: the body panels' first shapes and how far each point has been pushed in, and the small parts' first places. */
   private panels: { g: THREE.BufferGeometry; first: Float32Array; push: Float32Array }[] = [];
   private bits: { m: THREE.Object3D; first: THREE.Vector3 }[] = [];
@@ -32,7 +37,7 @@ export class CarModel {
     const { width: W, length: L } = spec.body, h = L / 2, base = -spec.cgHeight, wb = spec.wheelbase / 2, R = spec.wheelRadius + 0.045, axle = base + spec.wheelRadius;
     const pale = new THREE.Color(paint).getHSL({ h: 0, s: 0, l: 0 }).l > 0.75; // white and silver-white read as pearl, not as polished metal
     const body = new THREE.MeshPhysicalMaterial({ color: paint, metalness: pale ? 0.12 : 0.55, roughness: pale ? 0.3 : 0.38, clearcoat: 1, clearcoatRoughness: 0.06 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x0a0f14, metalness: 0.2, roughness: 0.05 }), dark = new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.75 });
+    const glass = this.glass = new THREE.MeshStandardMaterial({ color: 0x0a0f14, metalness: 0.2, roughness: 0.05 }), dark = new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.75 });
     const rim = new THREE.MeshStandardMaterial({ color: 0xa9afb6, metalness: 0.9, roughness: 0.28 }), rubber = new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.92 });
 
     // Lower body. Heights are above the ground; stations bunch up at the nose and tail, where the skin curves fastest, and round the wheels so the arches are round.
@@ -51,7 +56,7 @@ export class CarModel {
     };
     const rows = zs.map(z => mirror(prof(z), z));
     const cap = (row: P[], front: boolean) => { const mid: P = [0, (row[0][1] + row[8][1]) / 2, row[0][2] + (front ? -0.035 : 0.03)], g = new THREE.BufferGeometry(), v: number[] = []; for (let i = 0; i < row.length; i++) { const a = row[i], b = row[(i + 1) % row.length]; v.push(...mid, ...(front ? b : a), ...(front ? a : b)); } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, body); m.castShadow = true; this.group.add(m); };
-    this.group.add(skin(rows, () => 0, [body])); cap(rows[0], true); cap(rows[rows.length - 1], false);
+    this.group.add(skin(rows, (i, j) => zs[i] > -0.97 && zs[i + 1] < 1.45 && j >= 5 && j <= 10 ? 1 : 0, [body, this.under = body.clone()])); cap(rows[0], true); cap(rows[rows.length - 1], false); // the top of the lower body under the cabin is hidden from the driver's seat
 
     // Where the skin is, so lamps and grilles can lie on it: how far out it is at a height (on the sides), and how far forward or back it reaches at a point seen from the front or back.
     const outAt = (z: number, yy: number) => { const p = prof(z); let best = 0; for (let i = 0; i < p.length - 1; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1]; if ((yy - ay) * (yy - by) <= 0 && ay !== by) best = Math.max(best, ax + ((bx - ax) * (yy - ay)) / (by - ay)); } return best; };
@@ -130,6 +135,7 @@ export class CarModel {
     // Soft contact shadow, so the car sits on the road even with shadows turned off.
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.9, L + 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: contact(), transparent: true, depthWrite: false, color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.position.y = base + 0.035; blob.renderOrder = 1; this.group.add(blob);
     this.beam.position.set(0, base + 0.7, -h + 0.1); this.beam.target.position.set(0, base - 0.4, -h - 22); this.beam.visible = false; this.group.add(this.beam, this.beam.target);
+    this.interior = new Interior(spec); this.group.add(this.interior.group);
     // Remember the shapes a dent can change: skinned panels are in the car's own axes; boxes, lamps and pipes move as a whole.
     for (const o of this.group.children) { if (!(o instanceof THREE.Mesh) || o === blob) continue; const p = o.geometry.attributes.position as THREE.BufferAttribute;
       if (o.position.lengthSq() === 0 && !(o.geometry instanceof THREE.BoxGeometry)) { o.geometry = o.geometry.clone(); const g = o.geometry; this.panels.push({ g, first: Float32Array.from((g.attributes.position as THREE.BufferAttribute).array), push: new Float32Array(p.count * 3) }); }
@@ -153,9 +159,13 @@ export class CarModel {
   /** n: 0 by day, 1 at night. */
   night(n: number) { this.dark = n; this.beam.visible = n > 0 && !this.broken[0]; this.beam.intensity = n * 900; this.head.color.setScalar(this.broken[0] ? 0.15 : 0.85 + n * 3); }
 
+  /** From the driver's seat: the interior shows, and the dark glass goes so the road shows through the windows. */
+  cockpit(on: boolean) { this.interior.group.visible = on; this.glass.visible = !on; this.under.visible = !on; }
+
   update(anchors: { x: number; y: number; z: number }[], compression: number[], steer: number, forward: number, braking: boolean, dt: number, lamps = { left: false, right: false, reverse: false }) {
     [lamps.left, lamps.right].forEach((on, i) => on ? this.amber[i].color.setRGB(2.3, 0.85, 0.04) : this.amber[i].color.setRGB(0.22, 0.1, 0.02));
     if (lamps.reverse) this.white.color.setScalar(1.9); else this.white.color.setScalar(0.32 + this.dark * 0.1);
+    if (this.interior.group.visible) this.interior.update(steer);
     this.spin -= (forward * dt) / this.spec.wheelRadius;
     this.wheels.forEach((w, i) => {
       const a = anchors[i]; w.position.set(a.x * 0.985, a.y - this.spec.travel + compression[i], a.z);
