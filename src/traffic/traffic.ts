@@ -63,6 +63,8 @@ export interface Vehicle extends Mover {
   ride: number; filter: boolean;
   /** A bicycle or e-scooter: stays on town roads. */
   town: boolean;
+  /** Metres it has rolled, which turns its wheels. */
+  rolled?: number;
   /** Leaning into a bend, for two-wheelers, in radians. */
   roll: number;
   /** A taxi's paint, whether it's hired, and where it will stop at the kerb for a fare. */
@@ -313,7 +315,7 @@ export class Traffic {
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i]; if (c.loose) { this.slide(c, dt); continue; }
       c.speed = Math.max(0, c.speed + c.accel * dt); const wide = frameAt(c.strip, c.s).half; c.s += c.speed * dt; c.lat += frameAt(c.strip, c.s).half - wide; /* keep station from the median as the road widens */ c.still = c.speed < 0.3 ? c.still + dt : 0;
-      const goal = laneAt(c.strip, c.s, c.want) + c.ride + (c.filter ? LANE / 2 - c.ride : 0), move = goal - c.lat, rate = Math.min(c.racer ? 3.6 : 1.5, 0.25 + c.speed * 0.08) * dt; const sway = c.pinned ? 0 : clamp(move * 1.2 * dt, -rate, rate); c.lat += sway;
+      const goal = laneAt(c.strip, c.s, c.want) + c.ride + (c.filter ? LANE / 2 - c.ride : 0), move = goal - c.lat, rate = Math.min(c.racer ? 3.6 : 1.5, 0.25 + c.speed * 0.08, c.speed * 0.3) * dt; /* wheels only take it sideways while it rolls */ c.rolled = (c.rolled ?? 0) + c.speed * dt; const sway = c.pinned ? 0 : clamp(move * 1.2 * dt, -rate, rate); c.lat += sway;
       const edge = frameAt(c.strip, c.s).half - c.width / 2 - 0.3; c.lat = clamp(c.lat, -edge, edge);
       if (Math.abs(move) < 0.25) c.lane = c.want;
       const most = lanesAt(c.strip, c.s) - 1; if (c.want > most && c.pinned === false && Math.abs(laneAt(c.strip, c.s, most) - c.lat) < LANE * 0.6) c.want = c.lane = most;
@@ -385,7 +387,7 @@ export class Traffic {
   }
   private slide(c: Vehicle, dt: number) {
     const b = c.body!, v = b.linvel(), t = b.translation(), q = b.rotation(); c.yaw = 2 * Math.atan2(q.y, q.w); c.x = t.x; c.z = t.z; c.speed = Math.hypot(v.x, v.z); c.vx = v.x; c.vz = v.z;
-    const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), along = v.x * fx + v.z * fz, across = v.x * -fz + v.z * fx, cut = (a: number, by: number) => Math.sign(a) * Math.max(0, Math.abs(a) - by * dt), a = cut(along, 3.6), s = cut(across, 7.5);
+    const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), along = v.x * fx + v.z * fz, across = v.x * -fz + v.z * fx, cut = (a: number, by: number) => Math.sign(a) * Math.max(0, Math.abs(a) - by * dt), a = cut(along, 3.6), s = cut(across, 7.5); c.rolled = (c.rolled ?? 0) + a * dt;
     const hit = this.index.at(c.x, c.z, 3).filter(h => Math.abs(h.y - c.y) < 1.5).sort((m, n) => Math.abs(m.y - c.y) - Math.abs(n.y - c.y))[0]; if (hit) c.y = hit.y;
     b.setTranslation({ x: t.x, y: c.y, z: t.z }, true); b.setLinvel({ x: a * fx - s * fz, y: 0, z: a * fz + s * fx }, true); c.pre = { x: a * fx - s * fz, z: a * fz + s * fx }; if (c.trailer) { this.haul(c, dt); if (c.trailer.body) this.steerTrailer(c.trailer); } b.setAngvel({ x: 0, y: b.angvel().y * Math.exp(-2.4 * dt), z: 0 }, true);
     c.still = c.speed < 0.4 ? c.still + dt : 0; if (c.still < (c.racer ? 0.6 : 3)) return;

@@ -12,9 +12,9 @@ export class Smoke {
   constructor() {
     const g = this.geo; g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('size', new THREE.BufferAttribute(this.size, 1)); g.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1)); g.setAttribute('shade', new THREE.BufferAttribute(this.shade, 1));
     this.mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { scale: { value: 600 }, light: { value: 1 } },
-      vertexShader: `attribute float size; attribute float alpha; attribute float shade; uniform float scale; varying float vA; varying float vS;
-        void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = alpha > 0.0 ? size * scale / max(0.5, -mv.z) : 0.0; vA = alpha; vS = shade; }`,
+      transparent: true, depthWrite: false, uniforms: { scale: { value: 600 }, light: { value: 1 }, thin: { value: 1 } },
+      vertexShader: `attribute float size; attribute float alpha; attribute float shade; uniform float scale; uniform float thin; varying float vA; varying float vS;
+        void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = alpha > 0.0 ? size * scale / max(0.5, -mv.z) : 0.0; vA = alpha * thin * smoothstep(0.6, 3.2, -mv.z); vS = shade; }`,
       fragmentShader: `uniform float light; varying float vA; varying float vS;
         void main() { vec2 p = gl_PointCoord - 0.5; float r = length(p); if (r > 0.5) discard; float soft = smoothstep(0.5, 0.05, r) * (0.8 + 0.2 * sin(p.x * 17.0 + p.y * 11.0));
           gl_FragColor = vec4(vec3(vS) * light, vA * soft); }`,
@@ -24,8 +24,10 @@ export class Smoke {
   /**
    * amount: 0 (none) to 1 (thick black smoke). from: where it leaves the car, in the world. drift: the car's velocity; puffs keep a little
    * of it and are left behind. scale: the camera's pixels per metre at one metre away. light: how lit the scene is (dimmer at night).
+   * thin: below 1 from inside the car, so the road can still be seen through it.
    */
-  update(dt: number, amount: number, from: THREE.Vector3, drift: { x: number; z: number }, scale: number, light = 1, revs = 0) {
+  update(dt: number, amount: number, from: THREE.Vector3, drift: { x: number; z: number }, scale: number, light = 1, revs = 0, thin = 1) {
+    this.mat.uniforms.thin.value = thin;
     this.mat.uniforms.scale.value = scale; this.mat.uniforms.light.value = light;
     if (amount > 0) {
       this.carry += dt * (6 + 34 * amount) * (0.7 + 0.6 * revs);
