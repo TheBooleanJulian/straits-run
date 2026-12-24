@@ -11,6 +11,12 @@
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
 - [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md`).
 
+## Vehicles, 2026-12-24
+
+- [x] Rounder motorcycles, bicycles and riders; a smoother Aldis; rounded lamps; new wheels; a horn for each make; indicator tick.
+- [ ] *Needs Julian:* frame rate on High and Ultra (close-up vehicles have about twice as many triangles), and how the horns and tick sound.
+- [ ] Next steps are in `docs/vehicles.md`.
+
 ## Main menu, 2026-12-24
 
 - [x] First version: Drive, Race, Settings, Controls and About, with the start place and time of day.

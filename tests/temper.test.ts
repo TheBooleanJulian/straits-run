@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { airCut, dopplerShift, hornFor, SOUND } from '../src/audio/carsound.ts';
+import { airCut, dopplerShift, SOUND } from '../src/audio/carsound.ts';
+import { hornFor } from '../src/audio/horns.ts';
 import { frameAt } from '../src/roads/strip.ts';
 import { calm, FLASH, HONK, isOn, react, type Outburst, type Seen } from '../src/traffic/temper.ts';
 import { KINDS, laneAt, RIDERS, Traffic } from '../src/traffic/traffic.ts';
