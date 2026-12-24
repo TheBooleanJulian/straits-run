@@ -1,3 +1,4 @@
+import type { Coat } from '../../shared/online.ts';
 import { WEATHERS, type Weather } from './weather.ts';
 export type Preset = 'low' | 'medium' | 'high' | 'ultra';
 export interface Quality { pixelRatio: number; antialias: boolean; shadows: number; draw: number; scenery: number;
@@ -36,6 +37,8 @@ export interface Settings { quality: Preset; steer: number; time: Time; volume: 
   weather: Weather;
   /** The vehicle to drive: an id from vehicle/garage.ts. */
   ride: string;
+  /** Paint chosen for each vehicle, by its id: a colour or -1, and a finish. */
+  coats: Record<string, Coat>;
   /** Where a drive starts: an id from game/places.ts. */
   start: string }
 const KEY = 'straits-run.settings.v1';
@@ -48,7 +51,7 @@ export function oldChoices(): { quality?: Preset; volume?: number } {
   try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return { quality: PRESETS.includes(s.quality) ? s.quality : undefined, volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : undefined }; } catch { return {}; }
 }
 export function loadSettings(): Settings {
-  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: matchMedia('(pointer: coarse)').matches, mirror: true, tilt: false, weather: 'clear', start: '', ride: '' };
+  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: matchMedia('(pointer: coarse)').matches, mirror: true, tilt: false, weather: 'clear', start: '', ride: '', coats: {} };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (PRESETS.includes(s.quality)) base.quality = s.quality;
@@ -59,7 +62,7 @@ export function loadSettings(): Settings {
     if (typeof s.full === 'boolean') base.full = s.full;
     if (typeof s.tilt === 'boolean') base.tilt = s.tilt;
     if (WEATHERS.includes(s.weather)) base.weather = s.weather;
-    if (typeof s.start === 'string') base.start = s.start; if (typeof s.ride === 'string') base.ride = s.ride;
+    if (typeof s.start === 'string') base.start = s.start; if (typeof s.ride === 'string') base.ride = s.ride; if (s.coats && typeof s.coats === 'object') for (const [id, c] of Object.entries(s.coats as Record<string, Coat>).slice(0, 200)) if (Number.isInteger(c?.colour) && c.colour >= -1 && c.colour <= 0xffffff && Number.isInteger(c.finish) && c.finish >= 0 && c.finish < 4) base.coats[id] = { colour: c.colour, finish: c.finish };
     if (typeof s.mirror === 'boolean') base.mirror = s.mirror; else if (base.quality === 'low') base.mirror = false;
     if (typeof s.steer === 'number' && s.steer >= 0.5 && s.steer <= 1.5) base.steer = s.steer;
   } catch { /* storage blocked or damaged: use the defaults */ }

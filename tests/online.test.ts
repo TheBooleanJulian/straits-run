@@ -8,7 +8,7 @@ import { COURSES } from '../src/game/routes.ts';
 import { Link, placeAt } from '../src/online/link.ts';
 import { Times, withDb, type Posted } from '../server/board.ts';
 import { MOST, World } from '../server/world.ts';
-import { cleanName, LENGTHS, parseClient, quickest, RIDE, type State, type ToClient } from '../shared/online.ts';
+import { cleanChat, cleanName, LENGTHS, parseClient, quickest, RIDE, type State, type ToClient } from '../shared/online.ts';
 import { RIDES } from '../src/vehicle/garage.ts';
 
 // The leaderboard's own tests need a Postgres: `npm run db:local` starts one and prints the address to put in TEST_DATABASE_URL.
@@ -47,10 +47,10 @@ test('a database that cannot be reached is an error, not a wait', async () => { 
 const at = (x: number, z = 0): State => [x, 0, z, 0, 0, 10, 0];
 test('players in a world hear about those near them often and the rest as dots, and about who comes and goes', () => {
   const box = new Map<number, ToClient[]>(), w = new World((id, m) => { const l = box.get(id) ?? []; l.push(m); box.set(id, l); }), take = (id: number, t: string) => { const l = (box.get(id) ?? []).filter(m => m.t === t); box.set(id, []); return l; };
-  for (const [id, x] of [[1, 0], [2, 100], [3, 9000]]) { w.join({ t: 'join', name: `P${id}`, ride: 'cyvic' }, 0, id); w.hear(id, { t: 'at', s: at(x) }, 0); } assert.deepEqual(take(3, 'who')[0], { t: 'who', list: [[1, 'P1', 'cyvic'], [2, 'P2', 'cyvic']] }); box.clear();
+  for (const [id, x] of [[1, 0], [2, 100], [3, 9000]]) { w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', colour: -1, finish: 0 }, 0, id); w.hear(id, { t: 'at', s: at(x) }, 0); } assert.deepEqual(take(3, 'who')[0], { t: 'who', list: [[1, 'P1', 'cyvic', -1, 0], [2, 'P2', 'cyvic', -1, 0]] }); box.clear();
   w.tick(10); assert.deepEqual(take(1, 'near'), [{ t: 'near', list: [[2, ...at(100)]] }]); w.tick(20); assert.deepEqual(take(1, 'near'), [], 'nothing new, nothing sent'); for (let k = 0; k < 12; k++) w.tick(30); assert.deepEqual(take(1, 'far'), [{ t: 'far', list: [[3, 9000, 0]] }]);
   w.leave(2); assert.deepEqual(take(1, 'gone'), [{ t: 'gone', id: 2 }]); w.hear(1, { t: 'at', s: at(5) }, 30_000); assert.deepEqual(w.tick(30_001), [3], 'the quiet one is cut off');
-  for (let id = 10; w.size < MOST; id++) assert.ok(w.join({ t: 'join', name: 'Name', ride: 'x' }, 0, id)); assert.equal(w.join({ t: 'join', name: 'Name', ride: 'x' }, 0, 999), false);
+  for (let id = 10; w.size < MOST; id++) assert.ok(w.join({ t: 'join', name: 'Name', ride: 'x', colour: -1, finish: 0 }, 0, id)); assert.equal(w.join({ t: 'join', name: 'Name', ride: 'x', colour: -1, finish: 0 }, 0, 999), false);
 });
 
 test('the server takes only well-formed messages', () => {
@@ -61,5 +61,17 @@ test('others are drawn moving smoothly between reports, a little on when news is
   const trail = [{ t: 0, s: at(0, 0) }, { t: 100, s: at(2, -1) }], s = placeAt(trail, 50)!; assert.equal(s[0], 1); assert.equal(s[2], -0.5); assert.ok(Math.abs(placeAt(trail, 200)![2] + 2) < 1e-9, 'carried on at 10 m/s'); assert.equal(placeAt(trail, 9000), null); assert.equal(placeAt([], 0), null);
   assert.equal(placeAt([{ t: 0, s: at(0) }, { t: 100, s: at(500) }], 50)![0], 500, 'a jump is a jump');
   const round = placeAt([{ t: 0, s: [0, 0, 0, 3.1, 0, 0, 0] }, { t: 100, s: [0, 0, 0, -3.1, 0, 0, 0] }], 50)!; assert.ok(Math.abs(Math.abs(round[3]) - Math.PI) < 0.01, 'turns the short way');
-  const l = new Link(); l.hear({ t: 'who', list: [[4, 'Ann', 'cyvic']] }, 0); l.hear({ t: 'near', list: [[4, ...at(7)]] }, 10); assert.equal(l.others.get(4)!.x, 7); l.hear({ t: 'gone', id: 4 }, 20); assert.equal(l.others.size, 0);
+  const l = new Link(); l.hear({ t: 'who', list: [[4, 'Ann', 'cyvic', -1, 0]] }, 0); l.hear({ t: 'near', list: [[4, ...at(7)]] }, 10); assert.equal(l.others.get(4)!.x, 7); l.hear({ t: 'gone', id: 4 }, 20); assert.equal(l.others.size, 0);
+});
+
+test('chat passes ordinary lines on to everyone, and stops links, phone numbers, rude words and floods', () => {
+  for (const ok of ['hello everyone', '你好 lah', 'meet at exit 9, 8.30pm', 'race you to the ECP!', 'Scunthorpe is a town', 'grape juice', '50 km/h ok?']) assert.equal(cleanChat(ok), ok); assert.equal(cleanChat('  two\n lines '), 'two lines');
+  for (const bad of ['', 'see https://x.example', 'go to evil.com now', 'call 9123 4567', 'me@mail.example', 'fuck off', 'f u c k', 'sh1t', 'x'.repeat(121), 7]) assert.equal(cleanChat(bad), null, String(bad));
+  const got: [number, ToClient][] = [], w = new World((id, m) => got.push([id, m])); for (const id of [1, 2]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', colour: -1, finish: 0 }, 0, id); got.length = 0;
+  w.hear(1, { t: 'say', text: 'hi all' }, 0); assert.deepEqual(got.splice(0), [[1, { t: 'said', id: 1, text: 'hi all' }], [2, { t: 'said', id: 1, text: 'hi all' }]]); w.hear(1, { t: 'say', text: 'www.x.example' }, 0); assert.deepEqual(got.splice(0), [[1, { t: 'unsaid', why: 'words' }]], 'only its writer is told');
+  for (let k = 0; k < 6; k++) w.hear(1, { t: 'say', text: `line ${k}` }, 1); assert.equal(got.filter(([id, m]) => id === 2 && m.t === 'said').length, 2); assert.ok(got.some(([, m]) => m.t === 'unsaid' && m.why === 'fast')); got.length = 0; w.hear(1, { t: 'say', text: 'later' }, 9000); assert.equal(got.length, 2);
+});
+
+test('paint travels with the vehicle, and anything odd becomes the usual paint', () => {
+  assert.deepEqual(parseClient('{"t":"ride","ride":"cyvic","colour":255,"finish":2}'), { t: 'ride', ride: 'cyvic', colour: 255, finish: 2 }); assert.deepEqual(parseClient('{"t":"ride","ride":"cyvic","colour":-5,"finish":9}'), { t: 'ride', ride: 'cyvic', colour: -1, finish: 0 });
 });

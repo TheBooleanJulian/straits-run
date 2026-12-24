@@ -20,10 +20,12 @@ vec3 runs(vec2 q, vec2 n, float wrap, float t, float amount) {
   return vec3(o / R * m + vec2(x / max(w, 1e-3), 0.0) * tail * (1.0 - m), max(m, tail));
 }
 vec3 water(vec2 p, float amount, float flow, float t) {
-  float stay = amount * (1.0 - 0.6 * flow); vec3 a = beads(p, 9.0, t, stay * 0.55), b = beads(p + 3.7, 19.0, t * 1.3, stay * 0.7), d = beads(p + 9.1, 38.0, t * 1.7, amount * 0.55 * (1.0 - 0.8 * flow));
-  vec3 fall = runs(vec2(p.x, -p.y), vec2(8.0, 1.6), 0.0, t, amount * 0.6 * (1.0 - flow));
-  // Blown outwards: the same runs in rings and spokes round the middle.
-  float l = length(p) + 0.02; vec2 e = p / l; vec3 out0 = runs(vec2(atan(p.y, p.x) / 6.28318 + 0.5, log(l)), vec2(34.0, 1.5), 34.0, t * (1.0 + 2.2 * flow), amount * 0.75 * flow) * smoothstep(0.16, 0.4, l);
+  float stay = amount * (1.0 - 0.88 * flow); vec3 a = beads(p, 9.0, t, stay * 0.55), b = beads(p + 3.7, 19.0, t * 1.3, stay * 0.7), d = beads(p + 9.1, 38.0, t * 1.7, amount * 0.55 * (1.0 - 0.8 * flow));
+  float slow = 1.0 - smoothstep(0.0, 0.3, flow); vec3 fall = runs(vec2(p.x, -p.y), vec2(8.0, 1.6), 0.0, t, amount * 0.6 * slow);
+  // Blown up and away: the same runs in spokes that fan out from below the picture, so the air drives them up the glass and off its edges. Faster means
+  // more of them, longer and thinner, and fewer beads left standing.
+  vec2 from = p + vec2(0.0, 0.62); float l = length(from) + 0.02, push = smoothstep(0.12, 1.0, flow); vec2 e = from / l; float turn = atan(from.y, from.x) / 6.28318 + 0.5;
+  vec3 out0 = runs(vec2(turn, log(l)), vec2(74.0, mix(2.6, 1.0, push)), 74.0, t * (1.2 + 5.5 * push), amount * (0.45 + 0.45 * push) * smoothstep(0.05, 0.3, flow)), out1 = runs(vec2(turn + 0.37, log(l) + 4.0), vec2(131.0, mix(3.4, 1.3, push)), 131.0, t * (1.7 + 7.0 * push), amount * 0.7 * push); out0 = out0.z > out1.z ? out0 : out1;
   vec2 v = a.xy + b.xy * 0.7 + d.xy * 0.45 + vec2(fall.x, -fall.y) + e * out0.y + vec2(-e.y, e.x) * out0.x; return vec3(v, clamp(max(max(a.z, b.z), max(d.z * 0.8, max(fall.z, out0.z))), 0.0, 1.0));
 }`;
 
@@ -32,10 +34,10 @@ export class Lens {
   readonly uniforms = { lensAmount: { value: 0 }, lensFlow: { value: 0 }, lensTime: { value: 0 }, lensAspect: { value: 1.78 } };
   /** rain: what is falling on it now, 0 under cover. speed in m/s. dry: the camera is inside the car, behind the windscreen. */
   update(dt: number, rain: number, speed: number, aspect: number, dry = false) {
-    const u = this.uniforms; if (dry) { u.lensAmount.value = 0; return; } const flow = Math.min(1, Math.max(0, (speed - 5) / 24)), goal = rain ? Math.min(1, 0.25 + rain * 0.85) : 0; u.lensFlow.value += (flow - u.lensFlow.value) * (1 - Math.exp(-dt * 1.6));
+    const u = this.uniforms; if (dry) { u.lensAmount.value = 0; return; } const flow = Math.min(1, Math.max(0, (speed - 4) / 34)), goal = rain ? Math.min(1, 0.25 + rain * 0.85) : 0; u.lensFlow.value += (flow - u.lensFlow.value) * (1 - Math.exp(-dt * 1.6));
     // It wets quickly in heavy rain, and clears sooner the faster the car goes.
     const pace = goal > u.lensAmount.value ? 0.25 + rain * 0.9 : 0.35 + flow * 1.1; u.lensAmount.value += (goal - u.lensAmount.value) * (1 - Math.exp(-dt * pace)); if (!goal && u.lensAmount.value < 0.01) u.lensAmount.value = 0;
-    u.lensTime.value = (u.lensTime.value + dt * (0.55 + flow * 0.9 + rain * 0.35)) % 1000; u.lensAspect.value = aspect;
+    u.lensTime.value = (u.lensTime.value + dt * (0.55 + flow * 0.55 + rain * 0.35)) % 1000; u.lensAspect.value = aspect;
   }
   private scene: THREE.Scene | null = null; private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   /** For the settings without finishing passes: drops as light and shade over the picture. */

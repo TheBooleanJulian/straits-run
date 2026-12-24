@@ -14,6 +14,10 @@ export interface VehicleSpec {
   stability: number;
   /** Which engine it has, from ENGINES in audio/synth.ts: only the sound reads this. */
   engine: string;
+  /** A motor that pulls from standstill and gives power back when it slows the car: all of the drive, or helping an engine. */
+  motor?: 'electric' | 'hybrid';
+  /** Slowing from lifting off the accelerator (m/s2), where a motor does it. */
+  regen?: number;
   /** The collision outline: a car's (the default), a tall box, or a narrow one for two wheels. */
   shape?: 'car' | 'box' | 'thin';
 }

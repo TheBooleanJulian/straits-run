@@ -7,9 +7,10 @@ const $ = <T extends Element = HTMLElement>(id: string) => document.getElementBy
 export class Hud {
   private speedo = new Dial($<SVGSVGElement>('speedo')); private tach = new Dial($<SVGSVGElement>('tach')); private shown = '';
   /** Fits the dials to a vehicle: its top speed (m/s) and its redline (rpm). */
-  fit(top: number, redline: number) { this.speedo.scale(...speedScale(top)); const last = Math.ceil(redline / 1000 + 0.5); this.tach.scale(last * 1000, 1000, redline * 0.93, 1000); }
-  update(speed: number, gear: number, rpm: number, redline: number) {
-    $('speed').textContent = String(Math.round(speed * 3.6)); $('gear').textContent = gear < 0 ? 'R' : String(gear); this.speedo.set(speed * 3.6); this.tach.set(rpm, rpm > redline * 0.93);
+  fit(top: number, redline: number, motor?: 'electric' | 'hybrid') { this.motor = motor; $('rev-unit').textContent = motor ? '% power' : 'x1000 rpm'; if (motor) { this.speedo.scale(...speedScale(top)); return this.tach.power(); } this.speedo.scale(...speedScale(top)); const last = Math.ceil(redline / 1000 + 0.5); this.tach.scale(last * 1000, 1000, redline * 0.93, 1000); }
+  private motor: 'electric' | 'hybrid' | undefined;
+  update(speed: number, gear: number, rpm: number, redline: number, charge = 0) {
+    $('speed').textContent = String(Math.round(speed * 3.6)); $('gear').textContent = gear < 0 ? 'R' : this.motor ? 'D' : String(gear); this.speedo.set(speed * 3.6); if (this.motor) this.tach.setPower(charge); else this.tach.set(rpm, rpm > redline * 0.93);
   }
   road(code: string, name: string, heading: string, next: string) {
     const key = [code, name, heading, next].join('|'); if (key === this.shown) return; this.shown = key;

@@ -7,14 +7,15 @@ export const KEYS = [
   { id: 'left', label: 'Steer left', keys: ['KeyA', 'ArrowLeft'] }, { id: 'right', label: 'Steer right', keys: ['KeyD', 'ArrowRight'] },
   { id: 'hand', label: 'Handbrake', keys: ['Space'] }, { id: 'signal-left', label: 'Left indicator', keys: ['KeyQ'] }, { id: 'signal-right', label: 'Right indicator', keys: ['KeyE'] },
   { id: 'hazard', label: 'Hazard lights', keys: ['KeyX'] }, { id: 'horn', label: 'Horn and high beams', keys: ['KeyH'] }, { id: 'camera', label: 'Change camera', keys: ['KeyC'] }, { id: 'reset', label: 'Back to the road', keys: ['KeyR'] },
+  { id: 'photo', label: 'Photo mode', keys: ['KeyP'] }, { id: 'chat', label: 'Chat', keys: ['KeyT', 'Enter'] }, { id: 'who', label: 'Who is online', keys: ['KeyO'] },
   { id: 'map', label: 'Map', keys: ['KeyM'] }, { id: 'mute', label: 'Sound on or off', keys: ['KeyN'] },
 ];
-export type KeyAction = 'gas' | 'brake' | 'left' | 'right' | 'hand' | 'signal-left' | 'signal-right' | 'hazard' | 'horn' | 'camera' | 'reset' | 'map' | 'mute';
+export type KeyAction = 'gas' | 'brake' | 'left' | 'right' | 'hand' | 'signal-left' | 'signal-right' | 'hazard' | 'horn' | 'camera' | 'reset' | 'map' | 'mute' | 'photo' | 'chat' | 'who';
 
-export interface Actions { codes(action: KeyAction): string[]; reset(): void; pause(): void; debug(): void; mute(): void; map(): void; camera(): void; signal(side: -1 | 1): void; hazard(): void }
+export interface Actions { codes(action: KeyAction): string[]; reset(): void; pause(): void; debug(): void; mute(): void; map(): void; camera(): void; signal(side: -1 | 1): void; hazard(): void; photo(): void; chat(): void; who(): void }
 
 /** Keys pressed in here are for the menus, not the car. */
-const BUSY = 'dialog[open], #cover, #tbj-shell';
+const BUSY = 'dialog[open], #cover, #tbj-shell, #chat-form, #photo';
 
 /** Keyboard, touch and gamepad merged into one set of controls. */
 export class Input {
@@ -48,6 +49,9 @@ export class Input {
       if (is('signal-left')) actions.signal(-1);
       if (is('signal-right')) actions.signal(1);
       if (is('hazard')) actions.hazard();
+      if (is('photo')) actions.photo();
+      if (is('who')) actions.who();
+      if (is('chat') && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); return actions.chat(); }
       if (is('map')) { e.preventDefault(); return actions.map(); }
       if (e.code === 'F3') { e.preventDefault(); actions.debug(); }
       if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
