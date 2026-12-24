@@ -180,7 +180,7 @@ this.sideMirror(x, base, W, body, trim, dark, amber);
     // Soft contact shadow, so the car sits on the road even with shadows turned off.
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.9, L + 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: contact(), transparent: true, depthWrite: false, color: 0x000000, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); blob.position.y = base + 0.035; blob.renderOrder = 1; this.group.add(blob);
     this.beam.position.set(0, base + 0.7, -h + 0.1); this.beam.target.position.set(0, base - 0.4, -h - 22); this.beam.visible = false; this.group.add(this.beam, this.beam.target);
-    this.interior = new Interior(spec); this.interior.group.add(shell); this.group.add(this.interior.group);
+    this.interior = new Interior(spec); this.interior.shell = shell; this.interior.group.add(shell); this.group.add(this.interior.group);
     // Cut the bumpers free of the body, below the lamps, so a hard knock can tear them off. Behind each is a steel beam in a dark hollow.
     for (const end of [-1, 1] as const) {
       const zc = end * (h - 0.4), yc = base + (end < 0 ? 0.6 : 0.63), parts: THREE.Mesh[] = [], beyond = (z: number) => (end < 0 ? z < zc : z > zc);
