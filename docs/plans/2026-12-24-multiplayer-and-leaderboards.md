@@ -13,11 +13,8 @@ Worker that serves the game and `/api/*`, Durable Objects for live rooms, a smal
 
 ## Where the times are kept
 Decided by Julian on 25 December 2026: the shared Supabase project, schema `straits_run`, reached through Hyperdrive as Wingmates does. The tables are in
-`db/`, with a copy in `thebooleanjulian-db`; all the SQL the game runs is in `server/board.ts`. Until the Worker has its `HYPERDRIVE` binding, the
-leaderboards answer "not open yet" and online driving works without them.
-
-To open them: apply the migration and run `provision.mjs` in `thebooleanjulian-db`, then add the printed Hyperdrive id to `wrangler.jsonc`:
-`"hyperdrive": [{ "binding": "HYPERDRIVE", "id": "..." }]`.
+`db/`, with a copy in `thebooleanjulian-db`; all the SQL the game runs is in `server/board.ts`. Without the `HYPERDRIVE` binding the
+leaderboards answer "not open yet" and online driving still works. Applied and connected on 25 December 2026.
 
 ## Known limits
 - The driving happens in the player's browser, so the server cannot prove a time. It refuses times faster than any vehicle here can go, times longer than the
