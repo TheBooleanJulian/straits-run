@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { curve, mirror, skin, type P } from './shape.ts';
 import type { VehicleSpec } from './spec.ts';
+import { matt } from '../core/surface.ts';
 import { Interior } from './interior.ts';
 import { pool } from '../core/glow.ts';
 
@@ -96,7 +97,7 @@ export class CarModel {
     // The cabin from inside, for the driver's-seat view: trimmed A, B and C pillars and a roof lining, a little inside the outer skin, open where the glass is.
     const inner = cz.map(z => { const top = roofline(z), sill = belt(z) - 0.012, k = Math.min(1, Math.max(0, (top - sill) / 0.5)), foot = W / 2 - 0.11 - 0.05 * Math.max(0, z - 0.6) - 0.035, wt = foot - 0.19 * k - 0.02;
       return mirror([[foot, sill - 0.01], [wt + 0.015, top - 0.06], [wt - 0.06, top - 0.03], [wt * 0.5, top - 0.012], [0, top - 0.008]], z); });
-    const pillarTrim = new THREE.MeshLambertMaterial({ color: 0x3a3b3f, side: THREE.DoubleSide }), roofLining = new THREE.MeshLambertMaterial({ color: 0xc4c0b8, side: THREE.DoubleSide }), open = new THREE.MeshBasicMaterial({ visible: false });
+    const pillarTrim = matt({ color: 0x3a3b3f, side: THREE.DoubleSide }), roofLining = matt({ color: 0xc4c0b8, side: THREE.DoubleSide }), open = new THREE.MeshBasicMaterial({ visible: false });
     const shell = skin(inner, (i, j) => { const z = cz[i], col = Math.min(j, 7 - j), glassAt = z < -0.12 || (z >= 0.72 && z < 1.46); if (col === 0) return z >= -0.84 && z < 1.12 && z !== 0.2 ? 2 : 0; if (col === 1) return z < -0.12 || z >= 0.72 ? 0 : 1; return glassAt ? 2 : 1; }, [pillarTrim, roofLining, open]);
     shell.castShadow = false;
 

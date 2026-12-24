@@ -105,16 +105,19 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, h
 const cyl = (r: number, len: number, x: number, y: number, z: number, hex: number, axis: 'x' | 'z' = 'x', seg = 16) => { const g = new THREE.CylinderGeometry(r, r, len, seg); if (axis === 'x') g.rotateZ(Math.PI / 2); else g.rotateX(Math.PI / 2); g.translate(x, y, z); return bare(g, hex); };
 const merge = (gs: (G | null)[]) => { const ok = gs.filter((g): g is G => !!g && g.attributes.position.count > 0); return ok.length ? mergeGeometries(ok) : bare(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)).setAttribute('normal', new THREE.Float32BufferAttribute([], 3)), 0); };
 
+/** Marks a part as turning with a wheel whose axle is at height y, z along the body: the fleet's shader spins it (HUB in fleet.ts). Everything else has a hub of 0, 0. */
+function onHub(g: G, y: number, z: number): G { const n = g.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) a.set([y, z], i * 2); g.setAttribute('hub', new THREE.BufferAttribute(a, 2)); return g; }
 function wheels(xOut: number, r: number, at: number[], rim: Tone = 'silver', width = 0.22, twin: number[] = []): G[] {
-  return at.flatMap(z => [-1, 1].flatMap(s => { const x = s * (xOut - width / 2), out = [cyl(r, width, x, r, z, 0x161719, 'x', 20), cyl(r * 0.64, 0.02, x + s * (width / 2 + 0.004), r, z, TONES[rim as keyof typeof TONES] ?? TONES.grey, 'x', 14), cyl(r * 0.22, 0.03, x + s * (width / 2 + 0.012), r, z, TONES.dark, 'x', 8)];
-    if (twin.includes(z)) out.push(cyl(r, width, x - s * (width + 0.03), r, z, 0x161719, 'x', 16)); return out; }));
+  return at.flatMap(z => [-1, 1].flatMap(s => { const x = s * (xOut - width / 2), out = [cyl(r, width, x, r, z, 0x161719, 'x', 20), cyl(r * 0.64, 0.02, x + s * (width / 2 + 0.004), r, z, TONES[rim as keyof typeof TONES] ?? TONES.grey, 'x', 14), cyl(r * 0.22, 0.03, x + s * (width / 2 + 0.012), r, z, TONES.dark, 'x', 8),
+    ...[0, 1].map(k => box(0.008, k ? r * 0.17 : r * 1.12, k ? r * 1.12 : r * 0.17, x + s * (width / 2 + 0.015), r, z, TONES.dark))]; // gaps between spokes, so it can be seen turning
+    if (twin.includes(z)) out.push(cyl(r, width, x - s * (width + 0.03), r, z, 0x161719, 'x', 16)); return out.map(g => onHub(g, r, z)); }));
 }
-/** Wheels for the close-up version: a rounded tyre, a dark barrel, a rim with spokes and a centre cap. They do not turn, so the spokes can be merged with the rest. */
+/** Wheels for the close-up version: a rounded tyre, a dark barrel, a rim with spokes and a centre cap. They are merged with the rest of the trim and turned by the shader. */
 function fineWheels(xOut: number, r: number, at: number[], rim: Tone = 'silver', width = 0.22, spokes = 5, twin: number[] = []): { g: G; c: Tone }[] {
   const out: { g: G; c: Tone }[] = [], rc = TONES[rim as keyof typeof TONES] ?? TONES.grey;
   const tyre = (x: number) => { const pts = [[r * 0.68, -width / 2], [r * 0.93, -width / 2], [r, -width / 2 + 0.035], [r, width / 2 - 0.035], [r * 0.93, width / 2], [r * 0.68, width / 2]].map(([a, b]) => new THREE.Vector2(a, b)); const g = new THREE.LatheGeometry(pts, 22); g.rotateZ(Math.PI / 2); return g; };
   for (const z of at) for (const s of [-1, 1]) {
-    const x = s * (xOut - width / 2), face = x + s * (width / 2 - 0.01), put = (g: G, hex: number, c: Tone = 'dark') => { g.translate(0, r, z); out.push({ g: bare(g, hex), c }); };
+    const x = s * (xOut - width / 2), face = x + s * (width / 2 - 0.01), put = (g: G, hex: number, c: Tone = 'dark') => { g.translate(0, r, z); out.push({ g: onHub(bare(g, hex), r, z), c }); };
     put(tyre(x).translate(x, 0, 0), 0x161719);
     put(new THREE.CylinderGeometry(r * 0.67, r * 0.67, width - 0.03, 18, 1, true).rotateZ(Math.PI / 2).translate(x, 0, 0), 0x202226);
     put(new THREE.CylinderGeometry(r * 0.66, r * 0.66, 0.012, 18).rotateZ(Math.PI / 2).translate(face - s * (spokes ? 0.05 : 0.02), 0, 0), spokes ? 0x2a2c30 : rc, spokes ? 'dark' : 'silver');
@@ -178,7 +181,7 @@ function panel(p: Panel, end: -1 | 1, faceAt: (x: number, y: number) => number):
 function stripColour(g: G, strip: boolean): G { if (strip && g.attributes.color) g.deleteAttribute('color'); return g; }
 function sort(parts: { g: G; c: Tone }[], plates: G[] = []): Shape {
   const pick = (want: (c: Tone) => boolean, colour: boolean) => merge(parts.filter(p => want(p.c)).map(p => colour && !p.g.attributes.color ? bare(p.g, TONES[p.c as keyof typeof TONES]) : stripColour(bare(p.g), !colour)));
-  const out: Shape = { paint: pick(c => c === 'paint', false), trim: pick(c => c !== 'paint' && c !== 'head' && c !== 'tail', true), tail: pick(c => c === 'tail', false), head: pick(c => c === 'head', false) };
+  const out: Shape = { paint: pick(c => c === 'paint', false), trim: (parts.filter(p => p.c !== 'paint' && p.c !== 'head' && p.c !== 'tail' && !p.g.attributes.hub).forEach(p => { p.g = onHub(bare(p.g), 0, 0); }), pick(c => c !== 'paint' && c !== 'head' && c !== 'tail', true)), tail: pick(c => c === 'tail', false), head: pick(c => c === 'head', false) };
   if (plates.length) out.plate = mergeGeometries(plates); return out;
 }
 
@@ -275,7 +278,7 @@ function lorryShape(b: LorryBody, fine = false): Shape {
   add(slab([[zf, floor - 0.12], [zf, sc], [zf + c.slope, top - 0.06], [zf + c.slope + 0.12, top], [zc, top], [zc, floor - 0.12]], c.W, c.round ?? 0.07), 'paint');
   if (c.pod) add(slab([[zf + c.slope + 0.35, top], [zf + c.slope + 0.75, top + c.pod], [zc - 0.05, top + c.pod], [zc - 0.05, top]], c.W - 0.2, 0.05), 'paint');
   const lean = Math.atan2(c.slope, top - sc);
-  add(box(c.W - 0.18, top - sc - 0.12, 0.02, 0, (sc + top) / 2 - 0.02, zf + c.slope / 2 - 0.02, TONES.glass, 0, -lean), 'glass');
+  add(box(c.W - 0.18, top - sc - 0.12, 0.02, 0, (sc + top) / 2 - 0.02, zf + c.slope / 2 - 0.02, TONES.glass, 0, lean), 'glass');
   for (const s of [-1, 1]) { add(box(0.02, top - sc - 0.2, Math.min(0.9, c.L - c.slope - 0.4), s * (c.W / 2 + 0.002), (sc + top) / 2 - 0.05, zf + c.slope + 0.55, TONES.glass), 'glass'); add(box(0.05, 0.3, 0.06, s * (c.W / 2 + 0.16), sc + 0.25, zf + 0.15, TONES.black), 'black'); add(box(0.16, 0.025, 0.03, s * (c.W / 2 + 0.08), sc + 0.45, zf + 0.15, TONES.black), 'black'); }
   const face = () => zf - 0.005;
   for (const p of b.front) if (fine) finePanel(p, -1, () => face(), c.W / 2, zf, () => c.W / 2, add, plates); else add(panel(p, -1, () => face()), p.c);
@@ -286,7 +289,7 @@ function lorryShape(b: LorryBody, fine = false): Shape {
   const twin = b.axles.slice(1), zr = b.axles.map(a => -h + a);
   if (fine) { for (const x of fineWheels(Math.min(W, c.W) / 2 - 0.02, r, zr, 'silver', 0.26, 0, twin.map(a => -h + a))) parts.push(x);
     // Close up: wipers, a step and a door shut line on each side of the cab, mud flaps, side marker lamps and a sun visor.
-    const lean2 = Math.atan2(c.slope, top - sc); for (const x of [-0.45, 0.35]) add(box(0.7, 0.02, 0.035, x, sc + 0.06, zf + c.slope * 0.06 - 0.03, TONES.black, 0.1, -lean2), 'black');
+    const lean2 = Math.atan2(c.slope, top - sc); for (const x of [-0.45, 0.35]) add(box(0.7, 0.02, 0.035, x, sc + 0.06, zf + c.slope * 0.06 - 0.03, TONES.black, 0.1, lean2), 'black');
     add(box(c.W - 0.16, 0.04, 0.16, 0, top - 0.05, zf + c.slope - 0.05, TONES.black, 0, 0.12), 'black');
     for (const s of [-1, 1]) { add(box(0.3, 0.035, 0.28, s * (c.W / 2 - 0.12), floor - 0.18, zf + c.slope + 0.55, TONES.black), 'black'); for (const z of [zf + 0.25, zf + c.L - 0.3]) add(box(0.012, top - floor - 0.1, 0.014, s * (c.W / 2 + 0.003), (top + floor) / 2 - 0.05, z, 0x0a0b0d), 'black');
       add(box(0.012, 0.03, 0.12, s * (c.W / 2 + 0.003), sc - 0.1, zf + c.L - 0.42, 0x0a0b0d), 'black');
@@ -317,9 +320,9 @@ function busShape(b: BusBody, fine = false): Shape {
   if (b.pod) add(box(W - 0.4, b.pod[2], b.pod[1] - b.pod[0], 0, H + b.pod[2] / 2, -h + (b.pod[0] + b.pod[1]) / 2), 'paint');
   const lean = Math.atan2(b.rake, H - 1.0), dz = (y: number) => -h + b.rake * Math.max(0, (y - 1.0) / (H - 1.0)) - 0.02;
   // Windscreens and the destination sign.
-  const scr = (y0: number, y1: number) => add(box(W - 2 * R - 0.06, y1 - y0, 0.03, 0, (y0 + y1) / 2, dz((y0 + y1) / 2), TONES.glass, 0, -lean), 'glass');
-  if (b.decks === 2) { scr(1.05, 2.25); scr(2.55, H - 0.45); add(box(W - 0.6, 0.24, 0.03, 0, 2.4, dz(2.4) - 0.01, TONES.orange, 0, -lean), 'orange'); }
-  else { scr(1.0, H - 0.45); add(box(W - 0.8, 0.24, 0.03, 0, H - 0.3, dz(H - 0.3) - 0.01, TONES.orange, 0, -lean), 'orange'); }
+  const scr = (y0: number, y1: number) => add(box(W - 2 * R - 0.06, y1 - y0, 0.03, 0, (y0 + y1) / 2, dz((y0 + y1) / 2), TONES.glass, 0, lean), 'glass');
+  if (b.decks === 2) { scr(1.05, 2.25); scr(2.55, H - 0.45); add(box(W - 0.6, 0.24, 0.03, 0, 2.4, dz(2.4) - 0.01, TONES.orange, 0, lean), 'orange'); }
+  else { scr(1.0, H - 0.45); add(box(W - 0.8, 0.24, 0.03, 0, H - 0.3, dz(H - 0.3) - 0.01, TONES.orange, 0, lean), 'orange'); }
   // Side windows in bands, broken by pillars and doors.
   const band = (y0: number, y1: number, from: number) => { for (const s of [-1, 1]) { add(box(0.02, y1 - y0, L - from - 0.5, s * (W / 2 + 0.003), (y0 + y1) / 2, (-h + from + h - 0.3) / 2, TONES.glass), 'glass'); for (let z = -h + from + 1.3; z < h - 0.6; z += 1.45) add(box(0.025, y1 - y0 + 0.02, 0.1, s * (W / 2 + 0.006), (y0 + y1) / 2, z), 'paint'); } };
   if (b.decks === 2) { band(1.15, 2.2, 0.9); band(2.65, H - 0.35, 0.5); } else band(b.coach ? 1.6 : 1.1, H - 0.35, 0.9);
@@ -333,7 +336,7 @@ function busShape(b: BusBody, fine = false): Shape {
   if (!fine) { add(wheels(W / 2 - 0.03, r, b.axles.map(a => -h + a), 'grey', 0.3, b.axles.slice(1).map(a => -h + a)), 'dark'); return sort(parts); }
   for (const x of fineWheels(W / 2 - 0.03, r, b.axles.map(a => -h + a), 'silver', 0.3, 0, b.axles.slice(1).map(a => -h + a))) parts.push(x);
   // Close up: wipers, door frames and seams, black wheel arches, side marker lamps and a grille over the engine at the back.
-  for (const x of [-0.55, 0.45]) add(box(0.9, 0.025, 0.04, x, 1.08, dz(1.08) - 0.03, TONES.black, 0.08, -lean), 'black');
+  for (const x of [-0.55, 0.45]) add(box(0.9, 0.025, 0.04, x, 1.08, dz(1.08) - 0.03, TONES.black, 0.08, lean), 'black');
   const top = b.coach ? 2.6 : 2.25;
   for (const [d0, d1] of b.doors) { for (const z of [d0, d1, (d0 + d1) / 2]) add(box(0.02, top - floor, 0.035, -(W / 2 + 0.012), (floor + top) / 2 + 0.02, -h + z, z === (d0 + d1) / 2 ? 0x0a0b0d : TONES.black), 'black'); add(box(0.02, 0.05, d1 - d0 + 0.04, -(W / 2 + 0.012), top + 0.03, -h + (d0 + d1) / 2, TONES.black), 'black'); }
   for (const a of b.axles) for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(r + 0.06, r + 0.06, 0.36, 14, 1, true, 0, Math.PI); g.rotateZ(Math.PI / 2); g.translate(s * (W / 2 - 0.2), r, -h + a); add(g, 'black', TONES.black); }
@@ -354,13 +357,14 @@ function riderShape(b: RiderBody, fine = false): Shape {
   const parts: { g: G; c: Tone }[] = [], add = (g: G | G[] | null, t: Tone) => { for (const x of [g].flat()) if (x) parts.push({ g: x, c: t }); }, plates: G[] = [];
   const fz = -b.wb / 2, rz = b.wb / 2, r = b.r, st = b.style, pedal = st === 'bicycle', stand = st === 'pmd', scoot = st === 'scooter', thin = pedal ? 0.035 : stand ? 0.07 : scoot ? 0.12 : 0.15;
   // Wheels: a tyre and a hub on each. Close up, a bicycle's wheels are a rim and spokes, and a motorcycle's have spokes and a brake disc.
-  if (!fine) for (const z of [fz, rz]) { add(cyl(r, thin, 0, r, z, 0x161719, 'x', 24), 'dark'); add(cyl(r * (pedal ? 0.9 : 0.6), thin + 0.01, 0, r, z, pedal ? 0x8a8f94 : TONES.grey, 'x', 16), 'grey'); add(cyl(r * 0.15, thin + 0.03, 0, r, z, TONES.dark, 'x', 8), 'dark'); }
-  else for (const z of [fz, rz]) {
+  const turn = (from: number, z: number) => { for (const p of parts.slice(from)) onHub(p.g, r, z); };
+  if (!fine) for (const z of [fz, rz]) { const from = parts.length; add(cyl(r, thin, 0, r, z, 0x161719, 'x', 24), 'dark'); add(cyl(r * (pedal ? 0.9 : 0.6), thin + 0.01, 0, r, z, pedal ? 0x8a8f94 : TONES.grey, 'x', 16), 'grey'); add(cyl(r * 0.15, thin + 0.03, 0, r, z, TONES.dark, 'x', 8), 'dark'); if (!pedal) add(box(thin + 0.016, r * 1.1, r * 0.16, 0, r, z, TONES.dark), 'dark'); turn(from, z); }
+  else for (const z of [fz, rz]) { const from = parts.length;
     add(pedal ? bare(new THREE.TorusGeometry(r - 0.02, 0.022, 6, 28).rotateY(Math.PI / 2).translate(0, r, z), 0x161719) : cyl(r, thin, 0, r, z, 0x161719, 'x', 24), 'dark'); add(cyl(r * (pedal ? 0.06 : 0.15), thin + 0.03, 0, r, z, TONES.dark, 'x', 8), 'dark');
     if (pedal) { add(bare(new THREE.TorusGeometry(r * 0.9, 0.012, 4, 24).rotateY(Math.PI / 2).translate(0, r, z), 0x8a8f94), 'grey'); for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; add(limb([(k % 2 ? 1 : -1) * 0.02, r, z], [0, r + Math.sin(a) * r * 0.88, z + Math.cos(a) * r * 0.88], 0.004, 0xb4bac0), 'silver'); } }
     else { add(cyl(r * 0.6, thin + 0.005, 0, r, z, TONES.dark, 'x', 16), 'dark'); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; for (const sd of [-1, 1]) add(limb([sd * (thin / 2 + 0.006), r, z], [sd * (thin / 2 + 0.006), r + Math.sin(a) * r * 0.58, z + Math.cos(a) * r * 0.58], 0.025, TONES.grey), 'grey'); }
       if (!stand) add(cyl(r * 0.45, 0.008, thin / 2 + 0.03, r, z, TONES.silver, 'x', 18), 'silver'); }
-  }
+    turn(from, z); }
   const bars = stand ? 1.0 : b.seat + (st === 'sport' ? 0.12 : pedal ? 0.06 : 0.25), barZ = fz + (stand ? 0.05 : pedal ? 0.08 : 0.2), hw = b.W / 2 - 0.04;
   add(box(b.W - 0.08, 0.03, 0.03, 0, bars, barZ, TONES.black), 'black'); for (const s of [-1, 1]) add(box(0.04, 0.05, 0.12, s * hw, bars, barZ, TONES.black), 'black');
   // Forks from the front axle up to the bars.

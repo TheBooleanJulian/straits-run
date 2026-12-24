@@ -92,6 +92,14 @@ Branch `feature/obu-roadside`. Looked at in a desktop browser and at phone size 
 - [ ] Aldis outline: the rear screen ends further forward and the boot looks longer than on the real car. Not changed yet.
 - [ ] Overhead bridges: the code is ready, but `public/roads/bridges.json` needs `data/source/osm-bridges.json` (`npm run fetch:osm` on `feature/interchanges`, then `npm run import:bridges`).
 
+## Playtest of 0.7.0, fixed in 0.7.1 (2026-12-24)
+
+- [x] Traffic wheels turn with the distance rolled, trailers included (`hub` and `spin` in `src/traffic/fleet.ts`).
+- [x] Stopped vehicles no longer slide sideways towards their lane.
+- [x] Lorry and bus windscreens lean back with the cab; they were tilted the wrong way.
+- [x] The dials and warning lamps show through a slimmer steering wheel.
+- [x] Engine smoke no longer hides the road from the driver's seat or the bonnet view.
+
 ## Traffic line-up, 2026-12-23
 
 Worked on in the pull request "feat: sixty Singapore traffic models" (branch `feature/sg-fleet`).
