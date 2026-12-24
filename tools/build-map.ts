@@ -1,7 +1,7 @@
 // Lays every public street of Singapore round the expressways, from an OpenStreetMap extract (data/source/singapore.osm.pbf), and writes it in 2 km squares to
 // public/map/. Where streets run, how many lanes they have, their names, bridges and tunnels are mapped. Their heights are worked out here: a street stays on the
 // ground unless the map says it is a bridge or a tunnel, and then clears what it crosses. Usage: npm run build:map (after build:network)
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { buildNetwork } from '../src/game/network.ts';
 import { FLAG, pack, unpack } from '../src/game/netfile.ts';
@@ -178,7 +178,7 @@ const over = new StripIndex(net.strips), decks: Deck[] = spans.flatMap(s => { co
   const under = pts.map(([x, z]) => { let top = -9; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const i of cells.get(cell(x + a * 25, z + b * 25)) ?? []) if (Math.hypot(X[i] - x, Z[i] - z) < W[i] + 5) top = Math.max(top, h[i]); for (const q of over.at(x, z, 4)) top = Math.max(top, q.y); return top; }), crossed = Math.max(...under); if (crossed < -5 && !s.rail) return []; const height = s.rail ? Math.max(9.5, crossed + 7.2) : crossed + 6.2; return [{ rail: s.rail, wide: s.wide, pts: pts.map(([x, z]) => [x, z, height] as [number, number, number]) }]; }); note(`${decks.length} footbridges and viaducts`);
 
 // 7. Into squares.
-rmSync(at('../public/map/'), { recursive: true, force: true }); mkdirSync(at('../public/map/'), { recursive: true }); const tiles = new Map<string, Tile>(), tile = (x: number, z: number) => { const k = `${Math.floor(x / SQUARE)}_${Math.floor(z / SQUARE)}`; let t = tiles.get(k); if (!t) tiles.set(k, (t = { streets: [], buildings: [], signals: [], stops: [], decks: [], cover: new Uint8Array(ACROSS * ACROSS) })); return t; };
+mkdirSync(at('../public/map/'), { recursive: true }); for (const f of readdirSync(at('../public/map/'))) if (f !== 'cameras.json') rmSync(new URL(f, at('../public/map/'))); /* the cameras have a tool of their own */ const tiles = new Map<string, Tile>(), tile = (x: number, z: number) => { const k = `${Math.floor(x / SQUARE)}_${Math.floor(z / SQUARE)}`; let t = tiles.get(k); if (!t) tiles.set(k, (t = { streets: [], buildings: [], signals: [], stops: [], decks: [], cover: new Uint8Array(ACROSS * ACROSS) })); return t; };
 let points = 0, id = 0; lines.forEach((l, k) => { // each point of the line takes its height from the samples either side of it; then points that change nothing go
   const list = samples[k], step = D[k], all: number[][] = []; let past = 0; const heightAt = (d: number) => { const q = Math.min(list.length - 1, d / step), i = Math.min(list.length - 2, Math.floor(q)); return h[list[i]] + (h[list[i + 1]] - h[list[i]]) * (q - i); }, len = step * (list.length - 1);
   const add = (x: number, z: number, d: number, s: Piece['seg'][0]) => all.push([x, z, heightAt(Math.min(d, len)), s.f, s.b, Math.sign(s.level)]); add(l.x[0], l.z[0], 0, l.p.seg[0]);

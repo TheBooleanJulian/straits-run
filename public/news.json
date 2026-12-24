@@ -1,4 +1,8 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.24.0", "type": "release", "version": "0.24.0", "date": "2026-12-25", "title": { "en": "Water and bridges" }, "changes": [
+    { "kind": "new", "text": { "en": "Rivers, reservoirs and the sea now look like water, lying below stone banks, beaches and green shores. They also show on the round map." } },
+    { "kind": "improved", "text": { "en": "Drive into the water and the car sinks to its doors and slows, then goes back to the road." } },
+    { "kind": "fixed", "text": { "en": "Footbridges stand only where they cross something. Bridges over canals lie level, and paths under a flyover no longer float above it." } } ] },
   { "id": "0.23.2", "type": "release", "version": "0.23.2", "date": "2026-12-25", "title": { "en": "New ambulance" }, "changes": [
     { "kind": "improved", "text": { "en": "The ambulance is now a Sprynter van, with light bars, a window in the sliding door and a roof unit." } } ] },
   { "id": "0.23.1", "type": "release", "version": "0.23.1", "date": "2026-12-25", "title": { "en": "Better bonnets" }, "changes": [
