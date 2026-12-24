@@ -58,8 +58,12 @@ Everything below passes the tests, but most of it is visual and needs a drive to
       diesel six. The player's car now has a 2.0 litre turbo four (it was a generic six); passing cars and lorries have their own.
       *Needs Julian:* a listen, since the sound approved on 2026-12-23 has changed.
 - [x] **ERP gantries.** All 32 drawn on their roads, with a rate panel. Morning and evening peaks beep and show a charge; nothing is
-      deducted. Rates are a simplified schedule ($1 to $4) from LTA's car rates of 23 Nov 2026, not each gantry's own.
-      *Open:* match each gantry to its real rates.
+      deducted.
+- [~] **ERP: each gantry's own rates** (2026-12-23). 19 LTA gantry groups with their numbers, names, directions and car rates by
+      half-hour (`src/game/erp-rates.ts`). Rates come from LTA's release of 23 Nov 2026 and the May 2026 tables; the slots no source
+      gave are estimates (listed in `known`). *Needs:* LTA's rate table PDF from OneMotoring, which couldn't be read here, to replace
+      the estimates. *Needs Julian:* the gantries we placed ourselves are pins on the map; check each spot, the rate boards, the ERP
+      Charge Zone sign and the blue ovals in the lanes against the real ones.
 
 ## Traffic line-up, 2026-12-23
 

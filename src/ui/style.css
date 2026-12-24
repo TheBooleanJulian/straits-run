@@ -26,7 +26,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .touch #dash { bottom: auto; top: max(var(--space-3), env(safe-area-inset-top)); right: auto; left: calc(var(--edge) + 122px); width: 132px; aspect-ratio: auto; height: 64px; border-radius: 6px; background: var(--glass); } .touch #dash::before, .touch #tach, .touch .sig { display: none; } .touch .read { left: 0; width: 58%; bottom: 4px; } .touch #speed { font-size: 34px; } .touch .cog { right: 10px; bottom: 9px; width: 38px; } .touch #gear { font-size: 22px; }
 .touch #place { max-width: 40vw; } .touch #road { font-size: 16px; } .touch .slab { padding: 4px var(--space-5); }
 @media (max-width: 900px) { #brand { display: none; } #dash { width: 210px; } #speed { font-size: 48px; } #map-open { width: 150px; height: 150px; } #hint { font-size: 12px; } }
-#erp { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 92px); left: 50%; translate: -50% 0; padding: var(--space-2) var(--space-4); font: 600 15px var(--font-display); white-space: nowrap; } #erp b { font: 700 16px var(--font-mono); color: var(--cyan-ink); }
+#erp { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 92px); left: 50%; translate: -50% 0; padding: var(--space-2) var(--space-4); font: 600 15px var(--font-display); max-width: min(620px, 72vw); text-align: center; } #erp b { font: 700 16px var(--font-mono); color: var(--cyan-ink); }
 .touch #erp { top: 64px; font-size: 13px; }
 #debug { left: var(--edge); top: 64px; padding: var(--space-3); font: 12px/1.5 var(--font-mono); white-space: pre; }
 #tools { position: absolute; top: max(var(--space-4), env(safe-area-inset-top)); right: max(var(--space-4), env(safe-area-inset-right)); display: flex; gap: var(--space-2); }
