@@ -391,10 +391,10 @@ async function boot() {
     // Knocks between other vehicles: sparks where they met, and the sound of it from there.
     for (const b of [...traffic.bangs.splice(0), ...town.bangs.splice(0)]) { if (b.hard < 1.2) continue; const far = chase.camera.position.distanceTo(spot.set(b.x, b.y, b.z)); if (far < 120 && b.hard > 2) sparks.burst(b, { x: b.vx * 0.7, y: 1.5, z: b.vz * 0.7 }, Math.min(40, Math.round(b.hard * 4)), 3); if (!b.own && far < 320) { spot.applyMatrix4(chase.camera.matrixWorldInverse); sound?.crash(Math.min(1, (b.hard - 0.9) / 13), { x: spot.x, y: spot.y, z: spot.z }); } }
     // Rain: falling round the camera, on the lens (or the windscreen, from the driver's seat), and thrown up by wheels.
-    { const cam = chase.camera, speed = onMenu ? cruise.speed : tel.speed, seated = playing && chase.view === 'driver', v = car.body.linvel(); rainfall.update(wetFor, storm, open, cam.position, settings.quality === 'low' ? 0.3 : settings.quality === 'medium' ? 0.55 : 1, bright);
-      lens.update(wetFor, storm.rain * open, speed, cam.aspect, seated); if (model.wipers.update(wetFor, storm, open, speed, seated, bright)) sound?.wipe(seated);
+    { const cam = chase.camera, speed = onMenu ? cruise.speed : tel.speed, seated = playing && chase.view === 'driver', v = car.body.linvel(); rainfall.update(wetFor, storm, inGarage ? 0 : open, cam.position, settings.quality === 'low' ? 0.3 : settings.quality === 'medium' ? 0.55 : 1, bright);
+      lens.update(wetFor, inGarage ? 0 : storm.rain * open, speed, cam.aspect, seated); if (model.wipers.update(wetFor, storm, open, speed, seated, bright)) sound?.wipe(seated);
       const me = { x: pos.x, y: pos.y - car.spec.cgHeight, z: pos.z, vx: onMenu ? -Math.sin(cruise.yaw) * cruise.speed : v.x, vz: onMenu ? -Math.cos(cruise.yaw) * cruise.speed : v.z, length: car.spec.body.length, width: car.spec.body.width, heavy: false }, near = storm.wet ? (onMenu ? cruise.traffic.cars : everyone()).map(c => ({ c, d: Math.hypot(c.x - cam.position.x, c.z - cam.position.z) })).filter(o => o.d < 90).sort((a, b) => a.d - b.d).slice(0, 12).map(({ c }) => ({ x: c.x, y: c.y, z: c.z, vx: c.vx, vz: c.vz, length: c.length, width: c.width, heavy: c.kind.slow })) : [];
-      spray.update(wetFor, storm.wet * open, [me, ...near], renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), bright); sound?.rain(playing && !paused ? storm.rain : 0, open, seated); }
+      spray.update(wetFor, inGarage ? 0 : storm.wet * open, [me, ...near], renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), bright); sound?.rain(playing && !paused ? storm.rain : 0, open, seated); }
     if (sound) {
       sound.setLive((playing && !paused) || inGarage); if (inGarage) sound.hush();
       if (!paused) {

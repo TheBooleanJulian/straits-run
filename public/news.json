@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.23.1", "type": "release", "version": "0.23.1", "date": "2026-12-25", "title": { "en": "Better bonnets" }, "changes": [
+    { "kind": "improved", "text": { "en": "Bonnets on cars, vans and MPVs now rise smoothly to the windscreen instead of curling up behind the headlamps." } },
+    { "kind": "fixed", "text": { "en": "It no longer rains inside the garage, and the black trim on some SUVs stops at the wheels." } } ] },
   { "id": "0.23.0", "type": "release", "version": "0.23.0", "date": "2026-12-25", "title": { "en": "Life on the streets" }, "changes": [
     { "kind": "new", "text": { "en": "Traffic on ordinary streets: cars, taxis, lorries, motorcycles and buses that turn at junctions, stop at red lights, give way and serve bus stops." } },
     { "kind": "new", "text": { "en": "Ten sports cars and supercars in the garage, and once in a while on the road." } },
