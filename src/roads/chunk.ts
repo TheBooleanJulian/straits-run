@@ -45,7 +45,8 @@ export const FANS = 72, SIGNALS = 160, EXITS = 96;
 const BEAM: [number, number][] = [[0.13, 0.42], [0.05, 0.46], [0.05, 0.51], [0.14, 0.56], [0.14, 0.6], [0.05, 0.65], [0.05, 0.7], [0.13, 0.74]];
 type RGB = [number, number, number];
 
-export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
+/** wet: whether there is water at a place on the map; a bridge over it has rails to look through instead of a wall. */
+export function buildChunk(ref: ChunkRef, index: StripIndex, wet?: (x: number, z: number) => boolean): ChunkData {
   const { strip: st, from, to } = ref;
   const road = mesh(), solid = mesh(), glow = mesh(), lit = mesh(), metal = mesh(), paint = mesh(), fence = mesh(), floor = { v: [] as number[], i: [] as number[] }, walls = { v: [] as number[], i: [] as number[] };
   /** Point at sample i, `right` metres right of centre and `up` metres above the surface. */
@@ -71,6 +72,7 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
     let lo = 0, hi = 1; for (let k = 0; k < 5; k++) { const m = (lo + hi) / 2; if (!open(m) === a) lo = m; else hi = m; } // where it changes from walled to open, or back
     return a ? [0, Math.max(0.05, (lo + hi) / 2)] : [Math.min(0.95, (lo + hi) / 2), 1];
   };
+  const over = (i: number, side: number) => [5, 16].some(o => { const p = at(i, (st.half[i] + o) * side, 0); return wet!(p[0] + ref.x, p[2] + ref.z); });
   for (let i = from; i < to; i++) {
     const j = i + 1, roofed = (k: number) => k >= 0 && k < st.n - 1 && !!(st.flags[k] & FLAG.roof), tunnel = roofed(i), either = st.flags[i] | st.flags[j], high = st.up[i] > FLYOVER || (!tunnel && !!(st.flags[i] & FLAG.deck));
     for (const side of [-1, 1] as const) {
@@ -95,8 +97,11 @@ export function buildChunk(ref: ChunkRef, index: StripIndex): ChunkData {
           // Cable tray and pipes high on the wall.
           face(p1(hj - 0.28 * side, 4.35), p0(hi - 0.28 * side, 4.35), p0(hi - 0.28 * side, 4.5), p1(hj - 0.28 * side, 4.5), 0.5, metal); quad(metal, ...(side < 0 ? [p0(hi, 4.35), p1(hj, 4.35), p1(hj - 0.28 * side, 4.35), p0(hi - 0.28 * side, 4.35)] : [p1(hj, 4.35), p0(hi, 4.35), p0(hi - 0.28 * side, 4.35), p1(hj - 0.28 * side, 4.35)]) as [V, V, V, V], 0.35);
           if (side < 0 && Math.floor(st.s[i] / EXITS) !== Math.floor(st.s[j] / EXITS)) { const inn = hi + 0.06; quad(solid, along(i, 0.2, inn, 0.9), along(i, 0.48, inn, 0.9), along(i, 0.48, inn, 2.05), along(i, 0.2, inn, 2.05), 0.3); line(along(i, 0.9, inn, 2.5), along(i, 0.55, inn, 2.5), along(i, 0.55, inn, 3.0), along(i, 0.9, inn, 3.0), [0.04, 0.85, 0.3]); line(along(i, 0.46, inn, 1.0), along(i, 0.22, inn, 1.0), along(i, 0.22, inn, 1.4), along(i, 0.46, inn, 1.4), [0.75, 0.06, 0.05]); }
+        } else if (high && wet && over(i, side) && over(j, side)) { // a low kerb with two rails on posts
+          const box = (a: V, b: V, c: V, d: V, e: V, f: V, g: V, h: V, tone: number, m: typeof solid) => { face(b, a, d, c, tone, m); face(e, f, g, h, tone * 0.8, m); face(c, d, h, g, tone * 1.1, m); face(a, b, f, e, tone * 0.6, m); }, beam = (lo: number, hiUp: number, inn: number, out: number, tone: number, m: typeof solid) => box(p0(hi + inn * side, lo), p1(hj + inn * side, lo), p1(hj + inn * side, hiUp), p0(hi + inn * side, hiUp), p0(hi + out * side, lo), p1(hj + out * side, lo), p1(hj + out * side, hiUp), p0(hi + out * side, hiUp), tone, m);
+          beam(-0.05, 0.32, 0, WALL_T, 0.8, solid); beam(0.52, 0.62, 0.1, 0.2, 0.86, metal); beam(0.86, 0.98, 0.08, 0.22, 0.9, metal); const len = Math.max(1, st.s[j] - st.s[i]), many = Math.max(1, Math.round(len / 2.5)); for (let q = 0; q < many; q++) { const u = u0 + ((u1 - u0) * (q + 0.5)) / many, w = 0.05 / len, r = lerp(st.half[i], st.half[j], u), p = (v: number, o: number, up: number) => along(i, v, (r + o) * side, up); box(p(u - w, 0.1, 0.3), p(u + w, 0.1, 0.3), p(u + w, 0.1, 0.9), p(u - w, 0.1, 0.9), p(u - w, 0.2, 0.3), p(u + w, 0.2, 0.3), p(u + w, 0.2, 0.9), p(u - w, 0.2, 0.9), 0.7, metal); quad(metal, p(u - w, 0.1, 0.3), p(u - w, 0.2, 0.3), p(u - w, 0.2, 0.9), p(u - w, 0.1, 0.9), 0.6); quad(metal, p(u - w, 0.2, 0.3), p(u - w, 0.1, 0.3), p(u - w, 0.1, 0.9), p(u - w, 0.2, 0.9), 0.6); }
         } else face(p1(hj, -0.05), p0(hi, -0.05), p0(hi, top), p1(hj, topJ), 0.72);
-        if (!tunnel) {
+        if (!tunnel && !(high && wet && over(i, side) && over(j, side))) {
           face(p1(hj, topJ), p0(hi, top), p0(hi + t, top), p1(hj + t, topJ), 0.85);
           face(p0(hi + t, -0.05), p1(hj + t, -0.05), p1(hj + t, topJ), p0(hi + t, top), 0.6);
         }
