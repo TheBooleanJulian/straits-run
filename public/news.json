@@ -1,4 +1,10 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.25.0", "type": "release", "version": "0.25.0", "date": "2026-12-25", "title": { "en": "Real junctions" }, "changes": [
+    { "kind": "new", "text": { "en": "Junctions with traffic lights have a yellow box, pedestrian crossings and stop lines. Zebra crossings and crossings with lights stand along the roads too." } },
+    { "kind": "new", "text": { "en": "Divided roads have the green metal fence down the middle." } },
+    { "kind": "new", "text": { "en": "Mobility scooters and seated e-scooters are on the streets and in the garage, and cyclists pedal." } },
+    { "kind": "improved", "text": { "en": "Trees, lamps, traffic lights, bus shelters, pillars, overhead bridges and their stairs are solid. Mind where you go." } },
+    { "kind": "fixed", "text": { "en": "Traffic lights stand at the kerb by the stop line, with an arm over wide roads and another across the junction, and junctions no longer have gaps or kerbs in the middle." } } ] },
   { "id": "0.24.0", "type": "release", "version": "0.24.0", "date": "2026-12-25", "title": { "en": "Water and bridges" }, "changes": [
     { "kind": "new", "text": { "en": "Rivers, reservoirs and the sea now look like water, lying below stone banks, beaches and green shores. They also show on the round map." } },
     { "kind": "improved", "text": { "en": "Drive into the water and the car sinks to its doors and slows, then goes back to the road." } },

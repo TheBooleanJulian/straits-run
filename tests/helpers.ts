@@ -4,6 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { unpackTerrain, unpackTile, type Tile } from '../src/game/mapfile.ts';
 import { buildNetwork, find } from '../src/game/network.ts';
 import { streetStrip } from '../src/game/streets.ts';
+import { Boxes } from '../src/game/junctions.ts';
 import { landOf } from '../src/roads/land.ts';
 import { buildChunk, chunksOf, type ChunkRef } from '../src/roads/chunk.ts';
 import { addChunkColliders } from '../src/roads/collision.ts';
@@ -20,7 +21,7 @@ const mapFile = (name: string) => { const b = gunzipSync(readFileSync(new URL(`.
 export const land = landOf(unpackTerrain(mapFile('terrain.bin'))); for (const st of net.strips) raise(st, land);
 /** Every square of the real map with its streets, and one lookup of all roads. Takes a few seconds, so only for tests that need it. */
 export function island(): { tiles: Map<string, Tile>; streets: Strip[]; all: StripIndex } {
-  const names = (JSON.parse(readFileSync(new URL('../public/map/index.json', import.meta.url), 'utf8')) as { tiles: string[] }).tiles, tiles = new Map(names.map(n => [n, unpackTile(mapFile(`${n}.bin`))])), streets = [...tiles.values()].flatMap(t => t.streets.map(s => streetStrip(s, land))), all = new StripIndex([...net.strips, ...streets]); return { tiles, streets, all };
+  const names = (JSON.parse(readFileSync(new URL('../public/map/index.json', import.meta.url), 'utf8')) as { tiles: string[] }).tiles, tiles = new Map(names.map(n => [n, unpackTile(mapFile(`${n}.bin`))])), streets = [...tiles.values()].flatMap(t => t.streets.map(s => streetStrip(s, land))), all = new StripIndex([...net.strips, ...streets]); all.boxes = new Boxes(); for (const t of tiles.values()) for (const b of t.boxes ?? []) all.boxes.add(b); return { tiles, streets, all };
 }
 /** A place by road name (TPE-E) and metres along it. */
 export const place = (id: string, s: number) => find(net, id, s)!;

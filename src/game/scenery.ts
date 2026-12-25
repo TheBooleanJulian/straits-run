@@ -10,6 +10,7 @@ import { LAND } from './mapfile.ts';
 import { FLAT, GRASS } from '../roads/land.ts';
 import { LAMPS } from '../roads/street-material.ts';
 import type { Network } from './network.ts';
+import type { Post, Solids } from './solids.ts';
 
 const CELL = 300, WHITE = new THREE.Color(1, 1, 1), HEDGE = new THREE.Color(0x5f7a42), PETALS = [0xc23d80, 0xd0669c, 0xa53a78, 0xd884ae].map(c => new THREE.Color(c));
 /** Street lamp, foot at the origin, arm along +x. Double lamps stand in the median. */
@@ -26,7 +27,7 @@ function glowTexture() {
 
 interface Plant { m: THREE.Matrix4; c: THREE.Color }
 type Kind = 'rain' | 'tall' | 'bushes' | 'double' | 'single';
-interface Tile { x: number; z: number; group: THREE.Group; plants: THREE.InstancedMesh[] }
+interface Tile { x: number; z: number; group: THREE.Group; plants: THREE.InstancedMesh[]; /** What a car can hit: the lamps, and each kind of tree in the order it is drawn. */ lamps: Post[]; trunks: Post[][]; shown: number }
 
 /** How far a street's kerb is from the trees and lamps along it. */
 const VERGE = 2.9;
@@ -38,6 +39,7 @@ export class Scenery implements Listener {
   private glow = new THREE.PointsMaterial({ map: glowTexture(), size: 7, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
   private shapes = { rain: rainTree(), tall: tallTree(), bushes: bush(), double: lampShape(true), single: lampShape(false) }; private heads = { double: headShape(true), single: headShape(false) };
 
+  /** Where trunks and lamp posts are listed, so that cars hit them. */ solids: Solids | null = null;
   private island: Island | null;
   constructor(net: Network, island: Island | null = null) {
     this.net = net; this.island = island; for (const st of net.strips) this.note(st);
@@ -48,7 +50,7 @@ export class Scenery implements Listener {
   }
   private build(key: string): Tile {
     const net = this.net, [cx, cz] = key.split(',').map(Number), ox = (cx + 0.5) * CELL, oz = (cz + 0.5) * CELL, rnd = random(((cx * 7919 + cz * 104729) >>> 0) + 1965), sets: Record<Kind, Plant[]> = { rain: [], tall: [], bushes: [], double: [], single: [] }, glows: number[] = [];
-    const all = net.all ?? net.index, land = this.island?.ground ?? FLAT, clear = (x: number, z: number, m: number) => all.at(x, z, m).length === 0, q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3();
+    const all = net.all ?? net.index, land = this.island?.ground ?? FLAT, clear = (x: number, z: number, m: number) => all.at(x, z, m).length === 0 && !all.boxes?.at(x, z, 1.2, m + 0.3), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3();
     const add = (kind: Kind, x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number, c = WHITE) => sets[kind].push({ m: new THREE.Matrix4().compose(v.set(x - ox, y + land.at(x, z), z - oz), q.setFromAxisAngle(up, yaw), s.set(sx, sy, sz)), c });
     const leaf = () => new THREE.Color().setHSL(0.24 + rnd() * 0.07, 0.12, 0.72 + rnd() * 0.22);
     for (const [st, i0] of this.cells.get(key)!) for (let i = i0; i < st.n && (i === i0 || i % 40); i++) {
@@ -80,7 +82,8 @@ export class Scenery implements Listener {
     for (const k of ['rain', 'tall', 'bushes'] as const) { const ps = sets[k]; for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; } const m = inst(this.shapes[k], this.leaves, ps, k !== 'bushes'); if (m) plants.push(m); }
     for (const k of ['double', 'single'] as const) { inst(this.shapes[k], this.steel, sets[k], true, false); inst(this.heads[k], this.head, sets[k], false, false); }
     if (glows.length) { const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(glows, 3)); g.add(new THREE.Points(pg, this.glow)); }
-    return { x: ox, z: oz, group: g, plants };
+    const posts = (k: Kind, r: number, tall: number): Post[] => sets[k].map(({ m: { elements: e } }) => ({ x: e[12] + ox, y: e[13] - 0.4, z: e[14] + oz, r: r * Math.hypot(e[0], e[1], e[2]), tall: tall * e[5] + 0.4 }));
+    return { x: ox, z: oz, group: g, plants, lamps: [...posts('single', 0.14, LAMP_H), ...posts('double', 0.14, LAMP_H)], trunks: [posts('rain', 0.32, 3.6), posts('tall', 0.24, 6)], shown: -1 };
   }
   /** Along a street: a lamp every so often on the left, matching the light the road shows, and trees between them on both sides, where the pavement has room. */
   private line(st: Strip, i: number, rnd: () => number, clear: (x: number, z: number, m: number) => boolean, add: (kind: Kind, x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number, c?: THREE.Color) => void, glows: number[], ox: number, oz: number, leaf: () => THREE.Color) {
@@ -106,7 +109,8 @@ export class Scenery implements Listener {
     want.sort((p, q) => p[0] - q[0]); for (const [, k] of want.slice(0, budget)) { const t = this.build(k); this.tiles.set(k, t); this.group.add(t.group); }
     for (const [k, t] of this.tiles) {
       const d = Math.hypot(t.x - x, t.z - z); t.group.visible = d < reach; for (const m of t.plants) m.count = Math.floor(m.instanceMatrix.count * density);
-      if (d > reach + CELL) { this.group.remove(t.group); for (const o of t.group.children) { if (o instanceof THREE.InstancedMesh) o.dispose(); else if (o instanceof THREE.Points) o.geometry.dispose(); } this.tiles.delete(k); }
+      if (this.solids && d < 420 && t.shown !== density) { t.shown = density; this.solids.set(t, [...t.lamps, ...t.trunks.flatMap(l => l.slice(0, Math.floor(l.length * density)))]); } // only the trees that are drawn
+      if (d > reach + CELL) { this.group.remove(t.group); this.solids?.drop(t); for (const o of t.group.children) { if (o instanceof THREE.InstancedMesh) o.dispose(); else if (o instanceof THREE.Points) o.geometry.dispose(); } this.tiles.delete(k); }
     }
   }
 }

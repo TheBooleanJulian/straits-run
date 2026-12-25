@@ -4,7 +4,7 @@ import { RATINGS, ratings, topSpeed } from '../vehicle/ratings.ts';
 import type { VehicleSpec } from '../vehicle/spec.ts';
 /** What the garage's switches have turned on. */
 export interface Lights { left: boolean; right: boolean; hazard: boolean; brake: boolean; high: boolean }
-const ONE: Record<Ride['group'], string> = { saloon: 'Saloon', suv: 'SUV', mpv: 'MPV', van: 'Van or pickup', lorry: 'Lorry', bus: 'Bus', moto: 'Motorcycle', cycle: 'Bicycle', pmd: 'E-scooter', sport: 'Sports car', race: 'Race car', taxi: 'Taxi' };
+const ONE: Record<Ride['group'], string> = { saloon: 'Saloon', suv: 'SUV', mpv: 'MPV', van: 'Van or pickup', lorry: 'Lorry', bus: 'Bus', moto: 'Motorcycle', cycle: 'Bicycle', pmd: 'Mobility device', sport: 'Sports car', race: 'Race car', taxi: 'Taxi' };
 /** Ready-made paints. -1 is the vehicle's usual one. */
 const PAINTS: [string, number][] = [['Usual', -1], ['White', 0xf4f4f0], ['Silver', 0xaeb4ba], ['Grey', 0x4a4f57], ['Black', 0x0c0d10], ['Red', 0xb3141c], ['Orange', 0xe0601a], ['Yellow', 0xe8c11c], ['Green', 0x1d6b3a], ['Teal', 0x128c8c], ['Blue', 0x1b4fb0], ['Purple', 0x5a2f94], ['Pink', 0xe05a9c]];
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;

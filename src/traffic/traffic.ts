@@ -209,7 +209,7 @@ export class Traffic {
     let have = this.cars.filter(c => c.town).length; const want = Math.max(2, Math.round(this.target * TOWN_RIDERS));
     for (let k = 0; k < (first ? 400 : 20) && have < want; k++) {
       const w = near[Math.floor(this.rnd() * near.length)], s = w.s + this.rnd() * w.len, f = frameAt(w.strip, s), d = Math.hypot(f.x - p.x, f.z - p.z); if (d > FAR || d < (first ? 45 : 320)) continue;
-      const kind = this.rnd() < 0.7 ? RIDERS.cycle : RIDERS.pmd, tint = this.rnd(), model = pickModel(kind === RIDERS.cycle ? 'cycle' : 'pmd', tint), dims = size(model), lane = lanesAt(w.strip, s) - 1, ride = -(LANE / 2 - dims.width / 2 - 0.35), lat = laneAt(w.strip, s, lane) + ride;
+      const kind = this.rnd() < 0.5 ? RIDERS.cycle : RIDERS.pmd, tint = this.rnd(), model = pickModel(kind === RIDERS.cycle ? 'cycle' : 'pmd', tint), dims = size(model), lane = lanesAt(w.strip, s) - 1, ride = -(LANE / 2 - dims.width / 2 - 0.35), lat = laneAt(w.strip, s, lane) + ride;
       const c: Vehicle = { id: ++this.ids, kind, model, tint, eager: 0.85 + this.rnd() * 0.3, length: dims.length, width: dims.width, spots: [{ strip: w.strip, s, lat }], speed: 0, strip: w.strip, s, lat, lane, want: lane, accel: 0, braking: false, signal: 0,
         x: 0, y: 0, z: 0, yaw: 0, pitch: 0, loose: false, still: 0, body: null, vx: 0, vz: 0, nextLook: 0, seen: new Set(), exit: false, pinned: false, ride, filter: false, town: true, roll: 0, hazard: false };
       const a = this.nearest(c, w.strip, s, lat, 1, 40), b = this.nearest(c, w.strip, s, lat, -1, 40); if ((a && a.gap < 20) || (b && b.gap < 20)) continue;

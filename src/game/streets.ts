@@ -15,7 +15,7 @@ export function streetStrip(s: Street, land: Land = FLAT): Strip {
   for (let i = 1; i < p.length; i++) { let at = d[i - 1]; const a = p[i - 1], b = p[i], len = d[i] - at; if (len < 0.02) continue;
     while (at < d[i] - 1e-6) { const t = (at - d[i - 1]) / len, left = Math.min(at, all - at), grain = left < NEAR ? 2 : 9, half = halfOf(a[3], a[4]) + (halfOf(b[3], b[4]) - halfOf(a[3], a[4])) * t; out.push({ x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, y: a[2] + (b[2] - a[2]) * t, half }); from.push(t > 0.5 ? i : i - 1); let next = at + grain; if (at < all - NEAR && next > all - NEAR + 1) next = all - NEAR; at = next > d[i] - 0.7 ? d[i] : next; } }
   const e = p[p.length - 1]; out.push({ x: e[0], z: e[1], y: e[2], half: halfOf(e[3], e[4]) }); from.push(p.length - 1); if (out.length < 2) { out.unshift({ ...out[0], x: out[0].x - 0.1 }); from.unshift(0); }
-  const st = makeStrip(`street ${s.id}`, '', 'street', Math.max(...p.map(q => q[3] + q[4])), out), info = { name: s.name, rank: s.rank, link: s.link, one: s.one, lit: s.lit, f: new Uint8Array(st.n), b: new Uint8Array(st.n), level: new Int8Array(st.n) };
+  const st = makeStrip(`street ${s.id}`, '', 'street', Math.max(...p.map(q => q[3] + q[4])), out), info = { name: s.name, rank: s.rank, link: s.link, one: s.one, lit: s.lit, f: new Uint8Array(st.n), b: new Uint8Array(st.n), level: new Int8Array(st.n), mouths: s.mouths, inner: s.inner, cross: s.cross };
   from.forEach((k, i) => { info.f[i] = p[k][3]; info.b[i] = p[k][4]; info.level[i] = p[k][5]; if (p[k][5] < 0 && st.up[i] < ROOFED) st.flags[i] |= FLAG.roof; if (st.up[i] > RAISED && p[k][5] > 0) st.flags[i] |= FLAG.deck; });
   st.street = info; st.quiet = true; raise(st, land); return st;
 }
