@@ -240,7 +240,7 @@ Run `build:buses` after every `build:map` too: it writes `public/map/buses.json`
 
 Run `build:parts` after every `build:map` too: it adds the finer buildings. Mappers have drawn over 9,000 pieces of buildings with their own heights, roofs and colours (the cab of Changi's control tower, the blocks of The Interlace), and about 7,000 roof shapes. A building with pieces is drawn from those; one that a road runs under stands above it on columns. A few landmarks whose shape the data can't say (Jewel, the Flyer, Marina Bay Sands, ArtScience Museum, the Supertrees, the two glasshouses, the National Stadium, the Esplanade) get a shape of their own in `src/game/shapes.ts`, on the map's outline and at their published or mapped height. They are our own simplified models, without names or logos.
 
-Run `build:parking` after every `build:junctions`: it writes `public/map/parking.json`, the roadside lots, about 11,700 on 800 streets. Without more data they are the streets that OpenStreetMap says have parking beside them, filled with lots end to end, so the streets are real but the exact lots are not. Put URA's [parking lot outlines](https://data.gov.sg/datasets/d_d959102fa76d58f2de276bfbb7e8f68e/view) at `data/source/ura-parking.geojson` and run it again to use every public roadside lot where it really is. A lot is left out where the game's street has no room for it. `src/game/parking.ts` holds the measurements and `src/traffic/parked.ts` the cars; the same lot always holds the same car, for everyone online.
+Run `build:parking` after every `build:junctions`: it writes `public/map/parking.json`, the roadside lots, about 10,600 on 1,000 streets. Some 9,600 are public lots where they really are, from URA's outlines of 25 December 2026; the rest fill streets that OpenStreetMap says have parking and URA's file does not. To renew them, put URA's [parking lot outlines](https://data.gov.sg/datasets/d_d959102fa76d58f2de276bfbb7e8f68e/view) at `data/source/ura-parking.geojson` and run it again. Lots in URA's off-street carparks are left out for now. A lot is left out where the game's street has no room for it. `src/game/parking.ts` holds the measurements and `src/traffic/parked.ts` the cars; the same lot always holds the same car, for everyone online.
 
 ![Jewel and the control tower, Marina Bay Sands, the Supertrees, the Pinnacle](docs/landmarks.jpg)
 
@@ -301,7 +301,7 @@ Design: [STRAITS_RUN_GDD_v0_3.md](STRAITS_RUN_GDD_v0_3.md). Open items: [pending
 The road data in `data/roads/` is not covered by the licences below. `island.json` and
 the files in `public/roads/` are © OpenStreetMap contributors, under the
 [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); `network.json` contains LTA data under the
-[Singapore Open Data Licence](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html). See
+[Singapore Open Data Licence](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html), and so is URA's parking lot data in `public/map/parking.json`. See
 [data/roads/LICENSE.md](data/roads/LICENSE.md).
 
 <!-- tbj:license:start · managed by tbj-brand — edits inside are overwritten -->
