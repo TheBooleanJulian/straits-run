@@ -21,7 +21,7 @@ import { RICH, softFog } from './core/surface.ts';
 import { Buildings } from './game/buildings.ts';
 import { nearSpot, placeChecks, type Check, type Spot } from './game/checks.ts';
 import { gate, scrap } from './game/gate.ts';
-import { Race, type Versus } from './game/race.ts';
+import { Race, type Versus, paceFor } from './game/race.ts';
 import { ahead, cue } from './game/forks.ts';
 import { Guidance } from './game/guidance.ts';
 import { plan, type Route } from './game/route.ts';
@@ -77,6 +77,7 @@ import type { Cabin } from './vehicle/interior.ts';
 import { ParkedCars } from './traffic/parked.ts';
 import { Town } from './traffic/town.ts';
 import { bay as bayFor, covers, DEPOT, Depot, PLOT } from './game/depot.ts';
+import { Mount } from './ui/mount.ts';
 import { Lobby } from './online/lobby.ts';
 import { GROUP } from './roads/collision.ts';
 import { Solids } from './game/solids.ts';
@@ -228,19 +229,20 @@ async function boot() {
   // Races. The clock and the order run inside the physics steps, so pausing pauses them too.
   let atRoad = false; $('swap').onclick = () => input.press.swap(); let race: Race | null = null, guide: Guidance | null = null, chimed = 0, gates: THREE.Group[] = []; const raceHud = new RaceHud(), pick = $<HTMLDialogElement>('pick'), result = $<HTMLDialogElement>('result');
   const trace = (r: Route) => { const p = new Path2D(); for (let d = 0; d <= r.length; d += 25) { const o = spotAt(r, d), f = frameAt(o.strip, o.s); if (d) p.lineTo(f.x, f.z); else p.moveTo(f.x, f.z); } return p; };
-  const leave = () => { if (race?.versus && race.finish === null) peers.ask({ t: 'exit' }); /* the others need not wait */ race = null; guide?.dispose(); guide = null; hud.guide(null); traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); apply(); };
+  /** What to race in, and what to go back to afterwards. */ const mount = new Mount(settings.racer || settings.ride, r => { settings.racer = r.id; saveSettings(settings); }); let parkedRide: Ride | null = null;
+  const leave = (again = false) => { if (race?.versus && race.finish === null) peers.ask({ t: 'exit' }); /* the others need not wait */ race = null; guide?.dispose(); guide = null; hud.guide(null); traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); if (parkedRide && !again) { const r = parkedRide; parkedRide = null; takeRide(r); putAt(last); } apply(); };
   /** The run the server opened for this race, if the player has a name there. */
   let run: Promise<string | null> | null = null, closed = false;
   const post = (time: number) => { const e = $('result-online'), r = run, mine = race; run = null; if (!r) { e.textContent = myName() ? '' : 'Choose a name under Leaderboards to post your times.'; return; } e.textContent = 'Posting your time…';
     void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id, classOf(ride)); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = closed ? 'The leaderboards are not open yet.' : 'This time could not be posted to the leaderboard.'; }); };
   const enter = (c: Course, versus: Versus | null = null) => {
-    leave(); repair(); const r = new Race(net, c, traffic, versus), a = spotAt(r.route, Math.max(5, versus?.foes.length ?? 0) * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140); town.clear(now.p.x, now.p.z, 140);
+    leave(true); { const r = mount.ride, mine = parkedRide ?? ride; if (r.id !== ride.id) takeRide(r); parkedRide = r.id === mine.id ? null : mine; } repair(); const r = new Race(net, c, traffic, versus, paceFor(topSpeed(car.spec))), a = spotAt(r.route, Math.max(5, versus?.foes.length ?? 0) * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140); town.clear(now.p.x, now.p.z, 140);
     run = myName() ? startRun(c.id).catch((e: Error) => { closed = e.message.includes('not open'); return null; }) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
     const ink = getComputedStyle(document.documentElement); scene.add((guide = new Guidance(net, r.route, ink.getPropertyValue('--cyan').trim() || '#00e5ff', ink.getPropertyValue('--magenta').trim() || '#ff2bd6')).group);
     for (const d of [pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
   };
   const routes = new Map<string, Route>(), routeOf = (c: Course) => { let r = routes.get(c.id); if (!r) routes.set(c.id, (r = plan(net, c.from, c.to))); return r; }, drawn = { roads: roadsPath(net.strips), island: islandBox(net.strips), of: (c: Course) => routeLayout(routeOf(c)) };
-  const choose = () => { if (result.open) result.close(); listCourses(COURSES, c => routeOf(c).length, c => { enter(c); startSound(); }, drawn); paused = true; input.clear(); pick.showModal(); };
+  const choose = () => { if (result.open) result.close(); listCourses(COURSES, c => routeOf(c).length, c => { enter(c); startSound(); }, drawn); paused = true; input.clear(); if (!settings.racer) mount.set(ride.id); pick.showModal(); };
   $('result-pick').onclick = choose; $('pick-close').onclick = () => pick.close(); $('result-again').onclick = () => { if (race?.versus) { result.close(); lobby.open(); } else if (race) enter(race.course); };
   $('result-drive').onclick = () => result.close(); result.addEventListener('close', () => { if (race?.finish != null && !pick.open) leave(); });
   for (const d of [pick, result]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } else if (!result.open && !pick.open) shell.menu(); });
@@ -321,7 +323,7 @@ async function boot() {
   peers.onRooms = () => { lobby.fill(); const mine = lobby.mine; if (!race?.versus) return; if (mine) race.hear(mine.racing ? mine.home : race.foes.flatMap((f): [number, number][] => { const l = mine.last.find(([n, ms]) => n === f.name && ms !== null); return l ? [[f.id, l[1]!]] : []; }), mine.in); if (result.open) raceHud.results(race, false); };
     peers.onGrid = g => { const c = COURSES.find(o => o.id === g.course); if (!c) return; if (garage.isOpen) shutGarage(); atRoad = false; lobby.close(); for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close(); if (photo.on) photo.stop(); 
     enter(c, { slot: g.slot, go: performance.now() + g.wait, foes: g.field.filter(id => id !== peers.me).map(id => ({ id, name: peers.others.get(id)?.name ?? 'Someone' })) }); if (!playing) begin(); else { $('play').hidden = false; paused = false; } canvas.focus(); };
-  const goVersus = async () => { if (!online) await goOnline(); if (online) lobby.open(); };
+  const goVersus = async () => { if (!online) await goOnline(); if (!settings.racer) mount.set(ride.id); if (online) lobby.open(); };
   /** Lets go of the controls while the player types or reads. The world carries on, as others are in it. */
   const back2 = () => { if (playing && !paused) canvas.focus(); }, social = new Social(peers, { stop: () => input.clear(), back: back2, go: o => void visit(o),
     where: o => { const what = rideOf(o.ride).name; if (!Number.isFinite(o.x)) return what; const far = Math.hypot(o.x - pos.x, o.z - pos.z); return `${what}, ${far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1)} km`} away`; } });
@@ -475,7 +477,7 @@ async function boot() {
   hooks.onMenu = () => { playing = false; paused = true; $('play').hidden = true; input.clear(); goOffline(); };
   hooks.pause = { can: () => playing, stop: () => { paused = true; input.clear(); }, go: () => { if (!playing) return; goFull(); paused = false; canvas.focus(); }, quit: () => { leave(); traffic.clear(now.p.x, now.p.z, 30); town.clear(now.p.x, now.p.z, 30); if (shell.bare) location.href = '/'; else shell.menu(); },
     get restart() { return race && !race.versus ? () => { if (race) enter(race.course); } : undefined; },
-    extra: () => [...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Versus', run: () => { paused = true; void goVersus().then(() => { paused = false; }); } }, { label: 'Garage', run: () => { paused = true; void inTown('garage').then(at => { putAt(at); traffic.clear(now.p.x, now.p.z, 60); town.clear(now.p.x, now.p.z, 60); paused = !playing; canvas.focus(); }); } }]), { label: 'Repair', run: repair }, { label: 'Photo', run: () => input.press.photo() }, online ? { label: 'Leave online', run: goOffline } : { label: 'Drive online', run: () => { paused = true; void goOnline().then(() => { paused = false; canvas.focus(); }); } }] };
+    extra: () => [...(race ? [{ label: 'Leave race', run: () => leave() }] : [{ label: 'Race', run: choose }, { label: 'Versus', run: () => { paused = true; void goVersus().then(() => { paused = false; }); } }, { label: 'Garage', run: () => { paused = true; void inTown('garage').then(at => { putAt(at); traffic.clear(now.p.x, now.p.z, 60); town.clear(now.p.x, now.p.z, 60); paused = !playing; canvas.focus(); }); } }]), { label: 'Repair', run: repair }, { label: 'Photo', run: () => input.press.photo() }, online ? { label: 'Leave online', run: goOffline } : { label: 'Drive online', run: () => { paused = true; void goOnline().then(() => { paused = false; canvas.focus(); }); } }] };
   const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
   place.onchange = () => { settings.start = place.value; saveSettings(settings); const id = place.value; void inTown(id).then(at => { if (settings.start !== id || playing) return; spawn = at; putAt(at); settle(); traffic.populate(player(), true); driven = false; }); };
   hooks.aside = () => [setup, para('For entertainment purposes only. Drive with care on real roads.'), para(...map0())];

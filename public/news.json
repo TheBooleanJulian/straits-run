@@ -1,4 +1,10 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.30.0", "type": "release", "version": "0.30.0", "date": "2026-12-25", "title": { "en": "Pick your race car" }, "changes": [
+    { "kind": "new", "text": { "en": "Choose what to race in, for races and for Versus. Your own vehicle comes back afterwards." } },
+    { "kind": "new", "text": { "en": "See the gap to the racer ahead and the one behind, in metres and in seconds, on phones too." } },
+    { "kind": "improved", "text": { "en": "The computer's rivals now suit the vehicle you pick, so you can race a bus and still have a race." } },
+    { "kind": "improved", "text": { "en": "The Doyoda Aldis is a family car again. It used to outrun the race cars." } }
+  ] },
   { "id": "0.29.0", "type": "release", "version": "0.29.0", "date": "2026-12-25", "title": { "en": "Better on every phone" }, "changes": [
     { "kind": "fixed", "text": { "en": "Nothing on the screen overlaps any more, from the smallest phones to tablets." } },
     { "kind": "fixed", "text": { "en": "Slow devices are helped within seconds: the game softens the picture first, then draws less far with fewer vehicles." } },
