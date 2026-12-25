@@ -8,7 +8,7 @@ export const SHOTS = [
   { name: 'marina-day', road: ['ECP-W', 14900], time: 'day', hud: false, cam: { map: true, eye: [5760, 95, 6420], look: [5330, 70, 5880], fov: 58 } },
   { name: 'jewel', at: [19540, -2420], time: 'day', traffic: 'light', hud: false, warm: 1, cam: { map: true, eye: [19500, 72, -2240], look: tower, fov: 50 } },
   { name: 'night-city', at: [4127, 5837], time: 'night', hud: false, warm: 2, cam: { eye: [2.6, 1.0, -6.5], look: [-0.5, 3.4, 12], fov: 52 } },
-  { name: 'rain', road: ['PIE-E', 30000], time: 'sunset', weather: 'moderate', traffic: 'high', hud: false, cam: { eye: [-3, 1.0, 8.5], look: [0.6, 1.0, -3], fov: 45 } },
+  { name: 'rain', road: ['PIE-E', 30000], time: 'sunset', weather: 'light', traffic: 'high', hud: false, cam: { eye: [-3, 1.0, 8.5], look: [0.6, 1.0, -3], fov: 45 } },
   { name: 'race-hud', race: 1, road: ['ECP-W', 1500], time: 'day', warm: 4 },
   { name: 'cockpit', road: ['CTE-N', 6000], time: 'day', view: 'driver', warm: 7 },
   { name: 'bus-858', road: ['TPE-E', 14300], time: 'day', ride: 'a22', hud: false, traffic: 'high', cam: { eye: [-6.5, 1.9, 17], look: [1.5, 2.2, 0], fov: 46 } },
@@ -18,6 +18,6 @@ export const SHOTS = [
   { name: 'clip-marina', seconds: 6, road: ['ECP-W', 14900], time: 'day', hud: false, cam: { map: true, eye: [5890, 70, 6330], look: [5400, 60, 5900], fov: 55 }, camTo: { map: true, eye: [5700, 130, 5560], look: [5220, 80, 5980], fov: 55 } },
   { name: 'clip-changi', seconds: 6, at: [19540, -2420], time: 'day', traffic: 'light', hud: false, warm: 1, cam: { map: true, eye: [19500, 70, -2240], look: tower, fov: 50 }, camTo: { map: true, eye: [19720, 120, -2290], look: [19610, 14, -2450], fov: 55 } },
   { name: 'clip-race', seconds: 6, race: 1, road: ['ECP-W', 1500], time: 'day', warm: 1 },
-  { name: 'clip-rain', seconds: 5, road: ['PIE-E', 30000], time: 'night', weather: 'heavy', traffic: 'high', view: 'driver', warm: 6 },
+  { name: 'clip-rain', seconds: 5, road: ['PIE-E', 30000], time: 'night', weather: 'storm', traffic: 'high', view: 'driver', warm: 6 },
   { name: 'clip-story', seconds: 6, size: [720, 1280], road: ['ECP-W', 15010], time: 'sunset', traffic: 'light', hud: false, warm: 4, cam: { eye: [1.0, 1.4, -8], look: [0.6, 3.2, 12], fov: 62 }, camTo: { eye: [-1.6, 3.4, -10], look: [0.2, 5.4, 12], fov: 62 } },
 ];

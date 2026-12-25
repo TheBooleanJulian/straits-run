@@ -51,7 +51,20 @@ Drives begin in a garage on the grass beside Punggol Road, south of TPE exit 9 (
 Stop inside and press **G** to change vehicle.
 
 Versus rooms are in `server/rooms.ts`, in memory only: open one, enter one, and its host starts the race. Everyone starts at the same moment and the server's own clock times the finish. The race ends two minutes after the first is home.
-Other racers pass through you and each player has their own traffic. A posted time also counts for its class of vehicle; class boards are filed as `race.class` in the same table, so the database did not change.
+The host's time of day, weather and traffic count for everyone in the race. A posted time also counts for its class of vehicle; class boards are filed as `race.class` in the same table, so the database did not change.
+
+## Online: one road for everyone
+
+Drive goes online at once, as a guest until the player picks a name; without the server the game carries on alone and keeps trying. Everyone in a world has the same
+release, as vehicles are described by road and model numbers: the server turns older pages away and they offer to reload.
+
+- **Traffic is shared.** Each vehicle is run by the page of the player nearest to it, which tells the others where it is on its road (`src/online/share.ts`). It changes
+  hands as players move, when its player pauses or leaves, and when someone else hits it. The server only checks and passes on (`server/world.ts`).
+- **Everyone is drawn where they are now.** Reports carry the server's time and are carried forward along the curve they were on (`src/online/link.ts`); corrections are eased in.
+- **Cars touch** (`src/online/crowd.ts`): each page steers the others' bodies towards where they should be, with limited force. Anyone paused, muted or just put down on top of you can be driven through.
+- A page sends ten messages a second near others and one a second when alone.
+
+`tests/shared.test.ts` runs two pages over a pretend internet with 40 to 110 ms each way. The plan and what it leaves out are in [docs/plans](docs/plans/2026-12-25-smooth-multiplayer.md).
 
 ## Chat, photos and speed cameras
 
@@ -121,16 +134,37 @@ The startup logo, main menu, settings, news and pause menu come from the shell s
 Its files are in `public/shell/` and are copies: change them in `thebooleanjulian-games`, never here. To update them, run
 `node shell/copy.mjs <here>/public/shell <here>/src` in that repository. Add an entry to `public/news.json` with every release; a test checks it.
 
+## Progress diary
+
+[docs/diary](docs/diary/README.md) has the pictures taken while building the game, release by release: renders, checks and mistakes. Every picture made
+to check a change goes in, before the change is released: `npm run diary -- --note "What they show" picture.png …` (it needs ffmpeg). The repository is
+public, so only pictures of the game itself belong there: no browser windows, terminals or other people's photos. `--crop` cuts the tabs, address and
+bookmarks off a screenshot of a browser window, and stops if it can't find where they end. Look at the result before committing: it can't see a
+pop-up lying over the game, or the Windows taskbar (`--bottom 48` cuts that).
+
 ## Weather and traffic
 
 ![Heavy rain on the East Coast Parkway at speed](docs/rain.jpg)
 
-**Weather** goes from clear through drizzle, light, moderate and heavy rain to a thunderstorm (`@thebooleanjulian/world/core/weather.ts`). It changes the sky, the view,
+**Weather** is clear, light rain, a thunderstorm or, just for fun, snow (`@thebooleanjulian/world/core/weather.ts`). It changes the sky, the view,
 the grip, everyone's speed, the wipers (`@thebooleanjulian/world/vehicle/wipers.ts`), the drops on the camera (`@thebooleanjulian/world/core/drops.ts`) and the spray (`@thebooleanjulian/world/core/rain.ts`).
 Lightning does not flash when Reduce motion is on. **Traffic** runs from off to max (`TRAFFIC` in `@thebooleanjulian/world/core/quality.ts`); max keeps up to 420 vehicles
-around you. When frames take too long, the picture gives up sharpness first and finishing touches second (`@thebooleanjulian/world/core/pace.ts`).
+around you. When frames take too long, the picture gives up sharpness first and finishing touches second, and if that doesn't help the game draws less far with fewer vehicles (`@thebooleanjulian/world/core/pace.ts`).
+Phones draw at most 60 frames a second, 30 on a low battery or when Settings says so. The land checks itself at the start (`Ground.check`) and falls back to a plainer version where a phone's graphics chip gets it wrong. About has a button that copies a report about the device.
+`node tools/press/phones.mjs` opens the game at 18 screen sizes and lists anything that overlaps.
+
+From 80 km/h the starter car stops in about 24 m on a dry road, 29 m in light rain, 33 m in a storm and 44 m in snow. **Puddles** (`@thebooleanjulian/world/core/puddles.ts`)
+are worked out by the same sums in the road shaders and in the physics, so a wheel is in one exactly when it looks to be. Standing water holds a wheel
+back and, from about 40 km/h, lifts it off the road; `Splash` in `@thebooleanjulian/world/core/rain.ts` throws the water. **Snow** is one function, `snowy()` in
+`@thebooleanjulian/world/core/surface.ts`, that every outdoor material goes through; anything built with `indoors()` stays clear, and so do tunnels.
+
+![Snow on a street of parked cars, and a splash in a storm](docs/snow.jpg)
 
 ## Races
+
+A race, or a versus race, starts with the choice of a vehicle (`src/ui/mount.ts`); the one being driven comes back afterwards. The computer's rivals are as quick
+as suits its top speed (`paceFor` in `src/game/race.ts`). The gaps are in metres and in seconds: how long after one racer the other passed the same spot (`Trace`).
+The starter car is an ordinary saloon of about 100 kW. Until 0.30.0 it had 242 kW, so best times set in it before then are out of reach now; the leaderboards show them as Doyoda Aldis (legacy), filed under the ride `aldis-legacy`.
 
 The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the
 finish, a dot wherever it changes road, and a small map of the island showing where it is (`src/game/layout.ts`).
@@ -196,7 +230,7 @@ pull request into `thebooleanjulian-world`'s `dev`, written so Shin Sekai keeps 
 
 The roads, streets, buildings and the rest of the map, and the tools that build them (`fetch:osm`, `import:island`,
 `import:streets`, `build:network`, `build:map`, `build:junctions`, `build:buses`, `build:parts`, `build:decks`,
-`build:cameras`, `check:roads`), are in [thebooleanjulian-world](https://github.com/TheBooleanJulian/thebooleanjulian-world), with their data
+`build:cameras`, `build:parking`, `check:roads`), are in [thebooleanjulian-world](https://github.com/TheBooleanJulian/thebooleanjulian-world), with their data
 and licences. Everything in the map counts as OpenStreetMap data under its share-alike terms and must stay publicly
 downloadable for as long as the game is public; the game's credits link to it. **Keep our own content, such as race
 routes, in separate files.**
@@ -225,7 +259,8 @@ Design: [STRAITS_RUN_GDD_v0_3.md](STRAITS_RUN_GDD_v0_3.md). Open items: [pending
 
 The map that this game loads (copied into `public/map/` and `public/roads/` from `@thebooleanjulian/world`) is not covered by the
 licences below: it is © OpenStreetMap contributors under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/),
-with heights from Copernicus DEM GLO-30. See [thebooleanjulian-world's data/roads/LICENSE.md](https://github.com/TheBooleanJulian/thebooleanjulian-world/blob/main/data/roads/LICENSE.md).
+with heights from Copernicus DEM GLO-30. Its roadside parking lots contain URA data under the
+[Singapore Open Data Licence](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html). See [thebooleanjulian-world's data/roads/LICENSE.md](https://github.com/TheBooleanJulian/thebooleanjulian-world/blob/main/data/roads/LICENSE.md).
 
 <!-- tbj:license:start · managed by thebooleanjulian-brand — edits inside are overwritten -->
 ## License

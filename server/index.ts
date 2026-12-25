@@ -8,6 +8,7 @@
 //   POST   /api/time    { run, ms, ride }    a race ends
 import { DurableObject } from 'cloudflare:workers';
 import { cleanName, isClass, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
+import game from '../package.json';
 import { withDb } from './board.ts';
 import { BEAT, MOST, World } from './world.ts';
 
@@ -15,8 +16,8 @@ import { BEAT, MOST, World } from './world.ts';
 interface Env { HYPERDRIVE?: Hyperdrive; WORLDS: DurableObjectNamespace<WorldObject>; DOORS: DurableObjectNamespace<DoorObject>; ASSETS: Fetcher }
 /** Per visitor address and minute. */
 const READS = 60, WRITES = 20, JOINS = 15;
-/** Messages a second from one player before they are cut off. The game sends eight. */
-const CHATTY = 20, WORLDS = 5;
+/** Messages a second from one player before they are cut off. The game sends ten, and a few more now and then. */
+const CHATTY = 30, WORLDS = 5;
 const hex = (b: Uint8Array) => [...b].map(n => n.toString(16).padStart(2, '0')).join('');
 /** Players are filed under a hash of their key, so nothing stored can be used to act as one. */
 const playerId = async (key: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))));
@@ -35,6 +36,7 @@ export class WorldObject extends DurableObject<Env> {
       const now = Date.now(), s = Math.floor(now / 1000); if (s !== second) [second, count] = [s, 0]; if (++count > CHATTY) { ws.close(1008, 'too many messages'); return gone(); }
       const m = parseClient(e.data); if (!m || (m.t === 'join') !== (id === null)) { ws.close(1008, 'not understood'); return gone(); }
       if (m.t !== 'join') return this.world.hear(id!, m, now);
+      if (m.v !== game.version) { this.say(ws, { t: 'old' }); ws.close(1000, 'old'); return; }
       if (!this.room()) { this.say(ws, { t: 'full' }); ws.close(1000, 'full'); return; }
       // The socket has to be known before join() greets it; ids count up from 1 and are never used twice.
       id = this.next++; this.sockets.set(id, ws); this.world.join(m, now, id); this.beating ??= setInterval(() => { for (const q of this.world.tick(Date.now())) this.sockets.get(q)?.close(1000, 'quiet'); }, BEAT);

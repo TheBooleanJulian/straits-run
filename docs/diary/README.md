@@ -1,0 +1,41 @@
+# Progress diary
+
+558 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
+
+To add some: `npm run diary -- --note "What they show" picture.png …`. These pages are written by `tools/diary.mjs`, so change the notes in `notes.json`, not here.
+
+| | |
+|---|---|
+| <a href="0.31.2/README.md"><img src="0.31.2/1225-2234-sn-pk3.jpg" width="240" alt="0.31.2"></a> | **[0.31.2](0.31.2/README.md)**<br>Real parking lots<br>25 December, 4 pictures |
+| <a href="0.31.0/README.md"><img src="0.31.0/1225-2132-mv2.jpg" width="240" alt="0.31.0"></a> | **[0.31.0](0.31.0/README.md)**<br>One road for everyone<br>25 December, 5 pictures |
+| <a href="0.30.0/README.md"><img src="0.30.0/1225-2111-rc-race.jpg" width="240" alt="0.30.0"></a> | **[0.30.0](0.30.0/README.md)**<br>Pick your race car<br>25 December, 3 pictures |
+| <a href="0.29.0/README.md"><img src="0.29.0/1225-2106-pa-c.jpg" width="240" alt="0.29.0"></a> | **[0.29.0](0.29.0/README.md)**<br>Better on every phone<br>25 December, 7 pictures |
+| <a href="0.28.0/README.md"><img src="0.28.0/1225-1523-live-15.jpg" width="240" alt="0.28.0"></a> | **[0.28.0](0.28.0/README.md)**<br>Snow, puddles and parked cars<br>25 December, 20 pictures |
+| <a href="0.27.2/README.md"><img src="0.27.2/1225-1413-live-14.jpg" width="240" alt="0.27.2"></a> | **[0.27.2](0.27.2/README.md)**<br>Water you can see<br>25 December, 46 pictures |
+| <a href="0.27.1/README.md"><img src="0.27.1/1225-1349-live-12.jpg" width="240" alt="0.27.1"></a> | **[0.27.1](0.27.1/README.md)**<br>A picture to share<br>25 December, 21 pictures |
+| <a href="0.27.0/README.md"><img src="0.27.0/1225-1040-doc-landmarks.jpg" width="240" alt="0.27.0"></a> | **[0.27.0](0.27.0/README.md)**<br>Real landmarks<br>25 December, 31 pictures |
+| <a href="0.26.0/README.md"><img src="0.26.0/1225-0930-bus11.jpg" width="240" alt="0.26.0"></a> | **[0.26.0](0.26.0/README.md)**<br>Real bus routes<br>25 December, 5 pictures |
+| <a href="0.25.1/README.md"><img src="0.25.1/1225-0924-live-9.jpg" width="240" alt="0.25.1"></a> | **[0.25.1](0.25.1/README.md)**<br>Canals you can see<br>25 December, 16 pictures |
+| <a href="0.25.0/README.md"><img src="0.25.0/1225-0906-live-8.jpg" width="240" alt="0.25.0"></a> | **[0.25.0](0.25.0/README.md)**<br>Real junctions<br>25 December, 34 pictures |
+| <a href="0.24.0/README.md"><img src="0.24.0/1225-0540-live-2.jpg" width="240" alt="0.24.0"></a> | **[0.24.0](0.24.0/README.md)**<br>Water and bridges<br>25 December, 18 pictures |
+| <a href="0.23.2/README.md"><img src="0.23.2/1225-0504-live-1.jpg" width="240" alt="0.23.2"></a> | **[0.23.2](0.23.2/README.md)**<br>New ambulance<br>25 December, 5 pictures |
+| <a href="0.23.1/README.md"><img src="0.23.1/1225-0430-k-bs7.jpg" width="240" alt="0.23.1"></a> | **[0.23.1](0.23.1/README.md)**<br>Better bonnets<br>25 December, 27 pictures |
+| <a href="0.23.0/README.md"><img src="0.23.0/1225-0425-play-a6191dbe.jpg" width="240" alt="0.23.0"></a> | **[0.23.0](0.23.0/README.md)**<br>Life on the streets<br>25 December, 21 pictures |
+| <a href="0.22.0/README.md"><img src="0.22.0/1225-0325-k-s5.jpg" width="240" alt="0.22.0"></a> | **[0.22.0](0.22.0/README.md)**<br>The garage at Punggol Road<br>25 December, 15 pictures |
+| <a href="0.21.0/README.md"><img src="0.21.0/1225-0258-k-p3.jpg" width="240" alt="0.21.0"></a> | **[0.21.0](0.21.0/README.md)**<br>Chat, paint and photos<br>25 December, 22 pictures |
+| <a href="0.20.1/README.md"><img src="0.20.1/1225-0206-live-0.jpg" width="240" alt="0.20.1"></a> | **[0.20.1](0.20.1/README.md)**<br>Leaderboards<br>25 December, 6 pictures |
+| <a href="0.19.0/README.md"><img src="0.19.0/1224-2153-k-fl2.jpg" width="240" alt="0.19.0"></a> | **[0.19.0](0.19.0/README.md)**<br>The garage<br>24 December, 22 pictures |
+| <a href="0.18.0/README.md"><img src="0.18.0/1224-2120-k-shenton.jpg" width="240" alt="0.18.0"></a> | **[0.18.0](0.18.0/README.md)**<br>The whole island<br>24 December, 25 pictures |
+| <a href="0.17.0/README.md"><img src="0.17.0/1224-1904-m2.jpg" width="240" alt="0.17.0"></a> | **[0.17.0](0.17.0/README.md)**<br>Rain<br>24 December, 23 pictures |
+| <a href="0.16.0/README.md"><img src="0.16.0/1224-1831-play-7ebb265f.jpg" width="240" alt="0.16.0"></a> | **[0.16.0](0.16.0/README.md)**<br>Races that show the way<br>24 December, 25 pictures |
+| <a href="0.14.0/README.md"><img src="0.14.0/1224-1750-z3.jpg" width="240" alt="0.14.0"></a> | **[0.14.0](0.14.0/README.md)**<br>Heavy vehicles and heavier crashes<br>24 December, 3 pictures |
+| <a href="0.13.0/README.md"><img src="0.13.0/1224-1746-y2.jpg" width="240" alt="0.13.0"></a> | **[0.13.0](0.13.0/README.md)**<br>Every exit is open<br>24 December, 7 pictures |
+| <a href="0.12.0/README.md"><img src="0.12.0/1224-1713-m-under.jpg" width="240" alt="0.12.0"></a> | **[0.12.0](0.12.0/README.md)**<br>New menus, your own keys<br>24 December, 1 picture |
+| <a href="0.11.0/README.md"><img src="0.11.0/1224-1713-m-dent2.jpg" width="240" alt="0.11.0"></a> | **[0.11.0](0.11.0/README.md)**<br>Exits that lead somewhere<br>24 December, 19 pictures |
+| <a href="0.10.0/README.md"><img src="0.10.0/1224-1624-v2.jpg" width="240" alt="0.10.0"></a> | **[0.10.0](0.10.0/README.md)**<br>Rounder vehicles<br>24 December, 21 pictures |
+| <a href="0.9.0/README.md"><img src="0.9.0/1224-1651-play-c59c4b37.jpg" width="240" alt="0.9.0"></a> | **[0.9.0](0.9.0/README.md)**<br>Main menu and harder knocks<br>24 December, 43 pictures |
+| <a href="0.8.0/README.md"><img src="0.8.0/1224-1459-play-324a30a3.jpg" width="240" alt="0.8.0"></a> | **[0.8.0](0.8.0/README.md)**<br>Better light<br>24 December, 24 pictures |
+| <a href="0.7.0/README.md"><img src="0.7.0/1224-1437-play-3bd88e7e.jpg" width="240" alt="0.7.0"></a> | **[0.7.0](0.7.0/README.md)**<br>Horns and mirrors<br>24 December, 22 pictures |
+| <a href="0.6.0/README.md"><img src="0.6.0/1224-1259-doc-crumple.jpg" width="240" alt="0.6.0"></a> | **[0.6.0](0.6.0/README.md)**<br>24 December, 3 pictures |
+| <a href="0.4.0/README.md"><img src="0.4.0/1224-1210-doc-aldis-interior.jpg" width="240" alt="0.4.0"></a> | **[0.4.0](0.4.0/README.md)**<br>24 December, 1 picture |
+| <a href="0.1.0/README.md"><img src="0.1.0/1224-1138-doc-aldis-white.jpg" width="240" alt="0.1.0"></a> | **[0.1.0](0.1.0/README.md)**<br>22 December to 24 December, 13 pictures |
