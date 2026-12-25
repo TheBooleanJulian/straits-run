@@ -1,4 +1,8 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.26.0", "type": "release", "version": "0.26.0", "date": "2026-12-25", "title": { "en": "Real bus routes" }, "changes": [
+    { "kind": "new", "text": { "en": "Every public bus runs a real service on a road that service uses, all over the island. On normal streets it follows its route." } },
+    { "kind": "fixed", "text": { "en": "Double-deckers no longer show up on services that only use single-deckers, such as 858 on the TPE." } }
+  ] },
   { "id": "0.25.1", "type": "release", "version": "0.25.1", "date": "2026-12-25", "title": { "en": "Canals you can see" }, "changes": [
     { "kind": "fixed", "text": { "en": "Canals and rivers can be seen from the road. Their banks were drawn so deep that they hid narrow water completely." } } ] },
   { "id": "0.25.0", "type": "release", "version": "0.25.0", "date": "2026-12-25", "title": { "en": "Real junctions" }, "changes": [

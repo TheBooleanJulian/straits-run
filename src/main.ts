@@ -76,6 +76,7 @@ import { bay as bayFor, covers, DEPOT, Depot, PLOT } from './game/depot.ts';
 import { Lobby } from './online/lobby.ts';
 import { GROUP } from './roads/collision.ts';
 import { Solids } from './game/solids.ts';
+import { Buses, type BusFile } from './traffic/services.ts';
 import { Social } from './online/chat.ts';
 import { Photo } from './ui/photo.ts';
 import type { Coat } from '../shared/online.ts';
@@ -133,7 +134,7 @@ async function boot() {
   const ground = new Ground(net.strips, island); scene.add(ground.mesh);
 
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
-  const world = new RoadWorld(net, physics), streets = new StreetWorld(island, physics), furniture = new Furniture(island), scenery = new Scenery(net, island), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z) || covers(PLOT, x, z, 4); streets.walls = city; island.listeners.push(streets, city, furniture, scenery, ground); const cameras = readCameras(await fetch('/map/cameras.json').then(r => r.ok ? r.json() : []).catch(() => []), net.shift), watch = new Watch(cameras), posts = new CameraPosts(cameras, (x, z) => { const h = island.all.at(x, z, 9).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; return h ? h.y : island.squares.size ? island.ground.at(x, z) + GRASS : null; }); scene.add(posts.group); scene.add(streets.group, furniture.group, city.group, world.group, scenery.group, signs.group);
+  const world = new RoadWorld(net, physics), streets = new StreetWorld(island, physics), furniture = new Furniture(island), scenery = new Scenery(net, island), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z) || covers(PLOT, x, z, 4); streets.walls = city; island.listeners.push(streets, city, furniture, scenery, ground); const busFile = fetch('/map/buses.json').then(r => r.ok ? r.json() as Promise<BusFile> : null).catch(() => null); const cameras = readCameras(await fetch('/map/cameras.json').then(r => r.ok ? r.json() : []).catch(() => []), net.shift), watch = new Watch(cameras), posts = new CameraPosts(cameras, (x, z) => { const h = island.all.at(x, z, 9).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; return h ? h.y : island.squares.size ? island.ground.at(x, z) + GRASS : null; }); scene.add(posts.group); scene.add(streets.group, furniture.group, city.group, world.group, scenery.group, signs.group);
   const tone = getComputedStyle(document.documentElement), depot = new Depot(physics, RAPIER, GROUP.floor, GROUP.wall, tone.getPropertyValue('--cyan').trim() || '#00e5ff', tone.getPropertyValue('--magenta').trim() || '#ff2bd6'); scene.add(depot.group);
   const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group); /* whatever stands by the road is solid near the car */ const solids = new Solids(RAPIER, physics); solids.set(gantries, gantryPosts(gantries)); for (const o of [scenery, furniture, signs, posts]) o.solids = solids;
   const car = new Car(physics, TUNER), model = new CarModel(TUNER);
@@ -153,7 +154,7 @@ async function boot() {
   const doors = new DoorMirrors(); let wasV = { x: 0, z: 0 }, pulls = [0, 0], springs = 0; const mirror = new RearMirror(), mirrorBox = $('mirror'), glass = model.interior.mirror.material as THREE.MeshBasicMaterial;
   const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); island.listeners.push(map); const skids = new Skids(), smoke = new Smoke(), sparks = new Sparks(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points, sparks.lines); let backing = 0;
 
-  const traffic = new Traffic(net.index, physics), fleet = new Fleet(MOST_CARS + MOST_TOWN + 45); scene.add(fleet.group); const town = new Town(island.all, physics, (g, a) => lightAt(furniture.clock, g, a)); island.listeners.push(town);
+  const traffic = new Traffic(net.index, physics), fleet = new Fleet(MOST_CARS + MOST_TOWN + 45); scene.add(fleet.group); const town = new Town(island.all, physics, (g, a) => lightAt(furniture.clock, g, a)); island.listeners.push(town); { const f = await busFile; if (f) traffic.buses = town.buses = new Buses(f, net.strips); }
   /** Everyone else on the road: the expressways' traffic and the streets'. */ const everyone = () => town.cars.length ? [...traffic.cars, ...town.cars] : traffic.cars; let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: car.spec.body.length, width: car.spec.body.width }; };
   const startAt = (id: string) => { const [road, s] = placeOf(id).at; return find(net, road, s) ?? { strip: net.strips[0], s: 100 }; };
@@ -247,8 +248,7 @@ async function boot() {
     traffic.target = Math.min(MOST_CARS, Math.round((race ? Math.min(rush.cars, 60) * 0.7 * Math.min(busy.times, 1.7) : Math.max(busy.least, rush.cars * busy.times)) * (settings.quality === 'low' ? 0.6 : 1))); crowdedness = traffic.target; share(); traffic.populate(player(), paused); if (island.squares.size) town.populate(player(), paused);
   };
   /** Streets get their traffic when the player is on them, and the expressways then need less; the other way round on an expressway. */
-  let crowdedness = 0; const share = () => { const st = here?.strip.street ?? (inDepot() ? 1 : null), busy = TRAFFIC[settings.traffic], rush = RUSH[settings.time]; town.road = nearestRoad(); town.target = Math.round(Math.min(MOST_TOWN, (settings.traffic === 'off' ? 0 : 28 + 34 * busy.times) * (0.55 + rush.cars / 200)) * (st ? 1 : 0.4) * (race ? 0.4 : 1) * (settings.quality === 'low' ? 0.6 : 1)); traffic.target = st && !race ? Math.round(crowdedness * 0.6) : crowdedness; };
-  const nearestRoad = () => { let best = '', far = 3000; for (const st of net.strips) if (st.kind === 'carriageway' && st.road.length === 3) for (let i = 0; i < st.n; i += 60) { const d = Math.hypot(st.x[i] - now.p.x, st.z[i] - now.p.z); if (d < far) { far = d; best = st.road; } } return best; };
+  let crowdedness = 0; const share = () => { const st = here?.strip.street ?? (inDepot() ? 1 : null), busy = TRAFFIC[settings.traffic], rush = RUSH[settings.time]; town.target = Math.round(Math.min(MOST_TOWN, (settings.traffic === 'off' ? 0 : 28 + 34 * busy.times) * (0.55 + rush.cars / 200)) * (st ? 1 : 0.4) * (race ? 0.4 : 1) * (settings.quality === 'low' ? 0.6 : 1)); traffic.target = st && !race ? Math.round(crowdedness * 0.6) : crowdedness; };
   const light = { now: 1 }, setTime = (t: Time) => { const w = WEATHER[settings.weather]; sky.set(t, w); LIGHT.wet.value = w.wet; const n = Math.max(sky.look.night, w.rain >= 0.5 ? 0.3 * w.gloom : 0); /* lights go on in heavy rain */ scenery.night(n); menuTrees.night(n); cruise.traffic.night = n > 0.5; signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); traffic.night = town.night = n > 0.5; };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
   addEventListener('resize', resize);

@@ -8,7 +8,7 @@ import { bits } from '../roads/collision.ts';
 import { throats } from '../roads/street-chunk.ts';
 import { StripIndex, type Strip } from '../roads/strip.ts';
 import { pick as pickModel, DESIGNS, size, TAXI_COLOURS, TAXI_MODELS, weighted, type Design } from './designs.ts';
-import { HIRE, OFF, SCHOOL, signFor } from './services.ts';
+import { busFor, OFF } from './services.ts';
 import { KINDS, RIDERS, Traffic, type Kind, type Player, type Vehicle } from './traffic.ts';
 
 /** A square of the map with its streets, lights and bus stops: what Island hands out. */
@@ -30,7 +30,6 @@ const lateral = (l: Leg, i: number, lane: number) => { const h = l.strip.half[i]
 
 export class Town extends Traffic {
   declare readonly cars: Townsman[]; private streets: StripIndex; private ends = new Map<string, Leg[]>(); private blocks = new Map<string, Block>(); private mouths = new Map<Strip, [number, number]>(); private light: (g: number, axis: number) => 0 | 1 | 2;
-  /** The expressway whose bus services are likeliest here. */ road = '';
   protected override group = bits(32, 0xffff & ~32); // they collide with everything but each other, and keep apart by looking
   constructor(streets: StripIndex, world: RAPIER.World | null, light: (group: number, axis: number) => 0 | 1 | 2, rnd: () => number = Math.random) { super(new StripIndex([]), world, rnd); this.streets = streets; this.index = streets; this.light = light; }
   protected override spots() { return []; }
@@ -45,13 +44,18 @@ export class Town extends Traffic {
   private onward(l: Leg): Leg[] { const st = l.strip, i = l.dir > 0 ? st.n - 1 : 0; return (this.ends.get(node(st.x[i], st.z[i])) ?? []).filter(o => o.strip !== st); }
   private mouth(st: Strip) { let m = this.mouths.get(st); if (!m) this.mouths.set(st, (m = throats(this.streets, st))); return m; }
   /** Where to go at the end of a street: mostly straight on and along the bigger road, never doubling back. */
-  private choose(l: Leg): Leg | null {
+  private follows(service: number, o: Leg): boolean { return !!this.buses?.runs(service, o.strip, 0, o.dir); }
+  /** A short street that the route's record leaves out: the service goes on after it. */
+  private bridges(service: number, o: Leg): boolean { return o.strip.s[o.strip.n - 1] < 150 && this.onward(o).some(q => this.follows(service, q)); }
+  private choose(l: Leg, service?: number): Leg | null {
+    // A bus goes the way its service does.
+    if (service !== undefined && this.buses) { const next = this.onward(l); let on = next.filter(o => this.follows(service, o)); if (!on.length) on = next.filter(o => this.bridges(service, o)); const [hx, hz] = heading(l, 1); if (on.length) return on.map(o => ({ o, dot: heading(o, 0)[0] * hx + heading(o, 0)[1] * hz })).sort((a, b) => b.dot - a.dot)[on.length > 1 && this.rnd() < 0.4 ? 1 : 0].o; }
     const [hx, hz] = heading(l, 1), rank = l.strip.street!.rank; let all = this.onward(l).map(o => { const [x, z] = heading(o, 0), dot = hx * x + hz * z, r = o.strip.street!.rank; return { o, w: dot < -0.6 ? 0 : (dot > 0.8 ? 3 : 1) * (r <= rank ? 1.4 : r >= 5 && rank < 5 ? 0.25 : 1) * (r === 6 ? 0.05 : 1) }; }).filter(q => q.w > 0);
     const on = all.filter(q => this.onward(q.o).length); if (on.length) all = on; if (!all.length) return null; let r = this.rnd() * all.reduce((a, q) => a + q.w, 0); for (const q of all) if ((r -= q.w) <= 0) return q.o; return all[0].o;
   }
   /** Lays the path along the street the vehicle is on, and round the corner into the next. */
   private extend(c: Townsman) {
-    const l = c.leg, st = l.strip, all = st.s[st.n - 1], next = this.choose(l), last = c.pts[c.pts.length - 1], base = last ? last.d : 0, land = st.land, [hx, hz] = heading(l, 1), end = l.dir > 0 ? st.n - 1 : 0, many = lanesOf(l, end); let way = 0, cut = 0;
+    const l = c.leg, st = l.strip, all = st.s[st.n - 1], next = this.choose(l, c.service), last = c.pts[c.pts.length - 1], base = last ? last.d : 0, land = st.land, [hx, hz] = heading(l, 1), end = l.dir > 0 ? st.n - 1 : 0, many = lanesOf(l, end); let way = 0, cut = 0;
     if (next) { const [nx, nz] = heading(next, 0), cross = hx * nz - hz * nx, dot = hx * nx + hz * nz; way = dot > 0.8 ? 0 : cross > 0 ? 1 : -1; /* right is positive */ cut = Math.min(way > 0 ? 9 : way < 0 ? 6 : 4, all * 0.42, next.strip.s[next.strip.n - 1] * 0.42); }
     const kerbside = c.kind.slow || c.town, from = last ? Math.min(c.dist, all * 0.45) : c.dist, lane = way < 0 ? 0 : way > 0 ? many - 1 : kerbside ? 0 : clamp(c.want, 0, many - 1), ease = Math.min(45, Math.max(8, (all - from) * 0.6)); c.want = c.lane = lane;
     // Points along this street, from where the last corner left it to where the next begins, easing across to the lane it needs.
@@ -71,6 +75,7 @@ export class Town extends Traffic {
       const n = next.strip, i = next.dir > 0 ? 0 : n.n - 1, many2 = Math.max(1, lanesOf(next, i)), into = way < 0 ? 0 : way > 0 ? many2 - 1 : clamp(kerbside ? 0 : lane + Math.max(0, many2 - many), 0, many2 - 1), nAll = n.s[n.n - 1], lat = lateral(next, i, into) - (c.town ? 1.1 * next.dir : 0), q = next.dir > 0 ? cut : nAll - cut; let j = 0; while (j < n.n - 2 && n.s[j + 1] < q) j++;
       const t = clamp((q - n.s[j]) / (n.s[j + 1] - n.s[j] || 1), 0, 1), bx = n.x[j] + (n.x[j + 1] - n.x[j]) * t - n.tz[j] * lat, bz = n.z[j] + (n.z[j + 1] - n.z[j]) * t + n.tx[j] * lat, up2 = n.up[j] + (n.up[j + 1] - n.up[j]) * t, [nx, nz] = [n.tx[j] * next.dir, n.tz[j] * next.dir], up1 = place(stops, null)[2], span = Math.hypot(bx - e.x, bz - e.z), pull = span * (way ? 0.42 : 0.36);
       for (let k = 1; k <= 8; k++) { const u = k / 8, v = 1 - u, a = v * v * v, b = 3 * v * v * u, g = 3 * v * u * u, h = u * u * u; put(a * e.x + b * (e.x + hx * pull) + g * (bx - nx * pull) + h * bx, a * e.z + b * (e.z + hz * pull) + g * (bz - nz * pull) + h * bz, up1 + (up2 - up1) * u); }
+      if (c.service !== undefined && c.sign !== OFF && !this.follows(c.service, next) && !this.bridges(c.service, next)) c.sign = OFF; // it has come to the end of its route
       if (way) c.turns.push({ from: e.d - 32, to: c.pts[c.pts.length - 1].d, way }); c.leg = next; c.want = into; c.lat0 = lat; c.dist = cut;
     }
     for (let k = Math.max(2, start - 2); k < c.pts.length - 2; k++) { const a = c.pts[k - 2], p = c.pts[k], b = c.pts[k + 2], u = Math.atan2(p.x - a.x, p.z - a.z), w = Math.atan2(b.x - p.x, b.z - p.z), bend = Math.abs(Math.atan2(Math.sin(w - u), Math.cos(w - u))) / Math.max(1, (b.d - a.d) / 2); p.cap = Math.max(3.2, Math.sqrt(2.3 / Math.max(bend, 1e-4))); }
@@ -80,16 +85,16 @@ export class Town extends Traffic {
   private crossing(l: Leg, next: Leg): Strip[] { const st = l.strip, i = l.dir > 0 ? st.n - 1 : 0, k = node(st.x[i], st.z[i]), out = new Set<Strip>(); for (const o of this.ends.get(k) ?? []) out.add(o.strip); for (const b of this.blocks.values()) for (const s of b.strips) if (node(s.x[0], s.z[0]) === k || node(s.x[s.n - 1], s.z[s.n - 1]) === k) out.add(s); out.delete(st); if (out.size < 2) return []; const [hx, hz] = heading(next, 0); return [...out].filter(s => s !== next.strip || Math.abs(hx * heading(l, 1)[0] + hz * heading(l, 1)[1]) < 0.8); }
 
   override populate(p: Player, first = false) {
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i], d = Math.hypot(c.x - p.x, c.z - p.z); if (d > GONE || (d > 170 && (c.still > 40 || c.ended))) this.remove(i); } while (this.cars.length > this.target) { let k = 0, far = -1; this.cars.forEach((c, i) => { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d > far) { far = d; k = i; } }); if (far < 120 && !first) break; this.remove(k); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i], d = Math.hypot(c.x - p.x, c.z - p.z); if (d > GONE || (d > 170 && (c.still > 40 || c.ended || (c.service !== undefined && c.sign === OFF)))) this.remove(i); } while (this.cars.length > this.target) { let k = 0, far = -1; this.cars.forEach((c, i) => { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d > far) { far = d; k = i; } }); if (far < 120 && !first) break; this.remove(k); }
     if (this.cars.length >= this.target) return; const near: { l: Leg; to: number }[] = []; let total = 0;
     for (const b of this.blocks.values()) for (const st of b.strips) { const m = st.n >> 1, t = st.street!; if (t.rank > 5 || st.s[st.n - 1] < 24 || Math.hypot(st.x[m] - p.x, st.z[m] - p.z) > REACH + st.s[st.n - 1] / 2) continue; for (const l of this.ways(st)) near.push({ l, to: (total += st.s[st.n - 1] * lanesOf(l, m) * (t.rank === 5 ? 0.35 : 1)) }); } if (!near.length) return;
     for (let k = 0; k < (first ? 900 : 14) && this.cars.length < this.target; k++) {
       const pick = this.rnd() * total, l = near.find(o => pick <= o.to)!.l, st = l.strip, all = st.s[st.n - 1], s = 6 + this.rnd() * (all - 20), q = l.dir > 0 ? s : all - s, i = Math.max(0, st.s.findIndex(v => v >= q)), d = Math.hypot(st.x[i] - p.x, st.z[i] - p.z); if (d > REACH || d < (first ? 30 : 190)) continue;
       const r0 = this.rnd(); let r = this.rnd() * 0.99, kind: Kind = KINDS[0]; for (const o of KINDS) { const w = o.id === 'lorry' ? 0.07 : o.id === 'bus' ? (st.street!.rank <= 4 ? 0.1 : 0) : o.share; if (r < w) { kind = o; break; } r -= w; } if (r0 < 0.1) kind = RIDERS.moto; else if (r0 < 0.17 && st.street!.rank >= 2) kind = r0 < 0.135 ? RIDERS.cycle : RIDERS.pmd;
-      const tint = this.rnd(), cab = kind.id === 'saloon' && this.rnd() < 0.18; let model: Design = cab ? DESIGNS.find(o => o.id === weighted(TAXI_MODELS, tint).id)! : pickModel(kind === RIDERS.moto ? 'moto' : kind === RIDERS.cycle ? 'cycle' : kind === RIDERS.pmd ? 'pmd' : kind.id as Design['group'], tint); if (model.trailer) model = DESIGNS.find(o => o.group === 'lorry' && !o.trailer)!;
+      const tint = this.rnd(), cab = kind.id === 'saloon' && this.rnd() < 0.18; const bus = kind.id === 'bus' ? busFor(this.buses, st, s, tint, this.rnd(), l.dir) : null; let model: Design = bus ? bus.model : cab ? DESIGNS.find(o => o.id === weighted(TAXI_MODELS, tint).id)! : pickModel(kind === RIDERS.moto ? 'moto' : kind === RIDERS.cycle ? 'cycle' : kind === RIDERS.pmd ? 'pmd' : kind.id as Design['group'], tint); if (model.trailer) model = DESIGNS.find(o => o.group === 'lorry' && !o.trailer)!;
       const dims = size(model), rides = kind === RIDERS.cycle || kind === RIDERS.pmd, lane = kind.slow || rides ? 0 : Math.floor(this.rnd() * Math.max(1, lanesOf(l, i))), c: Townsman = { id: ++this.ids, kind, model, tint, eager: 0.9 + this.rnd() * 0.2, length: dims.length, width: dims.width, spots: [], speed: 0, strip: st, s: 0, lat: 0, lane, want: lane, accel: 0, braking: false, signal: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, loose: false, still: 0, body: null, vx: 0, vz: 0, nextLook: 0, seen: new Set(), exit: false, pinned: false, ride: 0, filter: false, town: rides, roll: 0, hazard: false,
         pts: [], at: 0, halts: [], leg: l, lat0: lateral(l, i, lane), ended: false, dist: s, turns: [], ox: 0, oz: 0, stuck: 0, passed: -999, by: -1, free: 0 };
-      if (model.body.type === 'bus') c.sign = model.body.school ? SCHOOL : model.body.hire ? HIRE : this.road ? signFor(this.road, (tint * 613.7) % 1) : OFF; if (kind.id === 'van' || kind.id === 'lorry') c.ad = (tint * 421.3) % 1 < 0.35 ? 1 + Math.floor(((tint * 87.1) % 1) * 3) : 0; if (cab) c.taxi = { paint: weighted(TAXI_COLOURS, (tint * 7919) % 1).hex, hired: this.rnd() < 0.45, stopAt: null, wait: 0 };
+      if (bus) { c.sign = bus.sign; c.service = bus.service; } if (kind.id === 'van' || kind.id === 'lorry') c.ad = (tint * 421.3) % 1 < 0.35 ? 1 + Math.floor(((tint * 87.1) % 1) * 3) : 0; if (cab) c.taxi = { paint: weighted(TAXI_COLOURS, (tint * 7919) % 1).hex, hired: this.rnd() < 0.45, stopAt: null, wait: 0 };
       this.extend(c); c.at = Math.min(c.length / 2, 3); this.settle(c); if (this.cars.some(o => Math.hypot(o.x - c.x, o.z - c.z) < (o.length + c.length) / 2 + 7) || Math.hypot(c.x - p.x, c.z - p.z) < 22) continue; c.speed = Math.min(6, this.limit(c)); this.cars.push(c);
     }
   }
