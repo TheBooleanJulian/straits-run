@@ -1,6 +1,6 @@
 # 0.30.0: Pick your race car
 
-[All releases](../README.md) · [Before: 0.29.0](../0.29.0/README.md)
+[All releases](../README.md) · [Before: 0.29.0](../0.29.0/README.md) · [After: 0.31.0](../0.31.0/README.md)
 
 - Choose what to race in, for races and for Versus. Your own vehicle comes back afterwards.
 - See the gap to the racer ahead and the one behind, in metres and in seconds, on phones too.
