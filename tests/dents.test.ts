@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bendPoint, boxFor, fresh, knock, SOFT } from '@tbj/world/traffic/dents.ts';
+import { bendPoint, boxFor, fresh, knock, SOFT } from '@thebooleanjulian/world/traffic/dents.ts';
 
 test('a knock from ahead crushes the nose, most on the side it landed; a soft one leaves no mark', () => {
   const d = fresh(); assert.equal(knock(d, 0, SOFT * 0.9, 0, 4.6), false); assert.deepEqual(d, fresh());

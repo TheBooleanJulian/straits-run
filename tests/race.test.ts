@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { plan } from '../src/game/route.ts';
-import { progress, spotAt } from '@tbj/world/roads/route.ts';
+import { progress, spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { clockText, Race } from '../src/game/race.ts';
 import { COURSES } from '../src/game/routes.ts';
-import { frameAt } from '@tbj/world/roads/strip.ts';
-import { Traffic, type Vehicle } from '@tbj/world/traffic/traffic.ts';
+import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
+import { Traffic, type Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { net } from './helpers.ts';
 
 /** True when two vehicles' footprints overlap. */

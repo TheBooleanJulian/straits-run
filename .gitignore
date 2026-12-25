@@ -10,6 +10,6 @@ desktop.ini
 .pgdata/
 /press/
 
-# The built map, copied from @tbj/world by npm run world:assets
+# The built map, copied from @thebooleanjulian/world by npm run world:assets
 public/map/
 public/roads/

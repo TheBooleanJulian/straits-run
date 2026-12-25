@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { island, net } from './helpers.ts';
-import type { Building } from '@tbj/world/game/cityfile.ts';
+import type { Building } from '@thebooleanjulian/world/game/cityfile.ts';
 import { covers, PLOT } from '../src/game/depot.ts';
-import { packTile, unpackTile } from '@tbj/world/game/mapfile.ts';
-import { areaOf, middleOf, ROOF, roofOver, wallTops } from '@tbj/world/game/shapes.ts';
+import { packTile, unpackTile } from '@thebooleanjulian/world/game/mapfile.ts';
+import { areaOf, middleOf, ROOF, roofOver, wallTops } from '@thebooleanjulian/world/game/shapes.ts';
 const { tiles } = island(), parts = [...tiles.values()].flatMap(t => t.parts ?? []), plain = [...tiles.values()].flatMap(t => t.buildings), near = (x: number, z: number, r: number) => parts.filter(b => { const [a, c] = middleOf(b.ring); return Math.hypot(a - x, c - z) < r; });
 const flat = (r: number[]) => THREE.ShapeUtils.triangulateShape(Array.from({ length: r.length / 2 }, (_, i) => new THREE.Vector2(r[i * 2], r[i * 2 + 1])), []);
 

@@ -1,6 +1,6 @@
 // The ways from one expressway to another: each starts at an exit and follows open slip roads until it reaches a carriageway.
-import type { Strip } from '@tbj/world/roads/strip.ts';
-import { partAt, type Network, type Turnoff } from '@tbj/world/game/network.ts';
+import type { Strip } from '@thebooleanjulian/world/roads/strip.ts';
+import { partAt, type Network, type Turnoff } from '@thebooleanjulian/world/game/network.ts';
 
 /** One movement through an interchange. path: the slip roads in order, then the expressway it joins. */
 export interface Move { from: string; to: string; exit: Turnoff; path: Strip[] }

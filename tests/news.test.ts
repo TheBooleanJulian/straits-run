@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { KEYS } from '@tbj/world/input/input.ts';
+import { KEYS } from '@thebooleanjulian/world/input/input.ts';
 const read = (f: string) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
 test('the news starts with this version, newest first', () => {
   const { schema, entries } = read('../public/news.json') as { schema: number; entries: { version: string; date: string; title: { en: string } }[] };

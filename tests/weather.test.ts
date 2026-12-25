@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Lightning, SWEEP, WEATHER, WEATHERS, wiperAngle } from '@tbj/world/core/weather.ts';
-import { Pace, STEPS } from '@tbj/world/core/pace.ts';
-import { panels } from '@tbj/world/game/signs.ts';
-import { frameAt, LANE, lanesAt, MARGIN } from '@tbj/world/roads/strip.ts';
+import { Lightning, SWEEP, WEATHER, WEATHERS, wiperAngle } from '@thebooleanjulian/world/core/weather.ts';
+import { Pace, STEPS } from '@thebooleanjulian/world/core/pace.ts';
+import { panels } from '@thebooleanjulian/world/game/signs.ts';
+import { frameAt, LANE, lanesAt, MARGIN } from '@thebooleanjulian/world/roads/strip.ts';
 import { net } from './helpers.ts';
 
 test('each kind of rain is heavier, darker and wetter than the one before', () => { const w = WEATHERS.map(k => WEATHER[k]); for (let i = 1; i < w.length; i++) for (const k of ['rain', 'gloom', 'murk', 'wet'] as const) assert.ok(w[i][k] >= w[i - 1][k], `${w[i].label} ${k}`); assert.equal(w[0].rain, 0); });

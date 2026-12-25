@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Damage } from '@tbj/world/vehicle/damage.ts';
+import { Damage } from '@thebooleanjulian/world/vehicle/damage.ts';
 import { DT, net, place, setup, start } from './helpers.ts';
 
 test('a knock damages the corners it lands on, and damage costs power, grip and a straight line', () => {

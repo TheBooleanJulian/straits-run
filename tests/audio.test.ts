@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { echo, engineLoop, ENGINES, firingRate, mix, noiseLoop, squealLoop, type Drive } from '@tbj/world/audio/synth.ts';
-import { TUNER } from '@tbj/world/vehicle/spec.ts';
+import { echo, engineLoop, ENGINES, firingRate, mix, noiseLoop, squealLoop, type Drive } from '@thebooleanjulian/world/audio/synth.ts';
+import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 
 const RATE = 24000;
 /** Strength of one frequency in a looped sound. */

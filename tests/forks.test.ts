@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { ahead, cue, forks } from '../src/game/forks.ts';
 import { plan } from '../src/game/route.ts';
 import { COURSES } from '../src/game/routes.ts';
-import { RIVALS } from '@tbj/world/traffic/rivals.ts';
-import { build, type CarBody } from '@tbj/world/traffic/bodies.ts';
-import { DESIGNS } from '@tbj/world/traffic/designs.ts';
-import { frameAt } from '@tbj/world/roads/strip.ts';
-import { spotAt } from '@tbj/world/roads/route.ts';
+import { RIVALS } from '@thebooleanjulian/world/traffic/rivals.ts';
+import { build, type CarBody } from '@thebooleanjulian/world/traffic/bodies.ts';
+import { DESIGNS } from '@thebooleanjulian/world/traffic/designs.ts';
+import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
+import { spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { net } from './helpers.ts';
 
 test('every road off a race route is closed with a wall, and none stands on the route', () => {

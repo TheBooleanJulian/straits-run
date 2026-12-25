@@ -32,18 +32,18 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 `?time=night` (or `morning`, `day`, `sunset`; also in Settings),
 `?traffic=off` (or `light`, `normal`), `?ride=envyro` (drive a vehicle by its id), `?garage=skania` (open the garage at one).
 
-The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `@tbj/world/traffic/designs.ts`, the taxis and the race cars. The player's own
+The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `@thebooleanjulian/world/traffic/designs.ts`, the taxis and the race cars. The player's own
 Aldis has a model and interior of its own; every other vehicle is drawn by the traffic's fleet, with driving figures worked out from its size and type, and
-a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`@tbj/world/vehicle/breakdown.ts`): the car coasts
-until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`@tbj/world/vehicle/airbag.ts`), seen from the driver's seat.
+a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`@thebooleanjulian/world/vehicle/breakdown.ts`): the car coasts
+until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`@thebooleanjulian/world/vehicle/airbag.ts`), seen from the driver's seat.
 
 ## Streets and cockpits
 
-`@tbj/world/traffic/town.ts` is the traffic on ordinary streets. Each vehicle lays its own path: the lane its next turn needs, a curve round the corner, and the light, give-way line or bus stop it may have to stop for. It shares bodies, crashes and drivers' tempers
-with the expressway traffic (`@tbj/world/traffic/traffic.ts`), but street vehicles don't collide with each other: they keep apart by looking. Buses there run a service that really uses that street in that direction, and follow its route from street to street. One that comes to the end of its route shows OFF SERVICE and is taken away once it is out of sight. The two kinds of traffic don't mix yet: nobody leaves an expressway onto a street.
+`@thebooleanjulian/world/traffic/town.ts` is the traffic on ordinary streets. Each vehicle lays its own path: the lane its next turn needs, a curve round the corner, and the light, give-way line or bus stop it may have to stop for. It shares bodies, crashes and drivers' tempers
+with the expressway traffic (`@thebooleanjulian/world/traffic/traffic.ts`), but street vehicles don't collide with each other: they keep apart by looking. Buses there run a service that really uses that street in that direction, and follow its route from street to street. One that comes to the end of its route shows OFF SERVICE and is taken away once it is out of sight. The two kinds of traffic don't mix yet: nobody leaves an expressway onto a street.
 
-Sports cars are in `@tbj/world/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
-Cabins are in `@tbj/world/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
+Sports cars are in `@thebooleanjulian/world/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
+Cabins are in `@thebooleanjulian/world/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
 
 ## The garage by the road, and versus
 
@@ -59,7 +59,7 @@ Online, **T** opens the chat and **O** lists who is there, with **Go to** and **
 `cleanChat` in `shared/online.ts` turns away links, phone numbers and rude words, and each player has a small budget of lines. The page only ever shows a line as plain text (`src/online/chat.ts`).
 
 **P** is photo mode (`src/ui/photo.ts`). Paint and finish are kept per vehicle in the browser's settings and sent to other players with the vehicle. The ratings out of 10 are worked out
-from the numbers that drive the car (`@tbj/world/vehicle/ratings.ts`), so they can't disagree with how it drives.
+from the numbers that drive the car (`@thebooleanjulian/world/vehicle/ratings.ts`), so they can't disagree with how it drives.
 
 Speed cameras are in `public/map/cameras.json`, made from the same OpenStreetMap data by `npm run build:cameras`. They show the limit and flash; nothing is charged. Places and limits may be out of date.
 
@@ -69,11 +69,11 @@ The start screen and the race picker remind players that this is a game and that
 
 ## Damage
 
-The car takes damage by corner (`@tbj/world/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
+The car takes damage by corner (`@thebooleanjulian/world/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
 grip, a front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
 hit (`CarModel.dent`), and a knock to the nose or tail crushes that end's crumple zone as a whole: the last metre shortens by up to
 half a metre, most on the side that was hit, the bonnet or boot lid folds up in the middle and the wings ripple ([before and after](docs/crumple.png);
-`DENT=1 npm run render:car` draws it). A hard enough knock tears a bumper off: it tumbles down the road (`@tbj/world/vehicle/debris.ts`) and leaves the crash beam showing ([picture](docs/bumpers-off.png)). **Repair the car** is in the pause menu, and every race starts repaired.
+`DENT=1 npm run render:car` draws it). A hard enough knock tears a bumper off: it tumbles down the road (`@thebooleanjulian/world/vehicle/debris.ts`) and leaves the crash beam showing ([picture](docs/bumpers-off.png)). **Repair the car** is in the pause menu, and every race starts repaired.
 
 ## Driver's seat and mirror
 
@@ -92,21 +92,21 @@ rate there and takes it off the pretend $50 card; nothing real is ever charged.
 ## Horns and high beams
 
 Hold H, the horn button on a phone, or B on a gamepad to sound the horn and flash the high beams. The driver just ahead in your lane moves
-over one lane if there is room. Other drivers answer back (`@tbj/world/traffic/temper.ts`): cut in close, brake hard in front, block the way or
+over one lane if there is room. Other drivers answer back (`@thebooleanjulian/world/traffic/temper.ts`): cut in close, brake hard in front, block the way or
 hit them and they flash or honk, from a double tap to leaning on it; dawdle in the fast lane and they flash first. Horns and passing
-engines come from where the vehicle is, fade and dull with distance, and shift in pitch as they pass (`@tbj/world/audio/carsound.ts`).
+engines come from where the vehicle is, fade and dull with distance, and shift in pitch as they pass (`@thebooleanjulian/world/audio/carsound.ts`).
 
 ## Lighting
 
 High and Ultra graphics use physically based lighting ([before and after](docs/lighting.jpg), [sunset](docs/lighting-sunset.jpg)): rough asphalt with polished wheel tracks, window
 glass that mirrors the sky, clear-coated paint, leaves that glow against the sun, and shadows out to about 400 m in two maps (`SunLight`
-from three.js). `@tbj/world/core/post.ts` adds contact shadows, a glow round lamps, sunlit haze and a light colour grade. Low and Medium keep the
-plain, cheaper surfaces (`@tbj/world/core/surface.ts`), and phones start on one of those. Changing between Medium and High finishes on the next page load.
+from three.js). `@thebooleanjulian/world/core/post.ts` adds contact shadows, a glow round lamps, sunlit haze and a light colour grade. Low and Medium keep the
+plain, cheaper surfaces (`@thebooleanjulian/world/core/surface.ts`), and phones start on one of those. Changing between Medium and High finishes on the next page load.
 
 ## Vehicles
 
 [docs/vehicles.md](docs/vehicles.md) lists every traffic model, what works on each type and what comes next. Each make has its own horn
-(`@tbj/world/audio/horns.ts`), and the indicators tick like a relay.
+(`@thebooleanjulian/world/audio/horns.ts`), and the indicators tick like a relay.
 
 ## Main menu
 
@@ -125,10 +125,10 @@ Its files are in `public/shell/` and are copies: change them in `thebooleanjulia
 
 ![Heavy rain on the East Coast Parkway at speed](docs/rain.jpg)
 
-**Weather** goes from clear through drizzle, light, moderate and heavy rain to a thunderstorm (`@tbj/world/core/weather.ts`). It changes the sky, the view,
-the grip, everyone's speed, the wipers (`@tbj/world/vehicle/wipers.ts`), the drops on the camera (`@tbj/world/core/drops.ts`) and the spray (`@tbj/world/core/rain.ts`).
-Lightning does not flash when Reduce motion is on. **Traffic** runs from off to max (`TRAFFIC` in `@tbj/world/core/quality.ts`); max keeps up to 420 vehicles
-around you. When frames take too long, the picture gives up sharpness first and finishing touches second (`@tbj/world/core/pace.ts`).
+**Weather** goes from clear through drizzle, light, moderate and heavy rain to a thunderstorm (`@thebooleanjulian/world/core/weather.ts`). It changes the sky, the view,
+the grip, everyone's speed, the wipers (`@thebooleanjulian/world/vehicle/wipers.ts`), the drops on the camera (`@thebooleanjulian/world/core/drops.ts`) and the spray (`@thebooleanjulian/world/core/rain.ts`).
+Lightning does not flash when Reduce motion is on. **Traffic** runs from off to max (`TRAFFIC` in `@thebooleanjulian/world/core/quality.ts`); max keeps up to 420 vehicles
+around you. When frames take too long, the picture gives up sharpness first and finishing touches second (`@thebooleanjulian/world/core/pace.ts`).
 
 ## Races
 
@@ -137,7 +137,7 @@ finish, a dot wherever it changes road, and a small map of the island showing wh
 
 During a race, arrows on and over the road lead to each turn and see-through walls close off the wrong roads (`src/game/guidance.ts`); nothing
 there can be hit. The on-board unit gives the same directions, with a chime before each turn (`src/game/forks.ts`). The five rivals, with
-their body kits, numbers, speed and nerve, are in `@tbj/world/traffic/rivals.ts`.
+their body kits, numbers, speed and nerve, are in `@thebooleanjulian/world/traffic/rivals.ts`.
 
 ## Spots to check
 
@@ -182,21 +182,21 @@ node tools/press/card.mjs                 # public/share.jpg (shown when a link 
 
 | Where | Contents |
 |---|---|
-| [`tbj-world`](https://github.com/TheBooleanJulian/tbj-world), imported as `@tbj/world` | The engine and the map, shared with Shin Sekai: road and street building, collision, car physics and damage, controls, camera, quality, sky, weather, sound, traffic and buses, the map modules (`@tbj/world/game/...`), the minimap and full map, the map pipeline and the built map |
+| [`thebooleanjulian-world`](https://github.com/TheBooleanJulian/thebooleanjulian-world), imported as `@thebooleanjulian/world` | The engine and the map, shared with Shin Sekai: road and street building, collision, car physics and damage, controls, camera, quality, sky, weather, sound, traffic and buses, the map modules (`@thebooleanjulian/world/game/...`), the minimap and full map, the map pipeline and the built map |
 | `src/game/` | This game's races, routes, ERP, the garage, start places, spots to check |
 | `src/ui/`, `src/online/`, `src/vehicle/garage.ts`, `src/main.ts` | HUD, menus, online play, the vehicles you can pick, and the loop |
 | `server/`, `shared/` | The online server and what it shares with the game |
 
-`@tbj/world` is pinned to one commit in `package.json`. `npm run world:assets` (run before dev, build and test) copies its
+`@thebooleanjulian/world` is pinned to one commit in `package.json`. `npm run world:assets` (run before dev, build and test) copies its
 built map into `public/map/` and `public/roads/`, which are kept out of git. A change to the engine or the map goes as a
-pull request into `tbj-world`'s `dev`, written so Shin Sekai keeps working too; then this game moves to the new commit.
-`src/game/` may import from `@tbj/world`, never the other way round.
+pull request into `thebooleanjulian-world`'s `dev`, written so Shin Sekai keeps working too; then this game moves to the new commit.
+`src/game/` may import from `@thebooleanjulian/world`, never the other way round.
 
 ## Road data
 
 The roads, streets, buildings and the rest of the map, and the tools that build them (`fetch:osm`, `import:island`,
 `import:streets`, `build:network`, `build:map`, `build:junctions`, `build:buses`, `build:parts`, `build:decks`,
-`build:cameras`, `check:roads`), are in [tbj-world](https://github.com/TheBooleanJulian/tbj-world), with their data
+`build:cameras`, `check:roads`), are in [thebooleanjulian-world](https://github.com/TheBooleanJulian/thebooleanjulian-world), with their data
 and licences. Everything in the map counts as OpenStreetMap data under its share-alike terms and must stay publicly
 downloadable for as long as the game is public; the game's credits link to it. **Keep our own content, such as race
 routes, in separate files.**
@@ -204,13 +204,13 @@ routes, in separate files.**
 ## Dependencies
 
 All models, textures and sounds are made in code, so there are no asset files to load or license. Engine sound is built from the
-engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `@tbj/world/audio/synth.ts`, chosen per car in
-`@tbj/world/vehicle/spec.ts`). The player's car is the Doyoda Aldis in pearl white with STR 4175 R plates, sized and shaped like a Corolla Altis, with no maker's badge;
+engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `@thebooleanjulian/world/audio/synth.ts`, chosen per car in
+`@thebooleanjulian/world/vehicle/spec.ts`). The player's car is the Doyoda Aldis in pearl white with STR 4175 R plates, sized and shaped like a Corolla Altis, with no maker's badge;
 `npm run render:car` draws it from four sides without a browser ([before and after the reshape](docs/aldis-reshape.png)).
 
 Traffic has 60 models, ten in each group (saloons and hatchbacks, SUVs, MPVs, vans and pick-ups, lorries, buses), picked from what is
 most common on Singapore's roads. Each is a close look-alike under a made-up name (Doyoda Aldis, Honta Vesel, Tezla Modal Y and so on),
-with no real maker's name, badge or logo. Each model is a few lines of numbers in `@tbj/world/traffic/designs.ts`, built by `@tbj/world/traffic/bodies.ts`.
+with no real maker's name, badge or logo. Each model is a few lines of numbers in `@thebooleanjulian/world/traffic/designs.ts`, built by `@thebooleanjulian/world/traffic/bodies.ts`.
 `npm run render:fleet` draws them all into [docs/fleet.png](docs/fleet.png) without a browser (`FINE=1` draws the close-up versions). Each model also
 has a close-up version, built the first time it comes near: lamps with dark surrounds that wrap round the corners, slatted grilles, number plates,
 rounded tyres with spoked or steel wheels, door shut lines, handles, mirrors with glass, wipers and more ([far and close compared](docs/fleet-close.png)).
@@ -218,16 +218,16 @@ Only the nearest few vehicles use it: none on Low graphics, 6 on Medium, 12 on H
 triangles against 2,900 far away. Passing electric cars whine instead of
 growl, and hybrids do too below about 45 km/h. Names this close to the real ones may still carry trademark risk in a commercial release.
 
-[tbj-world](https://github.com/TheBooleanJulian/tbj-world) (the shared engine and map), Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
+[thebooleanjulian-world](https://github.com/TheBooleanJulian/thebooleanjulian-world) (the shared engine and map), Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
 Node's built-in runner (Node 22.12 or newer).
 
 Design: [STRAITS_RUN_GDD_v0_3.md](STRAITS_RUN_GDD_v0_3.md). Open items: [pending.md](pending.md).
 
-The map that this game loads (copied into `public/map/` and `public/roads/` from `@tbj/world`) is not covered by the
+The map that this game loads (copied into `public/map/` and `public/roads/` from `@thebooleanjulian/world`) is not covered by the
 licences below: it is © OpenStreetMap contributors under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/),
-with heights from Copernicus DEM GLO-30. See [tbj-world's data/roads/LICENSE.md](https://github.com/TheBooleanJulian/tbj-world/blob/main/data/roads/LICENSE.md).
+with heights from Copernicus DEM GLO-30. See [thebooleanjulian-world's data/roads/LICENSE.md](https://github.com/TheBooleanJulian/thebooleanjulian-world/blob/main/data/roads/LICENSE.md).
 
-<!-- tbj:license:start · managed by tbj-brand — edits inside are overwritten -->
+<!-- tbj:license:start · managed by thebooleanjulian-brand — edits inside are overwritten -->
 ## License
 
 This project is dual licensed.

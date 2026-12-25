@@ -9,7 +9,7 @@
 - [x] Sound: Julian says it's OK (2026-12-23). Tyre squeal is newer and still needs a listen.
 
 - [x] Traffic: daytime density approved as off-peak (2026-12-23). Peaks added; say if they feel right.
-- [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md` in tbj-world).
+- [ ] Before a commercial release, have the OpenStreetMap licence position checked (`data/roads/LICENSE.md` in thebooleanjulian-world).
 
 ## Release 0.23.0, 2026-12-25
 

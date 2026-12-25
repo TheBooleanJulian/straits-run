@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { DESIGNS } from '@tbj/world/traffic/designs.ts';
-import { GROUP } from '@tbj/world/roads/collision.ts';
-import { Car } from '@tbj/world/vehicle/car.ts';
+import { DESIGNS } from '@thebooleanjulian/world/traffic/designs.ts';
+import { GROUP } from '@thebooleanjulian/world/roads/collision.ts';
+import { Car } from '@thebooleanjulian/world/vehicle/car.ts';
 import { OWN, RIDES, rideOf, specOf, standIn, twoWheeled } from '../src/vehicle/garage.ts';
-import { ratings, RATINGS, sprint, topSpeed } from '@tbj/world/vehicle/ratings.ts';
-import { TUNER } from '@tbj/world/vehicle/spec.ts';
+import { ratings, RATINGS, sprint, topSpeed } from '@thebooleanjulian/world/vehicle/ratings.ts';
+import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 await RAPIER.init();
 const STEP = 1 / 120;
 const flat = () => { const w = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); w.timestep = STEP; w.createCollider(RAPIER.ColliderDesc.cuboid(4000, 1, 4000).setTranslation(0, -1, 0).setCollisionGroups(GROUP.floor)); w.step(); return w; };

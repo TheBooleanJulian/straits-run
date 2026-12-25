@@ -1,11 +1,11 @@
-import type { Hit, Strip } from '@tbj/world/roads/strip.ts';
-import { lanesAt } from '@tbj/world/roads/strip.ts';
-import type { Racer, Traffic, Vehicle } from '@tbj/world/traffic/traffic.ts';
-import type { Network } from '@tbj/world/game/network.ts';
-import { progress, spotAt } from '@tbj/world/roads/route.ts';
+import type { Hit, Strip } from '@thebooleanjulian/world/roads/strip.ts';
+import { lanesAt } from '@thebooleanjulian/world/roads/strip.ts';
+import type { Racer, Traffic, Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
+import type { Network } from '@thebooleanjulian/world/game/network.ts';
+import { progress, spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { guide, plan, type Route } from './route.ts';
 import type { Course } from './routes.ts';
-import { RIVALS } from '@tbj/world/traffic/rivals.ts';
+import { RIVALS } from '@thebooleanjulian/world/traffic/rivals.ts';
 
 const ROW = 11, COUNTDOWN = 3;
 export interface Standing { name: string; you: boolean; d: number; time: number | null }

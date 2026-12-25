@@ -1,4 +1,4 @@
-import type { Check } from '@tbj/world/game/checks.ts';
+import type { Check } from '@thebooleanjulian/world/game/checks.ts';
 /** Release 0.7.0: horns, high beams and the roadside. */
 export const CHECKS: Check[] = [
   { id: 'horn-fast-lane', at: ['PIE-W', 24000], look: 'Drive slowly in the fast lane (far right): the car behind should flash its lights, then honk. Hold H behind a slow car: it should move over one lane.' },

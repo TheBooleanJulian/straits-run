@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 // The car model paints its plates and dials on canvases; Node has none, so give it blank ones.
 (globalThis as any).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };
 const THREE = await import('three');
-const { CarModel } = await import('@tbj/world/vehicle/model.ts');
-const { TUNER } = await import('@tbj/world/vehicle/spec.ts');
+const { CarModel } = await import('@thebooleanjulian/world/vehicle/model.ts');
+const { TUNER } = await import('@thebooleanjulian/world/vehicle/spec.ts');
 
 /** The painted body's meshes, in the car's own axes. */
 const paint = (car: InstanceType<typeof CarModel>) => car.group.children.filter(o => (o as THREE.Mesh).isMesh && o.position.lengthSq() === 0 && [(o as THREE.Mesh).material].flat().some(m => (m as THREE.Material & { clearcoat?: number }).clearcoat)) as THREE.Mesh[];

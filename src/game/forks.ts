@@ -1,6 +1,6 @@
-import type { Strip } from '@tbj/world/roads/strip.ts';
-import { spotAt } from '@tbj/world/roads/route.ts';
-import { NAMES, partAt, type Network, type Turnoff } from '@tbj/world/game/network.ts';
+import type { Strip } from '@thebooleanjulian/world/roads/strip.ts';
+import { spotAt } from '@thebooleanjulian/world/roads/route.ts';
+import { NAMES, partAt, type Network, type Turnoff } from '@thebooleanjulian/world/game/network.ts';
 import type { Route } from './route.ts';
 
 /** A place where the road splits during a race. at: metres into the route where the two roads have come apart. take: the route leaves here.
