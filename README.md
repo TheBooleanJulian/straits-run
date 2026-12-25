@@ -121,6 +121,12 @@ The startup logo, main menu, settings, news and pause menu come from the shell s
 Its files are in `public/shell/` and are copies: change them in `thebooleanjulian-games`, never here. To update them, run
 `node shell/copy.mjs <here>/public/shell <here>/src` in that repository. Add an entry to `public/news.json` with every release; a test checks it.
 
+## Progress diary
+
+[docs/diary](docs/diary/README.md) has the pictures taken while building the game, release by release: renders, checks and mistakes. Every picture made
+to check a change goes in, before the change is released: `npm run diary -- --note "What they show" picture.png …` (it needs ffmpeg). The repository is
+public, so only pictures of the game itself belong there: no browser windows, terminals or other people's photos.
+
 ## Weather and traffic
 
 ![Heavy rain on the East Coast Parkway at speed](docs/rain.jpg)
