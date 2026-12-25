@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import type { Vehicle } from '../traffic/traffic.ts';
-import { size } from '../traffic/designs.ts';
+import type { Vehicle } from '@tbj/world/traffic/traffic.ts';
+import { size } from '@tbj/world/traffic/designs.ts';
 import { rideOf, standIn } from '../vehicle/garage.ts';
 import { BEHIND, placeAt, type Link, type Other } from './link.ts';
 

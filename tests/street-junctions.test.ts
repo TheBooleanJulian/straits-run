@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { DT, island, place, setup, start } from './helpers.ts';
-import { frameAt } from '../src/roads/strip.ts';
-import { LINE, spotAt, within } from '../src/game/junctions.ts';
-import { packTile, unpackTile } from '../src/game/mapfile.ts';
-import { Solids } from '../src/game/solids.ts';
-import { ankle, knee, shank } from '../src/traffic/pedals.ts';
-import { buildStreets, cut, type Run } from '../src/roads/street-chunk.ts';
+import { frameAt } from '@tbj/world/roads/strip.ts';
+import { LINE, spotAt, within } from '@tbj/world/game/junctions.ts';
+import { packTile, unpackTile } from '@tbj/world/game/mapfile.ts';
+import { Solids } from '@tbj/world/game/solids.ts';
+import { ankle, knee, shank } from '@tbj/world/traffic/pedals.ts';
+import { buildStreets, cut, type Run } from '@tbj/world/roads/street-chunk.ts';
 const { tiles, streets, all } = island(), signals = [...tiles.values()].flatMap(t => t.signals), boxes = [...tiles.values()].flatMap(t => t.boxes ?? []);
 
 test('traffic lights stand beside the road, not on it', () => {

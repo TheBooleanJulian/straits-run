@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AIRBAG, Damage, LAMPS } from '../src/vehicle/damage.ts';
+import { AIRBAG, Damage, LAMPS } from '@tbj/world/vehicle/damage.ts';
 
 test('a new car shows no warning lamps and no smoke', () => {
   const d = new Damage(); assert.deepEqual(LAMPS.filter(k => d.lamps()[k]), []); assert.equal(d.smoke(), 0);
@@ -22,7 +22,7 @@ test('a bent corner lights ABS and tyre pressure, a lopsided front the power ste
 });
 
 test('a smoking engine puts puffs in the air that rise and fade, and a sound one puts out none', async () => {
-  const THREE = await import('three'); const { Smoke } = await import('../src/vehicle/smoke.ts');
+  const THREE = await import('three'); const { Smoke } = await import('@tbj/world/vehicle/smoke.ts');
   const s = new Smoke(), at = new THREE.Vector3(0, 1, 0);
   for (let k = 0; k < 60; k++) s.update(1 / 60, 0, at, { x: 0, z: 0 }, 600); assert.equal(s.live, 0);
   for (let k = 0; k < 60; k++) s.update(1 / 60, 0.8, at, { x: 0, z: 20 }, 600); assert.ok(s.live > 8 && s.live < 40, `${s.live} puffs`);

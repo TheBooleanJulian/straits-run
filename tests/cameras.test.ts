@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { net } from './helpers.ts';
-import { readCameras, Watch } from '../src/game/cameras.ts';
+import { readCameras, Watch } from '@tbj/world/game/cameras.ts';
 const all = readCameras(JSON.parse(readFileSync(new URL('../public/map/cameras.json', import.meta.url), 'utf8')), net.shift);
 
 test('speed cameras stand by the roads of the map, some of them on the expressways', () => {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { charge, CLOCK, placeGantries, Toll } from '../src/game/erp.ts';
-import { frameAt } from '../src/roads/strip.ts';
+import { frameAt } from '@tbj/world/roads/strip.ts';
 import { net } from './helpers.ts';
 
 const gantries = placeGantries(net);

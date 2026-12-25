@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { airCut, dopplerShift, SOUND } from '../src/audio/carsound.ts';
-import { hornFor } from '../src/audio/horns.ts';
-import { frameAt } from '../src/roads/strip.ts';
-import { calm, FLASH, HONK, isOn, react, type Outburst, type Seen } from '../src/traffic/temper.ts';
-import { KINDS, laneAt, RIDERS, Traffic } from '../src/traffic/traffic.ts';
+import { airCut, dopplerShift, SOUND } from '@tbj/world/audio/carsound.ts';
+import { hornFor } from '@tbj/world/audio/horns.ts';
+import { frameAt } from '@tbj/world/roads/strip.ts';
+import { calm, FLASH, HONK, isOn, react, type Outburst, type Seen } from '@tbj/world/traffic/temper.ts';
+import { KINDS, laneAt, RIDERS, Traffic } from '@tbj/world/traffic/traffic.ts';
 import { net, place } from './helpers.ts';
 
 const DT = 0.1, half = () => 0.5;

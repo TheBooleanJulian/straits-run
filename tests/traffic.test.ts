@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { frameAt } from '../src/roads/strip.ts';
-import { laneAt, Traffic, type Vehicle } from '../src/traffic/traffic.ts';
-import { TUNER } from '../src/vehicle/spec.ts';
+import { frameAt } from '@tbj/world/roads/strip.ts';
+import { laneAt, Traffic, type Vehicle } from '@tbj/world/traffic/traffic.ts';
+import { TUNER } from '@tbj/world/vehicle/spec.ts';
 import { DT, land, net, place, setup, start } from './helpers.ts';
 
 function dice(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

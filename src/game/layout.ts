@@ -1,6 +1,6 @@
 // The shape of a race route, for the picture beside each race in the list. No browser APIs here, so the tests can check it.
-import { spotAt, type Route } from '../roads/route.ts';
-import { frameAt, type Strip } from '../roads/strip.ts';
+import { spotAt, type Route } from '@tbj/world/roads/route.ts';
+import { frameAt, type Strip } from '@tbj/world/roads/strip.ts';
 
 const r1 = (v: number) => Math.round(v);
 /** Every expressway as one SVG path in map metres, thinned out: the grey roads behind each route. */

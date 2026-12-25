@@ -1,4 +1,0 @@
-[out:json][timeout:120];
-(way(1.20,103.60,1.48,104.05)["highway"~"^(motorway|motorway_link)$"];
-way(1.20,103.60,1.48,104.05)["highway"]["name"~"^(Lornie Highway|Lornie Road|Braddell Road|Adam Road|Farrer Road|Queensway|Portsdown Avenue|Braddell Flyover|Braddell Underpass)$"];);
-out body geom;

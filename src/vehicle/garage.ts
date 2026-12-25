@@ -1,14 +1,14 @@
-import { DESIGNS, size, TAXI_COLOURS, type Design, type Group } from '../traffic/designs.ts';
-import { RIVALS } from '../traffic/rivals.ts';
-import { FIRST, SIGNS, signOf } from '../traffic/services.ts';
-import { KINDS, RIDERS, type Kind, type Vehicle } from '../traffic/traffic.ts';
-import { TUNER, type VehicleSpec } from './spec.ts';
+import { DESIGNS, size, TAXI_COLOURS, type Design, type Group } from '@tbj/world/traffic/designs.ts';
+import { RIVALS } from '@tbj/world/traffic/rivals.ts';
+import { FIRST, SIGNS, signOf } from '@tbj/world/traffic/services.ts';
+import { KINDS, RIDERS, type Kind, type Vehicle } from '@tbj/world/traffic/traffic.ts';
+import { TUNER, type VehicleSpec } from '@tbj/world/vehicle/spec.ts';
 
 /** The player's own car, with its own model, interior and crumple zones. Every other vehicle is drawn as traffic is. */
 export const OWN = 'aldis-own';
 export const KIND_NAMES: Record<Group | 'race' | 'taxi' | 'sport', string> = { saloon: 'Saloons', suv: 'SUVs', mpv: 'MPVs', van: 'Vans and pickups', lorry: 'Lorries', bus: 'Buses', moto: 'Motorcycles', cycle: 'Bicycles', pmd: 'E-scooters', sport: 'Sports cars', race: 'Race cars', taxi: 'Taxis' };
 /** One vehicle in the garage. design is null for the player's own car. */
-import type { Cabin } from './interior.ts';
+import type { Cabin } from '@tbj/world/vehicle/interior.ts';
 import type { Class } from '../../shared/online.ts';
 export interface Ride { id: string; name: string; group: keyof typeof KIND_NAMES; design: Design | null; paint?: number; taxi?: boolean; top?: number }
 const design = (id: string) => DESIGNS.find(d => d.id === id)!;

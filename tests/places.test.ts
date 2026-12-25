@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PLACES, placeOf } from '../src/game/places.ts';
-import { find } from '../src/game/network.ts';
+import { find } from '@tbj/world/game/network.ts';
 import { net } from './helpers.ts';
 test('every start place on the menu is on the map, on an open stretch of its own road', () => {
   for (const p of PLACES) { const at = find(net, ...p.at); assert.ok(at, p.name); assert.ok(at!.s > 100 && at!.strip.s[at!.strip.n - 1] - at!.s > 150, `${p.name} is too near an end`); }

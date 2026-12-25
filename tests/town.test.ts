@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { island } from './helpers.ts';
-import { lightAt } from '../src/game/furniture.ts';
-import { Town, type Block } from '../src/traffic/town.ts';
-import { DESIGNS, pick } from '../src/traffic/designs.ts';
+import { lightAt } from '@tbj/world/game/furniture.ts';
+import { Town, type Block } from '@tbj/world/traffic/town.ts';
+import { DESIGNS, pick } from '@tbj/world/traffic/designs.ts';
 import { cabinOf, rideOf, RIDES, specOf } from '../src/vehicle/garage.ts';
-import { kilowatts, sprint, topSpeed } from '../src/vehicle/ratings.ts';
+import { kilowatts, sprint, topSpeed } from '@tbj/world/vehicle/ratings.ts';
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const isl = island(), byId = new Map(isl.streets.map(s => [s.id, s])), blocks: Block[] = [...isl.tiles].map(([key, tile]) => ({ key, tile, strips: tile.streets.map(s => byId.get(`street ${s.id}`)!) }));
 const near = (x: number, z: number) => blocks.filter(b => { const [a, c] = b.key.split('_').map(Number); return Math.hypot(Math.max(0, a * 2000 - x, x - a * 2000 - 2000), Math.max(0, c * 2000 - z, z - c * 2000 - 2000)) < 900; });

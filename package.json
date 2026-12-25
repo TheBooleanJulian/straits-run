@@ -13,25 +13,20 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
-    "import:roads": "node tools/import-roads.mjs",
-    "import:island": "node tools/import-island.mjs",
-    "build:network": "node --experimental-strip-types --no-warnings tools/build-network.ts",
-    "build:cameras": "node --experimental-strip-types tools/build-cameras.ts",
-    "build:map": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 --stack-size=4000 tools/build-map.ts",
-    "build:decks": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 tools/build-decks.ts",
-    "build:junctions": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 tools/build-junctions.ts",
-    "build:buses": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 tools/build-buses.ts",
-    "build:parts": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 tools/build-parts.ts",
-    "check:roads": "node --experimental-strip-types --no-warnings tools/check-roads.ts",
     "render:fleet": "node --experimental-strip-types --no-warnings tools/render-fleet.ts",
     "render:car": "node --experimental-strip-types --no-warnings tools/render-car.ts",
-    "fetch:osm": "node tools/fetch-osm.mjs",
-    "import:streets": "node tools/import-streets.mjs"
+    "world:assets": "node node_modules/@tbj/world/tools/assets.mjs public",
+    "predev": "npm run -s world:assets",
+    "prebuild": "npm run -s world:assets",
+    "pretest": "npm run -s world:assets",
+    "predev:phone": "npm run -s world:assets",
+    "prepreview": "npm run -s world:assets"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "postgres": "^3.4.11",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "@tbj/world": "git+https://github.com/TheBooleanJulian/tbj-world.git#98e200af0bb125410ee8555061ce9a50ce70bc5e"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",

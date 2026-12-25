@@ -3,9 +3,9 @@
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import * as THREE from 'three';
-import { build, buildTrailer, type G } from '../src/traffic/bodies.ts';
-import { DESIGNS as ALL, FIFTH, TRAILERS } from '../src/traffic/designs.ts';
-import { bendPoint, fresh } from '../src/traffic/dents.ts';
+import { build, buildTrailer, type G } from '@tbj/world/traffic/bodies.ts';
+import { DESIGNS as ALL, FIFTH, TRAILERS } from '@tbj/world/traffic/designs.ts';
+import { bendPoint, fresh } from '@tbj/world/traffic/dents.ts';
 const only = process.argv[3]?.split(","), DESIGNS = only ? ALL.filter(d => only.includes(d.group) || only.includes(d.id)) : ALL;
 
 const BIG = !!process.env.BIG, HUGE = !!process.env.HUGE, CELL_W = HUGE ? 1100 : BIG ? 600 : 300, CELL_H = HUGE ? 620 : BIG ? 330 : 170, COLS = BIG || HUGE ? 2 : 4, VIEWS = [[-0.75, 0.22], [Math.PI - 0.85, 0.22]] as const;

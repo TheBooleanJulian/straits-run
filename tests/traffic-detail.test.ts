@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { build, type G } from '../src/traffic/bodies.ts';
-import { DESIGNS } from '../src/traffic/designs.ts';
-import { QUALITY } from '../src/core/quality.ts';
+import { build, type G } from '@tbj/world/traffic/bodies.ts';
+import { DESIGNS } from '@tbj/world/traffic/designs.ts';
+import { QUALITY } from '@tbj/world/core/quality.ts';
 
 const tris = (g?: G) => (g ? (g.index ? g.index.count : g.attributes.position.count) / 3 : 0);
 const count = (s: ReturnType<typeof build>) => tris(s.paint) + tris(s.trim) + tris(s.tail) + tris(s.head) + tris(s.plate);

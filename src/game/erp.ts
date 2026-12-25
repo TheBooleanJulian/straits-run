@@ -1,10 +1,10 @@
 // Electronic Road Pricing. OpenStreetMap maps 32 gantries, and LTA's list of the ones that charge adds a few more (erp-rates.ts).
 // Each gantry that charges has its own car rates by half-hour; one that LTA doesn't list stands idle, as the ones being removed do.
 // The game shows the charge and beeps; it never takes anything.
-import type { Time } from '../core/quality.ts';
-import { frameAt, type Strip } from '../roads/strip.ts';
+import type { Time } from '@tbj/world/core/quality.ts';
+import { frameAt, type Strip } from '@tbj/world/roads/strip.ts';
 import { GROUPS, rate, type Group } from './erp-rates.ts';
-import { find, partAt, type Network } from './network.ts';
+import { find, partAt, type Network } from '@tbj/world/game/network.ts';
 
 export interface Gantry { strip: Strip; s: number; x: number; y: number; z: number; tx: number; tz: number; half: number; road: string;
   /** LTA's group for a gantry that charges; none for one that stands idle. */

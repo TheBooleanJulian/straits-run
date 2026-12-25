@@ -2,17 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 (globalThis as any).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };
 const THREE = await import('three');
-import { frameAt } from '../src/roads/strip.ts';
+import { frameAt } from '@tbj/world/roads/strip.ts';
 import { addedGantries, placeGantries } from '../src/game/erp.ts';
-import { DESIGNS } from '../src/traffic/designs.ts';
-import { fresh, knock } from '../src/traffic/dents.ts';
-import { BUMPER_OFF, tears } from '../src/vehicle/damage.ts';
-import { Debris, plainBumper } from '../src/vehicle/debris.ts';
-import { TUNER } from '../src/vehicle/spec.ts';
+import { DESIGNS } from '@tbj/world/traffic/designs.ts';
+import { fresh, knock } from '@tbj/world/traffic/dents.ts';
+import { BUMPER_OFF, tears } from '@tbj/world/vehicle/damage.ts';
+import { Debris, plainBumper } from '@tbj/world/vehicle/debris.ts';
+import { TUNER } from '@tbj/world/vehicle/spec.ts';
 import { net, place, setup, start } from './helpers.ts';
-const { CarModel } = await import('../src/vehicle/model.ts');
+const { CarModel } = await import('@tbj/world/vehicle/model.ts');
 const { ErpGantries, SECOND, secondFrame } = await import('../src/game/gantries.ts');
-const { bumperTops } = await import('../src/traffic/fleet.ts');
+const { bumperTops } = await import('@tbj/world/traffic/fleet.ts');
 
 test('a bumper needs a hard knock, or a lighter one on an end that is already crushed', () => {
   assert.equal(tears(BUMPER_OFF - 0.1, 0), false); assert.equal(tears(BUMPER_OFF, 0), true); assert.equal(tears(4, 0.45), true); assert.equal(tears(1, 0.5), false);

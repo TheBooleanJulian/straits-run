@@ -32,18 +32,18 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 `?time=night` (or `morning`, `day`, `sunset`; also in Settings),
 `?traffic=off` (or `light`, `normal`), `?ride=envyro` (drive a vehicle by its id), `?garage=skania` (open the garage at one).
 
-The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `src/traffic/designs.ts`, the taxis and the race cars. The player's own
+The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `@tbj/world/traffic/designs.ts`, the taxis and the race cars. The player's own
 Aldis has a model and interior of its own; every other vehicle is drawn by the traffic's fleet, with driving figures worked out from its size and type, and
-a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`src/vehicle/breakdown.ts`): the car coasts
-until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`src/vehicle/airbag.ts`), seen from the driver's seat.
+a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`@tbj/world/vehicle/breakdown.ts`): the car coasts
+until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`@tbj/world/vehicle/airbag.ts`), seen from the driver's seat.
 
 ## Streets and cockpits
 
-`src/traffic/town.ts` is the traffic on ordinary streets. Each vehicle lays its own path: the lane its next turn needs, a curve round the corner, and the light, give-way line or bus stop it may have to stop for. It shares bodies, crashes and drivers' tempers
-with the expressway traffic (`src/traffic/traffic.ts`), but street vehicles don't collide with each other: they keep apart by looking. Buses there run a service that really uses that street in that direction, and follow its route from street to street. One that comes to the end of its route shows OFF SERVICE and is taken away once it is out of sight. The two kinds of traffic don't mix yet: nobody leaves an expressway onto a street.
+`@tbj/world/traffic/town.ts` is the traffic on ordinary streets. Each vehicle lays its own path: the lane its next turn needs, a curve round the corner, and the light, give-way line or bus stop it may have to stop for. It shares bodies, crashes and drivers' tempers
+with the expressway traffic (`@tbj/world/traffic/traffic.ts`), but street vehicles don't collide with each other: they keep apart by looking. Buses there run a service that really uses that street in that direction, and follow its route from street to street. One that comes to the end of its route shows OFF SERVICE and is taken away once it is out of sight. The two kinds of traffic don't mix yet: nobody leaves an expressway onto a street.
 
-Sports cars are in `src/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
-Cabins are in `src/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
+Sports cars are in `@tbj/world/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
+Cabins are in `@tbj/world/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
 
 ## The garage by the road, and versus
 
@@ -59,7 +59,7 @@ Online, **T** opens the chat and **O** lists who is there, with **Go to** and **
 `cleanChat` in `shared/online.ts` turns away links, phone numbers and rude words, and each player has a small budget of lines. The page only ever shows a line as plain text (`src/online/chat.ts`).
 
 **P** is photo mode (`src/ui/photo.ts`). Paint and finish are kept per vehicle in the browser's settings and sent to other players with the vehicle. The ratings out of 10 are worked out
-from the numbers that drive the car (`src/vehicle/ratings.ts`), so they can't disagree with how it drives.
+from the numbers that drive the car (`@tbj/world/vehicle/ratings.ts`), so they can't disagree with how it drives.
 
 Speed cameras are in `public/map/cameras.json`, made from the same OpenStreetMap data by `npm run build:cameras`. They show the limit and flash; nothing is charged. Places and limits may be out of date.
 
@@ -69,11 +69,11 @@ The start screen and the race picker remind players that this is a game and that
 
 ## Damage
 
-The car takes damage by corner (`src/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
+The car takes damage by corner (`@tbj/world/vehicle/damage.ts`): a knock at the front costs power and adds drag, a damaged corner loses
 grip, a front corner bent more on one side pulls the car that way, and a badly hit end loses its lamps. The body dents where it was
 hit (`CarModel.dent`), and a knock to the nose or tail crushes that end's crumple zone as a whole: the last metre shortens by up to
 half a metre, most on the side that was hit, the bonnet or boot lid folds up in the middle and the wings ripple ([before and after](docs/crumple.png);
-`DENT=1 npm run render:car` draws it). A hard enough knock tears a bumper off: it tumbles down the road (`src/vehicle/debris.ts`) and leaves the crash beam showing ([picture](docs/bumpers-off.png)). **Repair the car** is in the pause menu, and every race starts repaired.
+`DENT=1 npm run render:car` draws it). A hard enough knock tears a bumper off: it tumbles down the road (`@tbj/world/vehicle/debris.ts`) and leaves the crash beam showing ([picture](docs/bumpers-off.png)). **Repair the car** is in the pause menu, and every race starts repaired.
 
 ## Driver's seat and mirror
 
@@ -92,21 +92,21 @@ rate there and takes it off the pretend $50 card; nothing real is ever charged.
 ## Horns and high beams
 
 Hold H, the horn button on a phone, or B on a gamepad to sound the horn and flash the high beams. The driver just ahead in your lane moves
-over one lane if there is room. Other drivers answer back (`src/traffic/temper.ts`): cut in close, brake hard in front, block the way or
+over one lane if there is room. Other drivers answer back (`@tbj/world/traffic/temper.ts`): cut in close, brake hard in front, block the way or
 hit them and they flash or honk, from a double tap to leaning on it; dawdle in the fast lane and they flash first. Horns and passing
-engines come from where the vehicle is, fade and dull with distance, and shift in pitch as they pass (`src/audio/carsound.ts`).
+engines come from where the vehicle is, fade and dull with distance, and shift in pitch as they pass (`@tbj/world/audio/carsound.ts`).
 
 ## Lighting
 
 High and Ultra graphics use physically based lighting ([before and after](docs/lighting.jpg), [sunset](docs/lighting-sunset.jpg)): rough asphalt with polished wheel tracks, window
 glass that mirrors the sky, clear-coated paint, leaves that glow against the sun, and shadows out to about 400 m in two maps (`SunLight`
-from three.js). `src/core/post.ts` adds contact shadows, a glow round lamps, sunlit haze and a light colour grade. Low and Medium keep the
-plain, cheaper surfaces (`src/core/surface.ts`), and phones start on one of those. Changing between Medium and High finishes on the next page load.
+from three.js). `@tbj/world/core/post.ts` adds contact shadows, a glow round lamps, sunlit haze and a light colour grade. Low and Medium keep the
+plain, cheaper surfaces (`@tbj/world/core/surface.ts`), and phones start on one of those. Changing between Medium and High finishes on the next page load.
 
 ## Vehicles
 
 [docs/vehicles.md](docs/vehicles.md) lists every traffic model, what works on each type and what comes next. Each make has its own horn
-(`src/audio/horns.ts`), and the indicators tick like a relay.
+(`@tbj/world/audio/horns.ts`), and the indicators tick like a relay.
 
 ## Main menu
 
@@ -125,10 +125,10 @@ Its files are in `public/shell/` and are copies: change them in `thebooleanjulia
 
 ![Heavy rain on the East Coast Parkway at speed](docs/rain.jpg)
 
-**Weather** goes from clear through drizzle, light, moderate and heavy rain to a thunderstorm (`src/core/weather.ts`). It changes the sky, the view,
-the grip, everyone's speed, the wipers (`src/vehicle/wipers.ts`), the drops on the camera (`src/core/drops.ts`) and the spray (`src/core/rain.ts`).
-Lightning does not flash when Reduce motion is on. **Traffic** runs from off to max (`TRAFFIC` in `src/core/quality.ts`); max keeps up to 420 vehicles
-around you. When frames take too long, the picture gives up sharpness first and finishing touches second (`src/core/pace.ts`).
+**Weather** goes from clear through drizzle, light, moderate and heavy rain to a thunderstorm (`@tbj/world/core/weather.ts`). It changes the sky, the view,
+the grip, everyone's speed, the wipers (`@tbj/world/vehicle/wipers.ts`), the drops on the camera (`@tbj/world/core/drops.ts`) and the spray (`@tbj/world/core/rain.ts`).
+Lightning does not flash when Reduce motion is on. **Traffic** runs from off to max (`TRAFFIC` in `@tbj/world/core/quality.ts`); max keeps up to 420 vehicles
+around you. When frames take too long, the picture gives up sharpness first and finishing touches second (`@tbj/world/core/pace.ts`).
 
 ## Races
 
@@ -137,7 +137,7 @@ finish, a dot wherever it changes road, and a small map of the island showing wh
 
 During a race, arrows on and over the road lead to each turn and see-through walls close off the wrong roads (`src/game/guidance.ts`); nothing
 there can be hit. The on-board unit gives the same directions, with a chime before each turn (`src/game/forks.ts`). The five rivals, with
-their body kits, numbers, speed and nerve, are in `src/traffic/rivals.ts`.
+their body kits, numbers, speed and nerve, are in `@tbj/world/traffic/rivals.ts`.
 
 ## Spots to check
 
@@ -180,76 +180,37 @@ node tools/press/card.mjs                 # public/share.jpg (shown when a link 
 
 ## Where things are
 
-| Folder | Contents | Shared with Shin Sekai later? |
-|---|---|---|
-| `tools/`, `data/roads/` | Importer, road builder and their data | Importer yes |
-| `src/roads/`, `src/vehicle/`, `src/input/`, `src/core/`, `src/audio/`, `src/traffic/` | Road building, collision, car physics, controls, camera, quality, sky and time of day, sound, traffic | Yes, once stable |
-| `src/game/`, `src/ui/`, `src/main.ts` | This game's map, scenery, HUD and loop | No |
+| Where | Contents |
+|---|---|
+| [`tbj-world`](https://github.com/TheBooleanJulian/tbj-world), imported as `@tbj/world` | The engine and the map, shared with Shin Sekai: road and street building, collision, car physics and damage, controls, camera, quality, sky, weather, sound, traffic and buses, the map modules (`@tbj/world/game/...`), the minimap and full map, the map pipeline and the built map |
+| `src/game/` | This game's races, routes, ERP, the garage, start places, spots to check |
+| `src/ui/`, `src/online/`, `src/vehicle/garage.ts`, `src/main.ts` | HUD, menus, online play, the vehicles you can pick, and the loop |
+| `server/`, `shared/` | The online server and what it shares with the game |
 
-`src/game/` may import from the shared folders, never the other way round.
+`@tbj/world` is pinned to one commit in `package.json`. `npm run world:assets` (run before dev, build and test) copies its
+built map into `public/map/` and `public/roads/`, which are kept out of git. A change to the engine or the map goes as a
+pull request into `tbj-world`'s `dev`, written so Shin Sekai keeps working too; then this game moves to the new commit.
+`src/game/` may import from `@tbj/world`, never the other way round.
 
 ## Road data
 
-The roads come from OpenStreetMap: both directions of every expressway, every slip road, lane counts, turn arrows, exit
-numbers and destinations, bridges and tunnels. It takes four steps:
-
-| Step | Reads | Writes |
-|---|---|---|
-| `npm run import:island` | Overpass extracts in `data/source/` | `data/roads/island.json`: road lines as mapped |
-| `npm run import:streets` | `data/source/osm-streets.json`, `osm-lanes.json`, `island.json` | `data/roads/streets.json`: ordinary streets within 900 m of an exit |
-| `npm run build:network` (1 min) | `island.json`, `streets.json` | `public/roads/network.bin`: finished shapes, heights, markings and signs, loaded by the game |
-| `npm run build:map` (1 min, after `build:network`) | `data/source/singapore.osm.pbf`, `terrain-e103.tif`, `terrain-e104.tif`, `network.bin` | `public/map/`: every street, building, traffic light, bus stop, footbridge and viaduct in 2 km squares, with the coast, water, woods and the lie of the land; and `network.bin` again, its slip roads opened onto the streets |
-
-Run `build:junctions` after every `build:map` as well: it works out where roads open into one another (paved as one area, with a yellow box where the map has traffic lights), the stop lines, the lights beside them and the pedestrian crossings. Running it again changes nothing. `src/game/junctions.ts` holds the measurements.
-
-Run `build:buses` after every `build:map` too: it writes `public/map/buses.json`, the public bus services on each stretch of expressway and each street, from the route relations in the same OpenStreetMap file. Which services run without double-deckers is a list in `tools/build-buses.ts`, taken from [Land Transport Guru](https://landtransportguru.net/fleet-restrictions/), because the map doesn't say. How often each service runs isn't in the data: short-trip and express services are simply made rarer.
-
-Run `build:parts` after every `build:map` too: it adds the finer buildings. Mappers have drawn over 9,000 pieces of buildings with their own heights, roofs and colours (the cab of Changi's control tower, the blocks of The Interlace), and about 7,000 roof shapes. A building with pieces is drawn from those; one that a road runs under stands above it on columns. A few landmarks whose shape the data can't say (Jewel, the Flyer, Marina Bay Sands, ArtScience Museum, the Supertrees, the two glasshouses, the National Stadium, the Esplanade) get a shape of their own in `src/game/shapes.ts`, on the map's outline and at their published or mapped height. They are our own simplified models, without names or logos.
-
-![Jewel and the control tower, Marina Bay Sands, the Supertrees, the Pinnacle](docs/landmarks.jpg)
-
-Run `build:decks` after every `build:map`: it works out the footbridges again from the same map data, putting each one over or under a road as the map's layer numbers say, and level where it crosses only water.
-
-Run `build:network` before every `build:map`, because the second one edits the first one's file. The three source files are too big for the
-repo: an OpenStreetMap extract of Singapore in PBF format, and the two Copernicus DEM GLO-30 tiles N01 E103 and N01 E104.
-To refresh the expressways, run the queries in `tools/osm-island-query.txt`, `osm-junctions-query.txt` and `osm-inner-query.txt` at an
-Overpass server and save the answers as `data/source/osm-island.json`, `osm-junctions.json` and `osm-inner.json` first.
-`npm run fetch:osm` downloads the streets near the exits. `npm run check:roads` then drives every road end to end and lists any that can't be driven.
-
-**No road is made up, with one exception.** The two ways out to Malaysia end in a turnaround before the checkpoint. Slip roads that meet a street
-open onto the real street; six that end at a car park or at the border stop at a glowing screen, and R goes back to the road. The game loads the
-squares near the car and lets them go again (`src/game/island.ts`). `src/game/streets.ts` turns the map's streets into roads,
-`src/roads/street-chunk.ts` gives them kerbs, pavements, parapets and tunnels, `src/game/furniture.ts` adds lights, bus shelters and bridges, and
-`src/game/solids.ts` makes trees, lamps, posts, shelters, gantry legs and footbridges solid near the car; whatever draws them lists where they stand. `src/game/ground.ts` draws the land and the water. Water is drawn 0.9 m below its banks by following the line of sight in the shader, and a bank never hides more than 2.4 m of it, so narrow canals can be seen from the road, so it adds no shapes. You can drive on the grass; in water the car sinks to its doors and is put back on the road, as it is if it falls below the ground.
-
-ERP gantries: OpenStreetMap maps 32, and LTA's list of the gantries that charge (`src/game/erp-rates.ts`, our own content) adds the
-ones it lacks. Each charging gantry has its own car rates by half-hour from LTA (its release of 23 November 2026, and the May 2026
-tables for slots that release didn't change); where no source gave a slot, the rate is our estimate and the display says so. At
-peak hours they beep and show the charge, but nothing is ever deducted. Gantries LTA no longer lists stand bare and stay silent.
-Charging gantries have a rate board, an ERP Charge Zone sign and the blue ERP ovals painted in each lane since October 2026.
-
-LTA's Road Section Line dataset (`data/roads/network.json`, `npm run import:roads`) is an independent second source for the TPE
-and northern KPE. The tests check that our carriageways run either side of its centrelines. It isn't part of the game itself.
-
-**The lie of the land is measured; the heights of roads above it are worked out.** The land comes from the Copernicus elevation model, smoothed to take
-off roofs and treetops. OpenStreetMap only says which road passes over which, so the builders find the gentlest slopes that keep joins level and crossings
-clear, as if the ground were flat, and everything is then raised by the land (`src/roads/land.ts`). Building outlines are real, but only about a third have a
-mapped height or storey count; the rest copy similar neighbours or use a typical height for their type. Windows, colours and roofs are
-invented. Lane and shoulder widths, trees and lamps are also ours, and the timing of the traffic lights.
-
-`island.json`, `network.bin` and everything in `public/map/` count as OpenStreetMap data under its share-alike terms and must stay publicly downloadable for
-as long as the game is public; the game's credits link to them. **Keep our own content, such as race routes, in separate files.**
+The roads, streets, buildings and the rest of the map, and the tools that build them (`fetch:osm`, `import:island`,
+`import:streets`, `build:network`, `build:map`, `build:junctions`, `build:buses`, `build:parts`, `build:decks`,
+`build:cameras`, `check:roads`), are in [tbj-world](https://github.com/TheBooleanJulian/tbj-world), with their data
+and licences. Everything in the map counts as OpenStreetMap data under its share-alike terms and must stay publicly
+downloadable for as long as the game is public; the game's credits link to it. **Keep our own content, such as race
+routes, in separate files.**
 
 ## Dependencies
 
 All models, textures and sounds are made in code, so there are no asset files to load or license. Engine sound is built from the
-engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `src/audio/synth.ts`, chosen per car in
-`src/vehicle/spec.ts`). The player's car is the Doyoda Aldis in pearl white with STR 4175 R plates, sized and shaped like a Corolla Altis, with no maker's badge;
+engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `@tbj/world/audio/synth.ts`, chosen per car in
+`@tbj/world/vehicle/spec.ts`). The player's car is the Doyoda Aldis in pearl white with STR 4175 R plates, sized and shaped like a Corolla Altis, with no maker's badge;
 `npm run render:car` draws it from four sides without a browser ([before and after the reshape](docs/aldis-reshape.png)).
 
 Traffic has 60 models, ten in each group (saloons and hatchbacks, SUVs, MPVs, vans and pick-ups, lorries, buses), picked from what is
 most common on Singapore's roads. Each is a close look-alike under a made-up name (Doyoda Aldis, Honta Vesel, Tezla Modal Y and so on),
-with no real maker's name, badge or logo. Each model is a few lines of numbers in `src/traffic/designs.ts`, built by `src/traffic/bodies.ts`.
+with no real maker's name, badge or logo. Each model is a few lines of numbers in `@tbj/world/traffic/designs.ts`, built by `@tbj/world/traffic/bodies.ts`.
 `npm run render:fleet` draws them all into [docs/fleet.png](docs/fleet.png) without a browser (`FINE=1` draws the close-up versions). Each model also
 has a close-up version, built the first time it comes near: lamps with dark surrounds that wrap round the corners, slatted grilles, number plates,
 rounded tyres with spoked or steel wheels, door shut lines, handles, mirrors with glass, wipers and more ([far and close compared](docs/fleet-close.png)).
@@ -257,16 +218,14 @@ Only the nearest few vehicles use it: none on Low graphics, 6 on Medium, 12 on H
 triangles against 2,900 far away. Passing electric cars whine instead of
 growl, and hybrids do too below about 45 km/h. Names this close to the real ones may still carry trademark risk in a commercial release.
 
-Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
+[tbj-world](https://github.com/TheBooleanJulian/tbj-world) (the shared engine and map), Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
 Node's built-in runner (Node 22.12 or newer).
 
 Design: [STRAITS_RUN_GDD_v0_3.md](STRAITS_RUN_GDD_v0_3.md). Open items: [pending.md](pending.md).
 
-The road data in `data/roads/` is not covered by the licences below. `island.json` and
-the files in `public/roads/` are © OpenStreetMap contributors, under the
-[Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); `network.json` contains LTA data under the
-[Singapore Open Data Licence](https://datamall.lta.gov.sg/content/datamall/en/SingaporeOpenDataLicence.html). See
-[data/roads/LICENSE.md](data/roads/LICENSE.md).
+The map that this game loads (copied into `public/map/` and `public/roads/` from `@tbj/world`) is not covered by the
+licences below: it is © OpenStreetMap contributors under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/),
+with heights from Copernicus DEM GLO-30. See [tbj-world's data/roads/LICENSE.md](https://github.com/TheBooleanJulian/tbj-world/blob/main/data/roads/LICENSE.md).
 
 <!-- tbj:license:start · managed by tbj-brand — edits inside are overwritten -->
 ## License
