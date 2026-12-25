@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE } from '../core/noise.ts';
 import { LIGHT } from '../core/sky.ts';
-import { matt, RICH, RICH_PARS, richer } from '../core/surface.ts';
+import { matt, RICH_PARS, richer } from '../core/surface.ts';
 import { FLAG } from './netfile.ts';
 import { ACROSS, COVER, SQUARE } from './mapfile.ts';
 import type { Island, Listener, Square } from './island.ts';
@@ -57,7 +57,7 @@ float water = 0.0;
   diffuseColor.rgb = rest;
   rRough = mix(0.96, 0.14, water); rBump = (vnoise(vLand * 7.0) * 0.05 + vnoise(vLand * 23.0) * 0.02) * (1.0 - smoothstep(0.03, 0.4, px)) * (1.0 - smoothstep(0.2, 0.42, wet));
   vec2 a = at * 0.55 + clock * vec2(0.35, 0.22), e = at * 0.21 - clock * vec2(0.12, 0.18); rTilt += water * (vec2(vnoise(a) - vnoise(a + vec2(0.4, 0.0)), vnoise(a) - vnoise(a + vec2(0.0, 0.4))) * 0.16 + vec2(vnoise(e) - vnoise(e + vec2(0.3, 0.0)), vnoise(e) - vnoise(e + vec2(0.0, 0.3))) * 0.2) * (1.0 - smoothstep(0.4, 3.0, px)); }`)
-        .replace('#include <opaque_fragment>', `{ float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0); vec3 sky = horizon * mix(vec3(0.42, 0.62, 0.74), vec3(0.80, 0.92, 0.98), graze * graze); outgoingLight = mix(outgoingLight, sky, water * (${RICH.on ? '0.05 + 0.30' : '0.08 + 0.36'} * graze)); }\n#include <opaque_fragment>`); sh.fragmentShader = richer(sh.fragmentShader);
+        .replace('#include <opaque_fragment>', `{ float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0); float bright = dot(horizon, vec3(0.3, 0.55, 0.15)); /* mostly its own blue: an orange sky on green water gave the colour of grass */ vec3 sky = mix(bright * vec3(0.26, 0.50, 0.66), horizon * vec3(0.5, 0.52, 0.6), 0.22) * mix(0.8, 1.15, graze * graze) + night * vec3(0.010, 0.022, 0.034), own = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; /* only its own dim picture of the sky: the full one is so bright from a car's height that a canal looked like pavement */ outgoingLight = mix(outgoingLight, mix(own, sky, 0.12 + 0.66 * graze) + min(reflectedLight.directSpecular, vec3(0.5)), water); }\n#include <opaque_fragment>`); sh.fragmentShader = richer(sh.fragmentShader);
     };
     const n = LINES.length, g = new THREE.BufferGeometry(), idx: number[] = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3)); for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); } g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, m); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;

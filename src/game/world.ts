@@ -21,6 +21,7 @@ export class RoadWorld {
   private physics: RAPIER.World;
   shadows = false;
 
+  /** Whether there is water at a place on the map. */ wet?: (x: number, z: number) => boolean;
   constructor(net: Network, physics: RAPIER.World) {
     this.net = net; this.physics = physics; this.refs = chunksOf(net.strips);
     this.mats = { road: roadMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }), lit: new THREE.MeshBasicMaterial({ vertexColors: true, fog: true, side: THREE.DoubleSide }), metal: matt({ vertexColors: true, side: THREE.DoubleSide }, 0.62, 0.25), paint: matt({ color: 0xc4c4bc, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), fence: fenceMaterial(accent()) };
@@ -43,7 +44,7 @@ export class RoadWorld {
   }
 
   private build(ref: ChunkRef, solid: boolean) {
-    const data = buildChunk(ref, this.net.all ?? this.net.index);
+    const data = buildChunk(ref, this.net.all ?? this.net.index, this.wet);
     let l = this.live.get(ref);
     if (!l) {
       const group = new THREE.Group(); group.position.set(ref.x, 0, ref.z);
