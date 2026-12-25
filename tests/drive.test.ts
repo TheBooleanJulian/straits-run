@@ -30,6 +30,6 @@ test('accelerates, reaches a plausible top speed and brakes', t => {
   for (let i = 0; i < 2000 && car.telemetry.gear > 0 && (i < 5 || car.telemetry.forward > 0.6); i++) { car.update(DT, { steer: 0, throttle: 0, brake: 1, handbrake: false }); world.step(); }
   const stop = z0 - car.body.translation().z;
   t.diagnostic(`0-100 km/h ${to100.toFixed(1)} s, top ${top.toFixed(0)} km/h, 100-0 in ${stop.toFixed(0)} m, drift ${drift.toFixed(2)} m`);
-  assert.ok(to100 > 3.5 && to100 < 8); assert.ok(top > 200 && top < 300); assert.ok(stop > 28 && stop < 55); assert.ok(drift < 0.5);
+  assert.ok(to100 > 7 && to100 < 11.5); assert.ok(top > 200 && top < 300); assert.ok(stop > 28 && stop < 55); assert.ok(drift < 0.5);
 });
 

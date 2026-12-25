@@ -1,11 +1,12 @@
 # Progress diary
 
-546 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
+549 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
 
 To add some: `npm run diary -- --note "What they show" picture.png …`. These pages are written by `tools/diary.mjs`, so change the notes in `notes.json`, not here.
 
 | | |
 |---|---|
+| <a href="0.30.0/README.md"><img src="0.30.0/1225-2111-rc-race.jpg" width="240" alt="0.30.0"></a> | **[0.30.0](0.30.0/README.md)**<br>Pick your race car<br>25 December, 3 pictures |
 | <a href="0.29.0/README.md"><img src="0.29.0/1225-2106-pa-c.jpg" width="240" alt="0.29.0"></a> | **[0.29.0](0.29.0/README.md)**<br>Better on every phone<br>25 December, 7 pictures |
 | <a href="0.28.0/README.md"><img src="0.28.0/1225-1523-live-15.jpg" width="240" alt="0.28.0"></a> | **[0.28.0](0.28.0/README.md)**<br>Snow, puddles and parked cars<br>25 December, 20 pictures |
 | <a href="0.27.2/README.md"><img src="0.27.2/1225-1413-live-14.jpg" width="240" alt="0.27.2"></a> | **[0.27.2](0.27.2/README.md)**<br>Water you can see<br>25 December, 46 pictures |
