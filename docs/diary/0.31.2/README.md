@@ -1,6 +1,6 @@
 # 0.31.2: Real parking lots
 
-[All releases](../README.md) · [Before: 0.31.0](../0.31.0/README.md)
+[All releases](../README.md) · [Before: 0.31.0](../0.31.0/README.md) · [After: 0.32.0](../0.32.0/README.md)
 
 - About 9,600 roadside parking lots are now where they really are, from URA's own outlines, on 200 more streets than before.
 

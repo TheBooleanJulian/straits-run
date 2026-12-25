@@ -5,9 +5,9 @@
 //   PUT    /api/me      { name }             choose or change your name
 //   DELETE /api/me                           delete your name and every time
 //   POST   /api/run     { course, name }     a race begins
-//   POST   /api/time    { run, ms, ride }    a race ends
+//   POST   /api/time    { run, ms, ride, class, sky }  a race ends
 import { DurableObject } from 'cloudflare:workers';
-import { cleanName, isClass, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
+import { cleanName, isClass, isSky, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
 import game from '../package.json';
 import { withDb } from './board.ts';
 import { BEAT, MOST, World } from './world.ts';
@@ -78,7 +78,7 @@ export default {
         if (path === 'PUT /api/me') { await times.name(player!, name!); return yes({ name }); }
         if (path === 'POST /api/run') { if (!name) return no(400, 'That name cannot be used'); const run = typeof b.course === 'string' ? await times.start(player!, name, b.course) : null; return run ? yes({ run }) : no(404, 'No such race'); }
         if (typeof b.run !== 'string' || typeof b.ms !== 'number' || !Number.isFinite(b.ms) || b.ms > 6 * 3600_000 || typeof b.ride !== 'string' || !RIDE.test(b.ride)) return no(400, 'Not understood');
-        const r = await times.finish(player!, b.run, b.ms, b.ride, isClass(b.class) ? b.class : null); return r.ok ? yes(r) : no(409, r.why);
+        const r = await times.finish(player!, b.run, b.ms, b.ride, isClass(b.class) ? b.class : null, isSky(b.sky) ? b.sky : null); return r.ok ? yes(r) : no(409, r.why);
       });
     } catch (e) { console.error('database', e instanceof Error ? e.message : e); return no(503, 'The leaderboards cannot be reached. Try again in a moment.'); }
   },

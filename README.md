@@ -52,6 +52,7 @@ Stop inside and press **G** to change vehicle.
 
 Versus rooms are in `server/rooms.ts`, in memory only: open one, enter one, and its host starts the race. Everyone starts at the same moment and the server's own clock times the finish. The race ends two minutes after the first is home.
 The host's time of day, weather and traffic count for everyone in the race. A posted time also counts for its class of vehicle; class boards are filed as `race.class` in the same table, so the database did not change.
+Each time is marked D (dry), W (light rain or a thunderstorm) or S (snow): the easiest weather of the race, filed after the vehicle's id (`cyvic.W`) for the same reason. Times from before 0.32.0 have no mark.
 
 ## Online: one road for everyone
 
