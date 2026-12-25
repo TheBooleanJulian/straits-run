@@ -136,7 +136,9 @@ pop-up lying over the game, or the Windows taskbar (`--bottom 48` cuts that).
 **Weather** is clear, light rain, a thunderstorm or, just for fun, snow (`src/core/weather.ts`). It changes the sky, the view,
 the grip, everyone's speed, the wipers (`src/vehicle/wipers.ts`), the drops on the camera (`src/core/drops.ts`) and the spray (`src/core/rain.ts`).
 Lightning does not flash when Reduce motion is on. **Traffic** runs from off to max (`TRAFFIC` in `src/core/quality.ts`); max keeps up to 420 vehicles
-around you. When frames take too long, the picture gives up sharpness first and finishing touches second (`src/core/pace.ts`).
+around you. When frames take too long, the picture gives up sharpness first and finishing touches second, and if that doesn't help the game draws less far with fewer vehicles (`src/core/pace.ts`).
+Phones draw at most 60 frames a second, 30 on a low battery or when Settings says so. The land checks itself at the start (`Ground.check`) and falls back to a plainer version where a phone's graphics chip gets it wrong. About has a button that copies a report about the device.
+`node tools/press/phones.mjs` opens the game at 18 screen sizes and lists anything that overlaps.
 
 From 80 km/h the starter car stops in about 23 m on a dry road, 28 m in light rain, 31 m in a storm and 41 m in snow. **Puddles** (`src/core/puddles.ts`)
 are worked out by the same sums in the road shaders and in the physics, so a wheel is in one exactly when it looks to be. Standing water holds a wheel
