@@ -164,7 +164,7 @@ back and, from about 40 km/h, lifts it off the road; `Splash` in `src/core/rain.
 
 A race, or a versus race, starts with the choice of a vehicle (`src/ui/mount.ts`); the one being driven comes back afterwards. The computer's rivals are as quick
 as suits its top speed (`paceFor` in `src/game/race.ts`). The gaps are in metres and in seconds: how long after one racer the other passed the same spot (`Trace`).
-The starter car is an ordinary saloon of about 100 kW. Until 0.30.0 it had 242 kW, so best times set in it before then are out of reach now.
+The starter car is an ordinary saloon of about 100 kW. Until 0.30.0 it had 242 kW, so best times set in it before then are out of reach now; the leaderboards show them as Doyoda Aldis (legacy), filed under the ride `aldis-legacy`.
 
 The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the
 finish, a dot wherever it changes road, and a small map of the island showing where it is (`src/game/layout.ts`).
