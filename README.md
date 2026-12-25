@@ -180,13 +180,27 @@ node tools/press/card.mjs                 # public/share.jpg (shown when a link 
 
 ## Where things are
 
-| Folder | Contents | Shared with Shin Sekai later? |
-|---|---|---|
-| `tools/`, `data/roads/` | Importer, road builder and their data | Importer yes |
-| `src/roads/`, `src/vehicle/`, `src/input/`, `src/core/`, `src/audio/`, `src/traffic/` | Road building, collision, car physics, controls, camera, quality, sky and time of day, sound, traffic | Yes, once stable |
-| `src/game/`, `src/ui/`, `src/main.ts` | This game's map, scenery, HUD and loop | No |
+| Folder | Contents |
+|---|---|
+| `tools/`, `data/roads/` | Importer, road builder and their data |
+| `src/roads/`, `src/vehicle/`, `src/input/`, `src/core/`, `src/audio/`, `src/traffic/` | Road building, collision, car physics, controls, camera, quality, sky and time of day, sound, traffic |
+| `src/game/`, `src/ui/`, `src/main.ts` | The map, scenery, HUD and loop |
 
-`src/game/` may import from the shared folders, never the other way round.
+`src/game/` may import from the other folders, never the other way round.
+
+### Shared with Shin Sekai
+
+[Shin Sekai](https://github.com/TheBooleanJulian/shin-sekai) runs on this game's map and engine (Julian, 25 December 2026:
+the two mirror the same map and upgrades, both ways). Its `npm run sync:straits-run` copies everything in `src/` except
+`main.ts`, plus `shared/`, `public/map/`, `public/roads/` and `data/roads/LICENSE.md`, unchanged and pinned to a commit.
+So:
+
+- Keep things Shin Sekai can't use (races, tolls, online play, this game's menus) behind `src/main.ts` or in their own
+  modules, and keep shared modules free of Straits Run-only assumptions.
+- Shin Sekai never edits its copy. When it needs an engine or map change, that change comes here as a pull request into
+  `dev`, written for both games, and goes back with its next sync.
+- The plan and the open decision on how to share (copy, submodule or a package of its own) are in Shin Sekai's
+  `docs/plans/2026-12-25-map-sync.md`.
 
 ## Road data
 
