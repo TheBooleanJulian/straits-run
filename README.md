@@ -194,7 +194,7 @@ Overpass server and save the answers as `data/source/osm-island.json`, `osm-junc
 open onto the real street; six that end at a car park or at the border stop at a glowing screen, and R goes back to the road. The game loads the
 squares near the car and lets them go again (`src/game/island.ts`). `src/game/streets.ts` turns the map's streets into roads,
 `src/roads/street-chunk.ts` gives them kerbs, pavements, parapets and tunnels, `src/game/furniture.ts` adds lights, bus shelters and bridges, and
-`src/game/solids.ts` makes trees, lamps, posts, shelters, gantry legs and footbridges solid near the car; whatever draws them lists where they stand. `src/game/ground.ts` draws the land and the water. Water is drawn 1.5 m below its banks by following the line of sight in the shader, so it adds no shapes. You can drive on the grass; in water the car sinks to its doors and is put back on the road, as it is if it falls below the ground.
+`src/game/solids.ts` makes trees, lamps, posts, shelters, gantry legs and footbridges solid near the car; whatever draws them lists where they stand. `src/game/ground.ts` draws the land and the water. Water is drawn 0.9 m below its banks by following the line of sight in the shader, and a bank never hides more than 2.4 m of it, so narrow canals can be seen from the road, so it adds no shapes. You can drive on the grass; in water the car sinks to its doors and is put back on the road, as it is if it falls below the ground.
 
 ERP gantries: OpenStreetMap maps 32, and LTA's list of the gantries that charge (`src/game/erp-rates.ts`, our own content) adds the
 ones it lacks. Each charging gantry has its own car rates by half-hour from LTA (its release of 23 November 2026, and the May 2026

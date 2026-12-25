@@ -9,8 +9,8 @@ import { FLAT, GRASS, type Land } from '../roads/land.ts';
 import type { Strip } from '../roads/strip.ts';
 
 const SIZE = 1024, CELL = 512, MOVE = 140; // the cut-out map covers SIZE metres around the player, one texel a metre
-/** How far the water lies below its banks, in metres. */
-export const DROP = 1.5;
+/** How far the water lies below its banks, in metres, and the most of its width that the near bank may hide. Without that limit a canal 10 m wide could not be seen at all from the road beside it. */
+export const DROP = 0.9, HIDE = 2.4;
 const WIDE = 512, SNAP = 64; // the land-cover map: 512 cells of 8 m around the player
 /** Grid lines, closer together near the player. All are whole steps of 16 m, so the shape stays still as the mesh moves on in steps of SNAP. */
 const LINES = (() => { const l = [0]; for (const [step, to] of [[16, 640], [64, 2560], [256, 7168]]) while (l[l.length - 1] < to) l.push(l[l.length - 1] + step); return [...l.slice(1).reverse().map(v => -v), ...l]; })();
@@ -46,7 +46,7 @@ float water = 0.0;
   vec3 rest = g * part[0] + wood * part[2] + sand * part[3] + town * part[4] + works * part[5] + paved * part[6]; float wet = part[1]; rest /= max(0.001, 1.0 - wet);
   // The water lies DROP metres below the land. Looking down through its edge, the eye meets the water itself, or the bank on the far side: worked out here along the line of sight, so it needs no shapes of its own.
   float dryness = 1.0 - smoothstep(0.42, 0.5, wet), kerb = smoothstep(0.03, 0.12, wet) * (1.0 - part[3] / max(0.001, 1.0 - wet)) * (1.0 - part[2] / max(0.001, 1.0 - wet)); vec3 stone = vec3(0.33, 0.32, 0.30) * (0.85 + 0.3 * mid); rest = mix(rest, stone, kerb * 0.85); vec2 at = vLand;
-  if (wet > 0.42) { vec3 eye = vec3(vLand.x, landY, vLand.y) - cameraPosition; vec2 run = eye.xz * (${DROP.toFixed(2)} / max(0.02 * length(eye), -eye.y)); float far = length(run); if (far > 90.0) run *= 90.0 / far; float seen[7]; kinds(vLand + run, seen); at = vLand + run; float t = 1.0, edge = seen[1];
+  if (wet > 0.42) { vec3 eye = vec3(vLand.x, landY, vLand.y) - cameraPosition; vec2 run = eye.xz * (${DROP.toFixed(2)} / max(0.02 * length(eye), -eye.y)); float far = length(run); if (far > ${HIDE.toFixed(1)}) run *= ${HIDE.toFixed(1)} / far; float seen[7]; kinds(vLand + run, seen); at = vLand + run; float t = 1.0, edge = seen[1];
     if (seen[1] < 0.5) { float lo = 0.0, hi = 1.0; for (int k = 0; k < 5; k++) { float m = (lo + hi) * 0.5; kinds(vLand + run * m, seen); if (seen[1] < 0.5) hi = m; else lo = m; } t = hi; at = vLand + run * t; kinds(at + normalize(run + 1e-4) * 1.5, seen);
       float dry = max(0.001, 1.0 - seen[1]), soft = clamp((seen[2] + seen[3]) / dry, 0.0, 1.0), rows = vnoise(vec2((at.x + at.y) * 1.6, t * 9.0)); vec3 side = mix(stone * (0.62 + 0.5 * rows), mix(wood * 1.6 + vec3(0.05, 0.035, 0.02), sand * 0.86, clamp(seen[3] / max(0.001, seen[2] + seen[3]), 0.0, 1.0)), soft);
       side *= mix(1.0, 0.42, smoothstep(0.55, 0.8, t)); rest = mix(rest, side, 1.0 - dryness); }
@@ -57,7 +57,7 @@ float water = 0.0;
   diffuseColor.rgb = rest;
   rRough = mix(0.96, 0.14, water); rBump = (vnoise(vLand * 7.0) * 0.05 + vnoise(vLand * 23.0) * 0.02) * (1.0 - smoothstep(0.03, 0.4, px)) * (1.0 - smoothstep(0.2, 0.42, wet));
   vec2 a = at * 0.55 + clock * vec2(0.35, 0.22), e = at * 0.21 - clock * vec2(0.12, 0.18); rTilt += water * (vec2(vnoise(a) - vnoise(a + vec2(0.4, 0.0)), vnoise(a) - vnoise(a + vec2(0.0, 0.4))) * 0.16 + vec2(vnoise(e) - vnoise(e + vec2(0.3, 0.0)), vnoise(e) - vnoise(e + vec2(0.0, 0.3))) * 0.2) * (1.0 - smoothstep(0.4, 3.0, px)); }`)
-        .replace('#include <opaque_fragment>', `{ float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0); vec3 sky = horizon * mix(vec3(0.42, 0.62, 0.74), vec3(0.80, 0.92, 0.98), graze * graze); outgoingLight = mix(outgoingLight, sky, water * (${RICH.on ? '0.05 + 0.42' : '0.10 + 0.52'} * graze)); }\n#include <opaque_fragment>`); sh.fragmentShader = richer(sh.fragmentShader);
+        .replace('#include <opaque_fragment>', `{ float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0); vec3 sky = horizon * mix(vec3(0.42, 0.62, 0.74), vec3(0.80, 0.92, 0.98), graze * graze); outgoingLight = mix(outgoingLight, sky, water * (${RICH.on ? '0.05 + 0.30' : '0.08 + 0.36'} * graze)); }\n#include <opaque_fragment>`); sh.fragmentShader = richer(sh.fragmentShader);
     };
     const n = LINES.length, g = new THREE.BufferGeometry(), idx: number[] = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3)); for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); } g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, m); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
