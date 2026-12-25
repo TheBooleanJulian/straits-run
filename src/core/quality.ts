@@ -45,6 +45,7 @@ export interface Settings { quality: Preset; steer: number; time: Time; volume: 
   weather: Weather;
   /** The vehicle to drive: an id from vehicle/garage.ts. */
   ride: string;
+  /** The vehicle last chosen for a race; empty: whatever is being driven. */ racer: string;
   /** Paint chosen for each vehicle, by its id: a colour or -1, and a finish. */
   coats: Record<string, Coat>;
   /** Where a drive starts: an id from game/places.ts. */
@@ -60,7 +61,7 @@ export function oldChoices(): { quality?: Preset; volume?: number } {
   try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return { quality: PRESETS.includes(s.quality) ? s.quality : undefined, volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : undefined }; } catch { return {}; }
 }
 export function loadSettings(): Settings {
-  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: true, rate: 'auto', mirror: true, tilt: false, weather: 'clear', start: '', garage: true, ride: '', coats: {} };
+  const base: Settings = { quality: recommended(), steer: 1, time: 'day', volume: 0.7, traffic: 'normal', checks: true, full: true, rate: 'auto', mirror: true, tilt: false, weather: 'clear', start: '', garage: true, ride: '', racer: '', coats: {} };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (PRESETS.includes(s.quality)) base.quality = s.quality;
@@ -71,7 +72,7 @@ export function loadSettings(): Settings {
     if (typeof s.full === 'boolean' && s.fullSet) { base.full = s.full; base.fullSet = true; } if (s.rate === '60' || s.rate === '30') base.rate = s.rate;
     if (typeof s.tilt === 'boolean') base.tilt = s.tilt;
     base.weather = asWeather(s.weather) ?? base.weather;
-    if (typeof s.start === 'string') base.start = s.garage ? s.start : 'garage'; /* once, everyone starts at the garage; after that, wherever they pick */ if (typeof s.ride === 'string') base.ride = s.ride; if (s.coats && typeof s.coats === 'object') for (const [id, c] of Object.entries(s.coats as Record<string, Coat>).slice(0, 200)) if (Number.isInteger(c?.colour) && c.colour >= -1 && c.colour <= 0xffffff && Number.isInteger(c.finish) && c.finish >= 0 && c.finish < 4) base.coats[id] = { colour: c.colour, finish: c.finish };
+    if (typeof s.start === 'string') base.start = s.garage ? s.start : 'garage'; /* once, everyone starts at the garage; after that, wherever they pick */ if (typeof s.ride === 'string') base.ride = s.ride; if (typeof s.racer === 'string') base.racer = s.racer; if (s.coats && typeof s.coats === 'object') for (const [id, c] of Object.entries(s.coats as Record<string, Coat>).slice(0, 200)) if (Number.isInteger(c?.colour) && c.colour >= -1 && c.colour <= 0xffffff && Number.isInteger(c.finish) && c.finish >= 0 && c.finish < 4) base.coats[id] = { colour: c.colour, finish: c.finish };
     if (typeof s.mirror === 'boolean') base.mirror = s.mirror; else if (base.quality === 'low') base.mirror = false;
     if (typeof s.steer === 'number' && s.steer >= 0.5 && s.steer <= 1.5) base.steer = s.steer;
   } catch { /* storage blocked or damaged: use the defaults */ }

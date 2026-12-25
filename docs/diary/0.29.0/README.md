@@ -1,6 +1,6 @@
 # 0.29.0: Better on every phone
 
-[All releases](../README.md) · [Before: 0.28.0](../0.28.0/README.md)
+[All releases](../README.md) · [Before: 0.28.0](../0.28.0/README.md) · [After: 0.30.0](../0.30.0/README.md)
 
 - Nothing on the screen overlaps any more, from the smallest phones to tablets.
 - Slow devices are helped within seconds: the game softens the picture first, then draws less far with fewer vehicles.

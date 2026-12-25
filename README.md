@@ -129,6 +129,12 @@ public, so only pictures of the game itself belong there: no browser windows, te
 bookmarks off a screenshot of a browser window, and stops if it can't find where they end. Look at the result before committing: it can't see a
 pop-up lying over the game, or the Windows taskbar (`--bottom 48` cuts that).
 
+## Races
+
+A race, or a versus race, starts with the choice of a vehicle (`src/ui/mount.ts`); the one being driven comes back afterwards. The computer's rivals are as quick
+as suits its top speed (`paceFor` in `src/game/race.ts`). The gaps are in metres and in seconds: how long after one racer the other passed the same spot (`Trace`).
+The starter car is an ordinary saloon of about 100 kW. Until 0.30.0 it had 242 kW, so best times set in it before then are out of reach now.
+
 ## Weather and traffic
 
 ![Heavy rain on the East Coast Parkway at speed](docs/rain.jpg)
@@ -140,7 +146,7 @@ around you. When frames take too long, the picture gives up sharpness first and 
 Phones draw at most 60 frames a second, 30 on a low battery or when Settings says so. The land checks itself at the start (`Ground.check`) and falls back to a plainer version where a phone's graphics chip gets it wrong. About has a button that copies a report about the device.
 `node tools/press/phones.mjs` opens the game at 18 screen sizes and lists anything that overlaps.
 
-From 80 km/h the starter car stops in about 23 m on a dry road, 28 m in light rain, 31 m in a storm and 41 m in snow. **Puddles** (`src/core/puddles.ts`)
+From 80 km/h the starter car stops in about 24 m on a dry road, 29 m in light rain, 33 m in a storm and 44 m in snow. **Puddles** (`src/core/puddles.ts`)
 are worked out by the same sums in the road shaders and in the physics, so a wheel is in one exactly when it looks to be. Standing water holds a wheel
 back and, from about 40 km/h, lifts it off the road; `Splash` in `src/core/rain.ts` throws the water. **Snow** is one function, `snowy()` in
 `src/core/surface.ts`, that every outdoor material goes through; anything built with `indoors()` stays clear, and so do tunnels.

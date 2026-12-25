@@ -41,7 +41,7 @@
     <div id="dash" class="hud"><div class="dials"><div class="dial"><svg id="speedo" aria-hidden="true"></svg><div class="mid"><span id="speed">0</span><small>km/h</small></div></div><button id="sig-left" class="sig" aria-label="Left indicator">◀</button><button id="sig-right" class="sig" aria-label="Right indicator">▶</button><div class="dial"><svg id="tach" aria-hidden="true"></svg><div class="mid"><span id="gear">1</span><small id="rev-unit">x1000 rpm</small></div></div></div>
       <div class="strip"><div id="damage" role="status" aria-label="Damage"><svg viewBox="0 0 40 64" aria-hidden="true"><rect id="dmg-0" x="4" y="4" width="15" height="27" rx="5"/><rect id="dmg-1" x="21" y="4" width="15" height="27" rx="5"/><rect id="dmg-2" x="4" y="33" width="15" height="27" rx="5"/><rect id="dmg-3" x="21" y="33" width="15" height="27" rx="5"/><path d="M8 14h24M8 50h24"/></svg><span>Damage <b id="dmg-text">0%</b></span></div><div id="lamps" role="status" aria-label="Warning lamps"></div></div></div>
     <div id="stall" class="hud plate" role="alert" hidden></div>
-    <div id="race" class="hud" hidden><div class="score"><span id="race-place">1</span><small id="race-of">/6</small><time id="race-time">0:00.00</time></div><div id="race-next"></div><ol id="race-list"></ol></div>
+    <div id="race" class="hud" hidden><div class="score"><span id="race-place">1</span><small id="race-of">/6</small><time id="race-time">0:00.00</time></div><div id="race-gaps"><p id="race-ahead" hidden></p><p id="race-behind" hidden></p></div><div id="race-next"></div><ol id="race-list"></ol></div>
     <button id="online" class="hud plate" title="Who is online (O)" hidden></button>
     <div id="chat" class="hud" hidden><ol id="chat-log" role="log" aria-label="Chat"></ol><form id="chat-form" hidden><input id="chat-field" aria-label="Say something to everyone online" placeholder="Say something, then Enter" autocomplete="off"></form><button id="chat-open" title="Chat (T)">Chat</button></div>
     <button id="swap" class="hud plate" hidden>Change vehicle <kbd></kbd></button>
@@ -68,7 +68,8 @@
   <div id="cover" hidden><h1>Straits Run</h1><p id="status" role="alert"></p></div>
   <div id="front-setup" hidden><label>Start from <select id="place"></select></label><label>Time of day <select id="front-time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label><label>Weather <select id="front-weather"></select></label><label>Traffic <select id="front-traffic"></select></label></div>
   <dialog id="pick" aria-labelledby="pick-title">
-    <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic. For other players, choose Versus.</p><p class="safety">For entertainment purposes only. Never race or speed on real roads.</p>
+    <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic. The rivals suit the vehicle you pick.</p><p class="safety">For entertainment purposes only. Never race or speed on real roads.</p>
+    <div class="mount"><label>Your vehicle <select class="mount-pick"></select></label><small class="mount-facts"></small></div>
     <div id="courses"></div>
     <div class="row"><button id="pick-close">Close</button></div>
   </dialog>
@@ -89,6 +90,7 @@
     <div class="row"><button id="who-close" class="go">Close</button><button id="who-chat">Hide chat</button></div></dialog>
   <dialog id="lobby" aria-labelledby="lobby-title"><h2 id="lobby-title">Versus</h2><p id="lobby-note" role="status"></p>
     <section id="lobby-mine" hidden><h3 id="lobby-title2"></h3><p id="lobby-state" role="status"></p><ul id="lobby-in"></ul><div id="lobby-last"></div></section>
+    <div class="mount"><label>Your vehicle <select class="mount-pick"></select></label><small class="mount-facts"></small></div>
     <ul id="lobby-list"></ul><div id="lobby-new" class="row"><label>Race <select id="lobby-course"></select></label><button id="lobby-open" class="go">Open a room</button></div>
     <p class="safety">Other racers pass through you, and each player has their own traffic. Never race on real roads.</p>
     <div class="row"><button id="lobby-go" class="go">Start the race</button><button id="lobby-exit">Leave the room</button><button id="lobby-close">Close</button></div></dialog>

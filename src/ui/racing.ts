@@ -28,6 +28,8 @@ export function listCourses(courses: Course[], length: (c: Course) => number, pi
   if (layout) roadsOnce(layout.roads);
   $('courses').replaceChildren(...courses.map(c => { const b = el('button', '', 'course'), t = best(c.id); if (layout) { b.classList.add('drawn'); b.append(picture(layout.of(c), layout.island)); } b.append(el('b', c.name), el('span', c.about), el('small', `${(length(c) / 1000).toFixed(1)} km${t ? ` · best ${clockText(t)}` : ''}`)); b.onclick = () => pick(c); return b; }));
 }
+/** Between two racers, as metres and seconds: "42 m, 1.3 s". */
+export const between = (m: number, s: number | null) => `${Math.abs(m) >= 950 ? `${(Math.abs(m) / 1000).toFixed(1)} km` : `${Math.abs(m) >= 100 ? Math.round(Math.abs(m) / 5) * 5 : Math.round(Math.abs(m))} m`}${s === null ? '' : `, ${s < 99.95 ? s.toFixed(1) : Math.round(s)} s`}`;
 const away = (m: number) => m > 950 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(m / 10) * 10)} m`;
 /** The race panel, the countdown and the overtaking banner. */
 export class RaceHud {
@@ -39,9 +41,11 @@ export class RaceHud {
     this.banner(!r.started ? String(Math.ceil(-r.clock)) : r.clock < 0.9 ? 'Go' : r.overtook && r.clock - r.overtook < 1.4 ? 'Overtake' : '', !r.started || r.clock < 0.9 ? 'count' : 'pass');
     if (key === this.shown) return; this.shown = key; $('race-place').textContent = String(r.position); $('race-of').textContent = `/${all.length}`;
     $('race-next').textContent = r.lost > 1 ? 'Off the route. Go back to the road to rejoin.' : `${n.text}, ${away(n.left)}`; $('race-next').classList.toggle('lost', r.lost > 1);
+    // Who is just ahead and just behind: on a phone there is room for these two only.
+    const me = all.findIndex(s => s.you), row = (id: string, s: Standing | undefined, mark: string) => { const e = $(id); e.hidden = !s; if (s) e.replaceChildren(el('i', mark), el('span', s.name), el('small', s.time !== null ? 'finished' : between(s.d - r.d, s.gap))); }; row('race-ahead', all[me - 1], '▲'); row('race-behind', all[me + 1], '▼');
     $('race-list').replaceChildren(...all.map((s, i) => { const li = el('li', '', s.you ? 'you' : ''); li.append(el('b', String(i + 1)), el('span', s.name), el('small', s.you ? '' : this.gap(s, r))); return li; }));
   }
-  private gap(s: Standing, r: Race) { const m = Math.round((s.d - r.d) / 5) * 5; return s.time !== null ? 'finished' : `${m >= 0 ? '+' : '−'}${Math.abs(m)} m`; }
+  private gap(s: Standing, r: Race) { return s.time !== null ? 'finished' : `${s.d >= r.d ? '+' : '−'}${between(s.d - r.d, s.gap)}`; }
   results(r: Race, fresh: boolean) {
     const place = r.position; $('result-title').textContent = place === 1 ? 'You won' : `You finished ${place}${['', 'st', 'nd', 'rd'][place] ?? 'th'}`; $('result-note').textContent = `${r.course.name}: ${clockText(r.finish!)}${fresh ? '. New best time.' : ''}`;
     $('result-list').replaceChildren(...r.standings.map((s, i) => { const li = el('li', '', s.you ? 'you' : ''); li.append(el('b', String(i + 1)), el('span', s.name), el('small', s.time !== null ? clockText(s.time) : `${away(r.route.length - s.d)} to go`)); return li; }));

@@ -22,16 +22,18 @@ export interface VehicleSpec {
   shape?: 'car' | 'box' | 'thin';
 }
 
-/** The player's car, the Doyoda Aldis: sized like a current Corolla Altis. The game shows only the made-up name; no maker's badge is drawn. */
+/** The shape of a petrol engine's pull, up to this many rpm, with its peak as 400: every other vehicle in the garage scales it to its own (garage.ts). */
+export const CURVE: [rpm: number, pull: number][] = [[1000, 210], [2500, 330], [3500, 400], [5500, 390], [6800, 340], [7400, 260]], CURVE_REDLINE = 7200, GEARS = [3.4, 2.15, 1.55, 1.2, 0.98, 0.8];
+/** The player's car, the Doyoda Aldis: sized and powered like a current Corolla Altis, about 100 kW. Until 0.30.0 it had two and a half times that and outran the race cars. The game shows only the made-up name; no maker's badge is drawn. */
 export const TUNER: VehicleSpec = {
-  id: 'tuner', name: 'Doyoda Aldis', mass: 1260,
+  id: 'tuner', name: 'Doyoda Aldis', mass: 1290,
   wheelbase: 2.73, track: 1.57, wheelRadius: 0.33, cgHeight: 0.46,
   body: { width: 1.8, height: 0.66, length: 4.6 },
   spring: 46000, damper: 4200, travel: 0.3,
-  gripFront: 1.12, gripRear: 1.18, stiffness: 11,
-  torque: [[1000, 210], [2500, 330], [3500, 400], [5500, 390], [6800, 340], [7400, 260]], idle: 950, redline: 7200,
-  gears: [3.4, 2.15, 1.55, 1.2, 0.98, 0.8], reverse: 3.3, finalDrive: 4.0, efficiency: 0.88, driveRear: 1,
-  brakeForce: 14500, brakeFront: 0.62, dragArea: 0.78, downforce: 0.55,
+  gripFront: 1.06, gripRear: 1.12, stiffness: 11,
+  torque: [[1000, 132], [2500, 164], [4200, 176], [5500, 172], [6400, 158], [7000, 120]], idle: 800, redline: 6600,
+  gears: [3.6, 2.1, 1.45, 1.1, 0.9, 0.76], reverse: 3.4, finalDrive: 4.3, efficiency: 0.88, driveRear: 1,
+  brakeForce: 14300, brakeFront: 0.62, dragArea: 0.7, downforce: 0.15,
   steerMax: 0.58, steerRate: 3.2, stability: 0.55,
   engine: 'i4t',
 };
