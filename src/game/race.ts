@@ -1,11 +1,11 @@
-import type { Hit, Strip } from '../roads/strip.ts';
-import { lanesAt } from '../roads/strip.ts';
-import type { Racer, Traffic, Vehicle } from '../traffic/traffic.ts';
-import type { Network } from './network.ts';
-import { progress, spotAt } from '../roads/route.ts';
+import type { Hit, Strip } from '@thebooleanjulian/world/roads/strip.ts';
+import { lanesAt } from '@thebooleanjulian/world/roads/strip.ts';
+import type { Racer, Traffic, Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
+import type { Network } from '@thebooleanjulian/world/game/network.ts';
+import { progress, spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { guide, plan, type Route } from './route.ts';
 import type { Course } from './routes.ts';
-import { RIVALS } from '../traffic/rivals.ts';
+import { RIVALS } from '@thebooleanjulian/world/traffic/rivals.ts';
 
 const ROW = 11, COUNTDOWN = 3;
 /** gap: seconds between this one and the player: how long after the one in front passed a spot the other did. Null at first, and for the player. */

@@ -1,4 +1,4 @@
-import type { Check } from '../checks.ts';
+import type { Check } from '@thebooleanjulian/world/game/checks.ts';
 /** Exits that now run onto the real streets: do they look and feel right? */
 export const CHECKS: Check[] = [
   { id: 'real-kpe-6', at: ['KPE-S', 4653], look: 'KPE southbound exit 6 climbs out of the tunnel to the real Airport Road. Is any part too steep or low?' },

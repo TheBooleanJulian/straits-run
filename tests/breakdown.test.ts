@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { GROUP } from '../src/roads/collision.ts';
-import { fill } from '../src/vehicle/airbag.ts';
-import { Breakdown, crankTime, stallRate } from '../src/vehicle/breakdown.ts';
-import { Car } from '../src/vehicle/car.ts';
-import { TUNER } from '../src/vehicle/spec.ts';
+import { GROUP } from '@thebooleanjulian/world/roads/collision.ts';
+import { fill } from '@thebooleanjulian/world/vehicle/airbag.ts';
+import { Breakdown, crankTime, stallRate } from '@thebooleanjulian/world/vehicle/breakdown.ts';
+import { Car } from '@thebooleanjulian/world/vehicle/car.ts';
+import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 await RAPIER.init();
 const STEP = 1 / 120;
 

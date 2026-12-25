@@ -1,8 +1,8 @@
 // One traffic for everyone nearby. Each vehicle is run by the page of the player nearest to it, which tells the others how it is doing; it changes hands as players move about.
-import { DESIGNS, size, TAXI_COLOURS, weighted } from '../traffic/designs.ts';
-import type { News, Traffic, Vehicle } from '../traffic/traffic.ts';
-import type { Town } from '../traffic/town.ts';
-import type { Strip } from '../roads/strip.ts';
+import { DESIGNS, size, TAXI_COLOURS, weighted } from '@thebooleanjulian/world/traffic/designs.ts';
+import type { News, Traffic, Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
+import type { Town } from '@thebooleanjulian/world/traffic/town.ts';
+import type { Strip } from '@thebooleanjulian/world/roads/strip.ts';
 import { kindOf } from '../vehicle/garage.ts';
 import { GOODS_MOST, type Goods, type Look, type Report, type ToClient } from '../../shared/online.ts';
 import type { Link, Other } from './link.ts';

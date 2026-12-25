@@ -3,12 +3,12 @@ import { test } from 'node:test';
 import { paceFor, Race, Trace } from '../src/game/race.ts';
 import { COURSES } from '../src/game/routes.ts';
 import { between } from '../src/ui/racing.ts';
-import { spotAt } from '../src/roads/route.ts';
-import { frameAt } from '../src/roads/strip.ts';
-import { Traffic } from '../src/traffic/traffic.ts';
+import { spotAt } from '@thebooleanjulian/world/roads/route.ts';
+import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
+import { Traffic } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { LEGACY, rideName, rideOf, RIDES, specOf } from '../src/vehicle/garage.ts';
-import { sprint, topSpeed } from '../src/vehicle/ratings.ts';
-import { TUNER } from '../src/vehicle/spec.ts';
+import { sprint, topSpeed } from '@thebooleanjulian/world/vehicle/ratings.ts';
+import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 import { net } from './helpers.ts';
 
 test('the gap is how long after one racer the other passes the same spot', () => {

@@ -9,7 +9,7 @@ import { Link, placeAt } from '../src/online/link.ts';
 import { Times, withDb, type Posted } from '../server/board.ts';
 import { LATE, WAIT } from '../server/rooms.ts';
 import { MOST, World } from '../server/world.ts';
-import { easier, skyOf } from '../src/core/weather.ts';
+import { easier, skyOf } from '../src/online/sky.ts';
 import { cleanChat, cleanName, isSky, LENGTHS, parseClient, quickest, RIDE, type Class, type Room, type State, type ToClient, type ToServer } from '../shared/online.ts';
 import { RIDES } from '../src/vehicle/garage.ts';
 

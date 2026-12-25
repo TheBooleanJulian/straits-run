@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { indoors as matt } from '../core/surface.ts';
-import { frameAt, type Strip } from '../roads/strip.ts';
+import { indoors as matt } from '@thebooleanjulian/world/core/surface.ts';
+import { frameAt, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
 
 /** The garage by the road where drives begin: on the grass beside northbound Punggol Road, just south of TPE exit 9. Invented; there is nothing like it there. */
 export const DEPOT = { x: 9923, z: -6361, name: 'Punggol Road' };

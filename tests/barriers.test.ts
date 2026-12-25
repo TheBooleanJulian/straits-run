@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { frameAt } from '../src/roads/strip.ts';
+import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
 import { DT, net, place, setup, start } from './helpers.ts';
 
 test('barriers hold at speed', () => {

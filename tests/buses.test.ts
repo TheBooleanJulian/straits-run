@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { island, net, place } from './helpers.ts';
-import { frameAt } from '../src/roads/strip.ts';
-import { lightAt } from '../src/game/furniture.ts';
-import { Buses, type BusFile, busFor, FIRST, OFF, SIGNS } from '../src/traffic/services.ts';
-import { Town, type Block, type Townsman } from '../src/traffic/town.ts';
-import { Traffic } from '../src/traffic/traffic.ts';
+import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
+import { lightAt } from '@thebooleanjulian/world/game/furniture.ts';
+import { Buses, type BusFile, busFor, FIRST, OFF, SIGNS } from '@thebooleanjulian/world/traffic/services.ts';
+import { Town, type Block, type Townsman } from '@thebooleanjulian/world/traffic/town.ts';
+import { Traffic } from '@thebooleanjulian/world/traffic/traffic.ts';
 const file = JSON.parse(readFileSync(new URL('../public/map/buses.json', import.meta.url), 'utf8')) as BusFile, buses = new Buses(file, net.strips), no = (k: number) => file.services[k][0], here = (id: string, s: number) => { const p = place(id, s); return new Set(buses.at(p.strip, p.s).map(no)); };
 const decks = (m: { body: { type: string } }) => m.body.type === 'bus' ? (m.body as unknown as { decks: number }).decks : 0; let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 

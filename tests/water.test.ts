@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { island, net, place } from './helpers.ts';
-import { ACROSS, COVER, LAND, SQUARE } from '../src/game/mapfile.ts';
-import { buildChunk, chunksOf } from '../src/roads/chunk.ts';
+import { ACROSS, COVER, LAND, SQUARE } from '@thebooleanjulian/world/game/mapfile.ts';
+import { buildChunk, chunksOf } from '@thebooleanjulian/world/roads/chunk.ts';
 const { tiles } = island(), wet = (x: number, z: number) => { const a = Math.floor(x / SQUARE), b = Math.floor(z / SQUARE), t = tiles.get(`${a}_${b}`); return !!t && t.cover[Math.floor((z - b * SQUARE) / COVER) * ACROSS + Math.floor((x - a * SQUARE) / COVER)] === LAND.water; };
 test('an expressway bridge over a river has rails to look through, and still keeps cars on it', () => {
   // The TPE over the Serangoon river, and a flyover with land below.

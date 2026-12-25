@@ -4,7 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { island, land } from './helpers.ts';
 import { bay, covers, DEEP, DEPOT, LONG, PLOT, plotOf } from '../src/game/depot.ts';
 import { specOf, RIDES } from '../src/vehicle/garage.ts';
-import { frameAt } from '../src/roads/strip.ts';
+import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
 void RAPIER;
 test('the garage stands beside northbound Punggol Road south of exit 9, on open grass, level with the road', () => {
   const { all, tiles } = island(), h = all.at(DEPOT.x, DEPOT.z, 40).filter(q => q.strip.street?.name === DEPOT.name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0], p = plotOf(h.strip, h.s); assert.ok(p.tz < -0.5, 'heading north');

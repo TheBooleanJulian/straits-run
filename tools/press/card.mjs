@@ -1,5 +1,5 @@
 // Makes the picture that shows when a link to the game is shared (public/share.jpg, 1200x630) and the banner of the README (.github/assets/hero.jpg, 1280x640) from press/card.jpg.
-// In the manner of the hero template in tbj-brand, with the game itself for a background.   node tools/press/card.mjs
+// In the manner of the hero template in thebooleanjulian-brand, with the game itself for a background.   node tools/press/card.mjs
 // FONTS: more font files as name:path:weight, with commas between them; without it the text around the title is in whatever stands in for them.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';

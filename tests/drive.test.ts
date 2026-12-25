@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { buildChunk, chunksOf } from '../src/roads/chunk.ts';
-import { addChunkColliders } from '../src/roads/collision.ts';
-import { frameAt, makeStrip, StripIndex } from '../src/roads/strip.ts';
-import { Car } from '../src/vehicle/car.ts';
-import { TUNER } from '../src/vehicle/spec.ts';
+import { buildChunk, chunksOf } from '@thebooleanjulian/world/roads/chunk.ts';
+import { addChunkColliders } from '@thebooleanjulian/world/roads/collision.ts';
+import { frameAt, makeStrip, StripIndex } from '@thebooleanjulian/world/roads/strip.ts';
+import { Car } from '@thebooleanjulian/world/vehicle/car.ts';
+import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 import { DT, place, setup, start } from './helpers.ts';
 
 test('sits still when parked', () => {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { frameAt, levelAt, type Strip } from '../roads/strip.ts';
+import { frameAt, levelAt, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
 
 function board(text: string): THREE.Texture {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const g = c.getContext('2d')!; g.fillStyle = '#0b0e1a'; g.fillRect(0, 0, 1024, 96);

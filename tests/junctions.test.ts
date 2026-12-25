@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { moves } from '../src/game/moves.ts';
-import { follow } from '../src/vehicle/autopilot.ts';
+import { follow } from '@thebooleanjulian/world/vehicle/autopilot.ts';
 import { DT, net, onRoad, setup, start } from './helpers.ts';
 
 const all = moves(net);
