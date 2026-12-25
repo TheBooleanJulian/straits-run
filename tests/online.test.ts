@@ -9,7 +9,8 @@ import { Link, placeAt } from '../src/online/link.ts';
 import { Times, withDb, type Posted } from '../server/board.ts';
 import { LATE, WAIT } from '../server/rooms.ts';
 import { MOST, World } from '../server/world.ts';
-import { cleanChat, cleanName, LENGTHS, parseClient, quickest, RIDE, type Class, type Room, type State, type ToClient, type ToServer } from '../shared/online.ts';
+import { easier, skyOf } from '../src/core/weather.ts';
+import { cleanChat, cleanName, isSky, LENGTHS, parseClient, quickest, RIDE, type Class, type Room, type State, type ToClient, type ToServer } from '../shared/online.ts';
 import { RIDES } from '../src/vehicle/garage.ts';
 
 // The leaderboard's own tests need a Postgres: `npm run db:local` starts one and prints the address to put in TEST_DATABASE_URL.
@@ -108,3 +109,9 @@ test('each class of vehicle has its own board beside the one for all', { skip },
   const names = async (k: Class | null) => (await t.board(C, null, k))!.top.map(e => [e.name, e.ms]); assert.deepEqual(await names(null), [['Ann', good], ['Ben', good + 5000]]); assert.deepEqual(await names('heavy'), [['Ben', good + 5000], ['Ann', good + 9000]]); assert.deepEqual(await names('car'), [['Ann', good]]); assert.deepEqual(await names('two'), []);
   await t.forget(a); assert.deepEqual(await names('heavy'), [['Ben', good + 5000]], 'deleted with the rest');
 });
+
+test('a time says what weather it was set in, and older ones say nothing', { skip }, async () => {
+  await empty(); const who = [someone(), someone(), someone(), someone()]; for (const [k, sky] of (['D', 'W', 'S', null] as const).entries()) await t.finish(who[k], await begin(who[k], `P${k}x`, good + k * 1000), good + k * 1000, 'cyvic', 'car', sky);
+  for (const kind of [null, 'car'] as const) { const b = (await t.board(C, who[0], kind))!; assert.deepEqual(b.top.map(e => [e.ride, e.sky]), [['cyvic', 'D'], ['cyvic', 'W'], ['cyvic', 'S'], ['cyvic', undefined]]); assert.equal(b.you!.sky, 'D'); }
+});
+test('changing the weather on the way counts as the easiest of it', () => { assert.deepEqual((['clear', 'light', 'storm', 'snow'] as const).map(skyOf), ['D', 'W', 'W', 'S']); assert.equal(easier(null, 'S'), 'S'); assert.equal(easier('S', 'D'), 'D'); assert.equal(easier('D', 'S'), 'D'); assert.equal(easier('S', 'W'), 'W'); assert.ok(!isSky('X') && !isSky(null) && !isSky('toString')); });

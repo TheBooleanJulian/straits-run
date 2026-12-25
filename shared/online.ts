@@ -34,7 +34,12 @@ export function cleanChat(raw: unknown): string | null {
 export const FINISHES = ['Gloss', 'Metallic', 'Matte', 'Pearl'] as const;
 export interface Coat { colour: number; finish: number }
 const coatOf = (m: Record<string, unknown>): Coat => ({ colour: Number.isInteger(m.colour) && (m.colour as number) >= 0 && (m.colour as number) <= 0xffffff ? m.colour as number : -1, finish: Number.isInteger(m.finish) && (m.finish as number) >= 0 && (m.finish as number) < FINISHES.length ? m.finish as number : 0 });
-export interface Entry { place: number; name: string; ms: number; ride: string; you?: true }
+/** What a time was set in: dry, wet (light rain or a thunderstorm) or snow. */
+export const SKY_NAMES = { D: 'Dry', W: 'Light rain or thunderstorm', S: 'Snow' } as const;
+export type Sky = keyof typeof SKY_NAMES;
+export const isSky = (s: unknown): s is Sky => typeof s === 'string' && Object.hasOwn(SKY_NAMES, s);
+/** sky: missing for times from before the weather was kept. */
+export interface Entry { place: number; name: string; ms: number; ride: string; sky?: Sky; you?: true }
 export interface Board { course: string; top: Entry[]; you: Entry | null; total: number }
 
 /** How a vehicle is doing: x, y, z (the road under it, metres), yaw, pitch, speed (m/s, below 0 in reverse), and lights as bits: 1 left, 2 right, 4 braking, 8 high beams, 16 paused. */

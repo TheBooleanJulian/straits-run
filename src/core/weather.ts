@@ -1,4 +1,5 @@
 /** The weather to drive in: dry, a light rain, a thunderstorm, and snow, which Singapore has never had. Nothing here knows about drawing, so it can be tested. */
+import type { Sky } from '../../shared/online.ts';
 export type Weather = 'clear' | 'light' | 'storm' | 'snow';
 /** rain: how much is falling, 0 to 1. snow: the same for snow, which also lies on everything. gloom: how far the cloud has closed in. murk: how much of the clear-day view is lost.
  * wet: how wet the road gets. sweep: seconds for one stroke of the wipers up and down; rest: seconds they wait between strokes. gale: wind in m/s. */
@@ -15,6 +16,11 @@ export const WEATHERS: Weather[] = ['clear', 'light', 'storm'];
 export const SKIES: Weather[] = [...WEATHERS, 'snow'];
 /** A saved or shared choice from when there were more kinds of rain. */
 export const asWeather = (v: unknown): Weather | null => SKIES.includes(v as Weather) ? v as Weather : v === 'drizzle' || v === 'moderate' ? 'light' : v === 'heavy' ? 'storm' : null;
+
+/** How the leaderboards mark the weather. */
+export const skyOf = (w: Weather): Sky => w === 'snow' ? 'S' : w === 'clear' ? 'D' : 'W';
+/** The easier of two to race in. A time counts as set in the easiest weather of its race, so changing it on the way can't make a dry run look wet. */
+export const easier = (a: Sky | null, b: Sky): Sky => a === null ? b : 'DWS'.indexOf(a) <= 'DWS'.indexOf(b) ? a : b;
 
 /** How far over the wipers go, in radians. */
 export const SWEEP = 1.72;

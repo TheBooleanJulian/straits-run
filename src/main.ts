@@ -8,7 +8,7 @@ import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
 import { loadSettings, oldChoices, QUALITY, recommended, MOST_CARS, MOST_TOWN, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Time, type Rate, rateOf, sharpness } from './core/quality.ts';
 import { LIGHT } from './core/sky.ts';
-import { asWeather, Lightning, SKIES as ALL_SKIES, WEATHER, type Weather } from './core/weather.ts';
+import { asWeather, easier, Lightning, skyOf, SKIES as ALL_SKIES, WEATHER, type Weather } from './core/weather.ts';
 import { Lens } from './core/drops.ts';
 import { setback } from './game/parking.ts';
 import { puddle } from './core/puddles.ts';
@@ -85,7 +85,7 @@ import { Solids } from './game/solids.ts';
 import { Buses, type BusFile } from './traffic/services.ts';
 import { Social } from './online/chat.ts';
 import { Photo } from './ui/photo.ts';
-import type { Coat, Skies } from '../shared/online.ts';
+import type { Coat, Skies, Sky as Mark } from '../shared/online.ts';
 import { Showroom } from './game/showroom.ts';
 import { fresh, knock } from './traffic/dents.ts';
 import type { Vehicle } from './traffic/traffic.ts';
@@ -234,14 +234,14 @@ async function boot() {
   /** What to race in, and what to go back to afterwards. */ const mount = new Mount(settings.racer || settings.ride, r => { settings.racer = r.id; saveSettings(settings); }); let parkedRide: Ride | null = null;
   const leave = (again = false) => { if (race?.versus && race.finish === null) peers.ask({ t: 'exit' }); /* the others need not wait */ race = null; guide?.dispose(); guide = null; hud.guide(null); traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); if (!again) fair(); if (parkedRide && !again) { const r = parkedRide; parkedRide = null; takeRide(r); putAt(last); } apply(); };
   /** The run the server opened for this race, if the player has a name there. */
-  let run: Promise<string | null> | null = null, closed = false;
-  const post = (time: number) => { const e = $('result-online'), r = run, mine = race; run = null; if (!r) { e.textContent = myName() ? '' : 'Choose a name under Leaderboards to post your times.'; return; } e.textContent = 'Posting your time…';
-    void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id, classOf(ride)); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = closed ? 'The leaderboards are not open yet.' : 'This time could not be posted to the leaderboard.'; }); };
+  let run: Promise<string | null> | null = null, closed = false, raced: Mark | null = null;
+  const post = (time: number) => { const e = $('result-online'), r = run, mine = race, sky = raced ?? skyOf(settings.weather); run = null; if (!r) { e.textContent = myName() ? '' : 'Choose a name under Leaderboards to post your times.'; return; } e.textContent = 'Posting your time…';
+    void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id, classOf(ride), sky); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = closed ? 'The leaderboards are not open yet.' : 'This time could not be posted to the leaderboard.'; }); };
   /** Set further down: the player's own time and weather back after a versus race. */ let ownSkies: Skies | null = null, fair = () => {};
   const enter = (c: Course, versus: Versus | null = null) => {
     if (!versus) fair();
     leave(true); { const r = mount.ride, mine = parkedRide ?? ride; if (r.id !== ride.id) takeRide(r); parkedRide = r.id === mine.id ? null : mine; } repair(); const r = new Race(net, c, traffic, versus, paceFor(topSpeed(car.spec))), a = spotAt(r.route, Math.max(5, versus?.foes.length ?? 0) * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); traffic.clear(now.p.x, now.p.z, 140); town.clear(now.p.x, now.p.z, 140);
-    run = myName() ? startRun(c.id).catch((e: Error) => { closed = e.message.includes('not open'); return null; }) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
+    raced = null; run = myName() ? startRun(c.id).catch((e: Error) => { closed = e.message.includes('not open'); return null; }) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
     const ink = getComputedStyle(document.documentElement); scene.add((guide = new Guidance(net, r.route, ink.getPropertyValue('--cyan').trim() || '#00e5ff', ink.getPropertyValue('--magenta').trim() || '#ff2bd6')).group);
     for (const d of [pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
   };
@@ -367,7 +367,7 @@ async function boot() {
         car.update(STEP, auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : input.controls);
         { const did = ride.design?.power === 'none' ? null : car.engine.step(STEP, car.damage.total, auto ? 1 : input.controls.throttle); if (did) { dented = true; sound?.engineNote(did === 'start'); } }
         skids.update(car.telemetry); traffic.step(STEP, player()); town.step(STEP, player()); parked.step(STEP, player()); if (online) crowd.step(STEP, { ...player(), yaw: yawNow() }); const was = car.body.linvel(); physics.step(); traffic.after(); town.after(); parked.after(); crowd.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); { const i = car.collide(was); if (i) { dented = true; struck(i, was, is); } } read(); acc -= STEP;
-        if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5); race.step(STEP, under); if (race.versus && ticks % 8 === 0) for (const f of race.foes) { const o = crowd.vehicle(f.id) ?? peers.others.get(f.id); if (o && Number.isFinite(o.x)) race.see(f.id, net.index.at(o.x, o.z, 1)); } }
+        if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5); race.step(STEP, under); if (race.started && race.finish === null) raced = easier(raced, skyOf(settings.weather)); if (race.versus && ticks % 8 === 0) for (const f of race.foes) { const o = crowd.vehicle(f.id) ?? peers.others.get(f.id); if (o && Number.isFinite(o.x)) race.see(f.id, net.index.at(o.x, o.z, 1)); } }
       } peers.moment = null;
       if (race?.finish != null && !result.open) { raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); post(race.finish); if (race.versus) peers.ask({ t: 'done' }); $('result-again').textContent = race.versus ? 'Back to the room' : 'Race again'; paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
       work = performance.now() - t0;
