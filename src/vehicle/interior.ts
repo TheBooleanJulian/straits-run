@@ -4,7 +4,7 @@ import { Airbags } from './airbag.ts';
 import { drawLamps } from '../ui/lamps.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleSpec } from './spec.ts';
-import { matt } from '../core/surface.ts';
+import { indoors as matt } from '../core/surface.ts';
 
 /** Kinds of cabin. car: petrol and diesel cars. */
 export type Cabin = 'car' | 'hybrid' | 'electric' | 'sport' | 'race' | 'van' | 'lorry' | 'bus' | 'moto' | 'cycle';

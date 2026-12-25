@@ -19,7 +19,7 @@ function leafTexture(): THREE.Texture {
 export function foliageMaterial(): THREE.Material {
   const m = matt({ map: leafTexture(), alphaTest: 0.4, vertexColors: true, side: THREE.DoubleSide }, 0.72);
   // Light the whole crown as one rounded mass, whichever way each leaf card faces.
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; bare = 0.12;');
     // Rich lighting: sun behind a crown glows through the leaves.
     if (RICH.on) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_SUN_LIGHTS > 0

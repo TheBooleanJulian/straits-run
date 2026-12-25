@@ -79,6 +79,7 @@ export interface Vehicle extends Mover {
   /** The service a public bus runs on (see services.ts): it keeps to that service's route. */ service?: number;
   /** A bus's sign (a row of SIGNS in services.ts), and which advertisement a van or lorry carries (0: none). */
   sign?: number; ad?: number;
+  /** Left in a roadside lot, with its lights off. */ parked?: boolean;
   /** Both indicators on: a taxi stopped at the kerb. */
   hazard: boolean;
   /** For the vehicle the player drives or looks at in the garage: its paint, whether its indicators are in the bright half of a blink, and its high beams. */
@@ -414,7 +415,7 @@ export class Traffic {
     if (c.trailer) this.steerTrailer(c.trailer);
   }
   /** The vehicle's collision box, cut short at whichever end is crushed. */
-  private shape(c: Vehicle) {
+  protected shape(c: Vehicle) {
     const b = c.body!; for (let i = b.numColliders() - 1; i >= 0; i--) this.world!.removeCollider(b.collider(i), false);
     const k = size(c.model), h = k.height, box = c.dents ? boxFor(c.dents, k.length) : { length: k.length, shift: 0 };
     this.world!.createCollider(RAPIER.ColliderDesc.roundCuboid(k.width / 2 - 0.1, (h - 0.35) / 2 - 0.1, box.length / 2 - 0.1, 0.1).setTranslation(0, 0.35 + (h - 0.35) / 2, box.shift).setMass(c.kind.mass * k.length / c.kind.length).setCollisionGroups(this.group).setFriction(0.3).setRestitution(0.1), b);

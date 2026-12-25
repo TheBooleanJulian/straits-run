@@ -1,5 +1,5 @@
 import type { Coat } from '../../shared/online.ts';
-import { WEATHERS, type Weather } from './weather.ts';
+import { asWeather, type Weather } from './weather.ts';
 export type Preset = 'low' | 'medium' | 'high' | 'ultra';
 export interface Quality { pixelRatio: number; antialias: boolean; shadows: number; draw: number; scenery: number;
   /** How many of the nearest traffic vehicles are drawn in full detail. */
@@ -62,7 +62,7 @@ export function loadSettings(): Settings {
     if (typeof s.checks === 'boolean') base.checks = s.checks;
     if (typeof s.full === 'boolean') base.full = s.full;
     if (typeof s.tilt === 'boolean') base.tilt = s.tilt;
-    if (WEATHERS.includes(s.weather)) base.weather = s.weather;
+    base.weather = asWeather(s.weather) ?? base.weather;
     if (typeof s.start === 'string') base.start = s.garage ? s.start : 'garage'; /* once, everyone starts at the garage; after that, wherever they pick */ if (typeof s.ride === 'string') base.ride = s.ride; if (s.coats && typeof s.coats === 'object') for (const [id, c] of Object.entries(s.coats as Record<string, Coat>).slice(0, 200)) if (Number.isInteger(c?.colour) && c.colour >= -1 && c.colour <= 0xffffff && Number.isInteger(c.finish) && c.finish >= 0 && c.finish < 4) base.coats[id] = { colour: c.colour, finish: c.finish };
     if (typeof s.mirror === 'boolean') base.mirror = s.mirror; else if (base.quality === 'low') base.mirror = false;
     if (typeof s.steer === 'number' && s.steer >= 0.5 && s.steer <= 1.5) base.steer = s.steer;

@@ -6,8 +6,23 @@ import * as THREE from 'three';
  */
 export const RICH = { on: false };
 
+/** How much snow lies on everything, 0 to 1. */
+export const SNOW = { value: 0 };
+/**
+ * Lets snow lie on a material, on whatever faces up. from: how level a face must be to hold it (1: flat). moving: something that drives about, so the snow has no pattern tied to the ground.
+ * A shader that wants to stay clear in places sets `bare` (0 to 1) in its colour step. Other changes to the shader can be made before or after.
+ */
+export function snowy<T extends THREE.Material>(m: T, from = 0.35, moving = false): T {
+  type Hook = THREE.Material['onBeforeCompile']; const wrap = (f: Hook): Hook => { const g: Hook = (sh, r) => { f.call(m, sh, r); if (sh.uniforms.snow) return; sh.uniforms.snow = SNOW;
+    const lie = `if (snow > 0.0 && bare < 1.0) { ${moving ? 'float drift = 0.5;' : 'vec3 land = cameraPosition - vViewPosition * mat3(viewMatrix); float drift = 0.5 + 0.25 * sin(land.x * 1.7 + 2.0 * sin(land.z * 0.9)) + 0.25 * sin(land.z * 2.1 + 2.0 * sin(land.x * 0.7));'}
+  float held = snow * (1.0 - bare) * smoothstep(${from.toFixed(2)}, ${Math.min(1, from + 0.28).toFixed(2)}, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) + (drift - 0.5) * 0.3); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.75, 0.83) * (0.94 + 0.1 * drift), held);`;
+    sh.fragmentShader = `uniform float snow; float bare = 0.0;\n${sh.fragmentShader}`.replace('#include <lights_lambert_fragment>', `${lie} }\n#include <lights_lambert_fragment>`).replace('#include <lights_physical_fragment>', `${lie} roughnessFactor = mix(roughnessFactor, 0.86, held); metalnessFactor *= 1.0 - held; }\n#include <lights_physical_fragment>`); }; g.toString = () => `${f}|snow ${from} ${moving}`; return g; };
+  let hook = wrap(m.onBeforeCompile); Object.defineProperty(m, 'onBeforeCompile', { get: () => hook, set: (f: Hook) => { hook = wrap(f); }, configurable: true }); return m;
+}
 /** A matt surface: physically based in rich lighting, plain and cheap otherwise. */
-export function matt(o: THREE.MeshLambertMaterialParameters, roughness = 0.85, metalness = 0): THREE.MeshLambertMaterial | THREE.MeshStandardMaterial {
+export function matt(o: THREE.MeshLambertMaterialParameters, roughness = 0.85, metalness = 0): THREE.MeshLambertMaterial | THREE.MeshStandardMaterial { return snowy(indoors(o, roughness, metalness)); }
+/** The same for what stands under a roof, where no snow falls. */
+export function indoors(o: THREE.MeshLambertMaterialParameters, roughness = 0.85, metalness = 0): THREE.MeshLambertMaterial | THREE.MeshStandardMaterial {
   return RICH.on ? new THREE.MeshStandardMaterial({ ...o as THREE.MeshStandardMaterialParameters, roughness, metalness }) : new THREE.MeshLambertMaterial(o);
 }
 
