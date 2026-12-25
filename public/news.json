@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.27.1", "type": "release", "version": "0.27.1", "date": "2026-12-25", "title": { "en": "A picture to share" }, "changes": [
+    { "kind": "new", "text": { "en": "A link to the game now shows a picture of it in chats and on social media." } }
+  ] },
   { "id": "0.27.0", "type": "release", "version": "0.27.0", "date": "2026-12-25", "title": { "en": "Real landmarks" }, "changes": [
     { "kind": "new", "text": { "en": "Landmarks have their real shapes: Jewel and the control tower at Changi, Marina Bay Sands, the Flyer, the Supertrees, the Esplanade, the National Stadium and more." } },
     { "kind": "improved", "text": { "en": "Thousands of buildings all over the island have their real steps, roofs and colours." } },
