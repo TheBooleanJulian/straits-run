@@ -125,7 +125,9 @@ Its files are in `public/shell/` and are copies: change them in `thebooleanjulia
 
 [docs/diary](docs/diary/README.md) has the pictures taken while building the game, release by release: renders, checks and mistakes. Every picture made
 to check a change goes in, before the change is released: `npm run diary -- --note "What they show" picture.png …` (it needs ffmpeg). The repository is
-public, so only pictures of the game itself belong there: no browser windows, terminals or other people's photos.
+public, so only pictures of the game itself belong there: no browser windows, terminals or other people's photos. `--crop` cuts the tabs, address and
+bookmarks off a screenshot of a browser window, and stops if it can't find where they end. Look at the result before committing: it can't see a
+pop-up lying over the game, or the Windows taskbar (`--bottom 48` cuts that).
 
 ## Weather and traffic
 

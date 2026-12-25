@@ -61,3 +61,7 @@
 <a href="1224-1558-g-ph-dlg.jpg"><img src="1224-1558-g-ph-dlg.jpg" width="270" alt="Main menu on computer and phone" title="15:58"></a>
 <a href="1224-1558-g-ph-kpe.jpg"><img src="1224-1558-g-ph-kpe.jpg" width="270" alt="Main menu on computer and phone" title="15:58"></a>
 <a href="1224-1558-g-ph-menu.jpg"><img src="1224-1558-g-ph-menu.jpg" width="270" alt="Main menu on computer and phone" title="15:58"></a>
+
+### Julian's playtest
+
+<a href="1224-1651-play-c59c4b37.jpg"><img src="1224-1651-play-c59c4b37.jpg" width="270" alt="Julian's playtest" title="16:51"></a>
