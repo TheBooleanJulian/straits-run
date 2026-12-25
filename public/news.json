@@ -1,4 +1,11 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.31.0", "type": "release", "version": "0.31.0", "date": "2026-12-25", "title": { "en": "One road for everyone" }, "changes": [
+    { "kind": "new", "text": { "en": "Players near each other now meet the same traffic, on expressways and streets." } },
+    { "kind": "new", "text": { "en": "Players' cars can touch, push and crash. You can still drive through someone who has paused, or whom you mute." } },
+    { "kind": "improved", "text": { "en": "Other players move smoothly and are drawn where they are now, instead of a moment behind." } },
+    { "kind": "improved", "text": { "en": "Driving is online from the start, as a guest until you choose a name. If the server can't be reached, you drive on alone." } },
+    { "kind": "improved", "text": { "en": "In Versus the host's time of day, weather and traffic count for everyone." } }
+  ] },
   { "id": "0.30.0", "type": "release", "version": "0.30.0", "date": "2026-12-25", "title": { "en": "Pick your race car" }, "changes": [
     { "kind": "new", "text": { "en": "Choose what to race in, for races and for Versus. Your own vehicle comes back afterwards." } },
     { "kind": "new", "text": { "en": "See the gap to the racer ahead and the one behind, in metres and in seconds, on phones too." } },

@@ -48,21 +48,29 @@ test('a database that cannot be reached is an error, not a wait', async () => { 
 const at = (x: number, z = 0): State => [x, 0, z, 0, 0, 10, 0];
 test('players in a world hear about those near them often and the rest as dots, and about who comes and goes', () => {
   const box = new Map<number, ToClient[]>(), w = new World((id, m) => { const l = box.get(id) ?? []; l.push(m); box.set(id, l); }), take = (id: number, t: string) => { const l = (box.get(id) ?? []).filter(m => m.t === t); box.set(id, []); return l; };
-  for (const [id, x] of [[1, 0], [2, 100], [3, 9000]]) { w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', colour: -1, finish: 0 }, 0, id); w.hear(id, { t: 'at', s: at(x) }, 0); } assert.deepEqual(take(3, 'who')[0], { t: 'who', list: [[1, 'P1', 'cyvic', -1, 0], [2, 'P2', 'cyvic', -1, 0]] }); box.clear();
-  w.tick(10); assert.deepEqual(take(1, 'near'), [{ t: 'near', list: [[2, ...at(100)]] }]); w.tick(20); assert.deepEqual(take(1, 'near'), [], 'nothing new, nothing sent'); for (let k = 0; k < 12; k++) w.tick(30); assert.deepEqual(take(1, 'far'), [{ t: 'far', list: [[3, 9000, 0]] }]);
-  w.leave(2); assert.deepEqual(take(1, 'gone'), [{ t: 'gone', id: 2 }]); w.hear(1, { t: 'at', s: at(5) }, 30_000); assert.deepEqual(w.tick(30_001), [3], 'the quiet one is cut off');
+  for (const [id, x] of [[1, 0], [2, 100], [3, 9000]]) { w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', colour: -1, finish: 0 }, 0, id); w.hear(id, { t: 'at', w: 0, s: at(x) }, 0); } assert.deepEqual(take(3, 'who')[0], { t: 'who', list: [[1, 'P1', 'cyvic', -1, 0], [2, 'P2', 'cyvic', -1, 0]] }); box.clear();
+  w.tick(10); assert.deepEqual(take(1, 'near'), [{ t: 'near', list: [[2, 0, ...at(100)]] }]); w.tick(20); assert.deepEqual(take(1, 'near'), [], 'nothing new, nothing sent'); for (let k = 0; k < 20; k++) w.tick(30); assert.deepEqual(take(1, 'far'), [{ t: 'far', list: [[3, 9000, 0]] }]);
+  w.leave(2); assert.deepEqual(take(1, 'gone'), [{ t: 'gone', id: 2 }]); w.hear(1, { t: 'at', w: 0, s: at(5) }, 30_000); assert.deepEqual(w.tick(30_001), [3], 'the quiet one is cut off');
   for (let id = 10; w.size < MOST; id++) assert.ok(w.join({ t: 'join', name: 'Name', ride: 'x', colour: -1, finish: 0 }, 0, id)); assert.equal(w.join({ t: 'join', name: 'Name', ride: 'x', colour: -1, finish: 0 }, 0, 999), false);
 });
 
 test('the server takes only well-formed messages', () => {
-  assert.ok(parseClient('{"t":"at","s":[1,2,3,0,0,10,5]}')); for (const bad of ['', '{', 'null', '{"t":"at","s":[1,2,3]}', '{"t":"at","s":[1,2,3,0,0,1e9,0]}', '{"t":"at","s":["1",2,3,0,0,1,0]}', '{"t":"join","name":"<x>","ride":"cyvic"}', '{"t":"join","name":"Ann","ride":"../x"}', '{"t":"other"}', `"${'x'.repeat(500)}"`, 7]) assert.equal(parseClient(bad), null, String(bad));
+  assert.ok(parseClient('{"t":"at","w":5,"s":[1,2,3,0,0,10,5]}')); for (const bad of ['', '{', 'null', '{"t":"at","w":5,"s":[1,2,3]}', '{"t":"at","w":5,"s":[1,2,3,0,0,1e9,0]}', '{"t":"at","w":5,"s":["1",2,3,0,0,1,0]}', '{"t":"join","name":"<x>","ride":"cyvic"}', '{"t":"join","name":"Ann","ride":"../x"}', '{"t":"other"}', `"${'x'.repeat(500)}"`, 7]) assert.equal(parseClient(bad), null, String(bad));
+});
+
+test('traffic messages are checked number by number, passed on only to those nearby, and dated by the server if their time is odd', () => {
+  const s = [1, 2, 3, 0, 0, 10, 0], msg = (o: object) => parseClient(JSON.stringify({ t: 'at', w: 5, s, ...o })), road = [1000001, 0, 12, 300.5, -2, 20, 4], look = [1000001, 0, 5, 0.5, 1, -1, -1, 0, 0]; assert.deepEqual(msg({ c: [road], k: [look], g: [[1000001, 2, 1]], x: [7] }), { t: 'at', w: 5, s, c: [road], k: [look], g: [[1000001, 2, 1]], x: [7] }); assert.deepEqual(msg({ c: [], x: [] }), { t: 'at', w: 5, s });
+  for (const bad of [{ c: 5 }, { c: [[1, 2]] }, { c: [[1000001, 0, 12, 300.5, -2, 1e9, 4]] }, { c: [[1000001, 0, -1, 300.5, -2, 20, 4]] }, { c: [[1000001, 0, 12, '3', -2, 20, 4]] }, { c: Array(111).fill(road) }, { k: [[1000001, 2, 5, 0.5, 1, -1, -1, 0, 0]] }, { g: [[1, 2]] }, { x: ['a'] }, { x: Array(111).fill(1) }, { w: '5' }, { w: null }]) assert.equal(msg(bad), null, JSON.stringify(bad).slice(0, 60)); assert.equal(parseClient(JSON.stringify({ t: 'say', text: 'x'.repeat(1000) })), null, 'only reports may be long');
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }); for (const [id, x] of [[1, 0], [2, 1500], [3, 5000]]) { w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 1e6, id); w.hear(id, { t: 'at', w: 1e6, s: at(x) }, 1e6); } box.clear();
+  w.hear(1, { t: 'at', w: 9e9, s: at(0), x: [5] }, 1e6); assert.deepEqual(box.get(2), [{ t: 'cars', from: 1, w: 1e6 + 50, x: [5] }]); assert.equal(box.get(1), undefined); assert.equal(box.get(3), undefined); w.hear(2, { t: 'ping', c: 3 }, 1e6); assert.deepEqual(box.get(2)!.pop(), { t: 'pong', c: 3, now: 1e6 });
+  w.hear(1, { t: 'ride', ride: 'cyvic', name: 'Mei', colour: -1, finish: 0 }, 1e6); assert.deepEqual(box.get(3)!.pop(), { t: 'who', list: [[1, 'Mei', 'cyvic', -1, 0]] }, 'a guest who chooses a name');
 });
 
 test('others are drawn moving smoothly between reports, a little on when news is late, and not at all when it stops', () => {
   const trail = [{ t: 0, s: at(0, 0) }, { t: 100, s: at(2, -1) }], s = placeAt(trail, 50)!; assert.equal(s[0], 1); assert.equal(s[2], -0.5); assert.ok(Math.abs(placeAt(trail, 200)![2] + 2) < 1e-9, 'carried on at 10 m/s'); assert.equal(placeAt(trail, 9000), null); assert.equal(placeAt([], 0), null);
   assert.equal(placeAt([{ t: 0, s: at(0) }, { t: 100, s: at(500) }], 50)![0], 500, 'a jump is a jump');
   const round = placeAt([{ t: 0, s: [0, 0, 0, 3.1, 0, 0, 0] }, { t: 100, s: [0, 0, 0, -3.1, 0, 0, 0] }], 50)!; assert.ok(Math.abs(Math.abs(round[3]) - Math.PI) < 0.01, 'turns the short way');
-  const l = new Link(); l.hear({ t: 'who', list: [[4, 'Ann', 'cyvic', -1, 0]] }, 0); l.hear({ t: 'near', list: [[4, ...at(7)]] }, 10); assert.equal(l.others.get(4)!.x, 7); l.hear({ t: 'gone', id: 4 }, 20); assert.equal(l.others.size, 0);
+  const l = new Link(); l.hear({ t: 'who', list: [[4, 'Ann', 'cyvic', -1, 0]] }, 0); l.hear({ t: 'near', list: [[4, 5, ...at(7)]] }, 10); assert.equal(l.others.get(4)!.x, 7); l.hear({ t: 'gone', id: 4 }, 20); assert.equal(l.others.size, 0);
 });
 
 test('chat passes ordinary lines on to everyone, and stops links, phone numbers, rude words and floods', () => {
@@ -85,8 +93,14 @@ test('a versus room: open, enter, start together, and finish by the server\'s ow
   say(2, { t: 'done' }, go + 1000); assert.deepEqual(rooms(3)[0].home, [], 'too soon to be true'); const ms = Math.ceil(quickest(C)) + 5000; say(2, { t: 'done' }, go + ms); say(2, { t: 'done' }, go + ms + 9000); assert.deepEqual(rooms(3)[0].home, [[2, ms]]);
   say(1, { t: 'done' }, go + ms + 3000); assert.deepEqual([rooms(3)[0].racing, rooms(3)[0].last], [false, [['P2', ms], ['P1', ms + 3000]]]);
   // Someone who never finishes doesn't hold the room for ever, and the host's leaving hands it on.
-  say(1, { t: 'go' }, 1e6); say(1, { t: 'done' }, 1e6 + WAIT + ms); for (const id of [1, 2, 3]) say(id, { t: 'at', s: at(0) }, 1e6 + WAIT + ms + LATE); w.tick(1e6 + WAIT + ms + LATE + 1); assert.deepEqual(rooms(3)[0].last, [['P1', ms], ['P2', null]]);
+  say(1, { t: 'go' }, 1e6); say(1, { t: 'done' }, 1e6 + WAIT + ms); for (const id of [1, 2, 3]) say(id, { t: 'at', w: 0, s: at(0) }, 1e6 + WAIT + ms + LATE); w.tick(1e6 + WAIT + ms + LATE + 1); assert.deepEqual(rooms(3)[0].last, [['P1', ms], ['P2', null]]);
   w.leave(1); assert.equal(rooms(3)[0].host, 2); say(2, { t: 'exit' }, 3e6); assert.deepEqual(rooms(3), []);
+});
+
+test('the host\'s time, weather and traffic go with the room and the race', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), skies = ['night', 'storm', 'high'] as [string, string, string]; for (const id of [1, 2]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id);
+  assert.deepEqual(parseClient(JSON.stringify({ t: 'open', course: C, skies })), { t: 'open', course: C, skies }); assert.deepEqual(parseClient(JSON.stringify({ t: 'open', course: C, skies: ['<b>', 'a', 'b'] })), { t: 'open', course: C });
+  w.hear(1, { t: 'open', course: C, skies }, 0); const room = (box.get(2)!.pop() as { list: Room[] }).list[0]; assert.deepEqual(room.skies, skies); w.hear(2, { t: 'enter', room: room.id }, 1); w.hear(1, { t: 'go' }, 2); assert.deepEqual((box.get(2)!.find(m => m.t === 'grid') as { skies: unknown }).skies, skies);
 });
 
 test('each class of vehicle has its own board beside the one for all', { skip }, async () => {
