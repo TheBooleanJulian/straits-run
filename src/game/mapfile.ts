@@ -16,7 +16,7 @@ export interface Stop { x: number; z: number; name: string; code: string }
 /** A footbridge or railway viaduct: scenery. */
 export interface Deck { rail: boolean; wide: number; pts: [x: number, z: number, h: number][] }
 /** cover: what the land is, a cell of 8 m at a time: see LAND. */
-export interface Tile { streets: Street[]; buildings: Building[]; signals: Signal[]; stops: Stop[]; decks: Deck[]; cover: Uint8Array; boxes?: Box[] }
+export interface Tile { streets: Street[]; buildings: Building[]; signals: Signal[]; stops: Stop[]; decks: Deck[]; cover: Uint8Array; boxes?: Box[]; /** Pieces that make up the finer buildings, by tools/build-parts.ts. */ parts?: Building[] }
 export const LAND = { grass: 0, water: 1, wood: 2, sand: 3, town: 4, works: 5, paved: 6 };
 
 class Out { private b = new Uint8Array(1 << 16); private n = 0; private words = new Map<string, number>(); readonly list: string[] = [];
@@ -31,18 +31,20 @@ class In { private at: number; private b: Uint8Array; private words: string[];
   i() { const v = this.u(); return v % 2 ? -(v + 1) / 2 : v / 2; }
   word() { return this.words[this.u()]; } get over() { return this.at >= this.b.length; } }
 
-const CM = 100, DM = 10;
+const CM = 100, DM = 10, FINE = (b: Building) => !!(b.base || b.roof || b.paint !== undefined || b.top !== undefined || b.skin);
 export function packTile(t: Tile): Uint8Array<ArrayBuffer> {
   const o = new Out(), run = (p: number[][], scale: number[]) => { let was = scale.map(() => 0); o.u(p.length); for (const q of p) { const now = scale.map((s, k) => Math.round(q[k] * s)); now.forEach((v, k) => o.i(v - was[k])); was = now; } };
   o.u(t.streets.length); let last = 0; for (const s of t.streets) { o.i(s.id - last); last = s.id; o.word(s.name); o.u(s.rank + (s.link ? 8 : 0) + (s.one ? 16 : 0) + s.lit * 32); run(s.pts, [CM, CM, CM, 1, 1, 1]); }
-  o.u(t.buildings.length); for (const b of t.buildings) { o.u(b.kind); o.u(b.height * DM); const p: number[][] = []; for (let i = 0; i < b.ring.length; i += 2) p.push([b.ring[i], b.ring[i + 1]]); run(p, [DM, DM]); }
+  const put = (l: Building[]) => { o.u(l.length); for (const b of l) { o.u(b.kind); o.u(b.height * DM); const p: number[][] = []; for (let i = 0; i < b.ring.length; i += 2) p.push([b.ring[i], b.ring[i + 1]]); run(p, [DM, DM]); } }; put(t.buildings);
   run(t.signals.map(s => [s.x, s.z, s.yaw, s.group, s.axis]), [DM, DM, CM, 1, 1]); run(t.stops.map(s => [s.x, s.z]), [DM, DM]); for (const s of t.stops) { o.word(s.name); o.word(s.code); }
   o.u(t.decks.length); for (const d of t.decks) { o.u((d.rail ? 1 : 0) + Math.round(d.wide * 2) * 2); run(d.pts, [DM, DM, DM]); }
   for (let i = 0; i < t.cover.length;) { let j = i; while (j < t.cover.length && t.cover[j] === t.cover[i]) j++; o.u((j - i) * 8 + t.cover[i]); i = j; }
   // Junctions, added later: a map without them ends here.
-  const more = t.streets.flatMap((s, i) => s.mouths || s.inner || s.cross?.length ? [i] : []); if (more.length || t.boxes?.length || t.signals.some(s => s.arm)) {
+  const more = t.streets.flatMap((s, i) => s.mouths || s.inner || s.cross?.length ? [i] : []); if (more.length || t.boxes?.length || t.signals.some(s => s.arm) || t.parts?.length || t.buildings.some(FINE)) {
     o.u(more.length); for (const i of more) { const s = t.streets[i]; o.u(i); o.u((s.inner ? 1 : 0) + (s.mouths ? 2 : 0) + (s.cross?.length ?? 0) * 4); if (s.mouths) for (const v of s.mouths) o.u(v * DM); for (const c of s.cross ?? []) { o.u(c.zebra ? 1 : 0); o.u(c.s * DM); } }
-    o.u(t.boxes?.length ?? 0); for (const b of t.boxes ?? []) { o.u(b.hatch ? 1 : 0); o.i(b.yaw * CM); run([[b.x, b.z, 0], ...b.ring], [DM, DM, CM]); } for (const s of t.signals) o.u((s.arm ?? 0) * DM); }
+    o.u(t.boxes?.length ?? 0); for (const b of t.boxes ?? []) { o.u(b.hatch ? 1 : 0); o.i(b.yaw * CM); run([[b.x, b.z, 0], ...b.ring], [DM, DM, CM]); } for (const s of t.signals) o.u((s.arm ?? 0) * DM);
+    // Finer buildings, added later still.
+    if (t.parts?.length || t.buildings.some(FINE)) { put(t.parts ?? []); const all = [...t.buildings, ...t.parts ?? []], list = all.flatMap((b, i) => FINE(b) ? [i] : []); o.u(list.length); let was = 0; for (const i of list) { const b = all[i], r = b.roof; o.u(i - was); was = i; o.u((b.base ? 1 : 0) + (r ? 2 : 0) + (b.paint !== undefined ? 4 : 0) + (b.top !== undefined ? 8 : 0) + (b.skin ?? 0) * 16); if (b.base) o.u(b.base * DM); if (r) { o.u(r.shape * 4 + (r.way !== undefined ? 1 : 0) + (r.across ? 2 : 0)); o.u(r.height * DM); if (r.way !== undefined) o.u(r.way); } if (b.paint !== undefined) o.u(b.paint); if (b.top !== undefined) o.u(b.top); } } }
   return o.done();
 }
 export function unpackTile(b: Uint8Array): Tile { const g = unpacking(b); for (;;) { const r = g.next(); if (r.done) return r.value; } }
@@ -56,7 +58,9 @@ export function* unpacking(b: Uint8Array): Generator<void, Tile> {
   const decks = Array.from({ length: r.u() }, () => { const f = r.u(); return { rail: f % 2 === 1, wide: Math.floor(f / 2) / 2, pts: run([DM, DM, DM]) as Deck['pts'] }; }), cover = new Uint8Array(ACROSS * ACROSS); for (let i = 0; i < cover.length;) { const v = r.u(), n = Math.floor(v / 8); cover.fill(v % 8, i, i + n); i += n; }
   const tile: Tile = { streets, buildings, signals, stops, decks, cover }; if (r.over) return tile;
   for (let n = r.u(); n > 0; n--) { const s = streets[r.u()], f = r.u(); if (f & 1) s.inner = true; if (f & 2) s.mouths = [r.u() / DM, r.u() / DM]; if (f > 3) s.cross = Array.from({ length: f >> 2 }, () => ({ zebra: r.u() === 1, s: r.u() / DM })); }
-  const boxes = Array.from({ length: r.u() }, () => { const hatch = r.u() === 1, yaw = r.i() / CM, [[x, z], ...ring] = run([DM, DM, CM]) as Box['ring']; return { x, z, ring, hatch, yaw }; }); if (boxes.length) tile.boxes = boxes; for (const s of signals as Signal[]) { const arm = r.u() / DM; if (arm) s.arm = arm; } return tile;
+  const boxes = Array.from({ length: r.u() }, () => { const hatch = r.u() === 1, yaw = r.i() / CM, [[x, z], ...ring] = run([DM, DM, CM]) as Box['ring']; return { x, z, ring, hatch, yaw }; }); if (boxes.length) tile.boxes = boxes; for (const s of signals as Signal[]) { const arm = r.u() / DM; if (arm) s.arm = arm; } if (r.over) return tile; yield;
+  const parts: Building[] = Array.from({ length: r.u() }, () => { const kind = r.u(), height = r.u() / DM; return { kind, height, seen: true, ring: run([DM, DM]).flat() }; }), all = [...buildings, ...parts]; if (parts.length) tile.parts = parts;
+  for (let n = r.u(), i = 0; n > 0; n--) { const b = all[(i += r.u())], f = r.u(); if (f & 1) b.base = r.u() / DM; if (f & 2) { const k = r.u(); b.roof = { shape: k >> 2, height: r.u() / DM }; if (k & 1) b.roof.way = r.u(); if (k & 2) b.roof.across = true; } if (f & 4) b.paint = r.u(); if (f & 8) b.top = r.u(); if (f > 15) b.skin = f >> 4; } return tile;
 }
 
 /** The lie of the land: ground heights on a grid, smoothed so that everything built on it can simply be raised by it. */

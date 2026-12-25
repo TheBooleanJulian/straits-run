@@ -5,8 +5,11 @@ import { matt, RICH, RICH_PARS, richer } from '../core/surface.ts';
 import { FLAT, type Land } from '../roads/land.ts';
 import { KIND, type Building } from './cityfile.ts';
 import type { Listener, Square } from './island.ts';
+import { ROOF, roofOver, wallTops } from './shapes.ts';
 
 const CELL = 250;
+/** A piece that starts higher than this is out of the way of cars and trees. */
+const LOW = 10;
 /** One material for every building. Walls carry how far along and up they are, so windows line up with real corners and storeys. */
 function material(): THREE.Material {
   const m = matt({ vertexColors: true });
@@ -22,7 +25,12 @@ vec3 lit = vec3(0.0); float pane = 0.0; vec2 which = vec2(0.0); // how much of t
 {
   // x along the wall from its middle, y up, full width of the wall; site: seed, height, kind (-1 on roofs)
   float x = vWall.x, y = vWall.y, wide = vWall.z, seed = vSite.x, tall = vSite.y, kind = vSite.z, fade = smoothstep(0.8, 2.2, fwidth(y)); vec3 glass = vec3(0.045, 0.065, 0.085), warm = vec3(1.0, 0.66, 0.32), cool = vec3(0.75, 0.88, 1.0);
-  if (kind < -0.5) diffuseColor.rgb *= 0.8 + 0.3 * fbm(vWall.xy * 0.13);
+  if (kind < -2.5) { // metal scales over glass
+    vec2 q = vec2(x / 3.2 + mod(floor(y / 2.6), 2.0) * 0.5, y / 2.6), g = fract(q) - vec2(0.5, 0.0); float away = smoothstep(0.35, 0.9, fwidth(y / 2.6)), leaf = smoothstep(0.5, 0.42, abs(g.x) + g.y * 0.55); diffuseColor.rgb = mix(diffuseColor.rgb * (0.55 + 0.6 * g.y) * mix(0.35, 1.25, leaf), diffuseColor.rgb * 0.75, away); lit = warm * (1.0 - leaf) * (1.0 - away) * 0.35;
+  } else if (kind < -1.5) { // glass panes in a net of steel
+    vec2 q = vec2(x / 4.5 + y / 9.0, y / 4.5); vec3 e = abs(fract(vec3(q.x, q.y, q.x - q.y)) - 0.5); float w = fwidth(y / 4.5) + fwidth(x / 4.5), bar = 1.0 - smoothstep(0.03, 0.045 + w, 0.5 - max(e.x, max(e.y, e.z))), away = smoothstep(0.35, 0.9, w); bar = mix(bar, 0.22, away); which = floor(q) + step(fract(q.y), fract(q.x)) * 0.5;
+    diffuseColor.rgb = mix(vec3(0.10, 0.17, 0.18), diffuseColor.rgb, bar); pane = 1.0 - bar; lit = mix(warm, cool, 0.4) * pane * 0.34;
+  } else if (kind < -0.5) diffuseColor.rgb *= 0.8 + 0.3 * fbm(vWall.xy * 0.13);
   else if (kind < 0.5) { // flats
     vec3 paint = seed < 0.2 ? vec3(0.50, 0.16, 0.10) : seed < 0.4 ? vec3(0.09, 0.27, 0.42) : seed < 0.6 ? vec3(0.62, 0.36, 0.09) : seed < 0.8 ? vec3(0.13, 0.33, 0.22) : vec3(0.42, 0.40, 0.38);
     vec2 id = floor(vec2(x / 3.0 + 200.0, y / 3.0)); float up = step(3.2, y) * step(y, tall - 0.6);
@@ -55,7 +63,7 @@ ${RICH.on ? `  // Rich lighting: glass mirrors the sky, each pane hung a hair ou
   return m;
 }
 
-const WALLS = [[0.78, 0.76, 0.71], [0.80, 0.78, 0.74], [0.72, 0.73, 0.73], [0.74, 0.70, 0.62], [0.66, 0.67, 0.67], [0.7, 0.71, 0.72]], ROOF = [[0.42, 0.42, 0.41], [0.36, 0.15, 0.09], [0.4, 0.41, 0.42], [0.55, 0.57, 0.58], [0.45, 0.44, 0.42], [0.6, 0.61, 0.6]];
+const WALLS = [[0.78, 0.76, 0.71], [0.80, 0.78, 0.74], [0.72, 0.73, 0.73], [0.74, 0.70, 0.62], [0.66, 0.67, 0.67], [0.7, 0.71, 0.72], [0.74, 0.74, 0.73]], ROOFS = [[0.42, 0.42, 0.41], [0.36, 0.15, 0.09], [0.4, 0.41, 0.42], [0.55, 0.57, 0.58], [0.45, 0.44, 0.42], [0.6, 0.61, 0.6], [0.6, 0.6, 0.59]];
 const hash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 const inside = (r: number[], x: number, z: number) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 
@@ -67,8 +75,10 @@ export class Buildings implements Listener {
   constructor(land: Land = FLAT) { this.land = land; }
   /** Calls f with each square of `size` metres that a building's outline comes near. */
   private cover(b: Building, size: number, room: number, f: (key: string) => void) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < b.ring.length; i += 2) { x0 = Math.min(x0, b.ring[i]); x1 = Math.max(x1, b.ring[i]); z0 = Math.min(z0, b.ring[i + 1]); z1 = Math.max(z1, b.ring[i + 1]); } if (!room) return f(`${Math.floor((x0 + x1) / 2 / size)},${Math.floor((z0 + z1) / 2 / size)}`); for (let a = Math.floor((x0 - room) / size); a <= Math.floor((x1 + room) / size); a++) for (let c = Math.floor((z0 - room) / size); c <= Math.floor((z1 + room) / size); c++) f(`${a},${c}`); }
-  add(s: Square) { const put = (m: Map<string, Building[]>, k: string, b: Building) => { const l = m.get(k); if (l) l.push(b); else m.set(k, [b]); }; for (const b of s.tile.buildings) { this.cover(b, CELL, 0, k => { put(this.cells, k, b); this.scrap(k); }); this.cover(b, 50, 5, k => put(this.near, k, b)); } }
-  drop(s: Square) { const gone = new Set(s.tile.buildings), cut = (m: Map<string, Building[]>, k: string) => { const l = m.get(k)?.filter(o => !gone.has(o)); if (l?.length) m.set(k, l); else m.delete(k); }, cells = new Set<string>(), near = new Set<string>(); for (const b of s.tile.buildings) { this.cover(b, CELL, 0, k => cells.add(k)); this.cover(b, 50, 5, k => near.add(k)); } for (const k of cells) { cut(this.cells, k); this.scrap(k); } for (const k of near) cut(this.near, k); }
+  /** Its buildings and the pieces of the finer ones. */
+  private all(s: Square): Building[] { return s.tile.parts ? s.tile.buildings.concat(s.tile.parts) : s.tile.buildings; }
+  add(s: Square) { const put = (m: Map<string, Building[]>, k: string, b: Building) => { const l = m.get(k); if (l) l.push(b); else m.set(k, [b]); }; for (const b of this.all(s)) { this.cover(b, CELL, 0, k => { put(this.cells, k, b); this.scrap(k); }); if ((b.base ?? 0) < LOW) this.cover(b, 50, 5, k => put(this.near, k, b)); } }
+  drop(s: Square) { const every = this.all(s), gone = new Set(every), cut = (m: Map<string, Building[]>, k: string) => { const l = m.get(k)?.filter(o => !gone.has(o)); if (l?.length) m.set(k, l); else m.delete(k); }, cells = new Set<string>(), near = new Set<string>(); for (const b of every) { this.cover(b, CELL, 0, k => cells.add(k)); this.cover(b, 50, 5, k => near.add(k)); } for (const k of cells) { cut(this.cells, k); this.scrap(k); } for (const k of near) cut(this.near, k); }
   private scrap(k: string) { const m = this.live.get(k); if (m) { this.group.remove(m); m.geometry.dispose(); } this.live.delete(k); }
   /** The outlines of buildings in the square of 50 m that this spot is in. */
   round(x: number, z: number): Building[] { return this.near.get(`${Math.floor(x / 50)},${Math.floor(z / 50)}`) ?? []; }
@@ -78,12 +88,15 @@ export class Buildings implements Listener {
 
   private build(key: string): THREE.Mesh | null {
     const list = this.cells.get(key); if (!list) return null; const [cx, cz] = key.split(',').map(Number), ox = cx * CELL, oz = cz * CELL, pos: number[] = [], nor: number[] = [], col: number[] = [], wall: number[] = [], site: number[] = [], idx: number[] = [];
-    for (const b of list) { const r = b.ring, n = r.length / 2, seed = hash(r[0], r[1]), base = b.kind === KIND.canopy ? b.height - 0.5 : 0, heights = [0, n >> 2, n >> 1, (3 * n) >> 2].map(q => this.land.at(r[q * 2], r[q * 2 + 1])), lie = heights.reduce((p, q) => p + q, 0) / 4 + 0.9, foot = b.kind === KIND.canopy ? base + lie : Math.min(...heights) - 0.5, roof = lie + b.height, shade = 0.9 + seed * 0.16, w = WALLS[b.kind], f = ROOF[b.kind];
-      for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = r[i * 2], az = r[i * 2 + 1], bx = r[j * 2], bz = r[j * 2 + 1], d = Math.hypot(bx - ax, bz - az); if (d < 0.05) continue; const nx = (bz - az) / d, nz = -(bx - ax) / d, k = pos.length / 3;
-        pos.push(ax - ox, foot, az - oz, bx - ox, foot, bz - oz, bx - ox, roof, bz - oz, ax - ox, roof, az - oz); for (let q = 0; q < 4; q++) { nor.push(nx, 0, nz); col.push(w[0] * shade, w[1] * shade, w[2] * shade); site.push(seed, b.height, b.kind); }
-        wall.push(-d / 2, foot - lie, d, 0, d / 2, foot - lie, d, 0, d / 2, b.height, d, 0, -d / 2, b.height, d, 0); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); }
-      const flat = Array.from({ length: n }, (_, i) => new THREE.Vector2(r[i * 2], r[i * 2 + 1])), k = pos.length / 3; for (const p of flat) { pos.push(p.x - ox, roof, p.y - oz); nor.push(0, 1, 0); col.push(f[0] * shade, f[1] * shade, f[2] * shade); site.push(seed, b.height, -1); wall.push(p.x, p.y, 0, 0); }
-      for (const [p, q, s] of THREE.ShapeUtils.triangulateShape(flat, [])) idx.push(k + p, k + s, k + q);
+    const paint = new THREE.Color(), rgb = (hex: number | undefined, usual: number[]) => hex === undefined ? usual : (paint.setHex(hex), [paint.r, paint.g, paint.b]), flat = (r: number[]) => THREE.ShapeUtils.triangulateShape(Array.from({ length: r.length / 2 }, (_, i) => new THREE.Vector2(r[i * 2], r[i * 2 + 1])), []);
+    for (const b of list) { const r = b.ring, n = r.length / 2, seed = hash(r[0], r[1]), base = b.kind === KIND.canopy ? b.height - 0.5 : b.base ?? 0, heights = [0, n >> 2, n >> 1, (3 * n) >> 2].map(q => this.land.at(r[q * 2], r[q * 2 + 1])), lie = heights.reduce((p, q) => p + q, 0) / 4 + 0.9, foot = base > 0 ? base + lie : Math.min(...heights) - 0.5, crest = b.roof?.height ?? 0, roof = lie + b.height - crest, shade = b.paint === undefined ? 0.9 + seed * 0.16 : 1, w = rgb(b.paint, WALLS[b.kind]), f = rgb(b.top, ROOFS[b.kind]), wheel = (b.roof?.shape ?? 0) >= ROOF.wheel && b.roof?.shape !== ROOF.shell;
+      const top = b.roof ? wallTops(r, b.roof) : { ring: r, up: null }, m = wheel ? 0 : top.ring.length / 2, R = top.ring;
+      for (let i = 0; i < m; i++) { const j = (i + 1) % m, ax = R[i * 2], az = R[i * 2 + 1], bx = R[j * 2], bz = R[j * 2 + 1], d = Math.hypot(bx - ax, bz - az), ya = roof + (top.up?.[i] ?? 0), yb = roof + (top.up?.[j] ?? 0); if (d < 0.05 || Math.max(ya, yb) - foot < 0.05) continue; const nx = (bz - az) / d, nz = -(bx - ax) / d, k = pos.length / 3;
+        pos.push(ax - ox, foot, az - oz, bx - ox, foot, bz - oz, bx - ox, yb, bz - oz, ax - ox, ya, az - oz); for (let q = 0; q < 4; q++) { nor.push(nx, 0, nz); col.push(w[0] * shade, w[1] * shade, w[2] * shade); site.push(seed, b.height - crest, b.kind); }
+        wall.push(-d / 2, foot - lie, d, 0, d / 2, foot - lie, d, 0, d / 2, yb - lie, d, 0, -d / 2, ya - lie, d, 0); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); }
+      const cap = (y: number, up: boolean, c: number[]) => { const k = pos.length / 3; for (let i = 0; i < n; i++) { pos.push(r[i * 2] - ox, y, r[i * 2 + 1] - oz); nor.push(0, up ? 1 : -1, 0); col.push(c[0] * shade, c[1] * shade, c[2] * shade); site.push(seed, b.height, -1); wall.push(r[i * 2], r[i * 2 + 1], 0, 0); } for (const [p, q, t] of flat(r)) idx.push(k + p, k + (up ? t : q), k + (up ? q : t)); };
+      if (b.roof) { const skin = roofOver(r, b.roof, roof, flat), k = pos.length / 3, count = skin.v.length / 3; for (let i = 0; i < count; i++) { pos.push(skin.v[i * 3] - ox, skin.v[i * 3 + 1], skin.v[i * 3 + 2] - oz); nor.push(skin.n[i * 3], skin.n[i * 3 + 1], skin.n[i * 3 + 2]); col.push(f[0] * shade, f[1] * shade, f[2] * shade); if (b.skin === 3) { site.push(seed, b.height, KIND.office); wall.push(skin.t[i * 2], skin.t[i * 2 + 1], 40, 0); } else { site.push(seed, b.height, -1 - (b.skin ?? 0)); wall.push(skin.t[i * 2], skin.t[i * 2 + 1], 0, 0); } idx.push(k + i); } } else cap(roof, true, f);
+      if (base > 0 && !wheel) cap(foot, false, w); // seen from below
     }
     const g = new THREE.BufferGeometry(), set = (name: string, v: number[], size: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(v, size)); set('position', pos, 3); set('normal', nor, 3); set('color', col, 3); set('wall', wall, 4); set('site', site, 3); g.setIndex(idx);
     const m = new THREE.Mesh(g, this.skin); m.position.set(ox, 0, oz); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; return m;

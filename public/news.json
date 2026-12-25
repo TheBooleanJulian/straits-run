@@ -1,4 +1,9 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.27.0", "type": "release", "version": "0.27.0", "date": "2026-12-25", "title": { "en": "Real landmarks" }, "changes": [
+    { "kind": "new", "text": { "en": "Landmarks have their real shapes: Jewel and the control tower at Changi, Marina Bay Sands, the Flyer, the Supertrees, the Esplanade, the National Stadium and more." } },
+    { "kind": "improved", "text": { "en": "Thousands of buildings all over the island have their real steps, roofs and colours." } },
+    { "kind": "fixed", "text": { "en": "Towers with a road running under them are no longer missing." } }
+  ] },
   { "id": "0.26.0", "type": "release", "version": "0.26.0", "date": "2026-12-25", "title": { "en": "Real bus routes" }, "changes": [
     { "kind": "new", "text": { "en": "Every public bus runs a real service on a road that service uses, all over the island. On normal streets it follows its route." } },
     { "kind": "fixed", "text": { "en": "Double-deckers no longer show up on services that only use single-deckers, such as 858 on the TPE." } }
