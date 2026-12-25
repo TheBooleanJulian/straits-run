@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import type { Post } from './solids.ts';
-import { matt } from '../core/surface.ts';
+import type { Post } from '@thebooleanjulian/world/game/solids.ts';
+import { matt } from '@thebooleanjulian/world/core/surface.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FLAG } from './netfile.ts';
-import { frameAt, levelAt, LANE, lanesAt, MARGIN } from '../roads/strip.ts';
+import { FLAG } from '@thebooleanjulian/world/game/netfile.ts';
+import { frameAt, levelAt, LANE, lanesAt, MARGIN } from '@thebooleanjulian/world/roads/strip.ts';
 import { charge, dollars, type Gantry } from './erp.ts';
 import { PCU, SLOT } from './erp-rates.ts';
 

@@ -1,17 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { unpackTerrain, unpackTile, type Tile } from '../src/game/mapfile.ts';
-import { buildNetwork, find } from '../src/game/network.ts';
-import { streetStrip } from '../src/game/streets.ts';
-import { Boxes } from '../src/game/junctions.ts';
-import { landOf } from '../src/roads/land.ts';
-import { buildChunk, chunksOf, type ChunkRef } from '../src/roads/chunk.ts';
-import { addChunkColliders } from '../src/roads/collision.ts';
-import { frameAt, raise, StripIndex, type Strip } from '../src/roads/strip.ts';
-import { follow } from '../src/vehicle/autopilot.ts';
-import { Car, rotate } from '../src/vehicle/car.ts';
-import { TUNER } from '../src/vehicle/spec.ts';
+import { unpackTerrain, unpackTile, type Tile } from '@thebooleanjulian/world/game/mapfile.ts';
+import { buildNetwork, find } from '@thebooleanjulian/world/game/network.ts';
+import { streetStrip } from '@thebooleanjulian/world/game/streets.ts';
+import { Boxes } from '@thebooleanjulian/world/game/junctions.ts';
+import { landOf } from '@thebooleanjulian/world/roads/land.ts';
+import { buildChunk, chunksOf, type ChunkRef } from '@thebooleanjulian/world/roads/chunk.ts';
+import { addChunkColliders } from '@thebooleanjulian/world/roads/collision.ts';
+import { frameAt, raise, StripIndex, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
+import { follow } from '@thebooleanjulian/world/vehicle/autopilot.ts';
+import { Car, rotate } from '@thebooleanjulian/world/vehicle/car.ts';
+import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 
 await RAPIER.init();
 const packed = gunzipSync(readFileSync(new URL('../public/roads/network.bin', import.meta.url)));

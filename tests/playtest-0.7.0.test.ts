@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 (globalThis as any).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };
 const THREE = await import('three');
-import { build, buildTrailer } from '../src/traffic/bodies.ts';
-import { DESIGNS, TRAILERS } from '../src/traffic/designs.ts';
-import { frameAt } from '../src/roads/strip.ts';
-import { laneAt, Traffic } from '../src/traffic/traffic.ts';
+import { build, buildTrailer } from '@thebooleanjulian/world/traffic/bodies.ts';
+import { DESIGNS, TRAILERS } from '@thebooleanjulian/world/traffic/designs.ts';
+import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
+import { laneAt, Traffic } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { net, place } from './helpers.ts';
-const { Interior } = await import('../src/vehicle/interior.ts');
-const { TUNER } = await import('../src/vehicle/spec.ts');
+const { Interior } = await import('@thebooleanjulian/world/vehicle/interior.ts');
+const { TUNER } = await import('@thebooleanjulian/world/vehicle/spec.ts');
 
 test('every vehicle has wheels that can turn, round their own axles', () => {
   for (const [id, r, s] of [...DESIGNS.flatMap(d => [false, true].map(f => [d.id, d.body.r, build(d.body, f)] as const)), ...([20, 40] as const).map(k => [`trailer ${k}`, TRAILERS[k].r, buildTrailer(TRAILERS[k])] as const)]) {

@@ -1,4 +1,4 @@
-import type { Check } from '../checks.ts';
+import type { Check } from '@thebooleanjulian/world/game/checks.ts';
 /** The ERP gantries that OpenStreetMap doesn't map are placed by us from LTA's names (erp-rates.ts), and the markings and signs are
  * drawn from LTA's description, so they need a look. */
 export const CHECKS: Check[] = [

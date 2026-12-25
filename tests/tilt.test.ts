@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tiltSteer, wheelAngle } from '../src/input/tilt.ts';
+import { tiltSteer, wheelAngle } from '@thebooleanjulian/world/input/tilt.ts';
 const R = Math.PI / 180;
 /** What a phone reports when it is held upright facing you with its picture turned by `screen`, then turned like a wheel by `turn` degrees (right positive), leaning back a little. */
 function held(screen: number, turn: number, back = 20): [number, number] {

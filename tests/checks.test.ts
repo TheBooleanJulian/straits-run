@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { placeChecks, type Check } from '../src/game/checks.ts';
+import { placeChecks, type Check } from '@thebooleanjulian/world/game/checks.ts';
 import { net } from './helpers.ts';
 
 const dir = new URL('../src/game/checks/', import.meta.url), files = readdirSync(dir).filter(f => f.endsWith('.ts')).sort();

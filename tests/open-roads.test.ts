@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FLAG } from '../src/game/netfile.ts';
+import { FLAG } from '@thebooleanjulian/world/game/netfile.ts';
 import { net } from './helpers.ts';
 
 // Roads were only ever driven one at a time, which let a barrier of one road stand across another.

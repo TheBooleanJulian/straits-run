@@ -9,3 +9,7 @@ desktop.ini
 .wrangler/
 .pgdata/
 /press/
+
+# The built map, copied from @thebooleanjulian/world by npm run world:assets
+public/map/
+public/roads/
