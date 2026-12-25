@@ -1,6 +1,6 @@
 # 0.31.0: One road for everyone
 
-[All releases](../README.md) · [Before: 0.30.0](../0.30.0/README.md)
+[All releases](../README.md) · [Before: 0.30.0](../0.30.0/README.md) · [After: 0.31.2](../0.31.2/README.md)
 
 - Players near each other now meet the same traffic, on expressways and streets.
 - Players' cars can touch, push and crash. You can still drive through someone who has paused, or whom you mute.

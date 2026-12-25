@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.31.2", "type": "release", "version": "0.31.2", "date": "2026-12-25", "title": { "en": "Real parking lots" }, "changes": [
+    { "kind": "improved", "text": { "en": "About 9,600 roadside parking lots are now where they really are, from URA's own outlines, on 200 more streets than before." } }
+  ] },
   { "id": "0.31.1", "type": "release", "version": "0.31.1", "date": "2026-12-25", "title": { "en": "Legacy times" }, "changes": [
     { "kind": "improved", "text": { "en": "Times set in the old, faster Doyoda Aldis now say Doyoda Aldis (legacy) on the leaderboards." } }
   ] },
