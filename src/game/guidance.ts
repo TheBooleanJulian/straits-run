@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { FLAG } from './netfile.ts';
+import { FLAG } from '@thebooleanjulian/world/game/netfile.ts';
 import { forks, type Fork } from './forks.ts';
-import type { Network } from './network.ts';
+import type { Network } from '@thebooleanjulian/world/game/network.ts';
 import type { Route } from './route.ts';
-import { spotAt } from '../roads/route.ts';
-import { frameAt, levelAt, LANE, lanesAt, MARGIN, type Strip } from '../roads/strip.ts';
+import { spotAt } from '@thebooleanjulian/world/roads/route.ts';
+import { frameAt, levelAt, LANE, lanesAt, MARGIN, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
 
 const TALL = 3.4, PERIOD = 3.2, SEEN = 900;
 type Draw = (g: CanvasRenderingContext2D) => void;

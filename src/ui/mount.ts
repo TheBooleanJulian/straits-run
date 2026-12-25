@@ -1,4 +1,4 @@
-import { ratings, topSpeed } from '../vehicle/ratings.ts';
+import { ratings, topSpeed } from '@thebooleanjulian/world/vehicle/ratings.ts';
 import { KIND_NAMES, rideOf, RIDES, specOf, type Ride } from '../vehicle/garage.ts';
 
 /** The choice of vehicle to race in, in the list of races and in the versus room. Both show the same one. */

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FLAG } from '../src/game/netfile.ts';
+import { FLAG } from '@thebooleanjulian/world/game/netfile.ts';
 import { DT, island, net, place, setup, start } from './helpers.ts';
 
 test('first gear revs right up from a standstill without spinning the car', () => {

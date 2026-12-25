@@ -1,8 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { bits } from '../roads/collision.ts';
-import type { Player, Vehicle } from '../traffic/traffic.ts';
-import { size } from '../traffic/designs.ts';
+import { bits } from '@thebooleanjulian/world/roads/collision.ts';
+import type { Player, Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
+import { size } from '@thebooleanjulian/world/traffic/designs.ts';
 import { rideOf, standIn } from '../vehicle/garage.ts';
 import { placeAt, type Link, type Other } from './link.ts';
 

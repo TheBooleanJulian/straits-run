@@ -1,7 +1,7 @@
 import { KIND_NAMES, RIDES, type Ride } from '../vehicle/garage.ts';
 import { FINISHES, type Coat } from '../../shared/online.ts';
-import { RATINGS, ratings, topSpeed } from '../vehicle/ratings.ts';
-import type { VehicleSpec } from '../vehicle/spec.ts';
+import { RATINGS, ratings, topSpeed } from '@thebooleanjulian/world/vehicle/ratings.ts';
+import type { VehicleSpec } from '@thebooleanjulian/world/vehicle/spec.ts';
 /** What the garage's switches have turned on. */
 export interface Lights { left: boolean; right: boolean; hazard: boolean; brake: boolean; high: boolean }
 const ONE: Record<Ride['group'], string> = { saloon: 'Saloon', suv: 'SUV', mpv: 'MPV', van: 'Van or pickup', lorry: 'Lorry', bus: 'Bus', moto: 'Motorcycle', cycle: 'Bicycle', pmd: 'Mobility device', sport: 'Sports car', race: 'Race car', taxi: 'Taxi' };

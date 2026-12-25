@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { buildTrailer } from '../src/traffic/bodies.ts';
-import { DESIGNS, FIFTH, size, TRAILERS } from '../src/traffic/designs.ts';
-import { frameAt } from '../src/roads/strip.ts';
-import { isTown, Traffic, type Vehicle } from '../src/traffic/traffic.ts';
+import { buildTrailer } from '@thebooleanjulian/world/traffic/bodies.ts';
+import { DESIGNS, FIFTH, size, TRAILERS } from '@thebooleanjulian/world/traffic/designs.ts';
+import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
+import { isTown, Traffic, type Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { net, place } from './helpers.ts';
 
 function dice(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

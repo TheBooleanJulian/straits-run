@@ -1,4 +1,4 @@
-import type { Check } from '../checks.ts';
+import type { Check } from '@thebooleanjulian/world/game/checks.ts';
 /** Still to look at from the fixes after the playtest of 2026-12-23 (pull request 21). */
 export const CHECKS: Check[] = [
   { id: 'lamps-pie-tpe', at: ['PIE-E', 38550], look: 'Street lamps at the PIE and TPE flyovers: none should stand in a road below or come through a deck.' },

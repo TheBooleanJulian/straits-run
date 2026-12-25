@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { humFor } from '../src/audio/carsound.ts';
-import { build } from '../src/traffic/bodies.ts';
-import { DESIGNS, pick, size, type Group } from '../src/traffic/designs.ts';
-import { KINDS } from '../src/traffic/traffic.ts';
+import { humFor } from '@thebooleanjulian/world/audio/carsound.ts';
+import { build } from '@thebooleanjulian/world/traffic/bodies.ts';
+import { DESIGNS, pick, size, type Group } from '@thebooleanjulian/world/traffic/designs.ts';
+import { KINDS } from '@thebooleanjulian/world/traffic/traffic.ts';
 
 const GROUPS: Group[] = ['saloon', 'suv', 'mpv', 'van', 'lorry', 'bus'];
 

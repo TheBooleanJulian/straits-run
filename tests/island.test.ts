@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { lightAt, TURN } from '../src/game/furniture.ts';
-import { ACROSS, LAND, packTile, unpackTile, type Tile } from '../src/game/mapfile.ts';
-import { solids } from '../src/roads/collision.ts';
-import { BLOCKS, buildStreets, cut, shared, type Run } from '../src/roads/street-chunk.ts';
-import { frameAt, type Strip } from '../src/roads/strip.ts';
-import { follow } from '../src/vehicle/autopilot.ts';
-import { rotate } from '../src/vehicle/car.ts';
-import { TUNER } from '../src/vehicle/spec.ts';
+import { lightAt, TURN } from '@thebooleanjulian/world/game/furniture.ts';
+import { ACROSS, LAND, packTile, unpackTile, type Tile } from '@thebooleanjulian/world/game/mapfile.ts';
+import { solids } from '@thebooleanjulian/world/roads/collision.ts';
+import { BLOCKS, buildStreets, cut, shared, type Run } from '@thebooleanjulian/world/roads/street-chunk.ts';
+import { frameAt, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
+import { follow } from '@thebooleanjulian/world/vehicle/autopilot.ts';
+import { rotate } from '@thebooleanjulian/world/vehicle/car.ts';
+import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 import { DT, island, net, setup, start } from './helpers.ts';
 
 const { tiles, streets, all } = island(), blocks = new Map<string, Run[]>(); cut(streets, (key, r) => { const l = blocks.get(key); if (l) l.push(r); else blocks.set(key, [r]); });

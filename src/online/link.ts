@@ -1,13 +1,11 @@
 import type { Coat, Goods, Room, State, ToClient, ToServer } from '../../shared/online.ts';
+import { arc } from '@thebooleanjulian/world/core/arc.ts';
 /** Another player: where they have been lately, by the server's clock, so that where they are now can be worked out. */
 export interface Other { id: number; name: string; ride: string; colour: number; finish: number; trail: { t: number; s: State }[]; /** Where they are on the map. */ x: number; z: number; seen: number }
 const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 /** The longest a report is carried forward (s): after that they stand still until there is news. */
 const ON = 0.7;
-/** Moves something along the curve it is on: forward at v, turning at rate (rad/s). Its nose points along -z at yaw 0. */
-export function arc(x: number, z: number, yaw: number, v: number, rate: number, t: number): [x: number, z: number, yaw: number] {
-  const mid = yaw + (rate * t) / 2, u = (rate * t) / 2, d = v * t * (Math.abs(u) > 1e-4 ? Math.sin(u) / u : 1); return [x - Math.sin(mid) * d, z - Math.cos(mid) * d, yaw + rate * t];
-}
+export { arc };
 /** Where someone was at time t: between the two reports around it, or carried on along their curve from the last. Null before the first report or long after the last. */
 export function placeAt(trail: Other['trail'], t: number): State | null {
   const n = trail.length, last = trail[n - 1]; if (!last || t < trail[0].t - 1000 || t > last.t + 4000) return null; if (t < trail[0].t) return trail[0].s;

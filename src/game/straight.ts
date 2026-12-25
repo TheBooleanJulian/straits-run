@@ -1,9 +1,9 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
-import { frameAt, LAMP_EVERY, makeStrip, StripIndex, widthFor, type Strip } from '../roads/strip.ts';
-import { laneAt, Traffic } from '../traffic/traffic.ts';
-import { FLAG } from './netfile.ts';
-import type { Network } from './network.ts';
+import { frameAt, LAMP_EVERY, makeStrip, StripIndex, widthFor, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
+import { laneAt, Traffic } from '@thebooleanjulian/world/traffic/traffic.ts';
+import { FLAG } from '@thebooleanjulian/world/game/netfile.ts';
+import type { Network } from '@thebooleanjulian/world/game/network.ts';
 
 /** The menu's road: a dead straight expressway, both ways, that goes on for as long as anyone looks at the menu. */
 export const LONG = 12000, STEP = 4, LANES = 4, GAP = 3.2;

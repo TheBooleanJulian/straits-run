@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hornFor, hornVoice, makeOf } from '../src/audio/horns.ts';
-import { DESIGNS } from '../src/traffic/designs.ts';
-import { KINDS } from '../src/traffic/traffic.ts';
+import { hornFor, hornVoice, makeOf } from '@thebooleanjulian/world/audio/horns.ts';
+import { DESIGNS } from '@thebooleanjulian/world/traffic/designs.ts';
+import { KINDS } from '@thebooleanjulian/world/traffic/traffic.ts';
 
 const kindOf = (group: string) => (group === 'moto' ? 'moto' : hornFor(KINDS.find(k => k.id === group)!.id));
 test('every powered model has a make with its own horn', () => {

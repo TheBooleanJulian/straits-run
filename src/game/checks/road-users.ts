@@ -1,4 +1,4 @@
-import type { Check } from '../checks.ts';
+import type { Check } from '@thebooleanjulian/world/game/checks.ts';
 /** New road users: they look right in tests, but how they look and move needs a person. */
 export const CHECKS: Check[] = [
   { id: 'riders-lbr', at: ['LBR-E', 1500], look: 'Bicycles and e-scooters on Lornie Highway and Braddell Road: riding at the kerb side, cars slowing and going round them.' },

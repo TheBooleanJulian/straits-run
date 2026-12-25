@@ -1,6 +1,6 @@
-import { spotAt, type Leg as AnyLeg, type Route as AnyRoute } from '../roads/route.ts';
-import type { Strip } from '../roads/strip.ts';
-import { find, type Network, type Turnoff } from './network.ts';
+import { spotAt, type Leg as AnyLeg, type Route as AnyRoute } from '@thebooleanjulian/world/roads/route.ts';
+import type { Strip } from '@thebooleanjulian/world/roads/strip.ts';
+import { find, type Network, type Turnoff } from '@thebooleanjulian/world/game/network.ts';
 
 export type Leg = AnyLeg<Turnoff>;
 export type Route = AnyRoute<Turnoff>;

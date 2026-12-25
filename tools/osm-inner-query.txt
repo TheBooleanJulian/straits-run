@@ -1,3 +1,0 @@
-[out:json][timeout:60];
-way(1.321,103.811,1.347,103.872)["highway"~"^(trunk|primary|trunk_link|primary_link)$"];
-out body geom;
