@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/assets/hero.jpg" alt="Straits Run: drive and race across Singapore, in your browser" width="100%"></p>
+
 # Straits Run
 
 Browser driving game on Singapore's expressways. Early prototype: all ten expressways (PIE, AYE,
@@ -154,9 +156,27 @@ what to look at); delete the line once the spot is fine.
 
 ![The full map, opened with M: the island's coast, reservoirs, woods and main streets, with the expressways on top](docs/screenshots/map-island.jpg)
 
+![Changi's control tower and Jewel, seen from above](docs/screenshots/jewel.jpg)
+
+![From the driver's seat on the CTE](docs/screenshots/cockpit.jpg)
+
+![Rain on the PIE](docs/screenshots/rain.jpg)
+
 ![Where Braddell Road dives under the CTE, seen from above](docs/screenshots/interchange.jpg)
 
-![A race: position, time, gaps to each rival and the overtake banner](docs/screenshots/race.jpg)
+![A race on the ECP: position, time and the gap to each rival](docs/screenshots/race.jpg)
+
+### Taking new ones
+
+`tools/press/` takes the pictures and clips for sharing, with the car driving itself. The list is in `shots.mjs`; `capture.mjs` takes them from a local game into `press/` (not kept in the repo): pictures as JPEG, clips as MP4 and GIF. It steps the game's clock one frame at a time, so clips are smooth on any computer, but slow to make: about four minutes for six seconds without a graphics card. Don't change files while it runs, as the page would reload.
+
+```
+npm install --no-save playwright-core     # once; it also needs Chrome and ffmpeg
+npm run dev
+node tools/press/capture.mjs --try        # one quick small picture of each, to check the angles
+node tools/press/capture.mjs clip-bay     # or no name, for all of them
+node tools/press/card.mjs                 # public/share.jpg (shown when a link is shared) and the banner above
+```
 
 ## Where things are
 
