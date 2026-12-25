@@ -6,7 +6,7 @@ import { CarSound, type At } from './audio/carsound.ts';
 import { hornFor, hornVoice } from './audio/horns.ts';
 import { ENGINES } from './audio/synth.ts';
 import { ChaseCamera } from './core/chase.ts';
-import { loadSettings, oldChoices, QUALITY, recommended, MOST_CARS, MOST_TOWN, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Time } from './core/quality.ts';
+import { loadSettings, oldChoices, QUALITY, recommended, MOST_CARS, MOST_TOWN, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Time, type Rate, rateOf, sharpness } from './core/quality.ts';
 import { LIGHT } from './core/sky.ts';
 import { asWeather, Lightning, SKIES as ALL_SKIES, WEATHER, type Weather } from './core/weather.ts';
 import { Lens } from './core/drops.ts';
@@ -14,7 +14,7 @@ import { setback } from './game/parking.ts';
 import { puddle } from './core/puddles.ts';
 import { Rainfall, Splash, Spray } from './core/rain.ts';
 import { SNOW } from './core/surface.ts';
-import { Pace } from './core/pace.ts';
+import { Beat, Pace } from './core/pace.ts';
 import { Sky } from './core/sky.ts';
 import { Finish } from './core/post.ts';
 import { RICH, softFog } from './core/surface.ts';
@@ -110,7 +110,7 @@ const shell: TBJShellInstance<never> = TBJShell.create<never>({
   id: 'straits-run', title: 'Straits Run', version: __BUILD__.release, hash: __BUILD__.commit, tagline: "Singapore's expressways and streets, end to end.", news: '/news.json', repo: 'TheBooleanJulian/straits-run',
   defaults: { sfx: 100, ...(was.volume !== undefined ? { master: Math.round(was.volume * 100), muted: was.volume === 0 } : {}), ...(was.quality ? { quality: was.quality } : {}) },
   controls: KEYS, sound: ['sfx'], ultra: true, orientation: 'landscape', playLabel: 'Drive',
-  graphicsNote: () => tooSlow ? 'The game was running slowly, so the picture is softer until you reload or change this. Medium runs faster still.' : RICH.on !== QUALITY[shell.settings.quality === 'auto' ? recommended() : shell.settings.quality].rich ? 'Reload the page to finish changing the lighting.' : 'Changes the picture only, never the driving.',
+  graphicsNote: () => slowChip ? 'This browser is drawing the game without the graphics chip, which is very slow. Turn on hardware acceleration in the browser\'s settings, then restart it.' : tooSlow ? 'The game was running slowly, so the picture is softer until you reload or change this. Medium runs faster still.' : RICH.on !== QUALITY[shell.settings.quality === 'auto' ? recommended() : shell.settings.quality].rich ? 'Reload the page to finish changing the lighting.' : 'Changes the picture only, never the driving.',
   onMenu: () => hooks.onMenu?.(), play: () => hooks.play!(), continue: () => hooks.continue?.() ?? null, menu: () => (hooks.menu as () => { id: string; label: string; run(): void }[] | undefined)?.() ?? [], aside: () => hooks.aside?.() ?? [], credits: () => hooks.credits?.() ?? [],
   options: () => (hooks.options as (() => TBJOption[]) | undefined)?.() ?? [],
   pause: { can: () => hooks.pause?.can?.() ?? false, stop: () => hooks.pause?.stop?.(), go: () => hooks.pause?.go?.(), get restart() { return hooks.pause?.restart; }, extra: () => (hooks.pause?.extra as () => { label: string; run(): void }[])(), quit: () => hooks.pause!.quit() },
@@ -121,7 +121,7 @@ const shell: TBJShellInstance<never> = TBJShell.create<never>({
     { title: 'Stuck, or need a break?', text: 'These buttons put you back on the road, change the camera and pause. This is a game: on real roads, keep to the speed limit.', target: '#tools' },
   ],
 });
-let tooSlow = false;
+let tooSlow = false, slowChip = false;
 
 async function boot() {
   await RAPIER.init();
@@ -129,9 +129,12 @@ async function boot() {
   // The splash, menus, settings, news and pause menu come from the shell every TheBooleanJulian game shares: docs/shell.md.
   const best = () => shell.settings.quality === 'auto' ? recommended() : shell.settings.quality; settings.quality = best();
   shell.progress(0.25); const net = await loadNetwork('/roads/network.bin'); shell.progress(0.5); const island = await Island.load(net), city = new Buildings(island.ground); shell.progress(0.7);
-  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser. If you choose a name for the leaderboards or to drive online, the server keeps that name and your best time on each race, and while you drive online other players see your name, vehicle, position and anything you write in the chat, which is not saved. Speed camera places come from the map data and may be out of date. Leaderboards has a button that deletes it all.')];
+  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [report(), para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/straits-run/tree/dev/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser. If you choose a name for the leaderboards or to drive online, the server keeps that name and your best time on each race, and while you drive online other players see your name, vehicle, position and anything you write in the chat, which is not saved. Speed camera places come from the map data and may be out of date. Leaderboards has a button that deletes it all.')];
+  /** What to send when something looks wrong on a device: its graphics chip, screen and how the game is coping. Nothing leaves the page unless the player copies it. */
+  const report = () => { const b = document.createElement('button'); b.className = 'tbj-button tbj-small'; b.textContent = 'Copy a report about this device'; b.onclick = () => { const mid = [...frames].sort((a, c) => a - c)[frames.length >> 1] ?? 0, text = [`Straits Run ${__BUILD__.release} (${__BUILD__.commit})`, navigator.userAgent, `Graphics: ${chip}`, `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}, drawn ${canvas.width}x${canvas.height}`, `Quality: ${settings.quality}, given up ${pace.level}/${pace.load}, land ${landIs}`, `Frame: ${mid.toFixed(1)} ms, script ${script.toFixed(1)} ms, ${counts.calls} calls, ${counts.triangles} triangles`, `Processor cores: ${navigator.hardwareConcurrency}`].join('\n'); void navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied. Paste it to whoever is helping you'; }, () => { b.replaceWith(Object.assign(document.createElement('pre'), { textContent: text })); }); }; return b; };
   const canvas = $<HTMLCanvasElement>('view'); RICH.on = QUALITY[settings.quality].rich; if (RICH.on) softFog(); // before any material is made
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY[settings.quality].antialias, powerPreference: matchMedia('(pointer: coarse)').matches ? 'default' : 'high-performance' });
+  /** The graphics chip's name, and whether there is none and the processor is drawing everything. */ const chip = (() => { const g = renderer.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER)); })(), bySoftware = /swiftshader|llvmpipe|software|basic render/i.test(chip); let landIs = '';
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene(), sky = new Sky(scene, renderer), { sun, fog } = sky; sun.shadow.camera.far = 420; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.06; let finish: Finish | null = null; const pace = new Pace(), lens = new Lens(), rainfall = new Rainfall(), splash = new Splash(), splashed = new Set<number>(), spray = new Spray(), lightning = new Lightning(); scene.add(rainfall.mesh, spray.points, splash.points);
@@ -242,19 +245,21 @@ async function boot() {
   $('result-drive').onclick = () => result.close(); result.addEventListener('close', () => { if (race?.finish != null && !pick.open) leave(); });
   for (const d of [pick, result]) d.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } else if (!result.open && !pick.open) shell.menu(); });
 
+  /** The picture quality chosen, less what this device can't manage. */
+  const look = () => { const q = QUALITY[settings.quality]; return pace.load ? { ...q, draw: Math.round(q.draw * pace.work.draw) } : q; };
   const apply = () => {
-    const q = QUALITY[settings.quality]; renderer.setPixelRatio(Math.min(devicePixelRatio, q.pixelRatio) * pace.now.scale); tooSlow = pace.level > 0; renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
+    const q = look(); renderer.setPixelRatio(sharpness(settings.quality, devicePixelRatio, innerWidth, innerHeight) * pace.now.scale); tooSlow = pace.level + pace.load > 0; slowChip = bySoftware; ground.plain = settings.quality === 'low'; renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
     // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
     if (q.rich && RICH.on && pace.now.finish) finish ??= new Finish(lens); else { finish?.free(); finish = null; }
     const rain = WEATHER[settings.weather]; fog.near = q.draw * 0.3 * (1 - rain.murk); fog.far = q.draw * 0.98 * (1 - rain.murk * 0.85); fleet.close = q.close; input.sensitivity = settings.steer; resize();
     const rush = RUSH[settings.time]; const busy = TRAFFIC[settings.traffic]; traffic.pace = rush.pace * busy.pace; traffic.space = busy.space; traffic.tide(rush.tide); traffic.wet = town.wet = Math.max(rain.wet, rain.snow); /* the car's own is set as it goes in and out of tunnels */ town.pace = rush.pace;
-    traffic.target = Math.min(MOST_CARS, Math.round((race ? Math.min(rush.cars, 60) * 0.7 * Math.min(busy.times, 1.7) : Math.max(busy.least, rush.cars * busy.times)) * (settings.quality === 'low' ? 0.6 : 1))); crowdedness = traffic.target; share(); traffic.populate(player(), paused); if (island.squares.size) town.populate(player(), paused); parked.most = settings.quality === 'low' ? 50 : settings.quality === 'medium' ? 100 : 150; parked.reach = settings.quality === 'low' ? 130 : 210; parked.populate(player());
+    traffic.target = Math.min(MOST_CARS, Math.round((race ? Math.min(rush.cars, 60) * 0.7 * Math.min(busy.times, 1.7) : Math.max(busy.least, rush.cars * busy.times)) * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy)); crowdedness = traffic.target; share(); traffic.populate(player(), paused); if (island.squares.size) town.populate(player(), paused); parked.most = pace.load ? 25 : settings.quality === 'low' ? 50 : settings.quality === 'medium' ? 100 : 150; parked.reach = settings.quality === 'low' ? 130 : 210; parked.populate(player());
   };
   /** Streets get their traffic when the player is on them, and the expressways then need less; the other way round on an expressway. */
-  let crowdedness = 0; const share = () => { const st = here?.strip.street ?? (inDepot() ? 1 : null), busy = TRAFFIC[settings.traffic], rush = RUSH[settings.time]; town.target = Math.round(Math.min(MOST_TOWN, (settings.traffic === 'off' ? 0 : 28 + 34 * busy.times) * (0.55 + rush.cars / 200)) * (st ? 1 : 0.4) * (race ? 0.4 : 1) * (settings.quality === 'low' ? 0.6 : 1)); traffic.target = st && !race ? Math.round(crowdedness * 0.6) : crowdedness; };
+  let crowdedness = 0; const share = () => { const st = here?.strip.street ?? (inDepot() ? 1 : null), busy = TRAFFIC[settings.traffic], rush = RUSH[settings.time]; town.target = Math.round(Math.min(MOST_TOWN, (settings.traffic === 'off' ? 0 : 28 + 34 * busy.times) * (0.55 + rush.cars / 200)) * (st ? 1 : 0.4) * (race ? 0.4 : 1) * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy); traffic.target = st && !race ? Math.round(crowdedness * 0.6) : crowdedness; };
   const light = { now: 1 }, setTime = (t: Time) => { const w = WEATHER[settings.weather]; sky.set(t, w); LIGHT.wet.value = w.wet; SNOW.value = w.snow; const n = Math.max(sky.look.night, w.rain >= 0.5 || w.snow ? 0.3 * w.gloom : 0); /* lights go on in heavy rain and in snow */ scenery.night(n); menuTrees.night(n); cruise.traffic.night = n > 0.5; signs.night(n); model.night(n); fleet.night(n); erp.time(CLOCK[t]); traffic.night = town.night = n > 0.5; };
-  const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
+  const resize = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(sharpness(settings.quality, devicePixelRatio, w, h) * pace.now.scale); renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
   addEventListener('resize', resize);
   const touch = (on: boolean) => document.documentElement.classList.toggle('touch', on);
   touch(matchMedia('(pointer: coarse)').matches); addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touch(true); }); addEventListener('keydown', () => touch(false));
@@ -278,7 +283,8 @@ async function boot() {
     { type: 'choice', label: 'Time of day', value: settings.time, choices: [['morning', 'Morning peak'], ['day', 'Daytime'], ['sunset', 'Evening peak'], ['night', 'Night']], set: v => pickTime(v as Time) },
     { type: 'choice', label: 'Traffic', value: settings.traffic, choices: BUSY, set: v => pickBusy(v as Busy), note: 'High and Max need a fast computer or phone.' },
     { type: 'choice', label: 'Weather', value: settings.weather, choices: SKIES, set: v => pickSky(v as Weather), note: 'Rain makes the road slippery, and puddles more so the faster you hit them. Snow is the most slippery of all.' },
-    { type: 'switch', label: 'Full screen', value: settings.full && canFull, disabled: !canFull, set: on => { settings.full = on; saveSettings(settings); if (on) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } }, note: canFull ? undefined : "This browser can't go full screen from a page. On an iPhone, tap Share, then Add to Home Screen, and start the game from there." },
+    { type: 'switch', label: 'Full screen', value: settings.full && canFull, disabled: !canFull, set: on => { settings.full = on; settings.fullSet = true; saveSettings(settings); if (on) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } }, note: canFull ? undefined : "This browser can't go full screen from a page. On an iPhone, tap Share, then Add to Home Screen, and start the game from there." },
+    { type: 'choice', label: 'Frame rate', value: settings.rate, choices: [['auto', 'Automatic'], ['60', '60'], ['30', '30']], set: v => { settings.rate = v as Rate; saveSettings(settings); }, note: '30 uses much less battery. Automatic goes down to 30 when the battery is low.' },
     { type: 'switch', label: 'Rear-view mirror', value: settings.mirror, set: on => { settings.mirror = on; saveSettings(settings); } },
     { type: 'switch', label: 'Show spots to check', value: settings.checks, set: on => { settings.checks = on; saveSettings(settings); useChecks(); } },
     { type: 'switch', label: 'Steer by tilting the phone', value: settings.tilt, disabled: !page.classList.contains('touch'), set: on => { settings.tilt = on; saveSettings(settings); void useTilt(); }, note: !page.classList.contains('touch') ? 'For phones and tablets.' : tiltRefused ? "This browser won't share how the phone is tilted, so the thumb pad stays on. On an iPhone, reload the page, switch this on again and tap Allow." : 'Turn the phone like a steering wheel.' },
@@ -293,7 +299,7 @@ async function boot() {
   const cruise = new Cruise(), menuWorld = new RoadWorld(cruise.net, cruise.world), menuTrees = new Scenery(cruise.net), menuGround = new Ground(cruise.net.strips); scene.add(menuWorld.group, menuTrees.group, menuGround.mesh);
   const realRoad = [streets.group, furniture.group, city.group, world.group, scenery.group, signs.group, erp.group, ground.mesh, skids.mesh, smoke.points, sparks.lines, posts.group], menuRoad = [menuWorld.group, menuTrees.group, menuGround.mesh], stand = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), cruise.yaw);
   if (!params.has('road')) spawn = await inTown(settings.start);
-  { const f = frameAt(spawn.strip, spawn.s); await island.arrive(f.x, f.z, 700); shell.progress(0.85); } putAt(spawn); apply(); setTime(settings.time);
+  { const f = frameAt(spawn.strip, spawn.s); await island.arrive(f.x, f.z, 700); shell.progress(0.85); } putAt(spawn); apply(); setTime(settings.time); landIs = ground.check(renderer);
   /** Puts the car down on its wheels before the menu shows it, as physics stands still there, and fills in the scenery around it. */
   const settle = () => { for (let i = 0; i < 180; i++) { car.update(STEP, { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true }); physics.step(); } read(); old.p.copy(now.p); old.q.copy(now.q); hit = 0; const q = QUALITY[settings.quality]; scenery.update(now.p.x, now.p.z, q.draw, q.scenery, 400); city.update(now.p.x, now.p.z, q.draw, 400); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 400); }; settle();
   let under: Hit[] = [], ticks = 0;
@@ -328,13 +334,14 @@ async function boot() {
   const photo = new Photo(() => { if (playing) { paused = false; canvas.focus(); } }); $('photo-open').onclick = () => input.press.photo();
   const boards = new Boards(() => { if (!playing && !result.open) shell.menu(); }); $('result-board').onclick = () => boards.open(race?.course.id);
 
+  /** Saving the battery: the browser says how full it is, where it can. */ const beat = new Beat(); let cell: { level: number; charging: boolean } | null = null; void (navigator as { getBattery?: () => Promise<{ level: number; charging: boolean }> }).getBattery?.().then(b => { cell = b; }, () => {}); const lowBattery = () => !!cell && !cell.charging && cell.level <= 0.25;
   let script = 0, counts = { calls: 0, triangles: 0 };
   const frame = (t: number) => {
-    requestAnimationFrame(frame);
+    requestAnimationFrame(frame); { const idle = paused && playing && !photo.on && !online, menu = !playing && !garage.isOpen, fps = rateOf(settings.rate, { phone: page.classList.contains('touch'), low: lowBattery(), idle, menu }); if (!beat.due(t, fps)) return; pace.held = fps ? 1000 / fps : 0; }
     const dt = Math.min(0.1, Math.max(0, (t - before) / 1000)); if (t - before > 0) { frames.push(t - before); if (frames.length > 240) frames.shift(); } before = t;
     // A picture that can't keep up gives up sharpness first, then the finishing passes (core/pace.ts).
     if (!paused && playing && !document.hidden && frames.length && pace.step(frames[frames.length - 1])) apply();
-    const q = QUALITY[settings.quality], began = performance.now(); let work = 0; renderer.info.autoReset = false;
+    const q = look(), began = performance.now(); let work = 0; renderer.info.autoReset = false;
     if (!paused) {
       input.update(dt); acc += dt;
       const v = car.body.linvel(); island.update(now.p.x, now.p.z, Math.max(STREETS + 300, q.draw + 200)); world.update(now.p.x, now.p.z, v.x, v.z, q.draw, 3); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 1);
@@ -423,7 +430,7 @@ async function boot() {
     }
     hit = 0;
     // The rear-view mirror: drawn first, then shown in its frame at the top of the screen, or on the glass inside the car from the driver's seat.
-    const inside = chase.view === 'driver', mirrorOn = settings.mirror && playing; document.documentElement.classList.toggle('mirror-on', mirrorOn);
+    const inside = chase.view === 'driver', mirrorOn = settings.mirror && playing && pace.work.mirror; document.documentElement.classList.toggle('mirror-on', mirrorOn);
     if (mirrorOn) { mirror.aim(model.group, seatEye.y + 0.27, body ? car.spec.body.length / 2 + 0.1 : 0.7); mirror.draw(renderer, scene); }
     /* From outside the car, the door mirrors only show a picture on High while it runs smoothly; from the driver's seat they always do. */ if (mirrorOn && !body && (inside || (pace.level === 0 && QUALITY[settings.quality].rich && chase.view !== 'bonnet'))) doors.draw(renderer, scene, model.group, model.mirrors, inside ? 1 : 3); else doors.rest(model.mirrors);
     if (!!glass.map !== mirrorOn) { glass.map = mirrorOn ? mirror.texture : null; glass.color.setHex(mirrorOn ? 0xffffff : 0x5a6670); glass.needsUpdate = true; }
@@ -454,7 +461,7 @@ async function boot() {
     }
   };
   requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { game: { solids, signs, town, parked, island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, peers, crowd, garage, sparks, takeRide, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { pace, solids, signs, town, parked, island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, peers, crowd, garage, sparks, takeRide, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
@@ -468,7 +475,7 @@ async function boot() {
   hooks.onMenu = () => { playing = false; paused = true; $('play').hidden = true; input.clear(); goOffline(); };
   hooks.pause = { can: () => playing, stop: () => { paused = true; input.clear(); }, go: () => { if (!playing) return; goFull(); paused = false; canvas.focus(); }, quit: () => { leave(); traffic.clear(now.p.x, now.p.z, 30); town.clear(now.p.x, now.p.z, 30); if (shell.bare) location.href = '/'; else shell.menu(); },
     get restart() { return race && !race.versus ? () => { if (race) enter(race.course); } : undefined; },
-    extra: () => [online ? { label: 'Leave online', run: goOffline } : { label: 'Drive online', run: () => { paused = true; void goOnline().then(() => { paused = false; canvas.focus(); }); } }, ...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Versus', run: () => { paused = true; void goVersus().then(() => { paused = false; }); } }, { label: 'Go to the garage', run: () => { paused = true; void inTown('garage').then(at => { putAt(at); traffic.clear(now.p.x, now.p.z, 60); town.clear(now.p.x, now.p.z, 60); paused = !playing; canvas.focus(); }); } }]), { label: 'Repair the car', run: repair }] };
+    extra: () => [...(race ? [{ label: 'Leave race', run: leave }] : [{ label: 'Race', run: choose }, { label: 'Versus', run: () => { paused = true; void goVersus().then(() => { paused = false; }); } }, { label: 'Garage', run: () => { paused = true; void inTown('garage').then(at => { putAt(at); traffic.clear(now.p.x, now.p.z, 60); town.clear(now.p.x, now.p.z, 60); paused = !playing; canvas.focus(); }); } }]), { label: 'Repair', run: repair }, { label: 'Photo', run: () => input.press.photo() }, online ? { label: 'Leave online', run: goOffline } : { label: 'Drive online', run: () => { paused = true; void goOnline().then(() => { paused = false; canvas.focus(); }); } }] };
   const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
   place.onchange = () => { settings.start = place.value; saveSettings(settings); const id = place.value; void inTown(id).then(at => { if (settings.start !== id || playing) return; spawn = at; putAt(at); settle(); traffic.populate(player(), true); driven = false; }); };
   hooks.aside = () => [setup, para('For entertainment purposes only. Drive with care on real roads.'), para(...map0())];

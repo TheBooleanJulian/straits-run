@@ -1,4 +1,11 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.29.0", "type": "release", "version": "0.29.0", "date": "2026-12-25", "title": { "en": "Better on every phone" }, "changes": [
+    { "kind": "fixed", "text": { "en": "Nothing on the screen overlaps any more, from the smallest phones to tablets." } },
+    { "kind": "fixed", "text": { "en": "Slow devices are helped within seconds: the game softens the picture first, then draws less far with fewer vehicles." } },
+    { "kind": "fixed", "text": { "en": "Grass that some phones drew black. The game now checks the ground when it starts and swaps in a simpler one if it has to." } },
+    { "kind": "improved", "text": { "en": "Phones use less battery, and Settings has a 30 frames a second choice that uses less still." } },
+    { "kind": "improved", "text": { "en": "Full screen is on from the start, and the pause menu is short and tidy." } }
+  ] },
   { "id": "0.28.0", "type": "release", "version": "0.28.0", "date": "2026-12-25", "title": { "en": "Snow, puddles and parked cars" }, "changes": [
     { "kind": "new", "text": { "en": "It can snow in Singapore. Pick Snow under Weather: it lies on trees, roads, pavements, roofs and cars, and it is the most slippery weather of all." } },
     { "kind": "new", "text": { "en": "Puddles are real. Hit one fast and the car throws up water, slows and loses grip, and one side in deep water pulls you that way." } },
