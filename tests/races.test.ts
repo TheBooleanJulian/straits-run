@@ -6,7 +6,7 @@ import { between } from '../src/ui/racing.ts';
 import { spotAt } from '../src/roads/route.ts';
 import { frameAt } from '../src/roads/strip.ts';
 import { Traffic } from '../src/traffic/traffic.ts';
-import { rideOf, RIDES, specOf } from '../src/vehicle/garage.ts';
+import { LEGACY, rideName, rideOf, RIDES, specOf } from '../src/vehicle/garage.ts';
 import { sprint, topSpeed } from '../src/vehicle/ratings.ts';
 import { TUNER } from '../src/vehicle/spec.ts';
 import { net } from './helpers.ts';
@@ -25,3 +25,4 @@ test('the starter car is an ordinary saloon: slower than any race or sports car'
 test('rivals suit the vehicle: close to a race car’s pace against one, and far slower against a bus', () => {
   const pace = (id: string) => paceFor(topSpeed(specOf(rideOf(id)))); assert.ok(pace('race-farah') > 0.95 && pace('') < 1 && pace('') > 0.8, `${pace('race-farah')} ${pace('')}`); const bus = RIDES.find(r => r.group === 'bus')!; assert.ok(pace(bus.id) < 0.5); const t = new Traffic(net.index, null), race = new Race(net, COURSES[0], t, null, 0.5); assert.ok(race.rivals.every(r => r.racer.top < 30)); t.retire();
 });
+test('times from the old starter car are named apart, and nobody can pick it', () => { assert.equal(rideName(LEGACY), 'Doyoda Aldis (legacy)'); assert.equal(rideName('aldis-own'), 'Doyoda Aldis'); assert.ok(!RIDES.some(r => r.id === LEGACY)); });

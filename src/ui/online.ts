@@ -2,7 +2,7 @@ import { CLASSES, NAME_MAX, type Entry } from '../../shared/online.ts';
 import { clockText } from '../game/race.ts';
 import { COURSES } from '../game/routes.ts';
 import { board, forgetMe, myName, setName } from '../online/player.ts';
-import { rideOf } from '../vehicle/garage.ts';
+import { rideName } from '../vehicle/garage.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T, why = (e: unknown) => e instanceof Error && !(e instanceof TypeError) && e.name !== 'TimeoutError' ? e.message : 'The server could not be reached. Try again in a moment.';
 
@@ -25,7 +25,7 @@ export class Boards {
   private async load() {
     const mine = ++this.asked, note = $('boards-note'), list = $('boards-list'), name = myName(); $('boards-forget').hidden = !name; $('boards-name').textContent = name ? 'Change my name' : 'Choose a name'; note.textContent = 'Loading…';
     try {
-      const b = await board(this.pick.value, this.kind.value); if (mine !== this.asked) return; const row = (e: Entry) => { const li = document.createElement('li'); if (e.you) li.className = 'you'; const cell = (tag: string, text: string) => Object.assign(document.createElement(tag), { textContent: text }); li.append(cell('b', String(e.place)), cell('span', e.name), cell('i', rideOf(e.ride).name), cell('small', clockText(e.ms / 1000))); return li; };
+      const b = await board(this.pick.value, this.kind.value); if (mine !== this.asked) return; const row = (e: Entry) => { const li = document.createElement('li'); if (e.you) li.className = 'you'; const cell = (tag: string, text: string) => Object.assign(document.createElement(tag), { textContent: text }); li.append(cell('b', String(e.place)), cell('span', e.name), cell('i', rideName(e.ride)), cell('small', clockText(e.ms / 1000))); return li; };
       list.replaceChildren(...b.top.map(row), ...(b.you && !b.top.some(e => e.you) ? [row(b.you)] : [])); note.textContent = !b.total ? 'No times yet. Yours could be the first.' : name ? (b.you ? '' : 'You have no time on this race yet.') : 'Choose a name to post your times.';
     } catch (e) { if (mine === this.asked) { list.replaceChildren(); note.textContent = why(e); } }
   }
