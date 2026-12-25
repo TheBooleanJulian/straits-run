@@ -1,6 +1,7 @@
 import { busShape } from './buses.ts';
 import { FITTED, loadOf } from './loads.ts';
 import { riderShape } from './riders.ts';
+import { seatedShape } from './pmds.ts';
 import { eased, egg, lens, tube, turned, tyre, at as stationAt } from './round.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -91,6 +92,7 @@ export interface BusBody {
 export interface RiderBody {
   type: 'rider'; style: 'naked' | 'sport' | 'scooter' | 'moped' | 'adventure' | 'bicycle' | 'pmd';
   L: number; W: number; H: number; wb: number; r: number; seat: number; box?: number;
+  /** A personal mobility device ridden sitting down (see pmds.ts). */ seated?: 'mobility' | 'saddle';
 }
 /** A semi-trailer for a prime mover, drawn and moved on its own so it can bend. kingpin: from its front to the coupling; axles: from its
  * front. box: the container it carries, in feet. */
@@ -213,9 +215,11 @@ export function panel(p: Panel, end: -1 | 1, faceAt: (x: number, y: number) => n
 }
 /** Lamps and paint take their colour from the material, so drop any vertex colours they were built with. */
 function stripColour(g: G, strip: boolean): G { if (strip && g.attributes.color) g.deleteAttribute('color'); return g; }
+/** Where one piece is part of a cyclist's leg, the others are marked as not. */
+function legs(parts: { g: G; c: Tone }[]) { if (parts.some(p => p.g.attributes.limb)) for (const p of parts) if (!p.g.attributes.limb && p.c !== 'paint' && p.c !== 'head' && p.c !== 'tail') p.g.setAttribute('limb', new THREE.BufferAttribute(new Float32Array(p.g.attributes.position.count * 4), 4)); }
 export function sort(parts: { g: G; c: Tone }[], plates: G[] = []): Shape {
   const pick = (want: (c: Tone) => boolean, colour: boolean) => merge(parts.filter(p => want(p.c)).map(p => colour && !p.g.attributes.color ? bare(p.g, TONES[p.c as keyof typeof TONES]) : stripColour(bare(p.g), !colour)));
-  const out: Shape = { paint: pick(c => c === 'paint', false), trim: (parts.filter(p => p.c !== 'paint' && p.c !== 'head' && p.c !== 'tail' && !p.g.attributes.hub).forEach(p => { p.g = onHub(bare(p.g), 0, 0); }), pick(c => c !== 'paint' && c !== 'head' && c !== 'tail', true)), tail: pick(c => c === 'tail', false), head: pick(c => c === 'head', false) };
+  const out: Shape = { paint: pick(c => c === 'paint', false), trim: (parts.filter(p => p.c !== 'paint' && p.c !== 'head' && p.c !== 'tail' && !p.g.attributes.hub).forEach(p => { p.g = onHub(bare(p.g), 0, 0); }), legs(parts), pick(c => c !== 'paint' && c !== 'head' && c !== 'tail', true)), tail: pick(c => c === 'tail', false), head: pick(c => c === 'head', false) };
   if (plates.length) out.plate = mergeGeometries(plates); return out;
 }
 
@@ -460,6 +464,6 @@ export function finer(g: G, most: number): G {
 }
 /** fine: the close-up version, drawn for the few vehicles nearest the camera. Heavy vehicles are cut finer, as their panels are large and flat. */
 export function build(b: Body, fine = false): Shape {
-  if (b.type === 'car') return carShape(b, fine); if (b.type === 'rider') return riderShape(b, fine); const s = b.type === 'lorry' ? lorryShape(b, fine) : busShape(b, fine), most = fine ? 1.0 : 2.2;
+  if (b.type === 'car') return carShape(b, fine); if (b.type === 'rider') return b.seated ? seatedShape(b, fine) : riderShape(b, fine); const s = b.type === 'lorry' ? lorryShape(b, fine) : busShape(b, fine), most = fine ? 1.0 : 2.2;
   s.paint = finer(s.paint, most); s.trim = finer(s.trim, most); for (const k of ['sign', 'ad'] as const) if (s[k]) s[k] = finer(s[k]!, 0.8); return s;
 }

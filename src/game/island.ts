@@ -4,6 +4,7 @@ import { raise, StripIndex, type Strip } from '../roads/strip.ts';
 import { ACROSS, COVER, LAND, SQUARE, type Street, type Tile, unpacking, unpackTerrain, unpackTile } from './mapfile.ts';
 import type { Network } from './network.ts';
 import { streetStrip } from './streets.ts';
+import { Boxes } from './junctions.ts';
 
 export interface Square { key: string; x: number; z: number; tile: Tile; strips: Strip[] }
 export interface Far { x: number; z: number; step: number; w: number; h: number; data: Uint8Array<ArrayBuffer> }
@@ -17,7 +18,7 @@ export class Island {
   /** Goes up whenever a square arrives or leaves. */
   version = 0; private names: Set<string>; private asked = new Map<string, Promise<void>>(); private jobs: { key: string; run: Generator<void> }[] = []; private failed = new Map<string, number>(); private land: Land;
   readonly far: Far; readonly streets: Street[];
-  private constructor(net: Network, land: Land, names: string[], far: Far, streets: Street[]) { this.land = land; this.names = new Set(names); this.far = far; this.streets = streets; this.all = new StripIndex(net.strips); net.all = this.all; for (const st of net.strips) raise(st, land); }
+  private constructor(net: Network, land: Land, names: string[], far: Far, streets: Street[]) { this.land = land; this.names = new Set(names); this.far = far; this.streets = streets; this.all = new StripIndex(net.strips); this.all.boxes = new Boxes(); net.all = this.all; for (const st of net.strips) raise(st, land); }
   static async load(net: Network, base = '/map/'): Promise<Island> {
     const [index, land, cover, wide] = await Promise.all([fetch(`${base}index.json`).then(r => { if (!r.ok) throw new Error(`The map did not load (${r.status})`); return r.json() as Promise<{ tiles: string[]; cover: Omit<Far, 'data'> }>; }), bytes(`${base}terrain.bin`), bytes(`${base}cover.bin`), bytes(`${base}overview.bin`)]);
     return new Island(net, landOf(unpackTerrain(land)), index.tiles, { ...index.cover, data: cover as Uint8Array<ArrayBuffer> }, unpackTile(wide).streets);
@@ -32,7 +33,7 @@ export class Island {
   private *unpack(key: string, b: Uint8Array): Generator<void> {
     const tile = yield* unpacking(b), [a, c] = key.split('_').map(Number), strips: Strip[] = []; yield;
     for (const [i, s] of tile.streets.entries()) { const st = streetStrip(s, this.land); strips.push(st); this.all.add(st); if (i % 12 === 11) yield; }
-    const sq: Square = { key, x: a * SQUARE, z: c * SQUARE, tile, strips }; for (const l of this.listeners) { l.add(sq); yield; } this.squares.set(key, sq); this.version++;
+    for (const b of tile.boxes ?? []) this.all.boxes!.add(b); const sq: Square = { key, x: a * SQUARE, z: c * SQUARE, tile, strips }; for (const l of this.listeners) { l.add(sq); yield; } this.squares.set(key, sq); this.version++;
   }
   /** Squares are on their way. */
   get busy() { return this.jobs.length > 0 || this.asked.size > this.squares.size; }
@@ -40,7 +41,7 @@ export class Island {
   update(x: number, z: number, reach: number, ms = 3) {
     const now = performance.now(); for (const k of this.near(x, z, reach)) if (!this.squares.has(k) && !this.asked.has(k) && now - (this.failed.get(k) ?? -1e9) > 5000) void this.ask(k);
     while (this.jobs.length && performance.now() - now < ms) if (this.jobs[0].run.next().done) this.jobs.shift();
-    for (const [k, s] of this.squares) if (Math.hypot(Math.max(0, s.x - x, x - s.x - SQUARE), Math.max(0, s.z - z, z - s.z - SQUARE)) > reach + 900) { this.squares.delete(k); this.asked.delete(k); this.version++; for (const st of s.strips) this.all.remove(st); for (const l of this.listeners) l.drop(s); }
+    for (const [k, s] of this.squares) if (Math.hypot(Math.max(0, s.x - x, x - s.x - SQUARE), Math.max(0, s.z - z, z - s.z - SQUARE)) > reach + 900) { this.squares.delete(k); this.asked.delete(k); this.version++; for (const st of s.strips) this.all.remove(st); for (const b of s.tile.boxes ?? []) this.all.boxes!.remove(b); for (const l of this.listeners) l.drop(s); }
   }
   /** Loads what is round a spot straight away, for the start and for jumps across the map. */
   async arrive(x: number, z: number, room: number): Promise<void> {

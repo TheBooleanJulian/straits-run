@@ -2,35 +2,37 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { KIND, type Building } from './cityfile.ts';
 import { FLAG } from './netfile.ts';
-import { LAND } from './mapfile.ts';
+import { LAND, type Box } from './mapfile.ts';
 import type { Island, Listener, Square } from './island.ts';
 import { solids } from '../roads/collision.ts';
 import { GRASS } from '../roads/land.ts';
 import { concreteMaterial } from '../roads/material.ts';
 import { BLOCKS, buildStreets, cut, type Run, type StreetMesh } from '../roads/street-chunk.ts';
-import { streetMaterial } from '../roads/street-material.ts';
+import { railMaterial, streetMaterial } from '../roads/street-material.ts';
 
 const CELL = BLOCKS, SOLID = 200, PATCH = 64, FINE = 8;
 /** How far a car settles into water, in metres: up to its doors. */
 const WADE = 0.9;
-interface Cell { runs: Run[]; x: number; z: number; live: { group: THREE.Group; data: StreetMesh; body: RAPIER.RigidBody | null } | null }
+interface Cell { runs: Run[]; boxes: Box[]; x: number; z: number; live: { group: THREE.Group; data: StreetMesh; body: RAPIER.RigidBody | null } | null }
 
 /** Draws the streets near the car and makes them, and the open ground round it, solid. */
 export class StreetWorld implements Listener {
   readonly group = new THREE.Group(); private cells = new Map<string, Cell>(); private patches = new Map<string, RAPIER.RigidBody>();
-  private mats = { road: streetMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }) }; private island: Island; private physics: RAPIER.World;
+  private mats = { road: streetMaterial(), patch: streetMaterial(true), rail: railMaterial(), solid: concreteMaterial(), glow: new THREE.MeshBasicMaterial({ color: 0xfff1d0, fog: false }) }; private island: Island; private physics: RAPIER.World;
   /** Buildings near a spot, whose walls stop a car. */
   walls: { round(x: number, z: number): Building[] } | null = null;
   constructor(island: Island, physics: RAPIER.World) { this.island = island; this.physics = physics; }
   get count() { let n = 0; for (const c of this.cells.values()) if (c.live) n++; return n; }
-  add(s: Square) { cut(s.strips, (key, r) => { let c = this.cells.get(key); if (!c) { const [a, b] = key.split(',').map(Number); this.cells.set(key, (c = { runs: [], x: (a + 0.5) * CELL, z: (b + 0.5) * CELL, live: null })); } c.runs.push(r); if (c.live) this.scrap(c); }); }
-  drop(s: Square) { const gone = new Set(s.strips), keys = new Set<string>(); cut(s.strips, key => keys.add(key)); for (const key of keys) { const c = this.cells.get(key); if (!c) continue; this.scrap(c); c.runs = c.runs.filter(r => !gone.has(r.strip)); if (!c.runs.length) this.cells.delete(key); } }
+  private cell(key: string) { let c = this.cells.get(key); if (!c) { const [a, b] = key.split(',').map(Number); this.cells.set(key, (c = { runs: [], boxes: [], x: (a + 0.5) * CELL, z: (b + 0.5) * CELL, live: null })); } if (c.live) this.scrap(c); return c; }
+  add(s: Square) { cut(s.strips, (key, r) => this.cell(key).runs.push(r)); for (const b of s.tile.boxes ?? []) this.cell(`${Math.floor(b.x / CELL)},${Math.floor(b.z / CELL)}`).boxes.push(b); }
+  drop(s: Square) { const gone = new Set(s.strips), old = new Set(s.tile.boxes), keys = new Set<string>(); for (const b of old) keys.add(`${Math.floor(b.x / CELL)},${Math.floor(b.z / CELL)}`); cut(s.strips, key => keys.add(key)); for (const key of keys) { const c = this.cells.get(key); if (!c) continue; this.scrap(c); c.runs = c.runs.filter(r => !gone.has(r.strip)); c.boxes = c.boxes.filter(b => !old.has(b)); if (!c.runs.length && !c.boxes.length) this.cells.delete(key); } }
   private scrap(c: Cell) { if (!c.live) return; this.group.remove(c.live.group); for (const m of c.live.group.children) (m as THREE.Mesh).geometry.dispose(); if (c.live.body) this.physics.removeRigidBody(c.live.body); c.live = null; }
   private build(c: Cell) {
-    const data = buildStreets(c.runs, this.island.all, c.x, c.z), group = new THREE.Group(); group.position.set(c.x, 0, c.z);
+    const data = buildStreets(c.runs, this.island.all, c.x, c.z, c.boxes), group = new THREE.Group(); group.position.set(c.x, 0, c.z);
     const add = (mat: THREE.Material, idx: number[], attrs: Record<string, [number[], number]>, shadow: boolean) => { if (!idx.length) return; const g = new THREE.BufferGeometry(); for (const [k, [v, n]] of Object.entries(attrs)) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); g.setIndex(idx); const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.castShadow = shadow; o.matrixAutoUpdate = false; group.add(o); };
     const r = data.road, s = data.solid, l = data.glow, grey = (t: number[]) => t.flatMap(v => [v * 0.98, v * 0.97, v * 0.93]);
     add(this.mats.road, r.idx, { position: [r.pos, 3], normal: [r.nor, 3], uv: [r.uv, 2], lane: [r.lane, 4], join: [r.join, 4], open: [r.open, 1] }, false); add(this.mats.solid, s.idx, { position: [s.pos, 3], normal: [s.nor, 3], color: [grey(s.tone), 3] }, true); add(this.mats.glow, l.idx, { position: [l.pos, 3], normal: [l.nor, 3], color: [grey(l.tone), 3] }, false);
+    const h = data.patch, f = data.rail; add(this.mats.patch, h.idx, { position: [h.pos, 3], normal: [h.nor, 3], uv: [h.uv, 2], mark: [h.mark, 4] }, false); add(this.mats.rail, f.idx, { position: [f.pos, 3], normal: [f.nor, 3], uv: [f.uv, 2] }, true);
     this.group.add(group); c.live = { group, data, body: null };
   }
   /** Is there a road in a cutting here, with nothing over it? */

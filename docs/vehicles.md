@@ -36,7 +36,7 @@ The liveries are our own. Dents bend the kit along with the body. Ordinary traff
 | Lorries and prime movers | 19 | Yes | No | Yes | Cabs share one plain shape |
 | Buses and coaches | 12 | Yes | No | Yes | Nobody aboard |
 | Motorcycles | 9 | No | No | Yes | No leaning into bends |
-| Bicycles and e-scooter | 4 | No | No | None | Legs don't pedal |
+| Bicycles and mobility devices | 6 | No | No | None | Cyclists' legs turn the pedals (`src/traffic/pedals.ts`) |
 
 Turning wheels work on everything. Medium draws the nearest 6 vehicles in close-up detail, High 12 and Ultra 20; Low draws none.
 
@@ -175,11 +175,13 @@ own horn, voiced by us and not copied from a real one.
 | Folding bike | Bicycle | Pedal or none | 1.45 | 27% | None |
 | Power-assisted bicycle | Bicycle | Pedal or none | 1.65 | 27% | None |
 
-### E-scooter
+### Mobility devices
 
 | Model | Kind | Power | Length (m) | Share | Horn |
 |---|---|---|---|---|---|
-| E-scooter | E-scooter | Pedal or none | 1.12 | 100% | None |
+| Mobility scooter | Seated, four wheels | Pedal or none | 1.36 | 49% | None |
+| Seated e-scooter | Seated, two wheels | Pedal or none | 1.30 | 41% | None |
+| Standing e-scooter | Standing | Pedal or none | 1.12 | 10% | None |
 
 ## Sports cars (0.23.0)
 

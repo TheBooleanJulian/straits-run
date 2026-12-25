@@ -439,7 +439,10 @@ export const DESIGNS: Design[] = [
   { id: 'folding', name: 'Folding bike', group: 'cycle', power: 'none', weight: 0.6, tints: [0xe8e9e8, 0x3f8f3a, 0xd8a020], body: { type: 'rider', style: 'bicycle', L: 1.45, W: 0.56, H: 1.76, wb: 0.98, r: 0.22, seat: 0.95 } },
   { id: 'pab', name: 'Power-assisted bicycle', group: 'cycle', power: 'none', weight: 0.6, tints: [0x1a1c1f, 0x55595e], body: { type: 'rider', style: 'bicycle', L: 1.65, W: 0.6, H: 1.73, wb: 1.05, r: 0.26, seat: 0.92 } },
   // An e-scooter. In Singapore these may only use cycling paths and park connectors, not roads; the game puts them on town roads as asked.
-  { id: 'escooter', name: 'E-scooter', group: 'pmd', power: 'none', weight: 1.0, tints: [0x1a1c1f, 0x55595e, 0xe8e9e8], body: { type: 'rider', style: 'pmd', L: 1.12, W: 0.54, H: 1.77, wb: 0.86, r: 0.11, seat: 0 } },
+  // Most are ridden sitting down: the mobility scooters of older people, and e-scooters with a saddle.
+  { id: 'mobility', name: 'Mobility scooter', group: 'pmd', power: 'none', weight: 1.2, tints: [0xb02a2a, 0x24416e, 0x2f62a8, 0x55595e], body: { type: 'rider', style: 'pmd', seated: 'mobility', L: 1.36, W: 0.62, H: 1.42, wb: 0.86, r: 0.13, seat: 0.62 } },
+  { id: 'seatscooter', name: 'Seated e-scooter', group: 'pmd', power: 'none', weight: 1.0, tints: [0x1a1c1f, 0xe8e9e8, 0xb02a2a, 0x3f8f3a], body: { type: 'rider', style: 'pmd', seated: 'saddle', L: 1.3, W: 0.58, H: 1.55, wb: 0.92, r: 0.17, seat: 0.74 } },
+  { id: 'escooter', name: 'Standing e-scooter', group: 'pmd', power: 'none', weight: 0.25, tints: [0x1a1c1f, 0x55595e, 0xe8e9e8], body: { type: 'rider', style: 'pmd', L: 1.12, W: 0.54, H: 1.77, wb: 0.86, r: 0.11, seat: 0 } },
 ];
 
 /** Semi-trailers for the prime movers: kingpin from the trailer's front, axles from its front. */

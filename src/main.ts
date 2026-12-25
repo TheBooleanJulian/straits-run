@@ -32,7 +32,7 @@ import { describe, find, loadNetwork, wayBack } from './game/network.ts';
 import { Scenery } from './game/scenery.ts';
 import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
 import { sourced } from './game/erp-rates.ts';
-import { ErpGantries } from './game/gantries.ts';
+import { ErpGantries, gantryPosts } from './game/gantries.ts';
 import { Furniture, lightAt } from './game/furniture.ts';
 import { Island } from './game/island.ts';
 import { LAND } from './game/mapfile.ts';
@@ -75,6 +75,7 @@ import { Town } from './traffic/town.ts';
 import { bay as bayFor, covers, DEPOT, Depot, PLOT } from './game/depot.ts';
 import { Lobby } from './online/lobby.ts';
 import { GROUP } from './roads/collision.ts';
+import { Solids } from './game/solids.ts';
 import { Social } from './online/chat.ts';
 import { Photo } from './ui/photo.ts';
 import type { Coat } from '../shared/online.ts';
@@ -134,7 +135,7 @@ async function boot() {
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); physics.timestep = STEP;
   const world = new RoadWorld(net, physics), streets = new StreetWorld(island, physics), furniture = new Furniture(island), scenery = new Scenery(net, island), signs = new Signs(net); scenery.blocked = (x, z) => city.covers(x, z) || covers(PLOT, x, z, 4); streets.walls = city; island.listeners.push(streets, city, furniture, scenery, ground); const cameras = readCameras(await fetch('/map/cameras.json').then(r => r.ok ? r.json() : []).catch(() => []), net.shift), watch = new Watch(cameras), posts = new CameraPosts(cameras, (x, z) => { const h = island.all.at(x, z, 9).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; return h ? h.y : island.squares.size ? island.ground.at(x, z) + GRASS : null; }); scene.add(posts.group); scene.add(streets.group, furniture.group, city.group, world.group, scenery.group, signs.group);
   const tone = getComputedStyle(document.documentElement), depot = new Depot(physics, RAPIER, GROUP.floor, GROUP.wall, tone.getPropertyValue('--cyan').trim() || '#00e5ff', tone.getPropertyValue('--magenta').trim() || '#ff2bd6'); scene.add(depot.group);
-  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group);
+  const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group); /* whatever stands by the road is solid near the car */ const solids = new Solids(RAPIER, physics); solids.set(gantries, gantryPosts(gantries)); for (const o of [scenery, furniture, signs, posts]) o.solids = solids;
   const car = new Car(physics, TUNER), model = new CarModel(TUNER);
   /** What the player drives. body: how it is drawn when it isn't the player's own car; that one has a model of its own. */
   let ride: Ride = rideOf(''), body: Vehicle | null = null;
@@ -357,7 +358,7 @@ async function boot() {
       // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
       if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? dollars(paid.amount) : where ? 'No charge' : 'Not in use', paid.amount ? `Deducted from card${guess}. ${where}` : where ? `${where}, at this hour` : 'This gantry is not charging', t); sound?.beep(paid.amount ? 2 : 1); } }
     } else { island.update(now.p.x, now.p.z, Math.max(STREETS + 300, q.draw + 200), 6); world.update(now.p.x, now.p.z, 0, 0, q.draw, 6); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 2); }
-    furniture.update(paused ? 0 : dt, now.p.x, now.p.z, q.draw);
+    solids.update(now.p.x, now.p.z); furniture.update(paused ? 0 : dt, now.p.x, now.p.z, q.draw);
 
     const k = paused ? 1 : acc / STEP; pos.lerpVectors(old.p, now.p, k); rot.slerpQuaternions(old.q, now.q, k);
     // On the menu the car cruises along its own road instead of standing where the drive will start.
@@ -444,7 +445,7 @@ async function boot() {
     }
   };
   requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { game: { signs, town, island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, peers, crowd, garage, sparks, takeRide, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { solids, signs, town, island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, peers, crowd, garage, sparks, takeRide, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, world, net, renderer, scene, chase, model, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
