@@ -18,6 +18,10 @@ export const RIDES: Ride[] = [
   ...(['pryus', 'aldis', 'konna'] as const).map((id, k): Ride => ({ id: `taxi-${id}`, name: `${design(id).name} taxi`, group: 'taxi', design: design(id), taxi: true, paint: TAXI_COLOURS[k].hex })),
   ...RIVALS.map((r): Ride => ({ id: r.design.id, name: `${r.design.name}, ${r.name}'s race car`, group: 'race', design: r.design, paint: r.paint, top: r.top * 1.15 })),
 ];
+/** Times set in the starter car before 0.30.0, when it had more than twice the power. Only the leaderboards know it: nobody can drive it. */
+export const LEGACY = 'aldis-legacy';
+/** A vehicle's name on the leaderboards. */
+export const rideName = (id: string) => id === LEGACY ? `${TUNER.name} (legacy)` : rideOf(id).name;
 export const rideOf = (id: string) => RIDES.find(r => r.id === id) ?? RIDES[0];
 /** Which leaderboard class a vehicle races in. */
 export const classOf = (r: Ride): Class => r.group === 'race' || r.group === 'sport' ? 'race' : r.group === 'moto' || r.group === 'cycle' || r.group === 'pmd' ? 'two' : r.group === 'lorry' || r.group === 'bus' ? 'heavy' : r.design?.power === 'ev' ? 'electric' : 'car';

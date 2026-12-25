@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.31.1", "type": "release", "version": "0.31.1", "date": "2026-12-25", "title": { "en": "Legacy times" }, "changes": [
+    { "kind": "improved", "text": { "en": "Times set in the old, faster Doyoda Aldis now say Doyoda Aldis (legacy) on the leaderboards." } }
+  ] },
   { "id": "0.31.0", "type": "release", "version": "0.31.0", "date": "2026-12-25", "title": { "en": "One road for everyone" }, "changes": [
     { "kind": "new", "text": { "en": "Players near each other now meet the same traffic, on expressways and streets." } },
     { "kind": "new", "text": { "en": "Players' cars can touch, push and crash. You can still drive through someone who has paused, or whom you mute." } },
