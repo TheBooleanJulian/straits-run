@@ -38,7 +38,7 @@ until the accelerator is let go and pressed again. A knock above about 20 km/h s
 ## Streets and cockpits
 
 `src/traffic/town.ts` is the traffic on ordinary streets. Each vehicle lays its own path: the lane its next turn needs, a curve round the corner, and the light, give-way line or bus stop it may have to stop for. It shares bodies, crashes and drivers' tempers
-with the expressway traffic (`src/traffic/traffic.ts`), but street vehicles don't collide with each other: they keep apart by looking. Buses there show services of the nearest expressway, which is a guess, not that street's real routes. The two kinds of traffic don't mix yet: nobody leaves an expressway onto a street.
+with the expressway traffic (`src/traffic/traffic.ts`), but street vehicles don't collide with each other: they keep apart by looking. Buses there run a service that really uses that street in that direction, and follow its route from street to street. One that comes to the end of its route shows OFF SERVICE and is taken away once it is out of sight. The two kinds of traffic don't mix yet: nobody leaves an expressway onto a street.
 
 Sports cars are in `src/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
 Cabins are in `src/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
@@ -181,6 +181,8 @@ numbers and destinations, bridges and tunnels. It takes four steps:
 | `npm run build:map` (1 min, after `build:network`) | `data/source/singapore.osm.pbf`, `terrain-e103.tif`, `terrain-e104.tif`, `network.bin` | `public/map/`: every street, building, traffic light, bus stop, footbridge and viaduct in 2 km squares, with the coast, water, woods and the lie of the land; and `network.bin` again, its slip roads opened onto the streets |
 
 Run `build:junctions` after every `build:map` as well: it works out where roads open into one another (paved as one area, with a yellow box where the map has traffic lights), the stop lines, the lights beside them and the pedestrian crossings. Running it again changes nothing. `src/game/junctions.ts` holds the measurements.
+
+Run `build:buses` after every `build:map` too: it writes `public/map/buses.json`, the public bus services on each stretch of expressway and each street, from the route relations in the same OpenStreetMap file. Which services run without double-deckers is a list in `tools/build-buses.ts`, taken from [Land Transport Guru](https://landtransportguru.net/fleet-restrictions/), because the map doesn't say. How often each service runs isn't in the data: short-trip and express services are simply made rarer.
 
 Run `build:decks` after every `build:map`: it works out the footbridges again from the same map data, putting each one over or under a road as the map's layer numbers say, and level where it crosses only water.
 
