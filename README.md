@@ -125,10 +125,17 @@ Its files are in `public/shell/` and are copies: change them in `thebooleanjulia
 
 ![Heavy rain on the East Coast Parkway at speed](docs/rain.jpg)
 
-**Weather** goes from clear through drizzle, light, moderate and heavy rain to a thunderstorm (`src/core/weather.ts`). It changes the sky, the view,
+**Weather** is clear, light rain, a thunderstorm or, just for fun, snow (`src/core/weather.ts`). It changes the sky, the view,
 the grip, everyone's speed, the wipers (`src/vehicle/wipers.ts`), the drops on the camera (`src/core/drops.ts`) and the spray (`src/core/rain.ts`).
 Lightning does not flash when Reduce motion is on. **Traffic** runs from off to max (`TRAFFIC` in `src/core/quality.ts`); max keeps up to 420 vehicles
 around you. When frames take too long, the picture gives up sharpness first and finishing touches second (`src/core/pace.ts`).
+
+From 80 km/h the starter car stops in about 23 m on a dry road, 28 m in light rain, 31 m in a storm and 41 m in snow. **Puddles** (`src/core/puddles.ts`)
+are worked out by the same sums in the road shaders and in the physics, so a wheel is in one exactly when it looks to be. Standing water holds a wheel
+back and, from about 40 km/h, lifts it off the road; `Splash` in `src/core/rain.ts` throws the water. **Snow** is one function, `snowy()` in
+`src/core/surface.ts`, that every outdoor material goes through; anything built with `indoors()` stays clear, and so do tunnels.
+
+![Snow on a street of parked cars, and a splash in a storm](docs/snow.jpg)
 
 ## Races
 
@@ -205,6 +212,8 @@ Run `build:junctions` after every `build:map` as well: it works out where roads 
 Run `build:buses` after every `build:map` too: it writes `public/map/buses.json`, the public bus services on each stretch of expressway and each street, from the route relations in the same OpenStreetMap file. Which services run without double-deckers is a list in `tools/build-buses.ts`, taken from [Land Transport Guru](https://landtransportguru.net/fleet-restrictions/), because the map doesn't say. How often each service runs isn't in the data: short-trip and express services are simply made rarer.
 
 Run `build:parts` after every `build:map` too: it adds the finer buildings. Mappers have drawn over 9,000 pieces of buildings with their own heights, roofs and colours (the cab of Changi's control tower, the blocks of The Interlace), and about 7,000 roof shapes. A building with pieces is drawn from those; one that a road runs under stands above it on columns. A few landmarks whose shape the data can't say (Jewel, the Flyer, Marina Bay Sands, ArtScience Museum, the Supertrees, the two glasshouses, the National Stadium, the Esplanade) get a shape of their own in `src/game/shapes.ts`, on the map's outline and at their published or mapped height. They are our own simplified models, without names or logos.
+
+Run `build:parking` after every `build:junctions`: it writes `public/map/parking.json`, the roadside lots, about 11,700 on 800 streets. Without more data they are the streets that OpenStreetMap says have parking beside them, filled with lots end to end, so the streets are real but the exact lots are not. Put URA's [parking lot outlines](https://data.gov.sg/datasets/d_d959102fa76d58f2de276bfbb7e8f68e/view) at `data/source/ura-parking.geojson` and run it again to use every public roadside lot where it really is. A lot is left out where the game's street has no room for it. `src/game/parking.ts` holds the measurements and `src/traffic/parked.ts` the cars; the same lot always holds the same car, for everyone online.
 
 ![Jewel and the control tower, Marina Bay Sands, the Supertrees, the Pinnacle](docs/landmarks.jpg)
 

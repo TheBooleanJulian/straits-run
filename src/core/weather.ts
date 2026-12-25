@@ -1,17 +1,20 @@
-/** The weather to drive in. Singapore's rain runs from a drizzle to a thunderstorm; nothing here knows about drawing, so it can be tested. */
-export type Weather = 'clear' | 'drizzle' | 'light' | 'moderate' | 'heavy' | 'storm';
-/** rain: how much is falling, 0 to 1. gloom: how far the cloud has closed in. murk: how much of the clear-day view is lost. wet: how wet the road gets.
- * sweep: seconds for one stroke of the wipers up and down; rest: seconds they wait between strokes. gale: wind in m/s. */
-export interface Rain { label: string; rain: number; gloom: number; murk: number; wet: number; sweep: number; rest: number; gale: number; thunder: boolean }
+/** The weather to drive in: dry, a light rain, a thunderstorm, and snow, which Singapore has never had. Nothing here knows about drawing, so it can be tested. */
+export type Weather = 'clear' | 'light' | 'storm' | 'snow';
+/** rain: how much is falling, 0 to 1. snow: the same for snow, which also lies on everything. gloom: how far the cloud has closed in. murk: how much of the clear-day view is lost.
+ * wet: how wet the road gets. sweep: seconds for one stroke of the wipers up and down; rest: seconds they wait between strokes. gale: wind in m/s. */
+export interface Rain { label: string; rain: number; snow: number; gloom: number; murk: number; wet: number; sweep: number; rest: number; gale: number; thunder: boolean }
 export const WEATHER: Record<Weather, Rain> = {
-  clear: { label: 'Clear', rain: 0, gloom: 0, murk: 0, wet: 0, sweep: 0, rest: 0, gale: 0, thunder: false },
-  drizzle: { label: 'Drizzle', rain: 0.12, gloom: 0.45, murk: 0.12, wet: 0.35, sweep: 1.5, rest: 4.5, gale: 1, thunder: false },
-  light: { label: 'Light rain', rain: 0.3, gloom: 0.65, murk: 0.28, wet: 0.6, sweep: 1.4, rest: 1.8, gale: 1.5, thunder: false },
-  moderate: { label: 'Moderate rain', rain: 0.55, gloom: 0.82, murk: 0.45, wet: 0.82, sweep: 1.25, rest: 0, gale: 2.5, thunder: false },
-  heavy: { label: 'Heavy rain', rain: 0.85, gloom: 0.94, murk: 0.64, wet: 1, sweep: 0.85, rest: 0, gale: 4, thunder: false },
-  storm: { label: 'Thunderstorm', rain: 1, gloom: 1, murk: 0.7, wet: 1, sweep: 0.75, rest: 0, gale: 7, thunder: true },
+  clear: { label: 'Clear', rain: 0, snow: 0, gloom: 0, murk: 0, wet: 0, sweep: 0, rest: 0, gale: 0, thunder: false },
+  light: { label: 'Light rain', rain: 0.35, snow: 0, gloom: 0.65, murk: 0.28, wet: 0.65, sweep: 1.4, rest: 1.5, gale: 1.5, thunder: false },
+  storm: { label: 'Thunderstorm', rain: 1, snow: 0, gloom: 1, murk: 0.7, wet: 1, sweep: 0.75, rest: 0, gale: 7, thunder: true },
+  snow: { label: 'Snow', rain: 0, snow: 1, gloom: 0.55, murk: 0.42, wet: 0, sweep: 1.4, rest: 2.5, gale: 1.2, thunder: false },
 };
-export const WEATHERS = Object.keys(WEATHER) as Weather[];
+/** From dry to the wettest. */
+export const WEATHERS: Weather[] = ['clear', 'light', 'storm'];
+/** Everything on the menu. */
+export const SKIES: Weather[] = [...WEATHERS, 'snow'];
+/** A saved or shared choice from when there were more kinds of rain. */
+export const asWeather = (v: unknown): Weather | null => SKIES.includes(v as Weather) ? v as Weather : v === 'drizzle' || v === 'moderate' ? 'light' : v === 'heavy' ? 'storm' : null;
 
 /** How far over the wipers go, in radians. */
 export const SWEEP = 1.72;

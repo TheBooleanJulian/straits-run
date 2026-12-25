@@ -2,7 +2,7 @@ import { Wipers } from './wipers.ts';
 import * as THREE from 'three';
 import { curve, mirror, skin, type P } from './shape.ts';
 import type { VehicleSpec } from './spec.ts';
-import { matt } from '../core/surface.ts';
+import { indoors as matt } from '../core/surface.ts';
 import { Interior } from './interior.ts';
 import { pool } from '../core/glow.ts';
 import { cutBumper } from './cut.ts';

@@ -43,7 +43,11 @@ export class Car {
   wet = 0;
   /** Off the road: grass gives a third less grip and holds the wheels back. */
   grass = false;
-  private get slip() { return (1 - 0.26 * this.wet) * (this.grass ? 0.66 : 1); }
+  /** How much snow lies on the road, 0 to 1: it takes nearly half the grip. */
+  snow = 0;
+  /** How deep the water stands at a place on the map, 0 to 1 (core/puddles.ts), and how deep each wheel is in it now. */
+  puddle: ((x: number, z: number) => number) | null = null; readonly water = [0, 0, 0, 0];
+  private get slip() { return (1 - 0.26 * this.wet) * (1 - 0.45 * this.snow) * (this.grass ? 0.66 : 1); }
   /** The body's collision shape: the car's own outline, made again whenever a crumple zone gives, so a crushed nose is really shorter. */
   private collider: RAPIER.Collider;
 
@@ -158,7 +162,7 @@ export class Car {
       // Start the ray higher so a hard landing can't put it under the road.
       this.ray.origin = add(hub, up, 0.4); this.ray.dir = { x: -up.x, y: -up.y, z: -up.z };
       const hit = this.world.castRayAndGetNormal(this.ray, reach + 0.4, true, undefined, GROUP.wheelRay, undefined, b);
-      if (!hit || hit.normal.y < 0.3) { t.compression[i] = 0; t.skid[i] = 0; t.contacts[i] = null; return; }
+      if (!hit || hit.normal.y < 0.3) { t.compression[i] = 0; t.skid[i] = 0; t.contacts[i] = null; this.water[i] = 0; return; }
       t.grounded++;
       const gap = hit.timeOfImpact - 0.4, comp = clamp(reach - gap, 0, reach), n = hit.normal;
       t.compression[i] = Math.min(comp, sp.travel);
@@ -170,11 +174,13 @@ export class Car {
       const st = front ? t.steer : 0, dir = add({ x: fwd.x * Math.cos(st), y: fwd.y * Math.cos(st), z: fwd.z * Math.cos(st) }, right, Math.sin(st));
       const along = unit(add(dir, n, -dot(dir, n))), across = cross(along, n);
       const vx = dot(vel, along), vy = dot(vel, across), slip = Math.atan2(vy, Math.abs(vx) + 0.6);
-      const grip = (front ? sp.gripFront : sp.gripRear) * load * this.damage.grip(i) * this.slip, hand = !front && input.handbrake;
+      // Standing water holds a wheel back, and lifts it off the road when it comes too fast: from about 40 km/h, and mostly by 100. One side in it pulls the car that way.
+      const pool = this.water[i] = this.puddle?.(contact.x, contact.z) ?? 0, float = pool * (0.12 + 0.5 * clamp((speed - 11) / 17, 0, 1)), wade = pool * (0.03 + 0.2 * clamp((speed - 3) / 22, 0, 1));
+      const grip = (front ? sp.gripFront : sp.gripRear) * load * this.damage.grip(i) * this.slip * (1 - float), hand = !front && input.handbrake;
 
       let fx = driveForce * (front ? 1 - sp.driveRear : sp.driveRear) * 0.5;
       const hold = Math.abs(vx) * share / dt; // never brake past a standstill
-      const stop = brake * sp.brakeForce * (front ? sp.brakeFront : 1 - sp.brakeFront) * 0.5 + (hand ? grip * 0.55 : 0) + load * (this.grass ? 0.13 : 0.012);
+      const stop = brake * sp.brakeForce * (front ? sp.brakeFront : 1 - sp.brakeFront) * 0.5 + (hand ? grip * 0.55 : 0) + load * ((this.grass ? 0.13 : 0.012) + wade);
       const spinning = Math.abs(fx) / (grip * 0.94 || 1), lock = Math.min(stop, hold) / (grip * 0.94 || 1), part = (a: number, b: number, x: number) => clamp((x - a) / (b - a), 0, 1);
       t.contacts[i] = contact;
       t.skid[i] = load < sp.mass ? 0 : Math.max(part(0.13, 0.4, Math.abs(slip)) * part(3, 9, speed), part(1.15, 1.9, spinning) * 0.9 * (1 - part(4, 10, speed)), part(1.05, 1.5, lock) * part(3, 9, speed), hand && speed > 3 ? 0.85 : 0);

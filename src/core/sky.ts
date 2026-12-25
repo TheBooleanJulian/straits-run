@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { NOISE } from './noise.ts';
-import { RICH } from './surface.ts';
+import { RICH, SNOW } from './surface.ts';
 import type { Time } from './quality.ts';
 import type { Rain } from './weather.ts';
 
@@ -17,7 +17,7 @@ const RICHER: Partial<Record<Time, Partial<Look>>> = { day: { sunColor: 0xfff8ee
 /** Shared by every material that reacts to the time of day. */
 export const LIGHT = { night: { value: 0 }, horizon: { value: new THREE.Color() },
   /** How wet the road is, 0 to 1, how hard it is raining on it, and seconds for the ripples. */
-  wet: { value: 0 }, rain: { value: 0 }, clock: { value: 0 } };
+  wet: { value: 0 }, rain: { value: 0 }, snow: SNOW, clock: { value: 0 } };
 
 export class Sky {
   /** Its position is only a direction. Its shadows come in two maps, a sharp one close by and a wide one beyond. */
