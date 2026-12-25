@@ -181,6 +181,11 @@ export class CarSound {
     if (!this.pour) { const make = (b: AudioBuffer, type: BiquadFilterType, f: number, q: number) => { const src = c.createBufferSource(), gain = c.createGain(), filter = c.createBiquadFilter(); src.buffer = b; src.loop = true; gain.gain.value = 0; filter.type = type; filter.frequency.value = f; filter.Q.value = q; src.connect(gain).connect(filter).connect(this.out); src.start(0, Math.random() * b.duration); return { src, gain, filter }; }; this.pour = make(this.hiss, 'highpass', 1500, 0.3); this.drum = make(this.rumble, 'bandpass', 900, 0.5); }
     this.pour.gain.gain.setTargetAtTime((0.02 + 0.13 * level) * Math.min(1, level * 8) * open * (inside ? 0.45 : 1), t, 0.3); this.pour.filter.frequency.setTargetAtTime(inside ? 900 : 2600 - 1400 * level, t, 0.3); this.drum!.gain.gain.setTargetAtTime((inside ? 0.75 : 0.22) * level * open, t, 0.3);
   }
+  /** A wheel hitting standing water: a thump under the floor, then the sheet of water falling back. level: 0 to 1. at: where, seen from the camera; nothing for the player's own car. */
+  splash(level: number, inside: boolean, at?: At) {
+    const far = at ? Math.max(0, 1 - Math.hypot(at.x, at.y, at.z) / 60) ** 2 : 1, l = level * far; if (l < 0.03) return;
+    this.puff(this.rumble, 'lowpass', 150 + 160 * level, 0.8, (inside ? 1.1 : 0.6) * l, 0.008, 0.07, 0.02, this.out); this.puff(this.hiss, 'bandpass', inside ? 750 : 1300, 0.5, (inside ? 0.3 : 0.42) * l, 0.03, 0.13 + 0.1 * level, 0.02, this.out); this.puff(this.hiss, 'highpass', inside ? 1800 : 2800, 0.4, 0.16 * l, 0.09, 0.2 + 0.12 * level, 0.07, this.out);
+  }
   /** One stroke of the wipers. */
   wipe(inside: boolean) { this.puff(this.hiss, 'bandpass', 700, 1.1, inside ? 0.09 : 0.025, 0.09, 0.07, 0, this.out); this.puff(this.rumble, 'lowpass', 160, 1, inside ? 0.16 : 0.04, 0.004, 0.03, 0.02, this.out); }
   /** Thunder, delay seconds away: a crack if it is close, then a long roll. */

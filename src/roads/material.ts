@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { NOISE } from '../core/noise.ts';
+import { PUDDLES } from '../core/puddles.ts';
 import { LIGHT } from '../core/sky.ts';
 import { matt, RICH, RICH_PARS, richer } from '../core/surface.ts';
 import { JOINT, LAMP_EVERY, LANE, MARGIN, SHOULDER } from './strip.ts';
@@ -9,13 +10,13 @@ export function roadMaterial(): THREE.Material {
   const m = matt({ color: 0x4a4a4a, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   m.onBeforeCompile = sh => {
     sh.uniforms.night = LIGHT.night; sh.uniforms.horizon = LIGHT.horizon; sh.uniforms.wet = LIGHT.wet; sh.uniforms.rain = LIGHT.rain; sh.uniforms.clock = LIGHT.clock;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 road; attribute vec2 mark; varying vec4 vRoad; varying vec2 vMark; varying vec2 vPos;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoad = road; vMark = mark; vPos = uv;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 road; attribute vec2 mark; varying vec4 vRoad; varying vec2 vMark; varying vec2 vPos; varying vec2 vLand;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoad = road; vMark = mark; vPos = uv; vLand = (modelMatrix * vec4(position, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vRoad; varying vec2 vMark; varying vec2 vPos; uniform float night, wet, rain, clock; uniform vec3 horizon; ${NOISE} ${RICH_PARS}
+varying vec4 vRoad; varying vec2 vMark; varying vec2 vPos; varying vec2 vLand; uniform float night, wet, rain, clock; uniform vec3 horizon; ${NOISE} ${PUDDLES} ${RICH_PARS}
 float line(float x, float at, float w) { float f = fwidth(x) * 0.75; return smoothstep(w * 0.5 + f, w * 0.5 - f, abs(x - at)) * min(1.0, w / (f * 1.5)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float paint = 0.0, stud = 0.0, soaked = 0.0;
+float paint = 0.0, stud = 0.0, soaked = 0.0, deep = 0.0;
 {
   float x = vPos.x, s = vPos.y, laneW = ${LANE.toFixed(1)}, lanes = max(1.0, floor((vRoad.x - ${(SHOULDER + MARGIN).toFixed(1)}) / laneW + 0.12)); // lanes are counted from the median
   float px = fwidth(s) + fwidth(x), near = 1.0 - smoothstep(0.012, 0.05, px), mid = 1.0 - smoothstep(0.1, 0.9, px);
@@ -48,6 +49,8 @@ float paint = 0.0, stud = 0.0, soaked = 0.0;
   // Rain: the road darkens and shines, water stands in the wheel tracks and low spots, and drops ring in it. Tunnels stay dry.
   soaked = wet * abs(vRoad.w); float pool = clamp(smoothstep(0.42, 0.7, wear * 0.75 + vnoise(vPos * 0.23) * 0.5) + track * 0.5, 0.0, 1.0) * smoothstep(0.35, 1.0, soaked);
   diffuseColor.rgb *= 1.0 - 0.42 * soaked; rRough = mix(rRough, mix(0.38, 0.09, pool), soaked); rBump *= 1.0 - soaked * (0.55 + 0.4 * pool);
+  deep = puddle(vLand, soaked); diffuseColor.rgb *= 1.0 - 0.5 * deep; rRough = mix(rRough, 0.04, deep); rBump *= 1.0 - deep;
+  bare = 1.0 - abs(vRoad.w) * mix(0.97, 0.4, track * (0.55 + 0.6 * wear)); // snow, worn thin by the wheels
   if (rain * soaked > 0.0) { vec2 c = floor(vPos * 3.2), q = fract(vPos * 3.2) - 0.5; float h0 = hash21(c), t = fract(clock * 1.6 + h0 * 7.0), h1 = hash21(c + floor(clock * 1.6 + h0 * 7.0)); vec2 o = q - (vec2(h1, fract(h1 * 17.0)) - 0.5) * 0.5; float r = length(o) + 1e-4, ring = smoothstep(0.05, 0.0, abs(r - t * 0.42)) * (1.0 - t) * step(h1, 0.25 + rain * 0.7) * near; rTilt += o / r * ring * 0.55 * soaked; diffuseColor.rgb += ring * 0.05 * soaked; }
 }`)
       .replace('#include <opaque_fragment>', `
@@ -58,6 +61,7 @@ float paint = 0.0, stud = 0.0, soaked = 0.0;
   outgoingLight += vec3(1.0, 0.75, 0.35) * stud * night * 0.9;
   float graze = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 6.0);
   outgoingLight = mix(outgoingLight, horizon, graze * (${RICH.on ? '0.05 + 0.12 * soaked' : '0.2 + 0.55 * soaked'}));                                // sheen towards the horizon
+  outgoingLight = mix(outgoingLight, horizon * 0.8, deep * (0.10 + 0.55 * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0)));
 }
 #include <opaque_fragment>`); sh.fragmentShader = richer(sh.fragmentShader);
   };

@@ -1,4 +1,10 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.28.0", "type": "release", "version": "0.28.0", "date": "2026-12-25", "title": { "en": "Snow, puddles and parked cars" }, "changes": [
+    { "kind": "new", "text": { "en": "It can snow in Singapore. Pick Snow under Weather: it lies on trees, roads, pavements, roofs and cars, and it is the most slippery weather of all." } },
+    { "kind": "new", "text": { "en": "Puddles are real. Hit one fast and the car throws up water, slows and loses grip, and one side in deep water pulls you that way." } },
+    { "kind": "new", "text": { "en": "Hundreds of streets have roadside parking, mostly full. Bump a parked car and its alarm goes off." } },
+    { "kind": "improved", "text": { "en": "Rain is now either light rain or a thunderstorm." } }
+  ] },
   { "id": "0.27.2", "type": "release", "version": "0.27.2", "date": "2026-12-25", "title": { "en": "Water you can see" }, "changes": [
     { "kind": "fixed", "text": { "en": "Canals and rivers look like water from the driver's seat, at every time of day. They used to look like pavement at noon and like grass at sunset." } },
     { "kind": "improved", "text": { "en": "Bridges over water have rails you can see through instead of solid walls." } }
