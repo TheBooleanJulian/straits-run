@@ -15,6 +15,7 @@
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
     "import:roads": "node tools/import-roads.mjs",
     "import:island": "node tools/import-island.mjs",
+    "diary": "node tools/diary.mjs",
     "build:network": "node --experimental-strip-types --no-warnings tools/build-network.ts",
     "build:cameras": "node --experimental-strip-types tools/build-cameras.ts",
     "build:map": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 --stack-size=4000 tools/build-map.ts",
