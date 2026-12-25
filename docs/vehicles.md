@@ -14,7 +14,7 @@ not shaped closer to real cars, and real taxi or bus liveries are not copied. Th
 
 ![Buses with their service numbers](vehicles-buses.jpg)
 
-Buses show a real service that uses the expressway they are on (`src/traffic/services.ts`, with its sources). About one van or box lorry in three
+Public buses show a real service that uses the road they are on, and a double-decker only appears on services that may have one (`src/traffic/services.ts`; the data comes from `tools/build-buses.ts`). About one van or box lorry in three
 carries "Your ad here. Contact TheBooleanJulian". Tow trucks and fire engines are drawn from the trade, not from any one service. The ambulance is the Sprynter van, as real ones here are, with markings of our own: green and yellow squares and a green cross, no service's name or colours.
 
 ## Race rivals

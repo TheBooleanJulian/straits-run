@@ -6,7 +6,7 @@ import type { Vehicle } from './traffic.ts';
 import { at, tube } from './round.ts';
 import { RIVALS } from './rivals.ts';
 import { isOn } from './temper.ts';
-import { SIGNS } from './services.ts';
+import { OFF, SIGNS } from './services.ts';
 import { NUMBER } from './buses.ts';
 import { pool } from '../core/glow.ts';
 import { RICH } from '../core/surface.ts';
@@ -36,11 +36,14 @@ function plateSheet(): THREE.Texture {
     const text = `S${pick(letters)}${pick(letters)} ${1 + Math.floor(rnd() * 9998)} ${pick(letters)}`; g.fillStyle = '#f0f0f0'; g.font = '700 74px "IBM Plex Sans", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, y + 66, 470); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-/** Every bus sign, one under another: the service number on the left, where it goes on the right, in amber dots of light on black. */
-function signSheet(): THREE.Texture {
-  const c = document.createElement('canvas'), row = 36; c.width = 384; c.height = row * SIGNS.length; const g = c.getContext('2d')!; g.fillStyle = '#080604'; g.fillRect(0, 0, c.width, c.height); g.textBaseline = 'middle';
-  SIGNS.forEach((s, i) => { const y = i * row + row / 2 + 2; g.fillStyle = '#ffb02a'; if (s.no) { g.textAlign = 'center'; g.font = '700 32px "Chakra Petch", Arial, sans-serif'; g.fillText(s.no, c.width * NUMBER * 0.5, y, c.width * NUMBER - 12); g.font = '600 24px "Chakra Petch", Arial, sans-serif'; g.fillText(s.text, c.width * (1 + NUMBER) * 0.5, y, c.width * (1 - NUMBER) - 14); } else { g.textAlign = 'center'; g.font = '700 28px "Chakra Petch", Arial, sans-serif'; g.fillText(s.text, c.width / 2, y, c.width - 20); } });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+/** The bus signs in use now, one under another: the service number on the left, where it goes on the right, in amber on black. There are hundreds of signs, so each is
+ * written when a bus first shows it, over the one that has gone unseen the longest. */
+class SignBoard {
+  static readonly ROWS = 64; readonly texture: THREE.CanvasTexture; private g: CanvasRenderingContext2D; private rows = new Map<number, number>(); private seen: number[] = new Array(SignBoard.ROWS).fill(-1); private clock = 0;
+  constructor() { const c = document.createElement('canvas'); c.width = 384; c.height = 36 * SignBoard.ROWS; this.g = c.getContext('2d')!; this.g.fillStyle = '#080604'; this.g.fillRect(0, 0, c.width, c.height); this.texture = new THREE.CanvasTexture(c); this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.anisotropy = 4; }
+  /** The row that shows this sign. */
+  slot(sign: number): number { let i = this.rows.get(sign); if (i === undefined) { i = this.seen.indexOf(Math.min(...this.seen)); for (const [k, v] of this.rows) if (v === i) this.rows.delete(k); this.rows.set(sign, i); this.write(SIGNS[sign] ?? SIGNS[OFF], i); } this.seen[i] = ++this.clock; return i; }
+  private write(s: { no: string; text: string }, i: number) { const g = this.g, w = g.canvas.width, y = i * 36 + 20; g.fillStyle = '#080604'; g.fillRect(0, i * 36, w, 36); g.fillStyle = '#ffb02a'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (s.no) { g.font = '700 32px "Chakra Petch", Arial, sans-serif'; g.fillText(s.no, w * NUMBER * 0.5, y, w * NUMBER - 12); g.font = '600 24px "Chakra Petch", Arial, sans-serif'; g.fillText(s.text, w * (1 + NUMBER) * 0.5, y, w * (1 - NUMBER) - 14); } else { g.font = '700 28px "Chakra Petch", Arial, sans-serif'; g.fillText(s.text, w / 2, y, w - 20); } this.texture.needsUpdate = true; }
 }
 /** The advertisements: the space is for sale, and this says whom to ask. */
 const ADS = 3;
@@ -116,7 +119,7 @@ interface Kit { meshes: THREE.InstancedMesh[]; paint: THREE.InstancedMesh; tail:
 /** Draws every traffic vehicle: each of the sixty models has a handful of instanced meshes, hidden while none of it is on the road. The few
  * vehicles nearest the camera are drawn from a detailed version of their model, with wrapped lamps, grilles, plates and spoked wheels. */
 export class Fleet {
-  readonly group = new THREE.Group();
+  readonly group = new THREE.Group(); private board = new SignBoard();
   private sets = new Map<Design, { far: Kit; near: Kit | null; room: number; tints: THREE.Color[] }>();
   /** Detailed versions are built the first time a model comes close, one per frame, so the game starts no slower and memory goes only to models that are seen. */
   private wanted = new Set<Design>(); private kit!: (s: Shape, room: number) => Kit;
@@ -132,7 +135,7 @@ export class Fleet {
     // Double-sided, so a panel built facing the wrong way still shows; the models are small enough that it costs little.
     const side = THREE.DoubleSide, paint = RICH.on ? new THREE.MeshPhysicalMaterial({ metalness: 0.25, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.05, side }) : new THREE.MeshStandardMaterial({ metalness: 0.35, roughness: 0.35, side }), trim = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.45, side }), tail = new THREE.MeshBasicMaterial({ side });
     this.headMat.side = side; glazed(trim);
-    const plates = plateMaterial(); bendable(paint, 'paint'); bendable(trim, 'trim'); bendable(tail, 'tail'); bendable(this.headMat, 'head'); bendable(plates, 'plate'); const busSigns = rowMaterial(new THREE.MeshBasicMaterial({ map: signSheet(), color: new THREE.Color(1.5, 1.5, 1.5), side }), SIGNS.length, 'sign'), adverts = rowMaterial(new THREE.MeshStandardMaterial({ map: adSheet(), roughness: 0.6, side }), ADS, 'ad'); bendable(busSigns, 'sign'); bendable(adverts, 'ad');
+    const plates = plateMaterial(); bendable(paint, 'paint'); bendable(trim, 'trim'); bendable(tail, 'tail'); bendable(this.headMat, 'head'); bendable(plates, 'plate'); const busSigns = rowMaterial(new THREE.MeshBasicMaterial({ map: this.board.texture, color: new THREE.Color(1.5, 1.5, 1.5), side }), SignBoard.ROWS, 'sign'), adverts = rowMaterial(new THREE.MeshStandardMaterial({ map: adSheet(), roughness: 0.6, side }), ADS, 'ad'); bendable(busSigns, 'sign'); bendable(adverts, 'ad');
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, shadow: boolean, room = most) => { const o = new THREE.InstancedMesh(g, m, room); o.frustumCulled = false; o.castShadow = shadow; if (shadow) m.shadowSide = THREE.DoubleSide; /* the bodies have no floor, so tops must cast too */ o.count = 0; o.visible = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(o); return o; };
     const kit = this.kit = (s: Shape, room: number): Kit => {
       // One set of dent attributes, shared by every part of this kit.
@@ -177,7 +180,7 @@ export class Fleet {
       o.paint.setColorAt(n, this.paintOf(a, c)); (o.paint.geometry.attributes.coat as THREE.InstancedBufferAttribute).setX(n, a.finish ?? 0);
       const dn = a.dents; o.dent.setXYZW(n, dn?.front ?? 0, dn?.rear ?? 0, dn?.frontLean ?? 0, dn?.rearLean ?? 0); o.flank.setXYZW(n, dn?.left ?? 0, dn?.leftAt ?? 0, dn?.right ?? 0, dn?.rightAt ?? 0); o.size.setXY(n, a.length / 2, a.width / 2); { const top = dn && (dn.frontOff || dn.rearOff) ? bumperTops(a.model) : null; o.lost.setXY(n, top && dn!.frontOff ? top[0] : 0, top && dn!.rearOff ? top[1] : 0); } const rolled = (a.rolled ?? 0) - a.speed * back; o.spin.setX(n, -(rolled / a.model.body.r) % (16 * Math.PI)); // whole turns of both the wheels and the pedals
       if (o.plate) (o.plate.geometry.attributes.plate as THREE.InstancedBufferAttribute).setX(n, Math.floor(((a.tint * 7919 + a.id * 0.618) % 1) * PLATES));
-      if (o.sign) (o.sign.geometry.attributes.row as THREE.InstancedBufferAttribute).setX(n, a.sign ?? SIGNS.length - 1); if (o.ad) (o.ad.geometry.attributes.row as THREE.InstancedBufferAttribute).setX(n, (a.ad ?? 0) - 1);
+      if (o.sign) (o.sign.geometry.attributes.row as THREE.InstancedBufferAttribute).setX(n, this.board.slot(a.sign ?? OFF)); if (o.ad) (o.ad.geometry.attributes.row as THREE.InstancedBufferAttribute).setX(n, (a.ad ?? 0) - 1);
       o.tail.setColorAt(n, a.braking ? c.setRGB(1.7, 0.02, 0.03) : c.setRGB(0.22 + this.dark * 0.8, 0.01, 0.015));
       // A taxi's roof sign: green while it's free, red once it's hired.
       if (a.taxi && cabs < this.signs.instanceMatrix.count) { const [at, top] = roofTop(a.model); local.makeTranslation(0, top + 0.1, -a.length / 2 + a.length * at); this.signs.setMatrixAt(cabs, local.premultiply(m)); this.signBox.setMatrixAt(cabs, local); this.signBox.setColorAt(cabs, this.paintOf(a, c)); this.signs.setColorAt(cabs++, a.taxi.hired ? c.setRGB(2.4, 0.15, 0.1) : c.setRGB(0.15, 2.4, 0.4)); }

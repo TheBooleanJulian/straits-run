@@ -5,7 +5,7 @@ import { clamp } from '../roads/line.ts';
 import { GROUP } from '../roads/collision.ts';
 import { spotAt, type Route } from '../roads/route.ts';
 import { frameAt, levelAt, LANE, lanesAt, MARGIN, type Strip, type StripIndex } from '../roads/strip.ts';
-import { HIRE, OFF, SCHOOL, signFor } from './services.ts';
+import { type Buses, busFor, OFF } from './services.ts';
 import { DESIGNS, FIFTH, pick as pickModel, size, TAXI_COLOURS, TAXI_MODELS, TRAILERS, weighted, type Design } from './designs.ts';
 
 /** speed: how fast this kind likes to go in the left lane, in m/s. Each lane further right adds a little. */
@@ -76,6 +76,7 @@ export interface Vehicle extends Mover {
   roll: number;
   /** A taxi's paint, whether it's hired, and where it will stop at the kerb for a fare. */
   taxi?: { paint: number; hired: boolean; stopAt: number | null; wait: number };
+  /** The service a public bus runs on (see services.ts): it keeps to that service's route. */ service?: number;
   /** A bus's sign (a row of SIGNS in services.ts), and which advertisement a van or lorry carries (0: none). */
   sign?: number; ad?: number;
   /** Both indicators on: a taxi stopped at the kerb. */
@@ -134,6 +135,7 @@ export class Traffic {
     for (const [a, b] of this.leads) for (const [p, q] of [[a, b.strip], [b.strip, a]]) { const l = this.beside.get(p); if (l) l.push(q); else this.beside.set(p, [q]); }
   }
 
+  /** Which bus services use each road; without it, as on the menu, public buses are off service. */ buses: Buses | null = null;
   /** How busy each carriageway is compared with the others (1 = the same). */
   tide(share: Record<string, number>) { this.share = share; }
   protected spots(x: number, y: number, z: number, hx: number, hz: number): Spot[] {
@@ -179,7 +181,7 @@ export class Traffic {
 
   /** first: fill the road before play starts, when nobody can see cars appear. */
   populate(p: Player, first = false) {
-    for (let i = this.cars.length - 1; i >= 0; i--) { if (this.cars[i].racer) continue; const d = Math.hypot(this.cars[i].x - p.x, this.cars[i].z - p.z); if (d > FAR * 1.15 || (this.cars[i].still > 25 && d > 260)) this.remove(i); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { if (this.cars[i].racer) continue; const d = Math.hypot(this.cars[i].x - p.x, this.cars[i].z - p.z); if (d > FAR * 1.15 || (this.cars[i].still > 25 && d > 260) || (d > 220 && this.cars[i].service !== undefined && this.cars[i].sign === OFF)) this.remove(i); }
     this.townRiders(p, first);
     let count = this.cars.filter(c => !c.racer && !c.town).length;
     while (count > this.target) { let far = -1, d = -1; this.cars.forEach((c, i) => { const e = Math.hypot(c.x - p.x, c.z - p.z); if (!c.racer && !c.town && e > d) { far = i; d = e; } }); this.remove(far); count--; }
@@ -192,10 +194,10 @@ export class Traffic {
       let r = this.rnd(), kind: Kind = KINDS[0]; for (const q of KINDS) { if (r < q.share) { kind = q; break; } r -= q.share; } if (this.rnd() < RIDERS.moto.share) kind = RIDERS.moto;
       const many = lanesAt(w.strip, s), lane = kind.slow ? many - 1 : Math.floor(this.rnd() * many), moto = kind === RIDERS.moto, ride = moto ? (this.rnd() - 0.5) * 1.5 : 0, lat = laneAt(w.strip, s, lane) + ride;
       // One random number picks both the model (by how common it is) and, through its digits further down, the paint.
-      const tint = this.rnd(), cab = kind.id === 'saloon' && this.rnd() < TAXIS, model = cab ? DESIGNS.find(d => d.id === weighted(TAXI_MODELS, tint).id)! : pickModel(moto ? 'moto' : kind.id as Design['group'], tint), dims = size(model);
+      const tint = this.rnd(), cab = kind.id === 'saloon' && this.rnd() < TAXIS, bus = kind.id === 'bus' ? busFor(this.buses, w.strip, s, tint, (tint * 613.7) % 1) : null, model = bus ? bus.model : cab ? DESIGNS.find(d => d.id === weighted(TAXI_MODELS, tint).id)! : pickModel(moto ? 'moto' : kind.id as Design['group'], tint), dims = size(model);
       const c: Vehicle = { id: ++this.ids, kind, model, tint, eager: 0.92 + this.rnd() * 0.18, length: dims.length, width: dims.width, spots: [{ strip: w.strip, s, lat }], speed: 0, strip: w.strip, s, lat, lane, want: lane, accel: 0, braking: false, signal: 0,
         x: 0, y: 0, z: 0, yaw: 0, pitch: 0, loose: false, still: 0, body: null, vx: 0, vz: 0, nextLook: this.rnd() * 4, seen: new Set(), exit: this.rnd() < 0.4, pinned: false, ride, filter: false, town: false, roll: 0, hazard: false };
-      if (model.body.type === 'bus') c.sign = model.body.school ? SCHOOL : model.body.hire ? HIRE : (tint * 37.7) % 1 < 0.06 ? OFF : signFor(w.strip.road, (tint * 613.7) % 1); if (kind.id === 'van' || kind.id === 'lorry') c.ad = (tint * 421.3) % 1 < AD_SHARE ? 1 + Math.floor(((tint * 87.1) % 1) * 3) : 0;
+      if (bus) { c.sign = bus.sign; c.service = bus.service; if (bus.service !== undefined) c.exit = false; } if (kind.id === 'van' || kind.id === 'lorry') c.ad = (tint * 421.3) % 1 < AD_SHARE ? 1 + Math.floor(((tint * 87.1) % 1) * 3) : 0;
       if (cab) { c.taxi = { paint: weighted(TAXI_COLOURS, (tint * 7919) % 1).hex, hired: this.rnd() < 0.45, stopAt: null, wait: 0 }; c.eager = 1.05 + this.rnd() * 0.12; }
       if (model.trailer) c.back = this.hitch(model) + TRAILERS[model.trailer].L - TRAILERS[model.trailer].kingpin - dims.length / 2;
       const a = this.nearest(c, w.strip, s, lat, 1, 60), b = this.nearest(c, w.strip, s, lat, -1, 60); if ((a && a.gap < this.space) || (b && b.gap < this.space)) continue;
@@ -303,8 +305,10 @@ export class Traffic {
     const onSlip = st.kind === 'ramp' && c.spots.some(p => p.strip.kind === 'carriageway'); // moving across: lane numbers count from the right
     c.signal = c.hazard ? 0 : c.want !== c.lane ? (c.want > c.lane ? -1 : 1) : onSlip ? (c.s < 200 ? -1 : 1) : c.exit && c.lane === many - 1 && this.slipAhead(st, c.s, c.seen) ? -1 : 0;
     c.accel = clamp(accel, -8, g ? pull : 2); c.braking = c.accel < -0.9 || c.speed < 0.3;
+    // A bus leaves where its service does. One that could not is off service from there, and goes home once it is out of sight.
+    if (c.service !== undefined && st.kind === 'carriageway' && this.buses) { const end = st.s[st.n - 1]; c.exit = !this.buses.runs(c.service, st, Math.min(c.s + 450, end - 60)); if (c.exit && c.sign !== OFF && !this.buses.runs(c.service, st, c.s) && !this.buses.runs(c.service, st, Math.max(0, c.s - 400))) c.sign = OFF; }
     // Take an exit now and then.
-    if (!g) for (const p of c.spots) if (p.strip !== c.strip && p.strip.kind === 'ramp' && !p.strip.quiet && c.strip.kind === 'carriageway' && !c.seen.has(p.strip) && p.s > 20 && p.s < 90 && Math.abs(p.lat) < frameAt(p.strip, p.s).half - 1.4 && !c.seen.has(p.strip)) { c.seen.add(p.strip); if (c.exit && c.lane === many - 1 && c.want === c.lane) this.move(c, p); }
+    if (!g) for (const p of c.spots) if (p.strip !== c.strip && p.strip.kind === 'ramp' && !p.strip.quiet && c.strip.kind === 'carriageway' && !c.seen.has(p.strip) && p.s > 20 && p.s < 90 && Math.abs(p.lat) < frameAt(p.strip, p.s).half - 1.4 && !c.seen.has(p.strip)) { c.seen.add(p.strip); if (c.exit && c.lane === many - 1 && c.want === c.lane && (c.service === undefined || c.sign === OFF || !this.buses || this.buses.runs(c.service, p.strip, p.s))) this.move(c, p); }
   }
   /** Rivals look for the lane that lets them go fastest, and get across in time for the exits on their route. */
   private pickLane(c: Vehicle, g: Racer, time: number, hold: (gap: number, speed: number) => void) {
@@ -367,7 +371,7 @@ export class Traffic {
         const next = this.spots(c.x, c.y, c.z, -Math.sin(c.yaw), -Math.cos(c.yaw)).filter(o => o.strip !== c.strip && o.strip.s[o.strip.n - 1] - o.s > 25 && (!c.town || isTown(o.strip))).sort((a, b) => off(a) - off(b) + (c.racer ? (c.racer.route.legs[c.racer.leg + 1]?.strip === b.strip ? 9 : 0) - (c.racer.route.legs[c.racer.leg + 1]?.strip === a.strip ? 9 : 0) : 0))[0];
         // A bicycle or e-scooter whose road runs out onto an expressway waits at the end, out of sight it goes home.
         if (!next && c.town && Math.hypot(c.x - p.x, c.z - p.z) < NEAR) { c.s = c.strip.s[c.strip.n - 1] - 1.6; c.speed = 0; c.accel = 0; }
-        else if (!next) { this.remove(i); continue; } else { this.move(c, next); c.seen.clear(); c.exit = !c.racer && !c.town && this.rnd() < 0.4; if (c.town) { c.lane = c.want = lanesAt(c.strip, c.s) - 1; } }
+        else if (!next) { this.remove(i); continue; } else { this.move(c, next); c.seen.clear(); c.exit = !c.racer && !c.town && c.service === undefined && this.rnd() < 0.4; if (c.town) { c.lane = c.want = lanesAt(c.strip, c.s) - 1; } }
       }
       const was = c.yaw; this.pose(c); c.yaw -= Math.atan2(sway / dt, Math.max(c.speed, 4)); c.vx = (c.x - x) / dt; c.vz = (c.z - z) / dt;
       if (twoWheel(c.kind)) { let turn = c.yaw - was; turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI; const lean = clamp(Math.atan(c.speed * turn / dt / 9.81), -0.6, 0.6); c.roll += (lean - c.roll) * Math.min(1, dt * 5); }

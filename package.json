@@ -1,6 +1,6 @@
 {
   "name": "straits-run",
-  "version": "0.25.1",
+  "version": "0.26.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
@@ -20,6 +20,7 @@
     "build:map": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 --stack-size=4000 tools/build-map.ts",
     "build:decks": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 tools/build-decks.ts",
     "build:junctions": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 tools/build-junctions.ts",
+    "build:buses": "node --experimental-strip-types --no-warnings --max-old-space-size=6000 tools/build-buses.ts",
     "check:roads": "node --experimental-strip-types --no-warnings tools/check-roads.ts",
     "render:fleet": "node --experimental-strip-types --no-warnings tools/render-fleet.ts",
     "render:car": "node --experimental-strip-types --no-warnings tools/render-car.ts",

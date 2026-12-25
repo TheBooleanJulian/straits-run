@@ -1,6 +1,6 @@
 import { DESIGNS, size, TAXI_COLOURS, type Design, type Group } from '../traffic/designs.ts';
 import { RIVALS } from '../traffic/rivals.ts';
-import { HIRE, SCHOOL } from '../traffic/services.ts';
+import { FIRST, SIGNS, signOf } from '../traffic/services.ts';
 import { KINDS, RIDERS, type Kind, type Vehicle } from '../traffic/traffic.ts';
 import { TUNER, type VehicleSpec } from './spec.ts';
 
@@ -54,5 +54,5 @@ export function specOf(r: Ride): VehicleSpec {
 export function standIn(r: Ride): Vehicle {
   const d = r.design!, s = size(d), bus = d.body.type === 'bus' ? d.body : null;
   return { id: -7, kind: kindOf(d), model: d, tint: 0.31, paint: r.paint, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vz: 0, speed: 0, accel: 0, nod: 0, rolled: 0, braking: false, loose: false, hazard: false, signal: 0, lit: false, beams: false, length: s.length, width: s.width,
-    sign: bus ? (bus.school ? SCHOOL : bus.hire ? HIRE : 6) : undefined, ad: d.group === 'van' || d.group === 'lorry' ? 1 : undefined, taxi: r.taxi ? { paint: r.paint!, hired: false, stopAt: null, wait: 0 } : undefined } as unknown as Vehicle;
+    sign: bus ? (bus.school || bus.hire ? signOf(d) : Math.max(FIRST, SIGNS.findIndex(o => o.no === (bus.decks === 2 ? '168' : '858')))) : undefined, ad: d.group === 'van' || d.group === 'lorry' ? 1 : undefined, taxi: r.taxi ? { paint: r.paint!, hired: false, stopAt: null, wait: 0 } : undefined } as unknown as Vehicle;
 }
