@@ -1,5 +1,6 @@
 import { FLAT, type Land } from './land.ts';
 import { clamp, lerp } from './line.ts';
+import type { Boxes } from '../game/junctions.ts';
 
 export const LAMP_EVERY = 10;
 /** Metres between joints in the road surface: drawn by the shader and heard by the player. */
@@ -9,7 +10,7 @@ export const SHOULDER = 3.0; // left, wide
 export const MARGIN = 0.8;   // right, next to the median
 
 /** What only a city street has. f, b: lanes along it and against it at each sample. level: 1 on a bridge, -1 in a tunnel. One-way streets have no lanes against. */
-export interface Street { name: string; rank: number; link: boolean; one: boolean; lit: number; f: Uint8Array; b: Uint8Array; level: Int8Array }
+export interface Street { name: string; rank: number; link: boolean; one: boolean; lit: number; f: Uint8Array; b: Uint8Array; level: Int8Array; /** See the map file: where the junction areas at its ends begin, whether it lies inside one, and the crossings along it. */ mouths?: [number, number]; inner?: boolean; cross?: { s: number; zebra: boolean }[] }
 /** One drivable ribbon in its direction of travel: a carriageway, ramp or turnaround; or a city street, both ways on one ribbon. */
 export interface Strip {
   id: string;
@@ -94,6 +95,7 @@ export function headroom(index: StripIndex, st: Strip, i: number, right: number)
 
 /** Grid lookup from a plan position to the strips over or under it. */
 export class StripIndex {
+  /** The open areas of junctions, where the streets are loaded with them. */ boxes?: Boxes;
   private cells = new Map<number, [Strip, number][]>();
   private key(gx: number, gz: number) { return (gx + 8192) * 16384 + gz + 8192; }
   private size = 24;

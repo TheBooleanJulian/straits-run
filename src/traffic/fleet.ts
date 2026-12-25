@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LEG, LEG_PARS } from './pedals.ts';
 import { build, buildTrailer, type Panel, type Shape } from './bodies.ts';
 import { CONTAINERS, DESIGNS, TRAILERS, type Design, type Group } from './designs.ts';
 import type { Vehicle } from './traffic.ts';
@@ -96,10 +97,10 @@ function coated(f: string) {
 }
 function bendable(m: THREE.Material, key: string) {
   const before = m.onBeforeCompile.bind(m);
-  m.onBeforeCompile = (sh, r) => { before(sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 dent;\nattribute vec4 flank;\nattribute vec2 size;\nattribute vec2 lost;\nvarying vec3 vBody;\nvarying vec2 vLost;\nvarying float vEnd;' + (key === 'trim' ? '\nattribute vec2 hub;\nattribute float spin;' : key === 'paint' ? '\nattribute float coat;\nvarying float vCoat;' : '')).replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n${LOST_V}\n${key === 'trim' ? 'if (hub.x > 0.0) { vec2 o = transformed.yz - hub; transformed.yz = hub + vec2(o.x * hubC - o.y * hubS, o.x * hubS + o.y * hubC); }' : ''}\n${BEND(key === 'paint' ? '1.0' : '0.9')}\n#endif${key === 'paint' ? '\nvCoat = coat;' : ''}`);
+  m.onBeforeCompile = (sh, r) => { before(sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 dent;\nattribute vec4 flank;\nattribute vec2 size;\nattribute vec2 lost;\nvarying vec3 vBody;\nvarying vec2 vLost;\nvarying float vEnd;' + (key === 'trim' ? `\nattribute vec2 hub;\nattribute vec4 limb;\nattribute float spin;${LEG_PARS}` : key === 'paint' ? '\nattribute float coat;\nvarying float vCoat;' : '')).replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n${LOST_V}\n${key === 'trim' ? 'if (abs(limb.x) > 0.5) transformed.yz = legTo + legRound(transformed.yz - legFrom, legTurn); else if (hub.x > 0.0) { vec2 o = transformed.yz - hub; transformed.yz = hub + vec2(o.x * hubC - o.y * hubS, o.x * hubS + o.y * hubC); }' : ''}\n${BEND(key === 'paint' ? '1.0' : '0.9')}\n#endif${key === 'paint' ? '\nvCoat = coat;' : ''}`);
     if (key === 'paint') sh.fragmentShader = coated(sh.fragmentShader);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBody;\nvarying vec2 vLost;\nvarying float vEnd;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${LOST}`).replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing && vLost.x + vLost.y > 0.0) diffuseColor.rgb *= 0.05;');
-    if (key === 'trim') sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n${HUB}\nif (hub.x > 0.0) objectNormal.yz = vec2(objectNormal.y * hubC - objectNormal.z * hubS, objectNormal.y * hubS + objectNormal.z * hubC);\n#endif`); };
+    if (key === 'trim') sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n${HUB}\n${LEG}\nif (abs(limb.x) > 0.5) objectNormal.yz = legRound(objectNormal.yz, legTurn); else if (hub.x > 0.0) objectNormal.yz = vec2(objectNormal.y * hubC - objectNormal.z * hubS, objectNormal.y * hubS + objectNormal.z * hubC);\n#endif`); };
   const old = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => `${old()}-bend-${key}`;
 }
 /** Rich lighting: the parts of the trim in the window colour (bluer than any black plastic, see TONES) shine like glass, and chrome like metal. */
@@ -174,7 +175,7 @@ export class Fleet {
       m.compose(v.set(x, a.y, z), q, one); for (const g of o.meshes) g.setMatrixAt(n, m);
       // The model was picked from the first digits of tint; the paint comes from later ones, so the two do not go together.
       o.paint.setColorAt(n, this.paintOf(a, c)); (o.paint.geometry.attributes.coat as THREE.InstancedBufferAttribute).setX(n, a.finish ?? 0);
-      const dn = a.dents; o.dent.setXYZW(n, dn?.front ?? 0, dn?.rear ?? 0, dn?.frontLean ?? 0, dn?.rearLean ?? 0); o.flank.setXYZW(n, dn?.left ?? 0, dn?.leftAt ?? 0, dn?.right ?? 0, dn?.rightAt ?? 0); o.size.setXY(n, a.length / 2, a.width / 2); { const top = dn && (dn.frontOff || dn.rearOff) ? bumperTops(a.model) : null; o.lost.setXY(n, top && dn!.frontOff ? top[0] : 0, top && dn!.rearOff ? top[1] : 0); } const rolled = (a.rolled ?? 0) - a.speed * back; o.spin.setX(n, -(rolled / a.model.body.r) % (2 * Math.PI));
+      const dn = a.dents; o.dent.setXYZW(n, dn?.front ?? 0, dn?.rear ?? 0, dn?.frontLean ?? 0, dn?.rearLean ?? 0); o.flank.setXYZW(n, dn?.left ?? 0, dn?.leftAt ?? 0, dn?.right ?? 0, dn?.rightAt ?? 0); o.size.setXY(n, a.length / 2, a.width / 2); { const top = dn && (dn.frontOff || dn.rearOff) ? bumperTops(a.model) : null; o.lost.setXY(n, top && dn!.frontOff ? top[0] : 0, top && dn!.rearOff ? top[1] : 0); } const rolled = (a.rolled ?? 0) - a.speed * back; o.spin.setX(n, -(rolled / a.model.body.r) % (16 * Math.PI)); // whole turns of both the wheels and the pedals
       if (o.plate) (o.plate.geometry.attributes.plate as THREE.InstancedBufferAttribute).setX(n, Math.floor(((a.tint * 7919 + a.id * 0.618) % 1) * PLATES));
       if (o.sign) (o.sign.geometry.attributes.row as THREE.InstancedBufferAttribute).setX(n, a.sign ?? SIGNS.length - 1); if (o.ad) (o.ad.geometry.attributes.row as THREE.InstancedBufferAttribute).setX(n, (a.ad ?? 0) - 1);
       o.tail.setColorAt(n, a.braking ? c.setRGB(1.7, 0.02, 0.03) : c.setRGB(0.22 + this.dark * 0.8, 0.01, 0.015));

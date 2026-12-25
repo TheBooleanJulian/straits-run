@@ -5,14 +5,18 @@ import type { Building } from './cityfile.ts';
 export const SQUARE = 2000, COVER = 8, ACROSS = SQUARE / COVER;
 /** One street between two junctions. pts: x, z (metres), h (metres above the lie of the land; an ordinary street is 1.2), lanes along the line and against it,
  * and 1 for a bridge, -1 for a tunnel. rank: 0 trunk road to 6 service road. lit: traffic lights at its start (1) and end (2). */
-export interface Street { id: number; name: string; rank: number; link: boolean; one: boolean; lit: number; pts: [x: number, z: number, h: number, f: number, b: number, level: number][] }
+export interface Street { id: number; name: string; rank: number; link: boolean; one: boolean; lit: number; pts: [x: number, z: number, h: number, f: number, b: number, level: number][];
+  /** Metres from each end to the edge of the junction area there; 0 where there is none. */ mouths?: [number, number]; /** Lies wholly inside a junction area. */ inner?: boolean;
+  /** Pedestrian crossings away from junctions, by metres along the street. zebra: striped, with beacons; otherwise it has traffic lights. */ cross?: { s: number; zebra: boolean }[] }
+/** The open middle of a junction, where its roads run over one another. ring: corners in order, seen from its middle, with their height above the land. hatch: has a yellow box. yaw: of its main road. */
+export interface Box { x: number; z: number; ring: [x: number, z: number, h: number][]; hatch: boolean; yaw: number }
 /** yaw: the way the traffic it stops is heading. group: lights with the same number work together; axis: 0 or 1, which of its two turns this one has. */
-export interface Signal { x: number; z: number; yaw: number; group: number; axis: number }
+export interface Signal { x: number; z: number; yaw: number; group: number; axis: number; /** How far its arm reaches over the road, in metres; 0: a plain post. */ arm?: number }
 export interface Stop { x: number; z: number; name: string; code: string }
 /** A footbridge or railway viaduct: scenery. */
 export interface Deck { rail: boolean; wide: number; pts: [x: number, z: number, h: number][] }
 /** cover: what the land is, a cell of 8 m at a time: see LAND. */
-export interface Tile { streets: Street[]; buildings: Building[]; signals: Signal[]; stops: Stop[]; decks: Deck[]; cover: Uint8Array }
+export interface Tile { streets: Street[]; buildings: Building[]; signals: Signal[]; stops: Stop[]; decks: Deck[]; cover: Uint8Array; boxes?: Box[] }
 export const LAND = { grass: 0, water: 1, wood: 2, sand: 3, town: 4, works: 5, paved: 6 };
 
 class Out { private b = new Uint8Array(1 << 16); private n = 0; private words = new Map<string, number>(); readonly list: string[] = [];
@@ -25,7 +29,7 @@ class In { private at: number; private b: Uint8Array; private words: string[];
   constructor(b: Uint8Array) { this.b = b; const n = new DataView(b.buffer, b.byteOffset).getUint32(0, true); this.words = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))); this.at = 4 + n; }
   u() { let r = 0, k = 1, c; do { c = this.b[this.at++]; r += (c & 127) * k; k *= 128; } while (c > 127); return r; }
   i() { const v = this.u(); return v % 2 ? -(v + 1) / 2 : v / 2; }
-  word() { return this.words[this.u()]; } }
+  word() { return this.words[this.u()]; } get over() { return this.at >= this.b.length; } }
 
 const CM = 100, DM = 10;
 export function packTile(t: Tile): Uint8Array<ArrayBuffer> {
@@ -34,7 +38,12 @@ export function packTile(t: Tile): Uint8Array<ArrayBuffer> {
   o.u(t.buildings.length); for (const b of t.buildings) { o.u(b.kind); o.u(b.height * DM); const p: number[][] = []; for (let i = 0; i < b.ring.length; i += 2) p.push([b.ring[i], b.ring[i + 1]]); run(p, [DM, DM]); }
   run(t.signals.map(s => [s.x, s.z, s.yaw, s.group, s.axis]), [DM, DM, CM, 1, 1]); run(t.stops.map(s => [s.x, s.z]), [DM, DM]); for (const s of t.stops) { o.word(s.name); o.word(s.code); }
   o.u(t.decks.length); for (const d of t.decks) { o.u((d.rail ? 1 : 0) + Math.round(d.wide * 2) * 2); run(d.pts, [DM, DM, DM]); }
-  for (let i = 0; i < t.cover.length;) { let j = i; while (j < t.cover.length && t.cover[j] === t.cover[i]) j++; o.u((j - i) * 8 + t.cover[i]); i = j; } return o.done();
+  for (let i = 0; i < t.cover.length;) { let j = i; while (j < t.cover.length && t.cover[j] === t.cover[i]) j++; o.u((j - i) * 8 + t.cover[i]); i = j; }
+  // Junctions, added later: a map without them ends here.
+  const more = t.streets.flatMap((s, i) => s.mouths || s.inner || s.cross?.length ? [i] : []); if (more.length || t.boxes?.length || t.signals.some(s => s.arm)) {
+    o.u(more.length); for (const i of more) { const s = t.streets[i]; o.u(i); o.u((s.inner ? 1 : 0) + (s.mouths ? 2 : 0) + (s.cross?.length ?? 0) * 4); if (s.mouths) for (const v of s.mouths) o.u(v * DM); for (const c of s.cross ?? []) { o.u(c.zebra ? 1 : 0); o.u(c.s * DM); } }
+    o.u(t.boxes?.length ?? 0); for (const b of t.boxes ?? []) { o.u(b.hatch ? 1 : 0); o.i(b.yaw * CM); run([[b.x, b.z, 0], ...b.ring], [DM, DM, CM]); } for (const s of t.signals) o.u((s.arm ?? 0) * DM); }
+  return o.done();
 }
 export function unpackTile(b: Uint8Array): Tile { const g = unpacking(b); for (;;) { const r = g.next(); if (r.done) return r.value; } }
 /** The same, a little at a time. */
@@ -45,7 +54,9 @@ export function* unpacking(b: Uint8Array): Generator<void, Tile> {
   for (let n = r.u(), i = 0; i < n; i++) { const kind = r.u(), height = r.u() / DM; buildings.push({ kind, height, seen: true, ring: run([DM, DM]).flat() }); if (i % 200 === 199) yield; }
   const signals = run([DM, DM, CM, 1, 1]).map(([x, z, yaw, group, axis]) => ({ x, z, yaw, group, axis })), stops = run([DM, DM]).map(([x, z]) => ({ x, z, name: r.word(), code: r.word() })); yield;
   const decks = Array.from({ length: r.u() }, () => { const f = r.u(); return { rail: f % 2 === 1, wide: Math.floor(f / 2) / 2, pts: run([DM, DM, DM]) as Deck['pts'] }; }), cover = new Uint8Array(ACROSS * ACROSS); for (let i = 0; i < cover.length;) { const v = r.u(), n = Math.floor(v / 8); cover.fill(v % 8, i, i + n); i += n; }
-  return { streets, buildings, signals, stops, decks, cover };
+  const tile: Tile = { streets, buildings, signals, stops, decks, cover }; if (r.over) return tile;
+  for (let n = r.u(); n > 0; n--) { const s = streets[r.u()], f = r.u(); if (f & 1) s.inner = true; if (f & 2) s.mouths = [r.u() / DM, r.u() / DM]; if (f > 3) s.cross = Array.from({ length: f >> 2 }, () => ({ zebra: r.u() === 1, s: r.u() / DM })); }
+  const boxes = Array.from({ length: r.u() }, () => { const hatch = r.u() === 1, yaw = r.i() / CM, [[x, z], ...ring] = run([DM, DM, CM]) as Box['ring']; return { x, z, ring, hatch, yaw }; }); if (boxes.length) tile.boxes = boxes; for (const s of signals as Signal[]) { const arm = r.u() / DM; if (arm) s.arm = arm; } return tile;
 }
 
 /** The lie of the land: ground heights on a grid, smoothed so that everything built on it can simply be raised by it. */

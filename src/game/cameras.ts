@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Post, Solids } from './solids.ts';
 import { matt } from '../core/surface.ts';
 /** A speed camera, or one at traffic lights. limit: km/h. */
 export interface Camera { x: number; z: number; limit: number; light: boolean }
@@ -24,13 +25,14 @@ export class Watch {
 /** The cameras themselves: a grey post at the roadside with a camera box on it, orange and white at traffic lights. */
 export class CameraPosts {
   readonly group = new THREE.Group(); private posts: THREE.InstancedMesh; private boxes: THREE.InstancedMesh; private eyes: THREE.InstancedMesh; private list: Camera[]; private at = ''; private floor: (x: number, z: number) => number | null;
+  solids: Solids | null = null;
   constructor(list: Camera[], floor: (x: number, z: number) => number | null) {
     this.list = list; this.floor = floor; const n = 40, make = (g: THREE.BufferGeometry, m: THREE.Material) => { const o = new THREE.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.castShadow = true; this.group.add(o); return o; };
     this.posts = make(new THREE.CylinderGeometry(0.09, 0.11, 3.4, 10).translate(0, 1.7, 0), matt({ color: 0x9aa0a6 }, 0.5, 0.5)); this.boxes = make(new THREE.BoxGeometry(0.46, 0.62, 0.5).translate(0, 3.6, 0), matt({ color: 0xffffff }, 0.6)); this.boxes.setColorAt(0, new THREE.Color()); this.eyes = make(new THREE.BoxGeometry(0.34, 0.34, 0.04).translate(0, 3.62, 0.255), matt({ color: 0x0b0d12 }, 0.12, 0.4));
   }
   update(x: number, z: number) {
-    const key = `${Math.round(x / 90)},${Math.round(z / 90)}`; if (key === this.at) return; this.at = key; let n = 0, waiting = false; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    for (const s of this.list) { if (n >= 40 || Math.hypot(s.x - x, s.z - z) > 700) continue; const y = this.floor(s.x, s.z); if (y === null) { waiting = true; continue; } q.setFromAxisAngle(up, Math.atan2(x - s.x, z - s.z)); m.compose(new THREE.Vector3(s.x, y, s.z), q, new THREE.Vector3(1, 1, 1)); for (const o of [this.posts, this.boxes, this.eyes]) o.setMatrixAt(n, m); this.boxes.setColorAt(n, c.setHex(s.light ? 0xe07a2a : 0xe8eaec)); n++; }
-    for (const o of [this.posts, this.boxes, this.eyes]) { o.count = n; o.instanceMatrix.needsUpdate = true; } this.boxes.instanceColor!.needsUpdate = true; if (waiting) this.at = '';
+    const key = `${Math.round(x / 90)},${Math.round(z / 90)}`; if (key === this.at) return; this.at = key; let n = 0, waiting = false; const posts: Post[] = []; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+    for (const s of this.list) { if (n >= 40 || Math.hypot(s.x - x, s.z - z) > 700) continue; const y = this.floor(s.x, s.z); if (y === null) { waiting = true; continue; } q.setFromAxisAngle(up, Math.atan2(x - s.x, z - s.z)); m.compose(new THREE.Vector3(s.x, y, s.z), q, new THREE.Vector3(1, 1, 1)); for (const o of [this.posts, this.boxes, this.eyes]) o.setMatrixAt(n, m); this.boxes.setColorAt(n, c.setHex(s.light ? 0xe07a2a : 0xe8eaec)); n++; posts.push({ x: s.x, y, z: s.z, r: 0.12, tall: 3.9 }); }
+    this.solids?.set(this, posts); for (const o of [this.posts, this.boxes, this.eyes]) { o.count = n; o.instanceMatrix.needsUpdate = true; } this.boxes.instanceColor!.needsUpdate = true; if (waiting) this.at = '';
   }
 }

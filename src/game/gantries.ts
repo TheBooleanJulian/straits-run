@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Post } from './solids.ts';
 import { matt } from '../core/surface.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLAG } from './netfile.ts';
@@ -38,6 +39,8 @@ function triangle(): THREE.CanvasTexture {
 }
 /** The half-hour a rate holds for, as the board shows it: "17:30-18:00". */
 function band(minutes: number) { const a = Math.floor(minutes / SLOT) * SLOT, f = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; return `${f(a)}-${f(a + SLOT)}`; }
+/** The feet of every gantry, both frames of a pair, for a car to hit. */
+export function gantryPosts(list: Gantry[]): Post[] { return list.flatMap(q => [q, secondFrame(q)].flatMap(f => f ? [-1, 1].map(u => { const w = (f.half + 1.5) * u; return { x: f.x - f.tz * w, y: f.y - 0.5, z: f.z + f.tx * w, r: 0.36, tall: 8 }; }) : [])); }
 /** The clock as the ERP box shows it: "3:49 PM". */
 function clock(minutes: number) { const h = Math.floor(minutes / 60) % 24, m = minutes % 60; return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; }
 /** The oval painted in each lane before a charging point since October 2026, ahead of ERP 2. The text faces the driver coming up to it. */
