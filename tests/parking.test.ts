@@ -33,5 +33,5 @@ test('reads both styles of parking tag, and leaves out lots for lorries', () => 
 });
 test("reads a lot's outline from URA's file, and only car lots", () => {
   const ring = [[0, 0], [5.4, 0], [5.4, 2.4], [0, 2.4], [0, 0]], plan = (lat: number, lon: number): [number, number] => [lon, lat], f = (TYPE: string) => ({ type: 'Feature', properties: { TYPE, LOT_NO: '12' }, geometry: { type: 'Polygon', coordinates: [ring] } }), l = lotOf(f('Car Lots'), plan)!;
-  assert.ok(Math.abs(l.x - 2.7) < 1e-9 && Math.abs(l.z - 1.2) < 1e-9 && Math.abs(l.tx) > 0.99); assert.equal(lotOf(f('Motorcycle Lots'), plan), null); assert.ok(lotOf({ properties: { Description: '<table><tr><th>TYPE</th> <td>Car Lots</td></tr></table>' }, geometry: { type: 'MultiPolygon', coordinates: [[ring]] } }, plan)); assert.equal(lotOf({ properties: {} }, plan), null);
+  assert.ok(Math.abs(l.x - 2.7) < 1e-9 && Math.abs(l.z - 1.2) < 1e-9 && Math.abs(l.tx) > 0.99); assert.equal(lotOf(f('Motorcycle Lots'), plan), null); assert.equal(lotOf({ ...f('Car Lots'), properties: { TYPE: 'Car Lots', PARKING_PL: 'East Coast Park E1 Off Street' } }, plan), null, 'not a roadside lot'); assert.ok(lotOf({ properties: { Description: '<table><tr><th>TYPE</th> <td>Car Lots</td></tr></table>' }, geometry: { type: 'MultiPolygon', coordinates: [[ring]] } }, plan)); assert.equal(lotOf({ properties: {} }, plan), null);
 });
