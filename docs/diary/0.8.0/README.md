@@ -35,3 +35,7 @@
 ### Pictures from the documentation
 
 <a href="1224-1437-doc-lighting.jpg"><img src="1224-1437-doc-lighting.jpg" width="270" alt="Pictures from the documentation" title="14:37"></a>
+
+### Julian's playtest
+
+<a href="1224-1459-play-324a30a3.jpg"><img src="1224-1459-play-324a30a3.jpg" width="270" alt="Julian's playtest" title="14:59"></a>

@@ -35,3 +35,8 @@
 ### Pictures from the documentation
 
 <a href="1224-1822-doc-rivals.jpg"><img src="1224-1822-doc-rivals.jpg" width="270" alt="Pictures from the documentation" title="18:22"></a>
+
+### Julian's playtest
+
+<a href="1224-1831-play-43891ad3.jpg"><img src="1224-1831-play-43891ad3.jpg" width="270" alt="Julian's playtest" title="18:31"></a>
+<a href="1224-1831-play-7ebb265f.jpg"><img src="1224-1831-play-7ebb265f.jpg" width="270" alt="Julian's playtest" title="18:31"></a>

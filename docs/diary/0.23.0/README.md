@@ -37,3 +37,7 @@
 <a href="1225-0404-k-sp-cbfour.jpg"><img src="1225-0404-k-sp-cbfour.jpg" width="270" alt="Sports cars in the garage" title="04:04"></a>
 <a href="1225-0404-k-sp-vantij.jpg"><img src="1225-0404-k-sp-vantij.jpg" width="270" alt="Sports cars in the garage" title="04:04"></a>
 <a href="1225-0405-k-sp-race-farah.jpg"><img src="1225-0405-k-sp-race-farah.jpg" width="270" alt="Sports cars in the garage" title="04:05"></a>
+
+### Julian's playtest: the bonnet that curved upwards
+
+<a href="1225-0425-play-a6191dbe.jpg"><img src="1225-0425-play-a6191dbe.jpg" width="270" alt="Julian's playtest: the bonnet that curved upwards" title="04:25"></a>

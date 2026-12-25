@@ -50,3 +50,8 @@
 
 <a href="1224-1408-pcrash.jpg"><img src="1224-1408-pcrash.jpg" width="270" alt="Phone and computer layouts, side by side" title="14:08"></a>
 <a href="1224-1408-ph.jpg"><img src="1224-1408-ph.jpg" width="270" alt="Phone and computer layouts, side by side" title="14:08"></a>
+
+### Julian's playtest
+
+<a href="1224-1418-play-cbad1fb9.jpg"><img src="1224-1418-play-cbad1fb9.jpg" width="270" alt="Julian's playtest" title="14:18"></a>
+<a href="1224-1437-play-3bd88e7e.jpg"><img src="1224-1437-play-3bd88e7e.jpg" width="270" alt="Julian's playtest" title="14:37"></a>
