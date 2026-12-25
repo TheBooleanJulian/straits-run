@@ -184,6 +184,10 @@ Run `build:junctions` after every `build:map` as well: it works out where roads 
 
 Run `build:buses` after every `build:map` too: it writes `public/map/buses.json`, the public bus services on each stretch of expressway and each street, from the route relations in the same OpenStreetMap file. Which services run without double-deckers is a list in `tools/build-buses.ts`, taken from [Land Transport Guru](https://landtransportguru.net/fleet-restrictions/), because the map doesn't say. How often each service runs isn't in the data: short-trip and express services are simply made rarer.
 
+Run `build:parts` after every `build:map` too: it adds the finer buildings. Mappers have drawn over 9,000 pieces of buildings with their own heights, roofs and colours (the cab of Changi's control tower, the blocks of The Interlace), and about 7,000 roof shapes. A building with pieces is drawn from those; one that a road runs under stands above it on columns. A few landmarks whose shape the data can't say (Jewel, the Flyer, Marina Bay Sands, ArtScience Museum, the Supertrees, the two glasshouses, the National Stadium, the Esplanade) get a shape of their own in `src/game/shapes.ts`, on the map's outline and at their published or mapped height. They are our own simplified models, without names or logos.
+
+![Jewel and the control tower, Marina Bay Sands, the Supertrees, the Pinnacle](docs/landmarks.jpg)
+
 Run `build:decks` after every `build:map`: it works out the footbridges again from the same map data, putting each one over or under a road as the map's layer numbers say, and level where it crosses only water.
 
 Run `build:network` before every `build:map`, because the second one edits the first one's file. The three source files are too big for the
