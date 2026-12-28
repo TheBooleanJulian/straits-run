@@ -7,6 +7,7 @@ Flat-shaded, game-ready bodies built in Blender 5.3 from scripts. Each has a bon
 | `lowpoly.py` | What the cars share: materials, the texture sheet, mesh building, engine, underside |
 | `render.py` | Renders a car's `.glb` from twelve angles onto one picture; add `open` for the bays, the structure and the underside |
 | `aldis/`, `kross/`, `cyvic/` and so on | One car each: its build script, and the `.blend` and `.glb` that script writes. Hand edits to the `.blend` are lost on the next build |
+| `taxi_sign/` | The roof sign every taxi wears, on whichever body it has. Copy the `.glb` to the world package's `public/models` like the cars |
 
 ```
 blender --background --factory-startup --python models/kross/build_kross.py

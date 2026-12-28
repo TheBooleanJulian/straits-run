@@ -1,8 +1,9 @@
 # 0.39.0: New cars all around you
 
-[All releases](../README.md) · [Before: 0.38.0](../0.38.0/README.md)
+[All releases](../README.md) · [Before: 0.38.0](../0.38.0/README.md) · [After: 0.40.0](../0.40.0/README.md)
 
 - Traffic, parked cars, taxis and other players now use the detailed new bodies, for the twelve models that have one. More will follow.
+- The Doyoda Coruller Kross is now called the Doyoda Kross. Your times are kept.
 
 ### Traffic in the new bodies: lined up for a test, and the Pryus taxi at night
 
