@@ -27,13 +27,14 @@ test('the bonnet and boot lid hinge at the glass, and each plate goes with its p
   for (const [plate, panel] of [['Plate_Front', 'Bumper_Front'], ['Plate_Rear', 'Boot_Lid']]) assert.ok(node(panel).children?.includes(gltf.nodes.indexOf(node(plate))), `${plate} is not on ${panel}`);
 });
 
-test('the low-poly Kross keeps to its budget, has the same moving parts, and is the file the world package serves', () => {
-  const at = (p: string) => readFileSync(new URL(p, import.meta.url)), own = at('../models/kross/kross.glb'), k = JSON.parse(own.toString('utf8', 20, 20 + own.readUInt32LE(12)));
+for (const id of ['kross', 'cyvic', 'jass', 'fread', 'vesel', 'kamry', 'harryer', 'pryus', 'sienda', 'vyos', 'wysh']) test(`the low-poly ${id} keeps to its budget, has the same moving parts, and is the file the world package serves`, () => {
+  const at = (p: string) => readFileSync(new URL(p, import.meta.url)), own = at(`../models/${id}/${id}.glb`), k = JSON.parse(own.toString('utf8', 20, 20 + own.readUInt32LE(12)));
   const find = (name: string) => { const n = k.nodes.find((x: { name: string }) => x.name === name); assert.ok(n, `no ${name}`); return n; };
+  const { wheelbase } = JSON.parse(at(`../models/${id}/fit.json`).toString('utf8'));
   let shown = 0, all = 0;
   for (const n of k.nodes) { if (n.mesh === undefined) continue; for (const p of k.meshes[n.mesh].primitives) { const t = k.accessors[p.indices].count / 3; all += t; if (!INSIDE.includes(n.name)) shown += t; } }
   assert.ok(shown <= 1200, `${shown} triangles shown`); assert.ok(all <= 1950, `${all} triangles in all`);
   for (const n of ['Body', 'Glass', 'Bonnet', 'Boot_Lid', 'Bumper_Front', 'Bumper_Rear', 'Mirror_L', 'Mirror_R']) find(n);
-  for (const [n, x, z] of [['Wheel_FL', -1, -1], ['Wheel_FR', 1, -1], ['Wheel_RL', -1, 1], ['Wheel_RR', 1, 1]] as const) { const t = find(n).translation; assert.ok(Math.sign(t[0]) === x && Math.abs(t[2] - z * 1.32) < 0.02, `${n} is at ${t}`); }
-  assert.ok(own.equals(at('../node_modules/@thebooleanjulian/world/public/models/kross.glb')), 'copy the rebuilt file to the world package');
+  for (const [n, x, z] of [['Wheel_FL', -1, -1], ['Wheel_FR', 1, -1], ['Wheel_RL', -1, 1], ['Wheel_RR', 1, 1]] as const) { const t = find(n).translation; assert.ok(Math.sign(t[0]) === x && Math.abs(t[2] - z * wheelbase / 2) < 0.02, `${n} is at ${t}`); }
+  assert.ok(own.equals(at(`../node_modules/@thebooleanjulian/world/public/models/${id}.glb`)), 'copy the rebuilt file to the world package');
 });

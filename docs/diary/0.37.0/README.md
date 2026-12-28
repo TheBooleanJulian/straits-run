@@ -1,12 +1,13 @@
 # 0.37.0: A new Kross, and better crashes
 
-[All releases](../README.md) · [Before: 0.33.0](../0.33.0/README.md)
+[All releases](../README.md) · [Before: 0.33.0](../0.33.0/README.md) · [After: 0.38.0](../0.38.0/README.md)
 
 - The Coruller Kross has a new body, with a bonnet and tailgate that spring open and come off in a crash.
 - Crashes sound louder and sharper.
 - The Doyoda Aldis Hybrid no longer slides underneath other vehicles.
-- A car that loses its front wheels in a crash can still drive and steer.
+- A wrecked car can still drive, steer and stop, and an engine that cuts out restarts by itself.
 - Mirrors no longer turn grey on slower devices.
+- Parked cars no longer slide through each other when you hit them. They push the next one along.
 
 ### The Coruller Kross's own body: open in the garage, in a crash, and from the driver's seat
 
