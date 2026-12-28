@@ -1,6 +1,6 @@
 # 0.41.0
 
-[All releases](../README.md) · [Before: 0.40.0](../0.40.0/README.md)
+[All releases](../README.md) · [Before: 0.40.1](../0.40.1/README.md)
 
 ### Choosing a vehicle: large on the turntable with its figures, class and powertrains
 
