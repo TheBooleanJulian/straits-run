@@ -25,4 +25,4 @@ test('the starter car is an ordinary saloon: slower than any race or sports car'
 test('rivals suit the vehicle: close to a race car’s pace against one, and far slower against a bus', () => {
   const pace = (id: string) => paceFor(topSpeed(specOf(rideOf(id)))); assert.ok(pace('race-farah') > 0.95 && pace('') < 1 && pace('') > 0.8, `${pace('race-farah')} ${pace('')}`); const bus = RIDES.find(r => r.group === 'bus')!; assert.ok(pace(bus.id) < 0.5); const t = new Traffic(net.index, null), race = new Race(net, COURSES[0], t, null, 0.5); assert.ok(race.rivals.every(r => r.racer.top < 30)); t.retire();
 });
-test('times from the old starter car are named apart, and nobody can pick it', () => { assert.equal(rideName(LEGACY), 'Doyoda Aldis (legacy)'); assert.equal(rideName('aldis-own'), 'Doyoda Aldis 1.6L Petrol'); assert.ok(!RIDES.some(r => r.id === LEGACY)); });
+test('times from the old starter car are named apart, and nobody can pick it', () => { assert.equal(rideName(LEGACY), 'Doyoda Aldis (Legacy)'); assert.equal(rideName('aldis-own'), 'Doyoda Aldis 1.6L Petrol'); assert.ok(!RIDES.some(r => r.id === LEGACY)); });

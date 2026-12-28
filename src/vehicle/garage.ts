@@ -35,8 +35,8 @@ export const LEGACY = 'aldis-legacy';
 /** Until 0.33.0 a model came one way, with figures shared by its whole group. Its id, and what it was called; choosing it now gives the first of its powertrains. */
 const BEFORE = new Map<string, { name: string; now: string }>([...DESIGNS.filter(d => VARIANTS[d.id]).map(d => [d.id, { name: d.name, now: d.id === 'aldis' ? OWN_HYBRID_ID : `${d.id}-${VARIANTS[d.id][0].key}` }] as const),
   ...(['pryus', 'aldis', 'konna'] as const).map(id => [`taxi-${id}`, { name: `${design(id).name} Taxi`, now: `taxi-${id}-${VARIANTS[id][0].key}` }] as const)]);
-/** A vehicle's name on the leaderboards. Times set with the old figures say so. */
-export const rideName = (id: string) => id === LEGACY ? `${TUNER.name} (legacy)` : BEFORE.has(id) ? `${BEFORE.get(id)!.name} (before 0.33)` : rideOf(id).name;
+/** A vehicle's name on the leaderboards. A time set in a vehicle that drives differently now is marked (Legacy): see AGENTS.md. */
+export const rideName = (id: string) => id === LEGACY ? `${TUNER.name} (Legacy)` : BEFORE.has(id) ? `${BEFORE.get(id)!.name} (Legacy)` : rideOf(id).name;
 export const rideOf = (id: string) => RIDES.find(r => r.id === (BEFORE.get(id)?.now ?? id)) ?? RIDES[0];
 /** The same vehicle as the traffic draws it: for the player's own car, which other players see from outside. */
 export const asSeen = (r: Ride): Ride => r.design ? r : { ...r, design: design('aldis'), paint: 0xeeeeee };

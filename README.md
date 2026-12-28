@@ -24,8 +24,9 @@ Their tests need a local Postgres and are skipped without one: `npm run db:local
 key in the browser and a chosen name; the server keeps a hash of the key, the name and one best time per race. Driving happens in the browser, so times are checked for
 being possible, not proven. The plan and its limits are in [docs/plans](docs/plans/2026-12-24-multiplayer-and-leaderboards.md).
 
-The start screen and the pause menu show the release number (`version` in `package.json`, raised with each change worth noticing),
-the commit and when it was built, so you can tell whether the newest version is live. `public/_headers` tells browsers to check for a newer page and road data on every load.
+The start screen and the pause menu show the release number (`version` in `package.json`), the commit and when it was built, so you can tell whether the newest version is live.
+
+**Versioning.** Semantic versions. Each promotion from `dev` to `main` raises `version` (patch for fixes, minor for new features), adds its entry to [CHANGELOG.md](CHANGELOG.md) in the same PR, and is tagged `vX.Y.Z` on `main` once merged. `tests/version.test.ts` fails if the changelog and the version disagree. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
 Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, X for hazard lights, H for the horn and high beams, C to change camera, R to reset, P for a photo, M for the map, N to mute, T to chat and O to see who is online, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
@@ -166,7 +167,7 @@ back and, from about 40 km/h, lifts it off the road; `Splash` in `@thebooleanjul
 
 A race, or a versus race, starts with the choice of a vehicle (`src/ui/mount.ts`); the one being driven comes back afterwards. The computer's rivals are as quick
 as suits its top speed (`paceFor` in `src/game/race.ts`). The gaps are in metres and in seconds: how long after one racer the other passed the same spot (`Trace`).
-The starter car is an ordinary saloon of about 100 kW. Until 0.30.0 it had 242 kW, so best times set in it before then are out of reach now; the leaderboards show them as Doyoda Aldis (legacy), filed under the ride `aldis-legacy`.
+The starter car is an ordinary saloon of about 100 kW. Until 0.30.0 it had 242 kW, so best times set in it before then are out of reach now; the leaderboards show them as Doyoda Aldis (Legacy), filed under the ride `aldis-legacy`.
 
 The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the
 finish, a dot wherever it changes road, and a small map of the island showing where it is (`src/game/layout.ts`).

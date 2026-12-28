@@ -2,7 +2,7 @@
 
 Agreed with Julian on 28 December 2026: existing bodies first, new ones after; real performance figures with new leaderboard entries.
 
-1. **Catalogue** (0.33.0): each powertrain of a model is a vehicle, `src/vehicle/variants.ts`. Old ids such as `cyvic` open the first powertrain; their times say "(before 0.33)".
+1. **Catalogue** (0.33.0): each powertrain of a model is a vehicle, `src/vehicle/variants.ts`. Old ids such as `cyvic` open the first powertrain; their times say "(Legacy)".
 2. **Sounds** (0.33.0): a voice per engine and motor, `audio/engines.ts` in the world package.
 3. **Garage menus** (0.33.0): make, model and powertrain, colour, upgrades. Upgrades are shown with prices but not sold until the game applies their effects.
 4. **Garage room** (0.33.0): a workshop with a turntable, `src/game/showroom.ts`.

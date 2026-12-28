@@ -58,5 +58,5 @@ test('every vehicle has a voice the world package knows, a make it is listed und
 });
 
 test('a vehicle chosen before the split still opens, and its old times are named apart', () => {
-  assert.equal(rideOf('cyvic').id, 'cyvic-15t'); assert.equal(rideOf('taxi-pryus').group, 'taxi'); assert.equal(rideName('cyvic'), 'Honta Cyvic (before 0.33)'); assert.equal(rideName('cyvic-15t'), 'Honta Cyvic 1.5L Turbo Petrol');
+  assert.equal(rideOf('cyvic').id, 'cyvic-15t'); assert.equal(rideOf('taxi-pryus').group, 'taxi'); assert.equal(rideName('cyvic'), 'Honta Cyvic (Legacy)'); assert.equal(rideName('cyvic-15t'), 'Honta Cyvic 1.5L Turbo Petrol');
 });
