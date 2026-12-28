@@ -3,14 +3,14 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import { indoors as matt } from '@thebooleanjulian/world/core/surface.ts';
 import { frameAt, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
 
-/** The garage by the road where drives begin: on the grass beside northbound Punggol Road, just south of TPE exit 9. Invented; there is nothing like it there. */
-export const DEPOT = { x: 9923, z: -6361, name: 'Punggol Road' };
+/** The garage by the road where drives begin: on the grass beside northbound Sengkang East Road, about 42 m past the bus stop opposite Blk 293D (stop 67599) and before the TPE junction into Punggol. Invented; there is nothing like it there. */
+export const DEPOT = { x: 9083.0, z: -6589.1, name: 'Sengkang East Road' };
 /** Metres: along the road, and back from its kerb. The floor stands a hair over the pavement, so cars roll straight out. */
 export const LONG = 44, DEEP = 21, OVER = 0.13;
 const ROOF = 5.4, COVER = 15, /** Rows of bays, as metres back from the road, and places along each. */ ROWS = [6.5, 11.5, 16.5], ALONG = [-9, 4];
 
 /** Where it stands. The road there is only loaded near the place, so this is kept as numbers; tests/depot.test.ts checks them against the map. */
-export const PLOT: Plot = { x: 9913.43, y: 12.823, z: -6372.16, tx: 0.71256, tz: -0.70161, fall: 0.00868 };
+export const PLOT: Plot = { x: 9066.0, y: 14.58, z: -6595.6, tx: 0.35496, tz: -0.93488, fall: 0.0098 };
 /** Where it stands, worked out from the road: its middle, and the ways along the road and away from it. */
 export interface Plot { x: number; y: number; z: number; /** Along the road, the way traffic goes. */ tx: number; tz: number; /** Metres the floor falls per metre along. */ fall: number }
 export function plotOf(st: Strip, s: number): Plot {

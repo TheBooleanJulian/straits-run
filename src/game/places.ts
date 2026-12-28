@@ -4,7 +4,7 @@ import type { Place } from './route.ts';
 /** at: a place on an expressway. street: a spot on a city street instead, with the street's name; `at` is then the expressway nearest to it, used until the street has loaded. */
 export interface StartPlace { id: string; name: string; at: Place; street?: { x: number; z: number; name: string } }
 export const PLACES: StartPlace[] = [
-  { id: 'garage', name: 'Garage, Punggol Road', at: ['TPE-E', 4400], street: DEPOT },
+  { id: 'garage', name: 'Garage, Sengkang East Road', at: ['TPE-E', 4400], street: DEPOT },
   { id: 'sengkang', name: 'TPE, Sengkang', at: ['TPE-E', 5600] },
   { id: 'changi', name: 'ECP, Changi', at: ['ECP-W', 1500] },
   { id: 'bukit-timah', name: 'PIE, Bukit Timah', at: ['PIE-W', 29000] },
