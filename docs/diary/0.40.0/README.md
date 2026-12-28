@@ -1,6 +1,6 @@
 # 0.40.0: Better taxis
 
-[All releases](../README.md) · [Before: 0.39.0](../0.39.0/README.md)
+[All releases](../README.md) · [Before: 0.39.0](../0.39.0/README.md) · [After: 0.40.1](../0.40.1/README.md)
 
 - Taxis have a new roof sign, lit at the front and the back: green when free, red when hired.
 - The Doyoda Aldis and Pryus taxis now have a bonnet and boot that spring open and come off in a crash.
