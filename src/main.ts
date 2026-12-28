@@ -564,7 +564,8 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     extra: () => [...(race ? [{ label: 'Leave race', run: () => leave() }] : [{ label: 'Race', run: choose }, { label: 'Versus', run: () => void goVersus() }, { label: 'Garage', run: () => { paused = true; void inTown('garage').then(at => { putAt(at); traffic.clear(now.p.x, now.p.z, 60); town.clear(now.p.x, now.p.z, 60); paused = !playing; canvas.focus(); }); } }]), { label: 'Repair', run: repair }, { label: 'Photo', run: () => input.press.photo() }] };
   const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
   place.onchange = () => { settings.start = place.value; saveSettings(settings); const id = place.value; void inTown(id).then(at => { if (settings.start !== id || playing) return; spawn = at; putAt(at); settle(); traffic.populate(player(), true); driven = false; }); };
-  hooks.aside = () => [setup, para('For entertainment purposes only. Drive with care on real roads.'), para(...map0())];
+  const quick = document.createElement('button'); quick.id = 'quick-drive'; quick.type = 'button'; quick.textContent = 'Drive'; quick.onclick = () => hooks.play!();
+  hooks.aside = () => [setup, quick, para('For entertainment purposes only. Drive with care on real roads.'), para(...map0())];
   { const r = rideOf(params.get('ride') ?? settings.ride); if (r !== ride) { takeRide(r); putAt(spawn); settle(); } }
   await shell.start(); if (params.has('garage')) openGarage(params.get('garage') || undefined); if (auto) begin();
 }
