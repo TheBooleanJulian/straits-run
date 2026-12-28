@@ -27,6 +27,6 @@ export class ObuScreen {
   update(news: ObuNews) { this.news = news; const [n, word] = bottlesText(news.bottles).split(' '); $('obu-bal').textContent = n; $('obu-word').textContent = word; $('obu-time').textContent = news.time; this.draw(); }
   private draw() {
     const next = this.page(), key = this.obu.page + next.map(e => e.innerHTML + e.textContent).join('|') + this.obu.settings.night; if (key === this.shown) return; this.shown = key;
-    $('obu-page').replaceChildren(...next); $('obu').classList.toggle('night', this.obu.settings.night); const open = this.obu.page !== 'home', m = $('obu-menu'); m.setAttribute('aria-expanded', String(open)); m.setAttribute('aria-label', open ? 'Close the OBU menu' : 'Open the OBU menu');
+    $('obu-page').replaceChildren(...next); $('obu').classList.toggle('night', this.obu.settings.night); $('obu').classList.toggle('idle', this.obu.page === 'home' && !this.news.ahead); const open = this.obu.page !== 'home', m = $('obu-menu'); m.setAttribute('aria-expanded', String(open)); m.setAttribute('aria-label', open ? 'Close the OBU menu' : 'Open the OBU menu');
   }
 }

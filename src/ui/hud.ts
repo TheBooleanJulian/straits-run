@@ -1,16 +1,16 @@
 import type { Cue } from '../game/forks.ts';
-import { Dial, speedScale } from './hud-dial.ts';
+import { Dial } from './hud-dial.ts';
 
-/** The driving display: speed and revs on two dials at the bottom right, over the damage plate and the warning lamps. */
+/** The driving display: one dial for the revs, or a motor's power, with the speed and the gear in the middle, and the card with the road. */
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 
 export class Hud {
-  private speedo = new Dial($<SVGSVGElement>('speedo')); private tach = new Dial($<SVGSVGElement>('tach')); private shown = '';
-  /** Fits the dials to a vehicle: its top speed (m/s) and its redline (rpm). */
-  fit(top: number, redline: number, motor?: 'electric' | 'hybrid') { this.motor = motor; $('rev-unit').textContent = motor ? '% power' : 'x1000 rpm'; if (motor) { this.speedo.scale(...speedScale(top)); return this.tach.power(); } this.speedo.scale(...speedScale(top)); const last = Math.ceil(redline / 1000 + 0.5); this.tach.scale(last * 1000, 1000, redline * 0.93, 1000); }
+  private tach = new Dial($<SVGSVGElement>('tach')); private shown = '';
+  /** Fits the dial to a vehicle: its redline (rpm), or what motor it has. */
+  fit(redline: number, motor?: 'electric' | 'hybrid') { this.motor = motor; $('rev-unit').textContent = motor ? '% power' : 'x1000 rpm'; if (motor) return this.tach.power(); const last = Math.ceil(redline / 1000 + 0.5); this.tach.scale(last * 1000, 1000, redline * 0.93, 1000); }
   private motor: 'electric' | 'hybrid' | undefined;
   update(speed: number, gear: number, rpm: number, redline: number, charge = 0) {
-    $('speed').textContent = String(Math.round(speed * 3.6)); $('gear').textContent = gear < 0 ? 'R' : this.motor ? 'D' : String(gear); this.speedo.set(speed * 3.6); if (this.motor) this.tach.setPower(charge); else this.tach.set(rpm, rpm > redline * 0.93);
+    $('speed').textContent = String(Math.round(speed * 3.6)); $('gear').textContent = gear < 0 ? 'R' : !gear ? 'N' : this.motor ? 'D' : String(gear); if (this.motor) this.tach.setPower(charge); else this.tach.set(rpm, rpm > redline * 0.93);
   }
   road(code: string, name: string, heading: string, next: string) {
     const key = [code, name, heading, next].join('|'); if (key === this.shown) return; this.shown = key;
@@ -26,11 +26,5 @@ export class Hud {
   /** The OBU's notice after passing under an ERP gantry: the amount in large type, and a line on where it was. */
   erp(amount: string, note: string, now: number) { $('erp-amount').textContent = amount; $('erp-note').textContent = note; $('erp').hidden = false; this.erpUntil = now + 4500; }
   tick(now: number) { if (this.erpUntil && now > this.erpUntil) { $('erp').hidden = true; this.erpUntil = 0; } }
-  /** The damage plate: a car seen from above, each corner redder the worse it is. */
-  damage(zones: readonly number[]) {
-    $('damage').classList.toggle('hurt', Math.max(...zones) >= 0.03);
-    zones.forEach((z, k) => { const c = document.getElementById(`dmg-${k}`); if (c) c.style.fillOpacity = String(0.15 + 0.85 * z); });
-    $('dmg-text').textContent = `${Math.round((zones.reduce((a, b) => a + b, 0) / 4) * 100)}%`;
-  }
   signals(left: boolean, right: boolean) { $('sig-left').classList.toggle('on', left); $('sig-right').classList.toggle('on', right); }
 }

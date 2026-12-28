@@ -28,7 +28,7 @@ The start screen and the pause menu show the release number (`version` in `packa
 
 **Versioning.** Semantic versions. Each promotion from `dev` to `main` raises `version` (patch for fixes, minor for new features), adds its entry to [CHANGELOG.md](CHANGELOG.md) in the same PR, and is tagged `vX.Y.Z` on `main` once merged. `tests/version.test.ts` fails if the changelog and the version disagree. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
-Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, X for hazard lights, H for the horn and high beams, C to change camera, R to reset, P for a photo, M for the map, N to mute, T to chat and O to see who is online, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
+Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, X for hazard lights, H for the horn and high beams, C to change camera, R to reset, P for a photo, M for the map, N to mute, T to chat and O to see who is online, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right; the boost is beside the map and the horn is among the buttons at the top. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `morning`, `day`, `sunset`; also in Settings),
 `?traffic=off` (or `light`, `normal`), `?ride=envyro-89d` (drive a vehicle by its id), `?garage=skania-127d` (open the garage at one).
@@ -91,6 +91,11 @@ hit (`CarModel.dent`), and a knock to the nose or tail crushes that end's crumpl
 half a metre, most on the side that was hit, the bonnet or boot lid folds up in the middle and the wings ripple ([before and after](docs/crumple.png);
 `DENT=1 npm run render:car` draws it). A hard enough knock tears a bumper off: it tumbles down the road (`@thebooleanjulian/world/vehicle/debris.ts`) and leaves the crash beam showing ([picture](docs/bumpers-off.png)). **Repair the car** is in the pause menu, and every race starts repaired.
 
+The warning lamps under the dial show how bad it is: dark, yellow, red, then blinking red (steady with reduced motion). Each follows its own part, such as the
+engine and temperature for the front (`src/game/lamps.ts`). When every corner is gone they all blink: the car is totalled. Its wheels fly off, it slides or tumbles to
+rest, and it can't be driven until you press Back to the road, which gives you a repaired one (`src/game/totalled.ts`, `src/vehicle/loose-wheels.ts`). Other players
+online don't see damage yet.
+
 ## Driver's seat and mirror
 
 The driver's-seat view (Change camera) shows the Aldis's interior ([picture](docs/aldis-interior.png)): trimmed A, B and C pillars and a roof
@@ -98,13 +103,13 @@ lining that follow the body, a dashboard with a working rev counter and speedome
 wheel that turns, door cards, seats and sun visors. A rear-view mirror shows the road behind: in a frame at the top of the screen in the
 other views, and on the mirror glass inside the car from the driver's seat. The door mirrors show the road beside the car
 in every view. All three draw at a low resolution and take turns, less often on a slow device but never not at all (`src/ui/mirror.ts`). **Rear-view
-mirror** in the pause menu turns them off (it starts off on Low graphics). On a phone the gear sits just outside the dial.
+mirror** in the pause menu turns them off (it starts off on Low graphics).
 
 ## The driving screen
 
 Top left: your road and the next exit (in a race, the next turn), then the race, the score, who is online and the chat. Top right: the buttons.
-Bottom left: the map. Bottom right: the on-board unit (OBU), with the dials to its left. On a phone the map and the instruments stand just above
-the steering and the pedals. The sizes are in `src/ui/drive.css`; `tools/press/phones.mjs` looks for overlaps on 18 phone sizes.
+Bottom left: the map. Bottom right: the on-board unit (OBU), with one dial to its left: the revs (or a motor's power) round it, and the speed
+and the gear in the middle. The warning lamps are under the dial. On a phone the map and the instruments stand just above the steering and the pedals, and the OBU is only its top bar until it has something to tell. The sizes are in `src/ui/drive.css`; `tools/press/phones.mjs` looks for overlaps on 18 phone sizes.
 
 The OBU follows the ERP 2.0 unit. It shows your bottles, the time and the next ERP gantry on your road, and the charge as you pass under one that
 is charging; nothing real is ever charged, and bottles are not taken. Its menu has this drive's ERP charges, a trip meter you can reset, and
@@ -114,7 +119,7 @@ settings for its beeps, the camera alerts and a night screen.
 
 - **Starting:** the dash chimes, then the starter turns a petrol, diesel or hybrid engine until it catches, at the start of a drive and after a stall. Battery cars only chime (`src/game/ignition.ts`, `src/audio/`).
 - **Braking** leaves a translucent red trail from each tail lamp that follows the car's path and fades in about a second (`src/vehicle/brake-trail.ts`).
-- **Boosting** (B, or the button on a phone): nitrous with flames at the exhaust, or a supercapacitor with electric arcs on battery cars, scooters and bicycles. The blue ring round the speedometer shows what is left (`src/vehicle/boost.ts`, `src/ui/boost-ring.ts`).
+- **Boosting** (B, or the button on a phone): nitrous with flames at the exhaust, or a supercapacitor with electric arcs on battery cars, scooters and bicycles. The blue ring round the dial shows what is left (`src/vehicle/boost.ts`, `src/ui/boost-ring.ts`).
 - **Crashing:** a car that is flipped, on its side or in the air is left to tumble. Once it lies still, the Back to the road button glows; press it, or R. Water, falling under the ground, and staying off the road in a race still put the car back by themselves (`src/game/wreck.ts`).
 
 ## Horns and high beams
@@ -199,7 +204,11 @@ what to look at); delete the line once the spot is fine.
 
 ![The main menu: Drive, Race, Garage and Versus down the left, Quick Drive along the bottom, and the car on a snowy expressway behind](docs/screenshots/menu.jpg)
 
-![Driving along the expressway past housing blocks, with the minimap and speedometer](docs/screenshots/driving.jpg)
+![Driving along the expressway past housing blocks, with the minimap, the dial and the on-board unit](docs/screenshots/driving.jpg)
+
+![A totalled car sliding to rest, its wheels flying off and every warning lamp blinking](docs/screenshots/totalled.jpg)
+
+![The driving screen on a phone](docs/screenshots/phone.jpg)
 
 ![The same expressway at night, with lit windows](docs/screenshots/night.jpg)
 

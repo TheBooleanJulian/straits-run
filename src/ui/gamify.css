@@ -1,4 +1,4 @@
-/* The drive's score, tier and loot boxes, in the column at the top left. What is left of the boost shows round the speedometer (drive.css). */
+/* The drive's score, tier and loot boxes, in the column at the top left. What is left of the boost shows round the dial (drive.css). */
 #gamify { padding: 5px 12px; display: grid; gap: 2px; font-size: 13px; }
 #gamify .gf-row { display: flex; align-items: baseline; gap: 8px; }
 #gamify #gf-score { font: 700 20px/1 var(--font-display); }
@@ -9,9 +9,9 @@
 #gamify:has(#gf-note:not(:empty)) #gf-keys { display: none; }
 .touch #gamify { flex: 0 1 auto; padding: 2px calc(8 * var(--u)); font-size: max(9.5px, calc(10.5 * var(--u))); gap: 0; } .touch #gamify .gf-row { gap: calc(5 * var(--u)); } .touch #gamify #gf-score { font-size: calc(15 * var(--u)); } .touch #gamify #gf-keys { display: none; } .touch #gamify #gf-note { max-width: calc(110 * var(--u)); font-size: max(8.5px, calc(9 * var(--u))); line-height: 1.15; }
 
-/* The boost, for touch screens only: over the horn, beside the handbrake. */
+/* The boost, for touch screens only: on the left, beside the map. */
 #nitro-touch { display: none; }
-.touch #nitro-touch { display: grid; place-items: center; align-content: center; gap: 0; position: absolute; right: calc(var(--edge-r) + 194 * var(--u)); bottom: calc(80 * var(--u)); width: calc(56 * var(--u)); height: calc(74 * var(--u)); min-height: 0; padding: 2px; pointer-events: auto; border-radius: 12px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--boost); color: var(--boost); }
+.touch #nitro-touch { display: grid; place-items: center; align-content: center; gap: 0; position: absolute; left: calc(var(--edge) + var(--map) + var(--gap)); bottom: var(--thumb); width: calc(56 * var(--u)); height: calc(74 * var(--u)); min-height: 0; padding: 2px; pointer-events: auto; border-radius: 12px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--boost); color: var(--boost); }
 .touch #nitro-touch svg { width: calc(26 * var(--u)); height: calc(42 * var(--u)); fill: currentColor; } #nitro-touch .mark { fill: var(--bg); }
 .touch #nitro-touch small { max-width: 100%; overflow: hidden; font-size: max(8.5px, calc(9.5 * var(--u))); color: var(--ink); }
 .touch #nitro-touch.empty { opacity: 0.4; }

@@ -6,7 +6,7 @@ const spot = (deg: number, r: number): [number, number] => { const a = ((FROM + 
 export const arc = (a: number, b: number, r: number) => { const [x, y] = spot(a, r), [u, v] = spot(b, r); return `M${x} ${y}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${u} ${v}`; };
 export class Dial {
   private live!: SVGPathElement; private needle!: SVGElement; private svg: SVGSVGElement; private top = 1; private readonly long = (R * Math.PI * SWEEP) / 180;
-  constructor(svg: SVGSVGElement) { this.svg = svg; svg.setAttribute('viewBox', '0 0 200 160'); }
+  constructor(svg: SVGSVGElement) { this.svg = svg; svg.setAttribute('viewBox', '0 0 200 180'); }
   /** top: the last number; step: between numbers; red: where the red zone starts; per: what one number stands for. */
   scale(top: number, step: number, red = Infinity, per = 1) {
     this.top = top; const g = this.svg; g.replaceChildren(); const add = (tag: string, at: Record<string, string | number>, text = '') => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, String(at[k])); e.textContent = text; g.append(e); return e as SVGElement; }, deg = (v: number) => (v / top) * SWEEP;
@@ -25,5 +25,3 @@ export class Dial {
   setPower(v: number) { const a = turn(Math.max(-1, Math.min(1, v))); this.live.setAttribute('d', a > ZERO ? arc(ZERO, Math.max(ZERO + 0.5, a), R) : arc(Math.min(ZERO - 0.5, a), ZERO, R)); this.live.classList.toggle('give', v < 0); this.needle.setAttribute('transform', `rotate(${FROM + a} 100 100)`); }
   set(v: number, hot = false) { const f = Math.max(0, Math.min(1, v / this.top)); this.live.style.strokeDasharray = `${f * this.long} ${this.long + 9}`; this.live.classList.toggle('hot', hot); this.needle.setAttribute('transform', `rotate(${FROM + f * SWEEP} 100 100)`); }
 }
-/** The last number on the speedometer, and the gap between numbers, for a vehicle that can reach v metres per second. */
-export function speedScale(v: number): [number, number] { const k = v * 3.6; const step = k > 150 ? 40 : k > 110 ? 20 : k > 50 ? 10 : 5; return [Math.ceil((k * 1.05) / step) * step, step]; }

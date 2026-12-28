@@ -238,3 +238,37 @@
 <a href="1229-0427-final-drive.jpg"><img src="1229-0427-final-drive.jpg" width="270" alt="The new driving screen by day, at night and in a race" title="04:27"></a>
 <a href="1229-0427-final-night.jpg"><img src="1229-0427-final-night.jpg" width="270" alt="The new driving screen by day, at night and in a race" title="04:27"></a>
 <a href="1229-0427-final-race.jpg"><img src="1229-0427-final-race.jpg" width="270" alt="The new driving screen by day, at night and in a race" title="04:27"></a>
+
+### One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top
+
+<a href="1229-0531-dial-1000x600-text130.jpg"><img src="1229-0531-dial-1000x600-text130.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:31"></a>
+<a href="1229-0531-dial-1280x720-text130.jpg"><img src="1229-0531-dial-1280x720-text130.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:31"></a>
+<a href="1229-0531-dial-1280x720.jpg"><img src="1229-0531-dial-1280x720.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:31"></a>
+<a href="1229-0531-dial-1600x900.jpg"><img src="1229-0531-dial-1600x900.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:31"></a>
+<a href="1229-0531-dial-battery-car.jpg"><img src="1229-0531-dial-battery-car.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:31"></a>
+<a href="1229-0531-dial-phone-568x320.jpg"><img src="1229-0531-dial-phone-568x320.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:31"></a>
+<a href="1229-0531-dial-phone-844x390.jpg"><img src="1229-0531-dial-phone-844x390.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:31"></a>
+<a href="1229-0531-dial-tablet-1024x768.jpg"><img src="1229-0531-dial-tablet-1024x768.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:31"></a>
+
+### The warning lamps tell the damage: yellow, red, then blinking
+
+<a href="1229-0531-lamps-1-yellow.jpg"><img src="1229-0531-lamps-1-yellow.jpg" width="270" alt="The warning lamps tell the damage: yellow, red, then blinking" title="05:31"></a>
+<a href="1229-0531-lamps-2-red.jpg"><img src="1229-0531-lamps-2-red.jpg" width="270" alt="The warning lamps tell the damage: yellow, red, then blinking" title="05:31"></a>
+<a href="1229-0531-lamps-3-front-blinking.jpg"><img src="1229-0531-lamps-3-front-blinking.jpg" width="270" alt="The warning lamps tell the damage: yellow, red, then blinking" title="05:31"></a>
+
+### Totalled: the wheels fly off, the car comes to rest and the way back glows
+
+<a href="1229-0531-totalled-car-at-rest.jpg"><img src="1229-0531-totalled-car-at-rest.jpg" width="270" alt="Totalled: the wheels fly off, the car comes to rest and the way back glows" title="05:31"></a>
+<a href="1229-0531-totalled-car-wheels-off.jpg"><img src="1229-0531-totalled-car-wheels-off.jpg" width="270" alt="Totalled: the wheels fly off, the car comes to rest and the way back glows" title="05:31"></a>
+<a href="1229-0532-totalled-phone-wheels-off.jpg"><img src="1229-0532-totalled-phone-wheels-off.jpg" width="270" alt="Totalled: the wheels fly off, the car comes to rest and the way back glows" title="05:32"></a>
+
+### One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top
+
+<a href="1229-0542-dial-night.jpg"><img src="1229-0542-dial-night.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:42"></a>
+<a href="1229-0543-dial-phone-obu-menu.jpg"><img src="1229-0543-dial-phone-obu-menu.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:43"></a>
+<a href="1229-0543-dial-race.jpg"><img src="1229-0543-dial-race.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:43"></a>
+
+### Totalled: the wheels fly off, the car comes to rest and the way back glows
+
+<a href="1229-0543-totalled-motorbike.jpg"><img src="1229-0543-totalled-motorbike.jpg" width="270" alt="Totalled: the wheels fly off, the car comes to rest and the way back glows" title="05:43"></a>
+<a href="1229-0543-totalled-phone-at-rest.jpg"><img src="1229-0543-totalled-phone-at-rest.jpg" width="270" alt="Totalled: the wheels fly off, the car comes to rest and the way back glows" title="05:43"></a>

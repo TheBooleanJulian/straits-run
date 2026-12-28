@@ -1,4 +1,4 @@
-/** What is left of the boost: a glowing ring round the speedometer, over a small picture of what it is. Also puts the right name and picture on the touch button. */
+/** What is left of the boost: a glowing ring round the dial, over a small picture of what it is. Also puts the right name and picture on the touch button. */
 import { BOOST_NAME, type BoostKind } from '../vehicle/boost.ts';
 import { arc, SWEEP } from './hud-dial.ts';
 
@@ -15,7 +15,7 @@ export class BoostRing {
   /** Fits it to a vehicle. */
   fit(kind: BoostKind) {
     if (kind === this.kind) return; this.kind = kind; this.shown = ''; const name = BOOST_NAME[kind];
-    this.svg.innerHTML = `<path class="rail" d="${arc(0, SWEEP, R)}"/><path class="charge" d="${arc(0, SWEEP, R)}"/><g class="icon" transform="translate(91.600 136) scale(.7)">${draw(PICTURE[kind])}</g>`; this.charge = this.svg.querySelector('.charge')!;
+    this.svg.innerHTML = `<path class="rail" d="${arc(0, SWEEP, R)}"/><path class="charge" d="${arc(0, SWEEP, R)}"/><g class="icon" transform="translate(91 150) scale(.75)">${draw(PICTURE[kind])}</g>`; this.charge = this.svg.querySelector('.charge')!;
     this.button.querySelector('svg')!.innerHTML = draw(PICTURE[kind]); this.button.querySelector('small')!.textContent = kind === 'nitrous' ? 'Nitro' : 'Supercap'; this.button.setAttribute('aria-label', `${name} boost`); this.button.title = `${name} (B)`;
   }
   /** left: 0 to 1. on: a boost is running. */

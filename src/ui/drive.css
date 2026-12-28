@@ -1,15 +1,15 @@
 /* Where everything sits on the driving display, for computers and phones alike; only the sizes differ.
    Top left: one column with where you are, the race, the score, who is online and the chat. Top middle: the rear-view mirror. Top right: the buttons.
-   Bottom left: the map. Bottom right: the on-board unit, with the dials on its left. On a phone the steering and the pedals keep the corners the thumbs
-   reach, and the map and the instruments stand on top of them. */
+   Bottom left: the map. Bottom right: the on-board unit, with the dial on its left and the warning lamps under it. On a phone the steering and the pedals keep the corners the thumbs
+   reach, and the map and the instruments stand on top of them, with the boost beside the map. */
 #play { --map: 190px; --card: 300px; --gap: 12px; --top: max(var(--space-3), env(safe-area-inset-top)); --low: max(var(--space-3), env(safe-area-inset-bottom)); --mirror: min(360px, 28vw); --text: var(--tbj-text, 1);
-  /* What is left beside the car, which stands in the middle and grows with the window's height: the unit and the two dials share it, so that they never stand in front of the car. */
-  --room: calc(50vw - 21.5vh - var(--space-4) - var(--gap) - 8px); --unit: clamp(206px, calc(var(--room) * .44), 300px); --dial: clamp(88px, calc((var(--room) - var(--unit) * var(--text) - 20px) / 2.17), 164px); --boost: color-mix(in srgb, var(--cyan) 45%, var(--line-strong)); }
+  /* What is left beside the car, which stands in the middle and grows with the window's height: the unit and the dial share it, so that they never stand in front of the car. */
+  --room: calc(50vw - 21.5vh - var(--space-4) - var(--gap) - 8px); --unit: clamp(206px, calc(var(--room) * .44), 300px); --dial: clamp(96px, calc((var(--room) - var(--unit) * var(--text)) / 1.17), 190px); --boost: color-mix(in srgb, var(--cyan) 45%, var(--line-strong)); }
 @media (max-width: 1000px) { #play { --map: 140px; } }
 #map-open { left: var(--edge); bottom: var(--low); width: var(--map); height: var(--map); }
 #mirror { top: var(--top); width: var(--mirror); }
 #obu { right: calc(var(--edge-r) / var(--text)); bottom: calc(var(--low) / var(--text)); width: var(--unit); zoom: var(--text); }
-#dash { right: calc(var(--edge-r) + var(--unit) * var(--text) + var(--gap)); bottom: var(--low); display: grid; justify-items: end; gap: 6px; font-family: var(--font-display); }
+#dash { right: calc(var(--edge-r) + var(--unit) * var(--text) + var(--gap)); bottom: var(--low); display: grid; justify-items: center; gap: 6px; font-family: var(--font-display); }
 #limit { left: calc(50% + var(--mirror) / 2 + var(--gap)); top: var(--top); }
 @media (max-width: 1100px) { html:not(.touch) #limit { left: 50%; translate: -50% 0; } html.mirror-on:not(.touch) #limit { top: calc(var(--top) + var(--mirror) / 4 + 8px); } }
 #hint { max-width: min(600px, max(calc((var(--mirror) + var(--edge)) / var(--text)), calc(100vw / var(--text) - 2 * (var(--card) + 40px)))); }
@@ -49,11 +49,28 @@
 .obu-erp { flex: none; display: grid; place-items: center; width: 54px; height: 34px; border-radius: 50%; background: #fff; color: #1a35a0; font: 700 15px var(--font-display); }
 #erp-amount { font: 700 22px/1.1 var(--font-display); color: #ffe27a; } #erp-note { line-height: 1.3; }
 
-/* A narrow window: the unit and the dials as small as on a phone. */
-@media (max-width: 1100px) { html:not(.touch) #play { --unit: 188px; --dial: clamp(78px, calc((var(--room) - var(--unit) * var(--text) - 14px) / 2.17), 164px); --gap: 8px; } html:not(.touch) .dials { gap: 2px; } html:not(.touch) #obu { padding: 6px; } html:not(.touch) .obu-screen button { padding: 0 2px; font-size: 12px; } html:not(.touch) .obu-bar { font-size: 12px; gap: 4px; } html:not(.touch) #obu #obu-menu { width: 30px; } }
+/* A narrow window: the unit and the dial as small as on a phone. */
+@media (max-width: 1100px) { html:not(.touch) #play { --unit: 188px; --dial: clamp(96px, calc((var(--room) - var(--unit) * var(--text)) / 1.17), 190px); --gap: 8px; } html:not(.touch) #obu { padding: 6px; } html:not(.touch) .obu-screen button { padding: 0 2px; font-size: 12px; } html:not(.touch) .obu-bar { font-size: 12px; gap: 4px; } html:not(.touch) #obu #obu-menu { width: 30px; } }
 
-/* The boost: a glowing ring round the speedometer that shortens as it is used, over a small picture of what it is. */
-.dial.boosted { margin: calc(var(--dial) * .075) calc(var(--dial) * .085) 0; } #dash .dials { align-items: flex-end; } html:not(.touch) .mid small { font-size: clamp(8px, calc(var(--dial) * .075), 11px); }
+/* One dial: the revs round it, and in the middle the speed over the gear. The arrows of the indicators sit at its top corners. */
+#dash .dial { margin: calc(var(--dial) * .075) calc(var(--dial) * .085) 0; }
+.mid { position: absolute; inset: 0; text-align: center; } .mid > * { position: absolute; left: 0; right: 0; translate: 0 -50%; line-height: 1; } .mid small { font-weight: 600; color: var(--ink-muted); }
+#speed { top: 50%; font: italic 700 calc(var(--dial) * .25)/1 var(--font-display); font-variant-numeric: tabular-nums; } #kmh { top: 64%; font-size: max(8px, calc(var(--dial) * .065)); } #gear { top: 75.5%; font: 700 calc(var(--dial) * .14)/1 var(--font-display); color: var(--cyan-ink); } #rev-unit { top: 33%; font-size: calc(var(--dial) * .052); }
+.sig { position: absolute; top: -4px; width: 30px; min-height: 30px; padding: 0; border: 0; background: none; font-size: 20px; line-height: 1; color: var(--success); opacity: 0; pointer-events: none; text-shadow: 0 0 4px #000; } .sig.on { opacity: 1; } #sig-left { left: 0; } #sig-right { right: 0; }
+
+/* The warning lamps tell how damaged the car is: dark, yellow, red, then blinking on a red ground. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#lamps { display: flex; justify-content: center; gap: calc(var(--dial) * .014); padding: 3px 5px; border-radius: var(--radius-md); background: color-mix(in srgb, #05070a 72%, transparent); }
+#lamps svg { width: calc(var(--dial) * .118); height: calc(var(--dial) * .118); border-radius: 22%; fill: none; stroke: var(--lamp); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; --lamp: #59606b; } #lamps text { fill: var(--lamp); stroke: none; font: 700 6px var(--font-display); text-anchor: middle; }
+#lamps [data-level="1"], #lamps.test svg { --lamp: #ffb21e; } #lamps [data-level="2"] { --lamp: #ff4a3f; } #lamps :is([data-level="1"], [data-level="2"]), #lamps.test svg { filter: drop-shadow(0 0 3px var(--lamp)); }
+#lamps [data-level="3"] { --lamp: #fff; background: #e0281e; box-shadow: 0 0 7px #ff3b30; } #lamps.dark [data-level="3"] { --lamp: #8a2a25; background: none; box-shadow: none; }
+
+/* On a phone the unit is only its top bar while it has nothing to tell. */
+.touch #obu.idle #obu-page { display: none; } .touch #obu.idle:not(:has(#erp:not([hidden]))) .obu-screen { min-height: 0; padding-bottom: calc(2 * var(--u)); }
+
+#play:has(#stall:not([hidden])) #check { display: none; }
+
+/* The boost: a glowing ring round the dial that shortens as it is used, over a small picture of what it is. */
 #boost { position: absolute; inset: 0; pointer-events: none; } .dial #boost path { fill: none; stroke-width: 7; stroke-linecap: round; } .dial #boost .rail { stroke: color-mix(in srgb, var(--boost) 22%, transparent); } .dial #boost .charge { stroke: var(--boost); filter: drop-shadow(0 0 3px var(--boost)) drop-shadow(0 0 8px var(--cyan)); transition: stroke-dasharray .2s linear; }
 .dial #boost .icon path { fill: var(--boost); stroke: none; filter: drop-shadow(0 0 3px var(--cyan)); } .dial #boost .icon .mark { fill: var(--bg); filter: none; } #boost.empty .icon { opacity: .35; }
 #boost.on .charge { stroke: var(--cyan); stroke-width: 9; animation: boost-on .22s ease-in-out infinite alternate; } @keyframes boost-on { to { opacity: .72; } }
@@ -65,13 +82,13 @@
 
 /* Phones and tablets. Everything is sized in --u, a share of the screen, so a small phone gets the same arrangement as a big one and nothing meets. tools/press/phones.mjs checks 18 screen sizes. */
 .touch { --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --u: clamp(.66px, min((100vw - var(--safe-l) - var(--safe-r)) / 800, 100dvh / 360), 1.3px); }
-.touch #play { --map: calc(84 * var(--u)); --dial: calc(80 * var(--u)); --unit: calc(152 * var(--u)); --gap: calc(6 * var(--u)); --top: max(calc(8 * var(--u)), env(safe-area-inset-top)); --edge: max(calc(12 * var(--u)), var(--safe-l)); --edge-r: max(calc(12 * var(--u)), var(--safe-r)); --mirror: calc(232 * var(--u)); --button: max(38px, calc(42 * var(--u))); --text: 1; --thumb: calc(108 * var(--u)); --pedals: calc(162 * var(--u)); }
+.touch #play { --map: calc(84 * var(--u)); --dial: calc(96 * var(--u)); --unit: calc(152 * var(--u)); --gap: calc(6 * var(--u)); --top: max(calc(8 * var(--u)), env(safe-area-inset-top)); --edge: max(calc(12 * var(--u)), var(--safe-l)); --edge-r: max(calc(12 * var(--u)), var(--safe-r)); --mirror: calc(232 * var(--u)); --button: max(38px, calc(42 * var(--u))); --text: 1; --thumb: calc(108 * var(--u)); --pedals: calc(162 * var(--u)); }
 .touch .hud { --edge: inherit; --edge-r: inherit; }
-.touch #tools { top: var(--top); right: var(--edge-r); gap: calc(5 * var(--u)); } .touch #tools button { width: var(--button); min-height: var(--button); } .touch #tools svg { width: 20px; height: 20px; } .touch #hazard, .touch #photo-open { display: none; }
+.touch #tools { top: var(--top); right: var(--edge-r); gap: calc(5 * var(--u)); } .touch #tools button { width: var(--button); min-height: var(--button); } .touch #tools svg { width: 20px; height: 20px; } .touch #hazard, .touch #photo-open, html:not(.touch) #horn { display: none; } #horn { touch-action: none; user-select: none; -webkit-user-select: none; } #tools #horn.lit { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 14px var(--cyan); } #tools #horn.lit svg { stroke: var(--on-accent); }
 .touch #map-open { bottom: var(--thumb); } .touch #obu, .touch #dash { bottom: var(--pedals); }
-.touch #dash { gap: calc(3 * var(--u)); } .touch .dials { gap: calc(2 * var(--u)); } .touch .dial { height: calc(var(--dial) * .8); aspect-ratio: auto; } .touch .mid small { font-size: max(7px, calc(8 * var(--u))); }
-.touch .sig { top: calc(-17 * var(--u)); width: calc(34 * var(--u)); min-height: calc(34 * var(--u)); font-size: calc(17 * var(--u)); }
-.touch .strip { min-height: 0; gap: 4px; } .touch #damage { padding: 1px 6px; gap: 4px; } .touch #damage svg { width: calc(11 * var(--u)); height: calc(18 * var(--u)); } .touch #damage b { font-size: max(10px, calc(12 * var(--u))); } .touch #lamps svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+.touch #dash { gap: calc(2 * var(--u)); } .touch #rev-unit { display: none; }
+.touch .sig { opacity: .45; pointer-events: auto; top: calc(-20 * var(--u)); width: calc(34 * var(--u)); min-height: calc(34 * var(--u)); font-size: calc(18 * var(--u)); } .touch .sig.on { opacity: 1; }
+.touch #lamps { padding: 2px 3px; gap: 1px; }
 .touch #obu { padding: calc(4 * var(--u)); border-radius: 7px; --key: max(30px, calc(32 * var(--u))); } .touch .obu-screen { min-height: calc(64 * var(--u)); padding: calc(2 * var(--u)) calc(5 * var(--u)) calc(4 * var(--u)); } .touch .obu-bar { min-height: calc(22 * var(--u)); gap: calc(3 * var(--u)); font-size: max(9px, calc(10 * var(--u))); } .touch #obu-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } @media (max-width: 1500px) { #obu-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* the bottle beside it says it */
 .touch .obu-bar > svg { width: calc(7 * var(--u)); height: calc(14 * var(--u)); }
 .touch #obu #obu-menu { width: calc(30 * var(--u)); min-height: calc(26 * var(--u)); } .touch .obu-screen button { padding: 0 2px; font-size: max(9px, calc(10.5 * var(--u))); line-height: 1.1; } .touch .obu-body small, .touch .obu-line { font-size: max(8.5px, calc(9.5 * var(--u))); } .touch .obu-body strong { font-size: calc(13 * var(--u)); } .touch .obu-keys { gap: calc(4 * var(--u)); }
@@ -83,6 +100,7 @@
 .touch #online { min-height: calc(22 * var(--u)); padding: 0 6px; font-size: max(9.5px, calc(11 * var(--u))); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .touch #corner > #chat { flex: 1 1 calc(60 * var(--u)); min-height: 0; } .touch #corner:has(#chat.awake li) #online { display: none; } .touch #corner:has(#race:not([hidden])) > #chat { flex: 1 0 100%; } .touch #chat-open { min-height: calc(22 * var(--u)); padding: 0 8px; font-size: max(9.5px, calc(11 * var(--u))); } .touch #chat.awake:has(li) #chat-open, .touch #chat-log li:nth-last-child(n + 3) { display: none; } .touch #chat-log { pointer-events: auto; gap: 2px; } .touch #chat-log li { padding: 1px 6px; font-size: max(9.5px, calc(11 * var(--u))); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .touch #chat-form { position: fixed; left: 50%; top: calc(var(--top) + 64 * var(--u)); translate: -50% 0; width: min(420px, 70vw); z-index: 5; }
 .touch #limit b { width: calc(36 * var(--u)); height: calc(36 * var(--u)); font-size: calc(15 * var(--u)); border-width: calc(4 * var(--u)); } .touch #limit small { width: calc(48 * var(--u)); padding: 0 2px; text-align: center; font-size: max(8px, calc(9 * var(--u))); line-height: 1.1; }
-.touch #check, .touch.mirror-on #check { top: calc(var(--top) + var(--mirror) / 4 + 8 * var(--u)); max-width: var(--mirror); font-size: 11px; } .touch:has(#race:not([hidden])) #check { display: none; } .touch #banner { top: 42%; font-size: calc(44 * var(--u)); } .touch #banner.count { font-size: calc(84 * var(--u)); } .touch #stall { top: 34%; bottom: auto; }
+@media (max-width: 620px) { .touch #limit { left: 50%; translate: -50% 0; top: calc(var(--top) + var(--mirror) / 4 + 6px); } }
+.touch #check, .touch.mirror-on #check { top: calc(var(--top) + var(--mirror) / 4 + 8 * var(--u)); max-width: var(--mirror); font-size: 11px; } .touch:has(#race:not([hidden])) #check { display: none; } .touch #banner { top: 42%; font-size: calc(44 * var(--u)); } .touch #banner.count { font-size: calc(84 * var(--u)); }
 .touch #steer i { left: calc(var(--edge) + 62 * var(--u)); bottom: calc(20 * var(--u)); width: calc(78 * var(--u)); height: calc(78 * var(--u)); } .touch #steer::before { left: calc(var(--edge) + 14 * var(--u)); bottom: calc(57 * var(--u)); width: calc(174 * var(--u)); } .touch #steer { height: var(--thumb); }
-.touch #gas { right: var(--edge-r); bottom: calc(16 * var(--u)); width: calc(88 * var(--u)); height: calc(122 * var(--u)); } .touch #stop { right: calc(var(--edge-r) + 98 * var(--u)); bottom: calc(16 * var(--u)); width: calc(88 * var(--u)); height: calc(86 * var(--u)); } .touch #hand { right: calc(var(--edge-r) + 98 * var(--u)); bottom: calc(110 * var(--u)); width: calc(84 * var(--u)); height: calc(46 * var(--u)); } .touch #horn { left: auto; right: calc(var(--edge-r) + 196 * var(--u)); bottom: calc(18 * var(--u)); width: calc(52 * var(--u)); height: calc(52 * var(--u)); }
+.touch #gas { right: var(--edge-r); bottom: calc(16 * var(--u)); width: calc(88 * var(--u)); height: calc(122 * var(--u)); } .touch #stop { right: calc(var(--edge-r) + 98 * var(--u)); bottom: calc(16 * var(--u)); width: calc(88 * var(--u)); height: calc(86 * var(--u)); } .touch #hand { right: calc(var(--edge-r) + 98 * var(--u)); bottom: calc(110 * var(--u)); width: calc(84 * var(--u)); height: calc(46 * var(--u)); }
