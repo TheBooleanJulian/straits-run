@@ -2,6 +2,11 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.39.0
+
+- Traffic, parked cars, taxis and other players use the low-poly Blender bodies too, for the twelve models that have one. How often each model appears is unchanged; the rest keep their drawn bodies until theirs are built.
+- These bodies have about a third of the triangles of the drawn ones, and far fewer up close.
+
 ## 0.38.0
 
 - Ten more cars have their own low-poly bodies, with a bonnet and boot or tailgate that spring open and come off: the Honta Cyvic, Jass, Fread and Vesel, and the Doyoda Kamry, Harryer, Pryus, Sienda, Vyos and Wysh.
