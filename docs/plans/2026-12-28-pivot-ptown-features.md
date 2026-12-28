@@ -43,3 +43,17 @@ Source: the live Schepperland site (ptown-posse.de, Saison 2). The screenshots r
 - Each game change ships with a regression test where the logic is pure (damage, totalled state, penalty).
 - Each visual change is checked on a phone and a desktop before promotion.
 - Multiplayer: the server checks only the shape of what it receives, as in the damage plan.
+
+## Decisions (answered by the user)
+- **Damaged car:** still drives and steers. Damage costs top speed, acceleration and steering pull (drift), scaled with damage. It must not behave as a wheel clamp or steering lock. The current model squashes the wheels; that is the bug to fix.
+- **Parts that can fall off:** body panels, bonnet, doors, boot, spoilers and glass (glass shatters), the same way as the bumper.
+- **HUD:** nav card to the middle right; chat to the middle left. Minimap bottom left; speedometer, tachometer and cluster bottom right (as in the brief).
+- **Nitro:** a gauge on the HUD and visible exhaust flame.
+- **Electric vehicles:** nitro is replaced by a "supercapacitor" boost with the same behaviour and electrical sparks instead of flame.
+- **Speed cameras:** every race route passes at least one speed camera.
+- **Mugshots:** a polaroid-style photo of the player passing a speed camera, taken from the camera's point of view.
+- **Vehicle redesign:** on the way; the art and low-poly direction follow it, so do not design around the current models.
+- **Windows and cockpit view:** held, as in the brief.
+
+## Status
+- Damage diagnosis so far (world package, `src/vehicle/car.ts` and `damage.ts`): steering target adds `damage.pull()`, and grip, power and drag scale with corner damage. The collider is rebuilt from crush values in `shape()`. The wheel-clamp cause is not yet reproduced; next step is a headless test that drives into a wall and measures achieved steering and wheel contact.
