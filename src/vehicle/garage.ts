@@ -4,7 +4,7 @@ import { FIRST, SIGNS, signOf } from '@thebooleanjulian/world/traffic/services.t
 import { KINDS, RIDERS, type Kind, type Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { CURVE, CURVE_REDLINE, GEARS, TUNER, type VehicleSpec } from '@thebooleanjulian/world/vehicle/spec.ts';
 import { makeOf } from '@thebooleanjulian/world/audio/horns.ts';
-import { OWN_HYBRID, OWN_VOICE, VARIANTS, type Variant } from './variants.ts';
+import { OWN_HYBRID, OWN_VOICE, TAXI_PRYUS, VARIANTS, type Variant } from './variants.ts';
 
 /** The player's own car, with its own model, interior and crumple zones. Every other vehicle is drawn as traffic is. */
 export const OWN = 'aldis-own', OWN_HYBRID_ID = `aldis-${OWN_HYBRID.key}`;
@@ -23,18 +23,20 @@ const ride = (d: Design, r: { id: string; group: Ride['group']; name?: string } 
   return { ...r, name: variant ? `${base} ${variant.label}` : base, make: make || NO_MAKE, model: make ? base.slice(make.length + 1) : base, trim, power, variant, design: d };
 };
 const design = (id: string) => DESIGNS.find(d => d.id === id)!;
+const cab = (id: string) => id === 'pryus' ? TAXI_PRYUS : VARIANTS[id][0];
 export const RIDES: Ride[] = [
   { id: OWN, name: `${TUNER.name} 1.6L Petrol`, group: 'saloon', design: null, make: 'Doyoda', model: 'Aldis', trim: '1.6L Petrol', power: 'petrol' },
   { id: OWN_HYBRID_ID, name: `${TUNER.name} ${OWN_HYBRID.label}`, group: 'saloon', design: null, make: 'Doyoda', model: 'Aldis', trim: OWN_HYBRID.label, power: 'hybrid', variant: OWN_HYBRID },
   ...DESIGNS.filter(d => d.id !== 'aldis').flatMap((d): Ride[] => VARIANTS[d.id]?.map(v => ride(d, { id: `${d.id}-${v.key}`, group: d.group }, v)) ?? [ride(d, { id: d.id, group: d.sport ? 'sport' : d.group })]),
-  ...(['pryus', 'aldis', 'konna'] as const).map((id, k): Ride => ride(design(id), { id: `taxi-${id}-${VARIANTS[id][0].key}`, name: `${design(id).name} Taxi`, group: 'taxi', taxi: true, paint: TAXI_COLOURS[k].hex }, VARIANTS[id][0])),
+  ...(['pryus', 'aldis', 'konna'] as const).map((id, k): Ride => ride(design(id), { id: `taxi-${id}-${cab(id).key}`, name: `${design(id).name} Taxi`, group: 'taxi', taxi: true, paint: TAXI_COLOURS[k].hex }, cab(id))),
   ...RIVALS.map((r): Ride => ({ ...ride(r.design, { id: r.design.id, group: 'race', paint: r.paint, top: r.top * 1.15 }), name: `${r.design.name}, ${r.name}'s race car`, trim: `${r.name}'s race car` })),
 ];
 /** Times set in the starter car before 0.30.0, when it had more than twice the power. Only the leaderboards know it: nobody can drive it. */
 export const LEGACY = 'aldis-legacy';
 /** Until 0.33.0 a model came one way, with figures shared by its whole group. Its id, and what it was called; choosing it now gives the first of its powertrains. */
 const BEFORE = new Map<string, { name: string; now: string }>([...DESIGNS.filter(d => VARIANTS[d.id]).map(d => [d.id, { name: d.name, now: d.id === 'aldis' ? OWN_HYBRID_ID : `${d.id}-${VARIANTS[d.id][0].key}` }] as const),
-  ...(['pryus', 'aldis', 'konna'] as const).map(id => [`taxi-${id}`, { name: `${design(id).name} Taxi`, now: `taxi-${id}-${VARIANTS[id][0].key}` }] as const)]);
+  ...(['pryus', 'aldis', 'konna'] as const).map(id => [`taxi-${id}`, { name: `${design(id).name} Taxi`, now: `taxi-${id}-${cab(id).key}` }] as const),
+  ['pryus-18h', { name: 'Doyoda Pryus 1.8L Hybrid', now: 'pryus-20h' }]]); // the workbook's Prius is the 2.0; until 0.38.0 the game had the 1.8
 /** A vehicle's name on the leaderboards. A time set in a vehicle that drives differently now is marked (Legacy): see AGENTS.md. */
 export const rideName = (id: string) => id === LEGACY ? `${TUNER.name} (Legacy)` : BEFORE.has(id) ? `${BEFORE.get(id)!.name} (Legacy)` : rideOf(id).name;
 export const rideOf = (id: string) => RIDES.find(r => r.id === (BEFORE.get(id)?.now ?? id)) ?? RIDES[0];
