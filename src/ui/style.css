@@ -218,3 +218,14 @@ html:has(#limit:not([hidden])) #hint { visibility: hidden; }
 html:has(#race:not([hidden])) #hint { visibility: hidden; }
 /* What each time was set in: a letter, so that it never rests on colour alone. */
 #boards abbr { display: inline-block; width: 22px; box-sizing: border-box; text-align: center; font: 600 13px/20px var(--font-mono); text-decoration: none; border: 1px solid transparent; border-radius: 4px; color: var(--ink-muted); } #boards abbr[class] { color: var(--ink); border-color: var(--line-strong); } #boards abbr.sky-W { color: var(--cyan-ink); border-color: var(--cyan-ink); } #boards abbr.sky-S { color: var(--bg); background: var(--ink); border-color: var(--ink); } #boards-sky { margin: var(--space-3) 0 0; color: var(--ink-muted); } #boards-sky span { white-space: nowrap; margin-right: var(--space-2); }
+
+/* Stats and achievements */
+#stats dl { display: grid; grid-template-columns: 1fr auto; gap: 0.35em 1em; margin: 0.6em 0; }
+#stats dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+#stats-achievements { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4em; max-height: 40vh; overflow: auto; }
+#stats-achievements li { display: grid; gap: 0.1em; padding: 0.3em 0.5em; border-left: 3px solid currentColor; opacity: 0.45; }
+#stats-achievements li.got { opacity: 1; }
+#stats-achievements li.got b::before { content: '✓ '; }
+#ach-toast { position: fixed; top: 4.5rem; left: 50%; transform: translateX(-50%); z-index: 20; max-width: min(92vw, 28rem); padding: 0.6em 1em; border-radius: 0.6em; background: rgb(0 0 0 / 0.78); color: #fff; font-size: 0.95rem; pointer-events: none; }
+#ach-toast[hidden] { display: none; }
+#ach-toast span { display: block; }
