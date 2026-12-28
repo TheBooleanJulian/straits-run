@@ -541,7 +541,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
       { const on = shell.motion() || t % 900 < 520; if (on !== redOn) { redOn = on; if (chase.view === 'driver') { const l = lit(); if (l.temp || l.oil || l.battery || l.airbag) model.interior.lamps(l, on); } } } hud.tick(t); hud.signals(left, right); if (race && guide) { raceHud.update(race, ahead(race.route, guide.forks, race.d)); const c = cue(race.route, guide.forks, race.d); hud.guide(race.lost > 1 ? null : c); if (c.soon && race.d + c.left > chimed + 5) { chimed = race.d + c.left; sound?.chime(); } }
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
-      if (!here && inDepot()) hud.road('', 'Straits Run Garage', 'Punggol Road', 'Stop here to change vehicle');
+      if (!here && inDepot()) hud.road('', 'Straits Run Garage', DEPOT.name, 'Stop here to change vehicle');
       $('swap').hidden = !!race || paused || tel.speed > 3 || !inDepot();
       map.draw(pos.x, pos.z, yaw);
       const near = settings.checks ? nearSpot(spots, pos.x, pos.z) : null, note = $('check'); if (near) note.innerHTML = `<b>To check ${near.n}:</b> ${near.look.replace(/[&<>]/g, ch => `&#${ch.charCodeAt(0)};`)}`; note.hidden = !near;
