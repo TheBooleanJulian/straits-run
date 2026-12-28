@@ -1,9 +1,9 @@
 /** A round dial for the driving display, drawn once as SVG: ticks and numbers round 240 degrees from the bottom left, a live arc and a needle. */
-const NS = 'http://www.w3.org/2000/svg', R = 88, FROM = 150, SWEEP = 240; // degrees, clockwise from the right
+const NS = 'http://www.w3.org/2000/svg', R = 88, FROM = 150; export const SWEEP = 240; // degrees, clockwise from the right
 /** Where nothing is on a power dial, in degrees round it. */
 const ZERO = 80, turn = (v: number) => v < 0 ? ZERO * (1 + v) : ZERO + v * (SWEEP - ZERO);
 const spot = (deg: number, r: number): [number, number] => { const a = ((FROM + deg) * Math.PI) / 180; return [100 + Math.cos(a) * r, 100 + Math.sin(a) * r]; };
-const arc = (a: number, b: number, r: number) => { const [x, y] = spot(a, r), [u, v] = spot(b, r); return `M${x} ${y}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${u} ${v}`; };
+export const arc = (a: number, b: number, r: number) => { const [x, y] = spot(a, r), [u, v] = spot(b, r); return `M${x} ${y}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${u} ${v}`; };
 export class Dial {
   private live!: SVGPathElement; private needle!: SVGElement; private svg: SVGSVGElement; private top = 1; private readonly long = (R * Math.PI * SWEEP) / 180;
   constructor(svg: SVGSVGElement) { this.svg = svg; svg.setAttribute('viewBox', '0 0 200 160'); }

@@ -1,7 +1,7 @@
 import type { Cue } from '../game/forks.ts';
 import { Dial, speedScale } from './hud-dial.ts';
 
-/** The driving display: speed and revs on two dials at the bottom left, over the damage plate and the warning lamps. */
+/** The driving display: speed and revs on two dials at the bottom right, over the damage plate and the warning lamps. */
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 
 export class Hud {
@@ -17,17 +17,14 @@ export class Hud {
     $('code').textContent = code; $('code').hidden = !code; $('road').textContent = name; $('heading').textContent = heading; $('next').textContent = next; $('next').hidden = !next;
   }
   private told = '';
-  /** Directions on the OBU during a race: an arrow, how far, and what to do. Null: back to the usual screen. */
+  /** Directions in the card at the top left during a race: an arrow, how far, and what to do. Null: back to the usual screen. */
   guide(c: Cue | null) {
-    const far = c ? (c.left > 950 ? `${(c.left / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(c.left / 10) * 10)} m`) : '', key = c ? [c.turn, c.title, c.text, far, c.soon].join('|') : ''; if (key === this.told) return; this.told = key; const e = $('obu-turn'); e.hidden = !c; if (!c) return;
+    const far = c ? (c.left > 950 ? `${(c.left / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(c.left / 10) * 10)} m`) : '', key = c ? [c.turn, c.title, c.text, far, c.soon].join('|') : ''; if (key === this.told) return; this.told = key; const e = $('nav-turn'); e.hidden = !c; if (!c) return;
     $('turn-arrow').setAttribute('d', c.turn ? 'M13 45V25q0-8 8-8h9V7l13 14-13 14V25h-7q-2 0-2 2v18z' : 'M24 3 38 19h-9v26H19V19h-9z'); $('turn-arrow').setAttribute('transform', c.turn < 0 ? 'matrix(-1 0 0 1 48 0)' : ''); $('turn-left').textContent = far; $('turn-title').textContent = c.title; $('turn-text').textContent = c.text; e.classList.toggle('soon', c.soon);
   }
   private erpUntil = 0;
   /** The OBU's notice after passing under an ERP gantry: the amount in large type, and a line on where it was. */
   erp(amount: string, note: string, now: number) { $('erp-amount').textContent = amount; $('erp-note').textContent = note; $('erp').hidden = false; this.erpUntil = now + 4500; }
-  /** The OBU's top bar: the card's balance and the clock. */
-  obu(balance: string, time: string) { const key = balance + time; if (key === this.bar) return; this.bar = key; $('obu-bal').textContent = balance; $('obu-time').textContent = time; }
-  private bar = '';
   tick(now: number) { if (this.erpUntil && now > this.erpUntil) { $('erp').hidden = true; this.erpUntil = 0; } }
   /** The damage plate: a car seen from above, each corner redder the worse it is. */
   damage(zones: readonly number[]) {

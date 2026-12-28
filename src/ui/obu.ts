@@ -24,7 +24,7 @@ export class ObuScreen {
     if (o.page === 'charges') return [line('This drive', dollars(o.spent)), ...(o.charges.length ? o.charges.slice(0, 2).map(c => line(`${c.at} ${c.where}`, dollars(c.amount))) : [el('small', 'No gantry passed yet.')]), this.keys(to('Back', 'menu'), to('Close', 'home'))];
     return [el('small', a ? `ERP ${a.far >= 950 ? `in ${(a.far / 1000).toFixed(1)} km` : `in ${Math.max(0, Math.round(a.far / 50) * 50)} m`}` : 'No ERP gantry ahead'), el('strong', a ? (a.amount ? dollars(a.amount) : 'No charge now') : 'All clear'), el('small', a ? a.where : `ERP this drive: ${dollars(o.spent)}`)];
   }
-  update(news: ObuNews) { this.news = news; $('obu-bal').textContent = bottlesText(news.bottles); $('obu-time').textContent = news.time; this.draw(); }
+  update(news: ObuNews) { this.news = news; const [n, word] = bottlesText(news.bottles).split(' '); $('obu-bal').textContent = n; $('obu-word').textContent = word; $('obu-time').textContent = news.time; this.draw(); }
   private draw() {
     const next = this.page(), key = this.obu.page + next.map(e => e.innerHTML + e.textContent).join('|') + this.obu.settings.night; if (key === this.shown) return; this.shown = key;
     $('obu-page').replaceChildren(...next); $('obu').classList.toggle('night', this.obu.settings.night); const open = this.obu.page !== 'home', m = $('obu-menu'); m.setAttribute('aria-expanded', String(open)); m.setAttribute('aria-label', open ? 'Close the OBU menu' : 'Open the OBU menu');
