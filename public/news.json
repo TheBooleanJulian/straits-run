@@ -3,7 +3,7 @@
     { "kind": "new", "text": { "en": "The Coruller Kross has a new body, with a bonnet and tailgate that spring open and come off in a crash." } },
     { "kind": "improved", "text": { "en": "Crashes sound louder and sharper." } },
     { "kind": "fixed", "text": { "en": "The Doyoda Aldis Hybrid no longer slides underneath other vehicles." } },
-    { "kind": "fixed", "text": { "en": "A car that loses its front wheels in a crash can still drive and steer." } },
+    { "kind": "fixed", "text": { "en": "A wrecked car can still drive, steer and stop, and an engine that cuts out restarts by itself." } },
     { "kind": "fixed", "text": { "en": "Mirrors no longer turn grey on slower devices." } },
     { "kind": "fixed", "text": { "en": "Parked cars no longer slide through each other when you hit them. They push the next one along." } }
   ] },

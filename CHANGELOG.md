@@ -6,7 +6,8 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 - The Coruller Kross, hybrid and petrol, has its own low-poly body with a bonnet and tailgate that spring open and come off. Its figures are unchanged.
 - Fix: the Doyoda Aldis Hybrid was half as tall to the things it hit as it was drawn, so it slid underneath other vehicles.
-- Fix: a car that loses both front wheels in a crash still drives and steers, slowly.
+- Fix: a wrecked car still drives, steers and stops, slowly, whichever wheels are loose and in the rain too.
+- An engine that cuts out after a crash restarts by itself. It used to stay dead for as long as the accelerator was held.
 - Fix: a vehicle that was hit no longer swings back into its lane through the player's car.
 - Fix: a crushed nose stays upright. It became a ramp, which softened every later crash.
 - Fix: the mirrors no longer go grey on a slow device; they update less often instead.
