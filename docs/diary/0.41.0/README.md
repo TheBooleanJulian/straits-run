@@ -239,6 +239,10 @@
 <a href="1229-0427-final-night.jpg"><img src="1229-0427-final-night.jpg" width="270" alt="The new driving screen by day, at night and in a race" title="04:27"></a>
 <a href="1229-0427-final-race.jpg"><img src="1229-0427-final-race.jpg" width="270" alt="The new driving screen by day, at night and in a race" title="04:27"></a>
 
+### First try at a totalled car: the message covered it, and the motorbike stayed upright
+
+<a href="1229-0512-first-try-totalled-sheet.jpg"><img src="1229-0512-first-try-totalled-sheet.jpg" width="270" alt="First try at a totalled car: the message covered it, and the motorbike stayed upright" title="05:12"></a>
+
 ### One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top
 
 <a href="1229-0531-dial-1000x600-text130.jpg"><img src="1229-0531-dial-1000x600-text130.jpg" width="270" alt="One dial instead of two, by size, at night, in a race and on phones, with the boost beside the map and the horn at the top" title="05:31"></a>
