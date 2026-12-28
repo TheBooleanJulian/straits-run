@@ -2,6 +2,10 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.35.0
+
+- The garage where drives begin moved from Punggol Road to northbound Sengkang East Road, just past the bus stop opposite Blk 293D and before the TPE.
+
 ## 0.34.0
 
 - The main menu is one screen: logo and top links across the top, Drive, Race, Garage, Versus and How to play down the left, and Quick Drive along the bottom (start, time of day, weather, traffic and a Drive button).
