@@ -1,10 +1,25 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.34.0", "type": "release", "version": "0.34.0", "date": "2026-12-29", "title": { "en": "A new main menu" }, "changes": [
+    { "kind": "new", "text": { "en": "The main menu is laid out as a single screen: the logo and the top links across the top, Drive, Race, Garage, Versus and How to play down the left, and Quick Drive along the bottom." } },
+    { "kind": "new", "text": { "en": "Quick Drive sets the start, the time of day, the weather and the traffic, then Drive starts the drive." } },
+    { "kind": "improved", "text": { "en": "The News menu is now Patch notes." } },
+    { "kind": "fixed", "text": { "en": "Nitro is on B. It was on N, which is also the sound on or off key." } }
+  ] },
   { "id": "0.33.0", "type": "release", "version": "0.33.0", "date": "2026-12-29", "title": { "en": "A new garage" }, "changes": [
     { "kind": "new", "text": { "en": "The garage is now a workshop. Pick a make, then a model, a colour and upgrades. Upgrades are not on sale yet." } },
     { "kind": "new", "text": { "en": "Petrol, hybrid, diesel and electric versions of a model are now separate vehicles, each with its own power, weight and top speed. The Doyoda Aldis comes as a 1.6L Petrol and a 1.8L Hybrid." } },
     { "kind": "new", "text": { "en": "Each engine and motor has its own sound. Hold Rev in the garage to hear it. Hybrids pull away on the motor alone." } },
     { "kind": "new", "text": { "en": "The Doyoda Aldis has a new body. A hard crash springs its bonnet or boot open, and another tears it off." } },
     { "kind": "improved", "text": { "en": "Leaderboard times set in a vehicle that has been remodelled since now say (Legacy)." } }
+  ] },
+  { "id": "0.32.2", "type": "release", "version": "0.32.2", "date": "2026-12-28", "title": { "en": "Plastic bottles" }, "changes": [
+    { "kind": "new", "text": { "en": "Races pay plastic bottles: 10 bottles is $1. Tolls stay in dollars and are kept apart from bottles." } },
+    { "kind": "fixed", "text": { "en": "The credits and the leaderboard status text showed garbled characters. They now read correctly." } },
+    { "kind": "improved", "text": { "en": "Versions are numbered, and each release lists what changed." } }
+  ] },
+  { "id": "0.32.1", "type": "release", "version": "0.32.1", "date": "2026-12-28", "title": { "en": "Crash and cameras" }, "changes": [
+    { "kind": "fixed", "text": { "en": "A car that hits a wall drives and steers again." } },
+    { "kind": "improved", "text": { "en": "Speed cameras are moved off the driving lanes onto the verge." } }
   ] },
   { "id": "0.32.0", "type": "release", "version": "0.32.0", "date": "2026-12-25", "title": { "en": "Weather on the leaderboards" }, "changes": [
     { "kind": "new", "text": { "en": "Each leaderboard time now shows its weather: D for dry, W for light rain or a thunderstorm, S for snow." } }

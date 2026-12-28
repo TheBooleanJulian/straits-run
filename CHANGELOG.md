@@ -2,6 +2,12 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.34.0
+
+- The main menu is one screen: logo and top links across the top, Drive, Race, Garage, Versus and How to play down the left, and Quick Drive along the bottom (start, time of day, weather, traffic and a Drive button).
+- The News menu is now Patch notes.
+- Nitro moved from N to B; N is the sound on or off key.
+
 ## 0.33.0
 
 - Vehicles are split by powertrain: each petrol, hybrid, diesel and electric version has its own figures and sound.
@@ -10,6 +16,8 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Times set in a vehicle that has been remodelled since are labelled "(Legacy)".
 
 ## 0.32.2
+
+- Races pay plastic bottles: 10 bottles is $1. Tolls stay in dollars, kept apart from bottles.
 
 - Fix: the credits and the leaderboard status text showed garbled © and … characters.
 - Versioning: semantic versions, a changelog, and tags on `main`.
