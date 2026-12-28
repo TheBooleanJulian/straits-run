@@ -59,6 +59,12 @@ test('every vehicle has a voice the world package knows, a make it is listed und
 
 test('a vehicle chosen before the split still opens, and its old times are named apart', () => {
   assert.equal(rideOf('cyvic').id, 'cyvic-15t'); assert.equal(rideOf('taxi-pryus').group, 'taxi'); assert.equal(rideName('cyvic'), 'Honta Cyvic (Legacy)'); assert.equal(rideName('cyvic-15t'), 'Honta Cyvic 1.5L Turbo Petrol');
+  assert.equal(rideOf('taxi-pryus-18h').id, 'taxi-pryus50-18h'); assert.equal(rideOf('taxi-pryus').id, 'taxi-pryus50-18h'); assert.equal(rideName('taxi-pryus-18h'), 'Doyoda Pryus Taxi 1.8L Hybrid (Legacy)');
+});
+
+test('the electric Konna is listed with the others and has its own nose, and the taxi-only models are listed only as taxis', () => {
+  const ev = rideOf('konna-ev'); assert.equal(ev.name, 'Hyunday Konna Electric'); assert.equal(ev.model, 'Konna'); assert.equal(ev.design!.id, 'konna_ev'); assert.equal(rideOf('konna-16h').design!.id, 'konna'); assert.equal(rideOf('taxi-konna-ev').name, 'Hyunday Konna Taxi Electric');
+  for (const id of ['pryus50', 'ioneq', 'esix', 'latytude', 'eklass']) { const l = RIDES.filter(r => r.design?.id === id); assert.equal(l.length, 1, id); assert.ok(l[0].taxi && specOf(l[0]).mass === l[0].variant!.kg); }
 });
 
 test('every vehicle is as tall to the things it hits as it is drawn, so none slides underneath them', async () => {

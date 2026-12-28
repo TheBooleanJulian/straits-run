@@ -179,7 +179,7 @@ def main():
     tails = part('Lights_Rear'); tails.named(TAILLIGHT, lamp_red); tails.named('a1 b1 b2 a2', red)
 
     fin = Vector((0, -1.0, 1.30))  # aerial
-    for s in (1, -1): body.face([(s * .028, -.90, 1.393), (s * .028, -1.09, 1.356), (0, -1.09, 1.445), (0, -1.03, 1.445)], paint, centre=fin)
+    for s in (1, -1): body.face([(0, -.90, 1.393), (s * .028, -1.09, 1.356), (0, -1.09, 1.445), (0, -1.03, 1.445)], paint, centre=fin)
     body.face([(-.028, -1.09, 1.356), (.028, -1.09, 1.356), (0, -1.09, 1.445)], paint, centre=fin)
 
     under = part('Underside')
@@ -210,7 +210,7 @@ def main():
         c = Vector((s * .3, -1.9, .6))
         p.face([(s * .60, -1.768, .68), (s * .60, -2.120, .68), (s * .60, -2.120, .895), (s * .60, -1.768, .895)], 'bay', centre=c)
         p.face([(s * .60, -2.120, .70), (s * .54, -2.120, .722), (s * .60, -2.120, .895)], 'bay', centre=c)
-        p.face([(s * .60, -1.768, .68), (s * .83, -1.768, .68), (s * .83, -1.768, .90), (s * .60, -1.768, .90)], 'well', centre=c)
+        p.face([(s * .60, -1.768, .68), (s * .83, -1.768, .68), (s * .83, -1.768, .90), (s * .60, -1.768, .90)], 'well', centre=Vector((s * .3, -1.0, .8)))
 
     for tag, s in (('R', 1), ('L', -1)):  # each mirror is its own node, hinged at the door, so it can be knocked off
         m = part(f'Mirror_{tag}', (s * .79, .68, .95))

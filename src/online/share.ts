@@ -1,5 +1,5 @@
 // One traffic for everyone nearby. Each vehicle is run by the page of the player nearest to it, which tells the others how it is doing; it changes hands as players move about.
-import { DESIGNS, size, TAXI_COLOURS, weighted } from '@thebooleanjulian/world/traffic/designs.ts';
+import { DESIGNS, size, taxiPaint } from '@thebooleanjulian/world/traffic/designs.ts';
 import type { News, Traffic, Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 import type { Town } from '@thebooleanjulian/world/traffic/town.ts';
 import type { Strip } from '@thebooleanjulian/world/roads/strip.ts';
@@ -62,7 +62,7 @@ export class Shared {
   private bring(from: number, r: Report, w: number) {
     const k = this.looks.get(r[0]), model = k && DESIGNS[k[2]]; if (!k || !model) return; const set = k[1] as 0 | 1, t = this.sets[set] as Traffic; if (r.length === 7 && (set === 1 || !this.strips[r[2]]) || t.cars.length > t.target + EXTRA) return;
     const { length, width } = size(model), c = { id: 0, net: r[0], turn: r[1], from, news: this.news(r, w), kind: kindOf(model), model, tint: k[3], eager: k[4], length, width, spots: [], speed: 0, strip: this.strips[r.length === 7 ? r[2] : 0], s: 0, lat: 0, lane: 0, want: 0, accel: 0, braking: !!(r[r.length - 1] & 4), signal: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, loose: false, still: 0, body: null, vx: 0, vz: 0, nextLook: 0, seen: new Set(), exit: false, pinned: false, ride: 0, filter: false, town: kindOf(model).id === 'bicycle' || kindOf(model).id === 'pmd', roll: 0, hazard: false, ox: 0, oz: 0, pts: [], halts: [], turns: [] } as unknown as Vehicle;
-    if (k[5] >= 0) c.sign = k[5]; if (k[6] >= 0) c.service = k[6]; c.ad = k[7]; if (k[8]) c.taxi = { paint: weighted(TAXI_COLOURS, (c.tint * 7919) % 1).hex, hired: k[8] === 2, stopAt: null, wait: 0 };
+    if (k[5] >= 0) c.sign = k[5]; if (k[6] >= 0) c.service = k[6]; c.ad = k[7]; if (k[8]) c.taxi = { paint: taxiPaint(model.id, c.tint), hired: k[8] === 2, stopAt: null, wait: 0 };
     t.welcome(c); if (Math.hypot(c.x - this.me.x, c.z - this.me.z) > (set ? 420 : 950)) { t.forget(c); return; } this.all.set(r[0], { c, set });
     // Two players' traffic meeting for the first time can be in the same spot: the one of the later player gives way.
     for (const o of [...t.cars]) if (o !== c && !o.racer && Math.hypot(o.x - c.x, o.z - c.z) < (o.length + c.length) / 2 + 3 && Math.abs(o.y - c.y) < 3) { if (o.from !== undefined ? o.from <= from : this.link.me < from) { this.drop(r[0], true); return; } if (o.net !== undefined && o.from !== undefined) this.drop(o.net, true); else t.forget(o, false); }

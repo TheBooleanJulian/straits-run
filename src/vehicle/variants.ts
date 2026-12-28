@@ -15,8 +15,11 @@ const v = (key: string, label: string, power: Power, voice: string, kw: number, 
 export const OWN_HYBRID = v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1385, 180);
 export const OWN_VOICE = '1zr-fae';
 
-/** Most Pryus taxis are the older 1.8, as in the workbook. */
-export const TAXI_PRYUS = v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1375, 180);
+/** What drives the models met only as taxis. The other taxis are the first of their model's VARIANTS. */
+export const TAXI_ONLY: Record<string, Variant> = {
+  pryus50: v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1375, 180), ioneq: v('16h', '1.6L Hybrid', 'hybrid', 'kappa-16', 104, 1400, 185), esix: v('ev', 'Electric', 'ev', 'bladeM', 75, 2020, 140), latytude: v('20', '2.0L Petrol', 'petrol', 'mr20dd', 103, 1620, 195),
+  eklass: v('21d', '2.1L Diesel', 'diesel', 'om654', 125, 1735, 227, 1),
+};
 
 /** By model, in the order the garage lists them. The first is what an old choice of the model becomes. */
 export const VARIANTS: Record<string, Variant[]> = {
