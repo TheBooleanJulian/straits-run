@@ -9,3 +9,12 @@
 #gamify .gf-nitro i.on { background: var(--danger, #ff6482); }
 #gamify #gf-note { min-height: 1em; color: var(--ink-muted); }
 #gamify #gf-keys { color: var(--ink-muted); font-size: 11px; }
+.touch #gamify #gf-keys { display: none; }
+
+/* The nitro bottle, for touch screens only: on the right, level with the thumb. */
+#nitro-touch { display: none; }
+.touch #nitro-touch { display: grid; place-items: center; align-content: center; gap: 2px; position: absolute; right: var(--edge-r); top: 46%; width: 64px; height: 84px; padding: 6px; pointer-events: auto; border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--line-strong); color: var(--cyan); }
+.touch #nitro-touch svg { width: 28px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.touch #nitro-touch small { font-size: 11px; color: var(--ink); }
+.touch #nitro-touch.empty { opacity: 0.4; }
+.touch #nitro-touch:active { transform: scale(0.96); }

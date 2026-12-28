@@ -1,30 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { endDrift, newGamify, openBox, scoreEvent, speedFactor, tick, useHeld, useNitro } from '../src/game/gamify.ts';
+import { BOX_REFILL, endDrift, newGamify, openBox, scoreEvent, speedFactor, tick, useNitro } from '../src/game/gamify.ts';
 import { NITRO_BOOST } from '../src/game/items.ts';
 
+/** A clean finish scores enough to earn at least one loot box. */
+const withBox = () => scoreEvent(newGamify(), { kind: 'race-finish', clean: true });
+
 test('a loot box is needed before one can be opened', () => {
-  const g = openBox(newGamify(), () => 0, 0);
-  assert.equal(g.items.held, null);
+  const g = openBox(newGamify(), 0);
+  assert.equal(g.boxesHeld, 0);
+  assert.equal(g.score.nitro.level, 0);
   assert.match(g.note, /No loot box/);
 });
 
-test('opening a box holds one item and uses up the box', () => {
-  let g = scoreEvent(newGamify(), { kind: 'race-finish', clean: true }); // 500 points reaches tier 1 with boxes
-  assert.ok(g.boxesHeld >= 1, 'tier 1 grants a box');
-  const before = g.boxesHeld;
-  g = openBox(g, () => 0, 0);
-  assert.ok(g.items.held, 'an item is held');
+test('opening a box refills nitro and uses up the box', () => {
+  const start = withBox();
+  const before = start.boxesHeld;
+  const level = start.score.nitro.level;
+  const g = openBox(start, 0);
   assert.equal(g.boxesHeld, before - 1);
-});
-
-test('a second box is refused while an item is held', () => {
-  let g = scoreEvent(newGamify(), { kind: 'race-finish', clean: true });
-  g = scoreEvent(g, { kind: 'race-finish', clean: true });
-  g = openBox(g, () => 0, 0);
-  const held = g.items.held;
-  g = openBox(g, () => 0, 1);
-  assert.equal(g.items.held, held);
+  assert.ok(g.score.nitro.level >= Math.min(100, level + BOX_REFILL) - 1e-9, 'nitro went up by the refill');
 });
 
 test('nitro refuses while the meter is empty', () => {
@@ -33,36 +28,27 @@ test('nitro refuses while the meter is empty', () => {
 });
 
 test('nitro spends part of the meter and boosts for its duration', () => {
-  let g = scoreEvent(newGamify(), { kind: 'race-finish', clean: true }); // refills nitro
-  const level = g.score.nitro.level;
-  g = useNitro(g, 1000);
+  const start = withBox();
+  const level = start.score.nitro.level;
+  const g = useNitro(start, 1000);
   assert.ok(g.score.nitro.level < level, 'meter went down');
   assert.equal(g.nitroUntil, 1000 + NITRO_BOOST.duration);
   assert.equal(speedFactor(g, 1500), NITRO_BOOST.factor);
   assert.equal(speedFactor(g, 1000 + NITRO_BOOST.duration + 1), 1);
 });
 
-test('tick clears nitro when it runs out', () => {
-  let g = scoreEvent(newGamify(), { kind: 'race-finish', clean: true });
-  g = useNitro(g, 0);
-  g = tick(g, NITRO_BOOST.duration + 5);
+test('nitro cannot be used again while a boost runs', () => {
+  const g = useNitro(withBox(), 1000);
+  assert.equal(useNitro(g, 1200), g);
+});
+
+test('tick clears the boost when it runs out', () => {
+  const g = tick(useNitro(withBox(), 0), NITRO_BOOST.duration + 5);
   assert.equal(g.nitroUntil, null);
 });
 
 test('a crash loses an open drift combo, a clean end banks it', () => {
-  let g = scoreEvent(newGamify(), { kind: 'drift', points: 300 });
-  const lost = endDrift(g, 'crash');
-  assert.equal(lost.score.score, 0);
-  const banked = endDrift(g, 'clean');
-  assert.ok(banked.score.score > 0);
-});
-
-test('using an item other than boost says so, and the item stays held', () => {
-  let g = scoreEvent(newGamify(), { kind: 'race-finish', clean: true });
-  g = openBox(g, () => 0.95, 0); // roll the last weight band
-  const held = g.items.held;
-  g = useHeld(g, 10);
-  if (held !== 'boost') {
-    assert.match(g.note, /come in the next update/);
-  }
+  const g = scoreEvent(newGamify(), { kind: 'drift', points: 300 });
+  assert.equal(endDrift(g, 'crash').score.score, 0);
+  assert.ok(endDrift(g, 'clean').score.score > 0);
 });
