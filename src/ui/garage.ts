@@ -19,7 +19,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (className) e.className = className; return e; };
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
-/** A maker's emblem. A maker with no picture gets its name in its place, or nothing where the name stands beside it already. */
+/** A maker's emblem, drawn for this game: it hints at the real mark without copying it, and is only shown in menus, never on a vehicle. A maker with no picture gets its name in its place, or nothing where the name stands beside it already. */
 function emblem(name: string, spell: boolean): HTMLElement {
   const box = make('span', '', 'emblem'), i = make('img'); box.setAttribute('aria-hidden', 'true'); i.alt = ''; i.draggable = false; i.onerror = () => { i.remove(); box.classList.add('none'); if (spell) box.textContent = name; }; i.src = `/emblems/${slugOf(name)}.svg`; box.append(i); return box;
 }
