@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.35.0", "type": "release", "version": "0.35.0", "date": "2026-12-29", "title": { "en": "The garage has moved" }, "changes": [
+    { "kind": "improved", "text": { "en": "The garage is now on Sengkang East Road, northbound, just past the bus stop opposite Blk 293D and before the TPE." } }
+  ] },
   { "id": "0.34.0", "type": "release", "version": "0.34.0", "date": "2026-12-29", "title": { "en": "A new main menu" }, "changes": [
     { "kind": "new", "text": { "en": "The main menu is laid out as a single screen: the logo and the top links across the top, Drive, Race, Garage, Versus and How to play down the left, and Quick Drive along the bottom." } },
     { "kind": "new", "text": { "en": "Quick Drive sets the start, the time of day, the weather and the traffic, then Drive starts the drive." } },
