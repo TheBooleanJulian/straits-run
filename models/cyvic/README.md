@@ -1,6 +1,6 @@
 # Low-poly Honta Cyvic
 
-Built to `vehicle-sheets/Honda Civic FB Facelift Reference Sheet.png`. Part names, axes and materials are as in `../aldis/README.md`, except:
+Built to `vehicle-sheets/honda/Honda Civic FB Facelift Reference Sheet.png`. Part names, axes and materials are as in `../aldis/README.md`, except:
 
 - **Size:** 4.525 m long without the front plate, 1.755 m wide without handles and mirrors, 1.435 m tall, on a 2.67 m wheelbase. The sheet draws the overhangs about 8% short of its own stated length; they are stretched to it.
 - **Engine:** the shared engine and bay sit 11.5 cm further back and 3 cm lower than in the Aldis, under the shorter nose.

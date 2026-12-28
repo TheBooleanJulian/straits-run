@@ -16,6 +16,18 @@ Compared with the engine lists on English Wikipedia, or changed because the work
 | `a22-105d` | D20 10.5-litre engine, 235 kW | Corrected |
 | `b9dl-94d` | D9B 9.4-litre engine, not the workbook's D8K | Believed right, no source found |
 
+## Added on 29 December 2026
+
+Engines follow the workbook; power, and the range each weight is taken from, are from English Wikipedia. Top speeds are estimates.
+
+| Vehicle id | Figures | Source |
+|---|---|---|
+| `pryus-20h` | M20A-FXS 2.0 hybrid, 144 kW together; 1,350 to 1,480 kg | [Toyota Prius](https://en.wikipedia.org/wiki/Toyota_Prius) |
+| `kamry-25`, `kamry-25h` | A25A-FKS, 151.5 to 154 kW; A25A-FXS, whose engine alone makes 131 kW (160 kW together is not from this page); 1,480 to 1,660 kg | [Toyota Camry (XV70)](https://en.wikipedia.org/wiki/Toyota_Camry_(XV70)) |
+| `vyos-15` | 2NR-FE, as sold in Singapore; 1,075 to 1,145 kg. 79 kW is not from this page | [Toyota Vios](https://en.wikipedia.org/wiki/Toyota_Vios) |
+
+The bodies come from the reference sheets, which for some cars show another generation than the workbook: the Cyvic (2014 body, later 1.5 turbo engine), Kamry (2024 body), Sienda (2022 body) and Vyos (2018 body). The Wysh is not in the workbook and keeps its 1.8.
+
 ## Not checked
 
 - Every other engine code, power figure and top speed.

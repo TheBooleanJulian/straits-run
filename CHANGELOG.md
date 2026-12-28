@@ -2,6 +2,13 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.38.0
+
+- Ten more cars have their own low-poly bodies, with a bonnet and boot or tailgate that spring open and come off: the Honta Cyvic, Jass, Fread and Vesel, and the Doyoda Kamry, Harryer, Pryus, Sienda, Vyos and Wysh.
+- New vehicles: the Doyoda Kamry (2.5 hybrid and 2.5 petrol) and Vyos (1.5 petrol). Both join the traffic too.
+- The Doyoda Pryus is now the 2.0 hybrid, with its own sound. Times set in the 1.8 are labelled "(Legacy)"; Pryus taxis stay the 1.8.
+- The ten cars have the sizes on their reference sheets, in traffic too.
+
 ## 0.37.0
 
 - The Coruller Kross, hybrid and petrol, has its own low-poly body with a bonnet and tailgate that spring open and come off. Its figures are unchanged.

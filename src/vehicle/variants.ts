@@ -15,12 +15,17 @@ const v = (key: string, label: string, power: Power, voice: string, kw: number, 
 export const OWN_HYBRID = v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1385, 180);
 export const OWN_VOICE = '1zr-fae';
 
+/** Most Pryus taxis are the older 1.8, as in the workbook. */
+export const TAXI_PRYUS = v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1375, 180);
+
 /** By model, in the order the garage lists them. The first is what an old choice of the model becomes. */
 export const VARIANTS: Record<string, Variant[]> = {
   // Saloons and hatchbacks
   aldis: [OWN_HYBRID],
   cyvic: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 129, 1330, 200)],
-  pryus: [v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1375, 180)],
+  pryus: [v('20h', '2.0L Hybrid', 'hybrid', 'm20a-fxs', 144, 1420, 180)],
+  kamry: [v('25h', '2.5L Hybrid', 'hybrid', 'a25a-fxs', 160, 1630, 180), v('25', '2.5L Petrol', 'petrol', 'a25a-fks', 152, 1530, 210)],
+  vyos: [v('15', '1.5L Petrol', 'petrol', '2nr-fe', 79, 1110, 180)],
   cklass: [v('20t', '2.0L Turbo Petrol', 'petrol', 'm274', 135, 1505, 235, 1), v('20d', '2.0L Diesel', 'diesel', 'om654', 143, 1615, 240, 1)],
   dreier: [v('20t', '2.0L Turbo Petrol', 'petrol', 'b48', 135, 1525, 235, 1), v('30t', '3.0L Turbo Petrol', 'petrol', 'b58', 285, 1745, 250, 0.6)],
   modal3: [v('ev', 'Electric', 'ev', 'rear', 208, 1760, 201, 1)],
