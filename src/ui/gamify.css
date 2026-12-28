@@ -1,0 +1,11 @@
+/* The drive HUD for the gamify rules: score, tier, nitro, held item, loot boxes. Top-right, under the tools. */
+#gamify { top: 64px; right: var(--edge-r); width: 220px; padding: var(--space-2) var(--space-3); display: grid; gap: 4px; font-size: 13px; }
+#gamify .gf-row { display: flex; align-items: baseline; gap: 8px; }
+#gamify #gf-score { font: 700 22px/1 var(--font-display); }
+#gamify #gf-score + small { color: var(--ink-muted); }
+#gamify #gf-tier, #gamify #gf-boxes { margin-left: auto; color: var(--cyan); font-weight: 600; }
+#gamify .gf-nitro { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 15%, transparent); overflow: hidden; }
+#gamify .gf-nitro i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 0.3s; }
+#gamify .gf-nitro i.on { background: var(--danger, #ff6482); }
+#gamify #gf-note { min-height: 1em; color: var(--ink-muted); }
+#gamify #gf-keys { color: var(--ink-muted); font-size: 11px; }
