@@ -1,12 +1,13 @@
 /* Main menu, simplified. Everything sits in normal flow in one column at the bottom of the screen:
-   the logo, a row of utility buttons (Settings, News, Stats, Leaderboards, Credits, How to play),
+   the logo, a row of utility tiles (Leaderboards, Stats, Settings, News, How to play, Credits),
    three round choices (Race, Garage, Versus), the large DRIVE button, the setup and the footer.
    It restyles the shared shell's menu through its data-go hooks, so the shared shell file is unchanged.
-   Specificity is raised with html body so these rules win over the shell's own. */
+   Specificity is raised with html body so these rules win over the shell's own.
+   Icons are drawn here as masks (line art in SVG), so they take the button's colour. */
 
 html body #tbj-shell .tbj-title {
   left: 0; right: 0; top: auto; bottom: max(20px, var(--tbj-b, 0px));
-  translate: 0 0; margin: 0 auto; width: min(600px, calc(100vw - 32px));
+  translate: 0 0; margin: 0 auto; width: min(680px, calc(100vw - 32px));
   max-height: none; overflow: visible; padding: 0; border: 0; background: none;
   display: grid; gap: 12px; justify-items: stretch;
 }
@@ -16,24 +17,44 @@ html body #tbj-shell .tbj-title h1 { margin: 0; justify-self: center; }
 html body #tbj-shell .tbj-title h1 img { display: block; width: auto; height: 120px; max-width: 80vw; }
 html body #tbj-shell .tbj-tagline { display: none; }
 
-/* Six columns on desktop, three on phones. The shell's own nav grid is kept, with its items placed by role. */
+/* Six equal columns on desktop, three on phones. The shell's own nav grid is kept, with its items placed by role. */
 html body #tbj-shell .tbj-title nav {
-  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: center;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: center;
 }
 
-/* Utility buttons: one row of small pills. */
+/* Icons: a small line-art mask above each label. */
+html body #tbj-shell .tbj-title nav > :is([data-go="boards"], [data-go="stats"], [data-go="settings"], [data-go="news"], [data-go="howTo"], [data-go="credits"], [data-go="race"], [data-go="garage"], [data-go="versus"])::before {
+  content: ""; display: block; flex: none; width: 20px; height: 20px; background: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
+html body #tbj-shell .tbj-title nav > [data-go="boards"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3'/%3E%3C/svg%3E"); }
+html body #tbj-shell .tbj-title nav > [data-go="stats"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 20V11M10 20V5M16 20v-7M21 20H3'/%3E%3C/svg%3E"); }
+html body #tbj-shell .tbj-title nav > [data-go="settings"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9'/%3E%3Ccircle cx='15' cy='7' r='2'/%3E%3Ccircle cx='9' cy='17' r='2'/%3E%3C/svg%3E"); }
+html body #tbj-shell .tbj-title nav > [data-go="news"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='13' height='15' rx='1'/%3E%3Cpath d='M17 9h2v9a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4'/%3E%3C/svg%3E"); }
+html body #tbj-shell .tbj-title nav > [data-go="howTo"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01'/%3E%3C/svg%3E"); }
+html body #tbj-shell .tbj-title nav > [data-go="credits"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E"); }
+html body #tbj-shell .tbj-title nav > [data-go="race"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V3M5 4h13l-2.5 4.5L18 13H5'/%3E%3C/svg%3E"); }
+html body #tbj-shell .tbj-title nav > [data-go="garage"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16v-4l2.5-5h13L21 12v4zM3 12h18M6 16v3M18 16v3'/%3E%3C/svg%3E"); }
+html body #tbj-shell .tbj-title nav > [data-go="versus"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='8.5' cy='12' r='5'/%3E%3Ccircle cx='15.5' cy='12' r='5'/%3E%3C/svg%3E"); }
+
+/* Utility tiles: one row of equal tiles, icon above the label. */
 html body #tbj-shell .tbj-title nav > :is([data-go="settings"], [data-go="news"], [data-go="boards"], [data-go="stats"], [data-go="credits"], [data-go="howTo"]) {
-  order: 1; min-height: 40px; padding: 6px 8px; font-size: 13px; border-radius: 10px;
-  background: rgba(12, 16, 28, 0.6); border: 1px solid rgba(255, 255, 255, 0.22); backdrop-filter: blur(6px);
+  order: 1; min-height: 56px; padding: 6px 4px; font-size: 12px; line-height: 1.2; white-space: nowrap;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 10px; background: rgba(12, 16, 28, 0.6); border: 1px solid rgba(255, 255, 255, 0.22); backdrop-filter: blur(6px);
 }
 html body #tbj-shell .tbj-title nav > [data-go="saves"] { display: none; }
+/* The shell spans its last even item (Credits, the sixth) across the row. Keep it in its own column. */
+html body #tbj-shell .tbj-title nav > [data-go="credits"] { grid-column: auto !important; }
 
-/* Race, Garage and Versus: round, in one row, each over two of the six columns. */
+/* Race, Garage and Versus: round, in one row, each over two of the six columns, so they sit evenly. */
 html body #tbj-shell .tbj-title nav > :is([data-go="race"], [data-go="garage"], [data-go="versus"]) {
-  order: 2; grid-column: span 2; justify-self: center; width: 84px; height: 84px; min-height: 0; padding: 0;
-  border-radius: 50%; font: 600 14px/1 var(--font-display, sans-serif);
+  order: 2; grid-column: span 2; justify-self: center; width: 88px; height: 88px; min-height: 0; padding: 0;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 50%; font: 600 13px/1 var(--font-display, sans-serif);
   background: rgba(12, 16, 28, 0.6); border: 1px solid rgba(255, 255, 255, 0.28); backdrop-filter: blur(6px);
 }
+html body #tbj-shell .tbj-title nav > :is([data-go="race"], [data-go="garage"], [data-go="versus"])::before { width: 24px; height: 24px; }
 
 /* DRIVE, or Continue when a drive is paused: the big cyan button across the row. */
 html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="continue"]) {
@@ -51,8 +72,8 @@ html body #tbj-shell .tbj-foot { text-align: center; font-size: 12px; color: rgb
 
 /* Phones: three columns; the round tiles take one column each. */
 @media (max-width: 600px) {
-  html body #tbj-shell .tbj-title nav { grid-template-columns: repeat(3, 1fr); }
-  html body #tbj-shell .tbj-title nav > :is([data-go="race"], [data-go="garage"], [data-go="versus"]) { grid-column: span 1; width: 72px; height: 72px; font-size: 13px; }
+  html body #tbj-shell .tbj-title nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html body #tbj-shell .tbj-title nav > :is([data-go="race"], [data-go="garage"], [data-go="versus"]) { grid-column: span 1; width: 76px; height: 76px; font-size: 12px; }
   html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="continue"]) { min-height: 60px; font-size: 22px; }
   html body #tbj-shell .tbj-title h1 img { height: 96px; }
 }
