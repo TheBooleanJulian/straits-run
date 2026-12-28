@@ -7,7 +7,6 @@
 - The Doyoda Aldis Hybrid no longer slides underneath other vehicles.
 - A wrecked car can still drive, steer and stop, and an engine that cuts out restarts by itself.
 - Mirrors no longer turn grey on slower devices.
-- Parked cars no longer slide through each other when you hit them. They push the next one along.
 
 ### The Coruller Kross's own body: open in the garage, in a crash, and from the driver's seat
 
