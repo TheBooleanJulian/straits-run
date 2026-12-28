@@ -197,7 +197,7 @@ def main():
     up = Vector((0, 0, .004))
     rb0, rb1, e0, e1 = V['RB0'] + up, V['RB1'] + up, Vector((0, -1.945, 1.556)), Vector((.535, -1.875, 1.535))
     u0, u1, c = Vector((0, -1.915, 1.522)), Vector((.545, -1.845, 1.500)), Vector((0, -1.75, 1.53))
-    foot0, foot1 = V['RC0'] + Vector((0, -.006, .002)), V['RC1'] + Vector((0, -.006, .002))
+    foot0, foot1 = V['RC0'] + Vector((0, -.012, -.012)), V['RC1'] + Vector((0, -.012, -.012))
     blank = [(.985, .5)] * 4  # a white spot on the sheet
     for s in (1, -1):
         m = lambda *pts: [(q.x * s, q.y, q.z) for q in pts]
