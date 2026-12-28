@@ -1,11 +1,12 @@
 # Progress diary
 
-566 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
+573 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
 
 To add some: `npm run diary -- --note "What they show" picture.png …`. These pages are written by `tools/diary.mjs`, so change the notes in `notes.json`, not here.
 
 | | |
 |---|---|
+| <a href="0.32.1/README.md"><img src="0.32.1/1228-2316-aldis-three-open.jpg" width="240" alt="0.32.1"></a> | **[0.32.1](0.32.1/README.md)**<br>28 December, 7 pictures |
 | <a href="0.32.0/README.md"><img src="0.32.0/1228-2304-aldis-three-2.jpg" width="240" alt="0.32.0"></a> | **[0.32.0](0.32.0/README.md)**<br>Weather on the leaderboards<br>25 December to 28 December, 8 pictures |
 | <a href="0.31.2/README.md"><img src="0.31.2/1225-2234-sn-pk3.jpg" width="240" alt="0.31.2"></a> | **[0.31.2](0.31.2/README.md)**<br>Real parking lots<br>25 December, 4 pictures |
 | <a href="0.31.0/README.md"><img src="0.31.0/1225-2132-mv2.jpg" width="240" alt="0.31.0"></a> | **[0.31.0](0.31.0/README.md)**<br>One road for everyone<br>25 December, 5 pictures |

@@ -1,6 +1,6 @@
 # 0.32.0: Weather on the leaderboards
 
-[All releases](../README.md) · [Before: 0.31.2](../0.31.2/README.md)
+[All releases](../README.md) · [Before: 0.31.2](../0.31.2/README.md) · [After: 0.32.1](../0.32.1/README.md)
 
 - Each leaderboard time now shows its weather: D for dry, W for light rain or a thunderstorm, S for snow.
 
