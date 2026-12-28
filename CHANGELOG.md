@@ -2,6 +2,12 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.36.0
+
+- The main menu follows its design render: an angled top bar with the full logo and a Home tab, slanted glowing buttons with icons, and a framed Quick Drive dock. It scales with the window and has its own layouts for phones.
+- No weather indoors: the garage workshop, and the garage by the road, no longer show rain, drops on the lens, wet floors or snow.
+- Fix: the score box said nitro was on N; it is on B.
+
 ## 0.35.0
 
 - The garage where drives begin moved from Punggol Road to northbound Sengkang East Road, just past the bus stop opposite Blk 293D and before the TPE.
