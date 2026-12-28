@@ -288,3 +288,8 @@
 <a href="1229-0439-gs-unit-port.jpg"><img src="1229-0439-gs-unit-port.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:39"></a>
 <a href="1229-0439-gs-unit-short-130.jpg"><img src="1229-0439-gs-unit-short-130.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:39"></a>
 <a href="1229-0439-gs-unit-short.jpg"><img src="1229-0439-gs-unit-short.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:39"></a>
+
+### Doyoda's new emblem on the maker grid and beside the Kross
+
+<a href="1229-0458-gs-doyoda-grid.jpg"><img src="1229-0458-gs-doyoda-grid.jpg" width="270" alt="Doyoda's new emblem on the maker grid and beside the Kross" title="04:58"></a>
+<a href="1229-0458-gs-doyoda-kross.jpg"><img src="1229-0458-gs-doyoda-kross.jpg" width="270" alt="Doyoda's new emblem on the maker grid and beside the Kross" title="04:58"></a>
