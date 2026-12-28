@@ -1,0 +1,36 @@
+﻿/**
+ * Puts a car's .glb on the game's own car code and says what does not fit.
+ *
+ *     node --experimental-strip-types --no-warnings models/check.ts kross
+ *
+ * models/<name>/fit.json: size [length, width, height] in metres, wheelbase, wheelRadius, tall (how far rails or an aerial may stand above the
+ * roof), and what goes into SHELLS in the world package: front, rear, white (indicators and reversing lamps as [x, height]), lamps, fold.
+ */
+import { readFileSync } from 'node:fs';
+(globalThis as any).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };
+const THREE = await import('three'); const { CarModel } = await import('@thebooleanjulian/world/vehicle/model.ts'), { TUNER } = await import('@thebooleanjulian/world/vehicle/spec.ts');
+const id = process.argv[2], at = (f: string) => new URL(`./${id}/${f}`, import.meta.url), fit = JSON.parse(readFileSync(at('fit.json'), 'utf8')), file = readFileSync(at(`${id}.glb`));
+const n = file.readUInt32LE(12), j = JSON.parse(file.toString('utf8', 20, 20 + n)), bin = file.subarray(28 + n), wrong: string[] = [], ok = (good: boolean, what: string) => { if (!good) wrong.push(what); };
+const read = (k: number) => { const a = j.accessors[k], v = j.bufferViews[a.bufferView], from = (v.byteOffset ?? 0) + (a.byteOffset ?? 0), size = a.type === 'VEC3' ? 3 : 1, out: number[] = []; for (let i = 0; i < a.count * size; i++) out.push(a.componentType === 5126 ? bin.readFloatLE(from + i * 4) : a.componentType === 5123 ? bin.readUInt16LE(from + i * 2) : bin.readUInt32LE(from + i * 4)); return out; };
+const HIDDEN = ['Engine_Bay', 'Engine', 'Engine_Hybrid', 'Boot_Bay', 'Behind_Front', 'Behind_Rear', 'Underside_Detail'], NEED = ['Body', 'Glass', 'Trim', 'Bonnet', 'Boot_Lid', 'Bumper_Front', 'Bumper_Rear', 'Lights_Front', 'Lights_Rear', 'Mirror_L', 'Mirror_R', 'Underside', 'Plate_Front', 'Plate_Rear', 'Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR', ...HIDDEN];
+const node = (name: string) => j.nodes.find((x: { name: string }) => x.name === name); for (const name of NEED) ok(!!node(name), `there is no part called ${name}`); if (wrong.length) { console.log(wrong.join('\n')); process.exit(1); }
+const MATS = ['Body', 'Trim', 'Glass', 'Wheels', 'Tyres', 'Mechanical', 'Plate', 'Taillights', 'TaillightHousing', 'Headlights', 'HeadlightHousing']; for (const m of j.materials) ok(MATS.includes(m.name), `unknown material ${m.name}`); ok(j.images.length === 2, 'there should be two pictures: the sheet and the plate');
+const mats = j.materials.map((m: { name: string }) => new THREE.MeshStandardMaterial({ name: m.name })), build = (k: number): any => { const d = j.nodes[k], o = new THREE.Group(); o.name = d.name; if (d.translation) o.position.fromArray(d.translation);
+  if (d.mesh !== undefined) for (const p of j.meshes[d.mesh].primitives) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(read(p.attributes.POSITION), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(read(p.attributes.NORMAL), 3)); g.setIndex(read(p.indices)); o.add(new THREE.Mesh(g, mats[p.material])); } for (const c of d.children ?? []) o.add(build(c)); return o; };
+const scene = new THREE.Group(); for (const k of j.scenes[0].nodes) scene.add(build(k)); scene.updateMatrixWorld(true);
+let shown = 0, all = 0; for (const d of j.nodes) if (d.mesh !== undefined) for (const p of j.meshes[d.mesh].primitives) { const t = j.accessors[p.indices].count / 3; all += t; if (!HIDDEN.includes(d.name)) shown += t; }
+ok(shown <= 1150, `${shown} triangles in sight, more than 1150`); ok(all <= 1950, `${all} triangles in all, more than 1950`); ok(file.length < 260_000, `${file.length} bytes is over 260 kB`);
+const [L, W, H] = fit.size, box = new THREE.Box3(); scene.traverse((o: any) => { let p = o; while (p) { if (/^Mirror/.test(p.name)) return; p = p.parent; } if (o.isMesh) box.expandByObject(o, true); }); const size = box.getSize(new THREE.Vector3());
+ok(Math.abs(size.z - L) < 0.04, `${size.z.toFixed(3)} m long, should be ${L}`); ok(Math.abs(size.x - W) < 0.03, `${size.x.toFixed(3)} m wide without mirrors, should be ${W}`); ok(box.max.y > H - 0.02 && box.max.y < H + (fit.tall ?? 0) + 0.02, `${box.max.y.toFixed(3)} m tall, should be ${H}`); ok(Math.abs(box.min.y) < 0.02, `the lowest point is at ${box.min.y.toFixed(3)}, should be the road`);
+for (const [w, x, z] of [['FL', -1, -1], ['FR', 1, -1], ['RL', -1, 1], ['RR', 1, 1]] as const) { const t = node(`Wheel_${w}`).translation; ok(Math.sign(t[0]) === x && Math.abs(t[2] - z * fit.wheelbase / 2) < 0.01 && Math.abs(t[1] - fit.wheelRadius) < 0.01, `Wheel_${w} is at ${t.map((v: number) => v.toFixed(3))}`); }
+for (const [plate, on] of [['Plate_Front', 'Bumper_Front'], ['Plate_Rear', '']]) { const i = j.nodes.indexOf(node(plate)), parents = j.nodes.filter((x: any) => x.children?.includes(i)).map((x: any) => x.name); ok(on ? parents.includes(on) : parents.includes('Boot_Lid') || parents.includes('Bumper_Rear'), `${plate} belongs to ${parents}`); }
+// On the game's car.
+const cg = H < 1.5 ? 0.47 : 0.55, spec = { ...TUNER, wheelbase: fit.wheelbase, wheelRadius: fit.wheelRadius, cgHeight: cg, body: { length: L, width: W, height: H } }, car: any = new CarModel(spec), was = car.riders.length;
+car.wear(scene, { url: '', front: fit.front, rear: fit.rear, white: fit.white, lamps: fit.lamps, fold: fit.fold }); car.group.updateMatrixWorld(true);
+const small = car.riders.filter((r: any) => r.m.geometry.type === 'BoxGeometry').length; ok(small >= 6, `only ${small} of the 6 small lamps found bodywork behind them: check front, rear and white`);
+for (const [k, m] of car.mirrors.entries()) { ok(Math.sign(m.at.x) === (k ? 1 : -1) && Math.abs(m.at.x) > W / 2 - 0.12 && Math.abs(m.at.x) < W / 2 + 0.16, `mirror ${k} is at x ${m.at.x.toFixed(2)}`); ok(m.parts.every((o: any) => o.position.distanceTo(m.at) < 0.35), `mirror ${k} is in pieces`); }
+const span = () => { const b = new THREE.Box3(); car.group.updateMatrixWorld(true); for (const o of car.group.children) if (o.visible && o.isMesh && !o.material.transparent) b.expandByObject(o, true); return b; }, before = span();
+for (let k = 0; k < 4; k++) car.dent({ x: 0, y: 0.1, z: -L / 2 }, { x: 0, y: 0, z: 1 }, 0.1); ok(span().min.z > before.min.z + 0.15, 'a crash does not shorten the nose'); car.repair(); ok(Math.abs(span().min.z - before.min.z) < 1e-3, 'repair does not restore it');
+const bonnet = car.knockLid(0, 20), boot = car.knockLid(1, 20); ok(!!bonnet && bonnet.size.x > 1 && bonnet.size.z > 0.45, `bonnet comes off as ${bonnet?.size.toArray().map((v: number) => v.toFixed(2))}`); ok(!!boot && boot.size.x > 1, `boot comes off as ${boot?.size.toArray().map((v: number) => v.toFixed(2))}`);
+for (const k of [0, 1]) { const b = car.shed(k); ok(!!b && b.size.x > W - 0.35 && b.size.z < 1, `bumper ${k} comes off as ${b?.size.toArray().map((v: number) => v.toFixed(2))}`); }
+console.log(`${id}: ${shown} triangles in sight, ${all} in all, ${size.z.toFixed(3)} x ${size.x.toFixed(3)} x ${box.max.y.toFixed(3)} m, ${(file.length / 1000).toFixed(0)} kB`); console.log(wrong.length ? `WRONG:\n- ${wrong.join('\n- ')}` : 'fits'); process.exit(wrong.length ? 1 : 0);
