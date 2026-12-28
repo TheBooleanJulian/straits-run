@@ -1,5 +1,6 @@
 import './ui/style.css';
 import './ui/pedals.css';
+import './ui/menu.css';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Tally } from './ui/stats.ts';

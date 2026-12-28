@@ -1,0 +1,70 @@
+/* Main menu, simplified: the car on the road behind, the name top-left, settings and news top-right,
+   three round choices (Race, Garage, Versus) over a large DRIVE button, and the version and credit at the foot.
+   It restyles the shared shell's menu through its own hooks (data-go on each button), so the shared shell
+   file stays as it is. Specificity is raised with html body so these rules win over the shell's own. */
+
+html body #tbj-shell .tbj-title {
+  left: 0; right: 0; top: auto; bottom: max(20px, var(--tbj-b, 0px));
+  translate: 0 0; margin: 0 auto; width: min(560px, calc(100vw - 32px));
+  max-height: none; overflow: visible; padding: 0; border: 0; background: none;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: end;
+}
+
+/* The shell's own wrapper around the buttons adds nothing here: its buttons join the title's grid. */
+html body #tbj-shell .tbj-title nav { display: contents; }
+
+/* The name, top-left. Replace the text with a logo through the shell's logo option when it is ready. */
+html body #tbj-shell .tbj-title h1 {
+  position: fixed; top: max(20px, var(--tbj-t, 0px)); left: max(24px, var(--tbj-l, 0px));
+  margin: 0; font: 700 26px/1 var(--font-display, sans-serif); color: #fff; letter-spacing: 0.02em;
+}
+html body #tbj-shell .tbj-title h1 svg { width: auto; height: 34px; }
+html body #tbj-shell .tbj-tagline { display: none; }
+
+/* Settings, news and credits: small round buttons, top-right. */
+html body #tbj-shell .tbj-title nav > [data-go="settings"],
+html body #tbj-shell .tbj-title nav > [data-go="news"],
+html body #tbj-shell .tbj-title nav > [data-go="credits"] {
+  position: fixed; top: max(20px, var(--tbj-t, 0px)); width: 44px; height: 44px; min-height: 0; padding: 0;
+  border-radius: 50%; font-size: 0; overflow: hidden; background: rgba(12, 16, 28, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.25); backdrop-filter: blur(6px);
+}
+html body #tbj-shell .tbj-title nav > [data-go="settings"] { right: max(88px, calc(var(--tbj-r, 0px) + 88px)); }
+html body #tbj-shell .tbj-title nav > [data-go="news"] { right: max(24px, var(--tbj-r, 0px)); }
+html body #tbj-shell .tbj-title nav > [data-go="credits"] { display: none; }
+html body #tbj-shell .tbj-title nav > [data-go="saves"],
+html body #tbj-shell .tbj-title nav > [data-go="howTo"] { display: none; }
+
+/* Race, Garage and Versus: round, in one row. */
+html body #tbj-shell .tbj-title nav > [data-go="race"],
+html body #tbj-shell .tbj-title nav > [data-go="garage"],
+html body #tbj-shell .tbj-title nav > [data-go="versus"] {
+  order: 1; justify-self: center; width: 84px; height: 84px; min-height: 0; padding: 0; border-radius: 50%;
+  font: 600 14px/1 var(--font-display, sans-serif); background: rgba(12, 16, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.28); backdrop-filter: blur(6px);
+}
+
+/* DRIVE: the big cyan button across the row. */
+html body #tbj-shell .tbj-title nav > .tbj-main {
+  order: 2; grid-column: 1 / -1; min-height: 72px; border-radius: 14px; font: 700 26px/1 var(--font-display, sans-serif);
+  letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 0 0 28px rgba(0, 229, 255, 0.45);
+}
+
+/* Continue, when a drive is paused, sits above DRIVE in the same style. */
+html body #tbj-shell .tbj-title nav > [data-go="continue"] {
+  order: 2; grid-column: 1 / -1; min-height: 56px; border-radius: 14px;
+}
+
+/* Setup and the safety line stay reachable, quietly, under the buttons. */
+html body #tbj-shell .tbj-aside { order: 3; grid-column: 1 / -1; font-size: 12px; color: rgba(232, 236, 255, 0.75); }
+
+/* The shell's footer, with the required "Built by" text. */
+html body #tbj-shell .tbj-foot { order: 4; grid-column: 1 / -1; text-align: center; font-size: 12px; color: rgba(232, 236, 255, 0.6); }
+
+/* Phones: the same layout, a little smaller. */
+@media (max-width: 600px) {
+  html body #tbj-shell .tbj-title nav > [data-go="race"],
+  html body #tbj-shell .tbj-title nav > [data-go="garage"],
+  html body #tbj-shell .tbj-title nav > [data-go="versus"] { width: 72px; height: 72px; font-size: 13px; }
+  html body #tbj-shell .tbj-title nav > .tbj-main { min-height: 60px; font-size: 22px; }
+}
