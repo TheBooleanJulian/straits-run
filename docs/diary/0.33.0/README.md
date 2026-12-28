@@ -1,6 +1,6 @@
 # 0.33.0: A new garage
 
-[All releases](../README.md) · [Before: 0.32.0](../0.32.0/README.md)
+[All releases](../README.md) · [Before: 0.32.1](../0.32.1/README.md)
 
 - The garage is now a workshop. Pick a make, then a model, a colour and upgrades. Upgrades are not on sale yet.
 - Petrol, hybrid, diesel and electric versions of a model are now separate vehicles, each with its own power, weight and top speed. The Doyoda Aldis comes as a 1.6L Petrol and a 1.8L Hybrid.
