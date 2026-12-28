@@ -185,6 +185,8 @@ what to look at); delete the line once the spot is fine.
 
 ## Screenshots
 
+![The main menu: Drive, Race, Garage and Versus down the left, Quick Drive along the bottom, and the car on a snowy expressway behind](docs/screenshots/menu.jpg)
+
 ![Driving along the expressway past housing blocks, with the minimap and speedometer](docs/screenshots/driving.jpg)
 
 ![The same expressway at night, with lit windows](docs/screenshots/night.jpg)
