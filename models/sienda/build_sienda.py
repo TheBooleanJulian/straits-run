@@ -243,6 +243,7 @@ def main():
     bay, motor, inverter = part('Engine_Bay'), part('Engine'), part('Engine_Hybrid')
     for p, make in ((bay, lowpoly.engine_bay), (motor, lowpoly.engine), (inverter, lowpoly.engine_hybrid)): p.move = Vector((0, -.13, .10)); make(p)
     bay.move = Vector()
+    bay.faces = [f for f in bay.faces if not (len(f[0]) == 6 and f[1] == 'steel')]  # the suspension towers would cut through this lining
     tub(bay, [[V[k] - Vector((0, .004, 0)) for k in ('P12', 'P13', 'P2')]], 'bay', Vector((0, 1.5, .6)))
     cabin(part('Boot_Bay'))
 
