@@ -2,6 +2,32 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.37.0
+
+- The Coruller Kross, hybrid and petrol, has its own low-poly body with a bonnet and tailgate that spring open and come off. Its figures are unchanged.
+- Fix: the Doyoda Aldis Hybrid was half as tall to the things it hit as it was drawn, so it slid underneath other vehicles.
+- Fix: a car that loses both front wheels in a crash still drives and steers, slowly.
+- Fix: a vehicle that was hit no longer swings back into its lane through the player's car.
+- Fix: a crushed nose stays upright. It became a ramp, which softened every later crash.
+- Fix: the mirrors no longer go grey on a slow device; they update less often instead.
+- Crashes are louder and sharper, and count how hard the other vehicle was hit too.
+
+## 0.36.0
+
+- The main menu follows its design render: an angled top bar with the full logo and a Home tab, slanted glowing buttons with icons, and a framed Quick Drive dock. It scales with the window and has its own layouts for phones.
+- No weather indoors: the garage workshop, and the garage by the road, no longer show rain, drops on the lens, wet floors or snow.
+- Fix: the score box said nitro was on N; it is on B.
+
+## 0.35.0
+
+- The garage where drives begin moved from Punggol Road to northbound Sengkang East Road, just past the bus stop opposite Blk 293D and before the TPE.
+
+## 0.34.0
+
+- The main menu is one screen: logo and top links across the top, Drive, Race, Garage, Versus and How to play down the left, and Quick Drive along the bottom (start, time of day, weather, traffic and a Drive button).
+- The News menu is now Patch notes.
+- Nitro moved from N to B; N is the sound on or off key.
+
 ## 0.33.0
 
 - Vehicles are split by powertrain: each petrol, hybrid, diesel and electric version has its own figures and sound.
@@ -10,6 +36,8 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Times set in a vehicle that has been remodelled since are labelled "(Legacy)".
 
 ## 0.32.2
+
+- Races pay plastic bottles: 10 bottles is $1. Tolls stay in dollars, kept apart from bottles.
 
 - Fix: the credits and the leaderboard status text showed garbled © and … characters.
 - Versioning: semantic versions, a changelog, and tags on `main`.

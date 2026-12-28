@@ -6,7 +6,7 @@ import { bay, covers, DEEP, DEPOT, LONG, PLOT, plotOf } from '../src/game/depot.
 import { specOf, RIDES } from '../src/vehicle/garage.ts';
 import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
 void RAPIER;
-test('the garage stands beside northbound Punggol Road south of exit 9, on open grass, level with the road', () => {
+test('the garage stands beside northbound Sengkang East Road, past the bus stop opposite Blk 293D, on open grass, level with the road', () => {
   const { all, tiles } = island(), h = all.at(DEPOT.x, DEPOT.z, 40).filter(q => q.strip.street?.name === DEPOT.name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0], p = plotOf(h.strip, h.s); assert.ok(p.tz < -0.5, 'heading north');
   for (const k of ['x', 'y', 'z', 'tx', 'tz', 'fall'] as const) assert.ok(Math.abs(p[k] - PLOT[k]) < (k === 'x' || k === 'z' ? 1.5 : 0.05), `${k}: ${p[k]} against ${PLOT[k]}`);
   for (let a = -LONG / 2; a <= LONG / 2; a += 2) for (let b = 1; b <= DEEP; b += 2) { const o = b - DEEP / 2, x = PLOT.x + PLOT.tx * a + PLOT.tz * o, z = PLOT.z + PLOT.tz * a - PLOT.tx * o; assert.ok(covers(PLOT, x, z)); assert.equal(all.at(x, z, 0).length, 0, `a road at ${a}, ${b}`); assert.ok(PLOT.y - 0.01 > land.at(x, z) + 0.5); }

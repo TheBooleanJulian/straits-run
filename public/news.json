@@ -1,10 +1,40 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.37.0", "type": "release", "version": "0.37.0", "date": "2026-12-29", "title": { "en": "A new Kross, and better crashes" }, "changes": [
+    { "kind": "new", "text": { "en": "The Coruller Kross has a new body, with a bonnet and tailgate that spring open and come off in a crash." } },
+    { "kind": "improved", "text": { "en": "Crashes sound louder and sharper." } },
+    { "kind": "fixed", "text": { "en": "The Doyoda Aldis Hybrid no longer slides underneath other vehicles." } },
+    { "kind": "fixed", "text": { "en": "A car that loses its front wheels in a crash can still drive and steer." } },
+    { "kind": "fixed", "text": { "en": "Mirrors no longer turn grey on slower devices." } }
+  ] },
+  { "id": "0.36.0", "type": "release", "version": "0.36.0", "date": "2026-12-29", "title": { "en": "A sharper main menu" }, "changes": [
+    { "kind": "improved", "text": { "en": "The main menu has a new look: an angled top bar, slanted glowing buttons and a framed Quick Drive panel, on computers and phones." } },
+    { "kind": "fixed", "text": { "en": "It no longer rains or snows inside the garage." } },
+    { "kind": "fixed", "text": { "en": "The score box now shows the right key for nitro: B." } }
+  ] },
+  { "id": "0.35.0", "type": "release", "version": "0.35.0", "date": "2026-12-29", "title": { "en": "The garage has moved" }, "changes": [
+    { "kind": "improved", "text": { "en": "The garage is now on Sengkang East Road, northbound, just past the bus stop opposite Blk 293D and before the TPE." } }
+  ] },
+  { "id": "0.34.0", "type": "release", "version": "0.34.0", "date": "2026-12-29", "title": { "en": "A new main menu" }, "changes": [
+    { "kind": "new", "text": { "en": "The main menu is laid out as a single screen: the logo and the top links across the top, Drive, Race, Garage, Versus and How to play down the left, and Quick Drive along the bottom." } },
+    { "kind": "new", "text": { "en": "Quick Drive sets the start, the time of day, the weather and the traffic, then Drive starts the drive." } },
+    { "kind": "improved", "text": { "en": "The News menu is now Patch notes." } },
+    { "kind": "fixed", "text": { "en": "Nitro is on B. It was on N, which is also the sound on or off key." } }
+  ] },
   { "id": "0.33.0", "type": "release", "version": "0.33.0", "date": "2026-12-29", "title": { "en": "A new garage" }, "changes": [
     { "kind": "new", "text": { "en": "The garage is now a workshop. Pick a make, then a model, a colour and upgrades. Upgrades are not on sale yet." } },
     { "kind": "new", "text": { "en": "Petrol, hybrid, diesel and electric versions of a model are now separate vehicles, each with its own power, weight and top speed. The Doyoda Aldis comes as a 1.6L Petrol and a 1.8L Hybrid." } },
     { "kind": "new", "text": { "en": "Each engine and motor has its own sound. Hold Rev in the garage to hear it. Hybrids pull away on the motor alone." } },
     { "kind": "new", "text": { "en": "The Doyoda Aldis has a new body. A hard crash springs its bonnet or boot open, and another tears it off." } },
     { "kind": "improved", "text": { "en": "Leaderboard times set in a vehicle that has been remodelled since now say (Legacy)." } }
+  ] },
+  { "id": "0.32.2", "type": "release", "version": "0.32.2", "date": "2026-12-28", "title": { "en": "Plastic bottles" }, "changes": [
+    { "kind": "new", "text": { "en": "Races pay plastic bottles: 10 bottles is $1. Tolls stay in dollars and are kept apart from bottles." } },
+    { "kind": "fixed", "text": { "en": "The credits and the leaderboard status text showed garbled characters. They now read correctly." } },
+    { "kind": "improved", "text": { "en": "Versions are numbered, and each release lists what changed." } }
+  ] },
+  { "id": "0.32.1", "type": "release", "version": "0.32.1", "date": "2026-12-28", "title": { "en": "Crash and cameras" }, "changes": [
+    { "kind": "fixed", "text": { "en": "A car that hits a wall drives and steers again." } },
+    { "kind": "improved", "text": { "en": "Speed cameras are moved off the driving lanes onto the verge." } }
   ] },
   { "id": "0.32.0", "type": "release", "version": "0.32.0", "date": "2026-12-25", "title": { "en": "Weather on the leaderboards" }, "changes": [
     { "kind": "new", "text": { "en": "Each leaderboard time now shows its weather: D for dry, W for light rain or a thunderstorm, S for snow." } }

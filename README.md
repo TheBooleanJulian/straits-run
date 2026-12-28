@@ -34,7 +34,7 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 `?traffic=off` (or `light`, `normal`), `?ride=envyro-89d` (drive a vehicle by its id), `?garage=skania-127d` (open the garage at one).
 
 The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `@thebooleanjulian/world/traffic/designs.ts`, the taxis and the race cars. The player's own
-Aldis has a model (`models/aldis.glb` from the world package, with a bonnet and boot that spring open and come off) and an interior of its own; every other vehicle is drawn by the traffic's fleet. A model sold with several powertrains is several vehicles, each with its own power,
+Aldis and the Coruller Kross have models built in Blender (`models/`, loaded from the world package, with a bonnet and boot that spring open and come off), and the Aldis has an interior of its own; every other vehicle is drawn by the traffic's fleet. A model sold with several powertrains is several vehicles, each with its own power,
 weight, top speed, driven wheels and engine sound (`src/vehicle/variants.ts`; where the figures come from is in [docs/reference/drivetrain-figures.md](docs/reference/drivetrain-figures.md)). Players choose a make, then a model, a colour and upgrades, in a workshop (`src/game/showroom.ts`). Each vehicle also has
 a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`@thebooleanjulian/world/vehicle/breakdown.ts`): the car coasts
 until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`@thebooleanjulian/world/vehicle/airbag.ts`), seen from the driver's seat.
@@ -49,7 +49,7 @@ Cabins are in `@thebooleanjulian/world/vehicle/interior.ts` (`LOOKS`), chosen by
 
 ## The garage by the road, and versus
 
-Drives begin in a garage on the grass beside Punggol Road, south of TPE exit 9 (`src/game/depot.ts`, invented). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map.
+Drives begin in a garage on the grass beside northbound Sengkang East Road, past bus stop 67599 and before the TPE (`src/game/depot.ts`, invented). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map.
 Stop inside and press **G** to change vehicle.
 
 Versus rooms are in `server/rooms.ts`, in memory only: open one, enter one, and its host starts the race. Everyone starts at the same moment and the server's own clock times the finish. The race ends two minutes after the first is home.
@@ -184,6 +184,8 @@ as you pass it. The pause menu can hide them. Each piece of work adds its own fi
 what to look at); delete the line once the spot is fine.
 
 ## Screenshots
+
+![The main menu: Drive, Race, Garage and Versus down the left, Quick Drive along the bottom, and the car on a snowy expressway behind](docs/screenshots/menu.jpg)
 
 ![Driving along the expressway past housing blocks, with the minimap and speedometer](docs/screenshots/driving.jpg)
 

@@ -1,79 +1,199 @@
-/* Main menu, simplified. Everything sits in normal flow in one column at the bottom of the screen:
-   the logo, a row of utility tiles (Leaderboards, Stats, Settings, News, How to play, Credits),
-   three round choices (Race, Garage, Versus), the large DRIVE button, the setup and the footer.
-   It restyles the shared shell's menu through its data-go hooks, so the shared shell file is unchanged.
-   Specificity is raised with html body so these rules win over the shell's own.
-   Icons are drawn here as masks (line art in SVG), so they take the button's colour. */
+/* Main menu. The design is drawn at 1704 x 923: a bar across the top with the logo and the links, slanted buttons down the left
+   over the car on the road, and the Quick Drive dock along the bottom. Sizes are in --u (box) and --f (text), one design pixel each,
+   so the whole menu scales with the window. The player's text size setting zooms the panel: --u undoes it, --f keeps it.
+   It restyles the shared shell's menu through its data-go hooks, so the shared shell file is unchanged. The logo, the dock and the
+   notes under it are built in src/main.ts. "html body" outranks the shell's own rules. */
 
 html body #tbj-shell .tbj-title {
-  left: 0; right: 0; top: auto; bottom: max(20px, var(--tbj-b, 0px));
-  translate: 0 0; margin: 0 auto; width: min(680px, calc(100vw - 32px));
-  max-height: none; overflow: visible; padding: 0; border: 0; background: none;
-  display: grid; gap: 12px; justify-items: stretch;
+  --f: min(100vw / 1704, 100dvh / 923); --u: calc(var(--f) / var(--tbj-text, 1));
+  --lean: -20deg; --glass: rgb(7 12 24 / .8); --dock: calc(150 * var(--u)); --notes: calc(30 * var(--u)); --edge: calc(34 * var(--u));
+  inset: 0; width: auto; max-height: none; translate: 0 0; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; pointer-events: none;
+  display: block; isolation: isolate;
+  background: linear-gradient(90deg, rgb(5 6 13 / .78), rgb(5 6 13 / .38) 26%, transparent 48%), linear-gradient(0deg, rgb(5 6 13 / .7), transparent 30%);
 }
+html body #tbj-shell .tbj-title[hidden] { display: none; }
+html body #tbj-shell .tbj-title :is(button, select, a) { pointer-events: auto; }
 
-/* The name, centred above the menu. */
-html body #tbj-shell .tbj-title h1 { margin: 0; justify-self: center; }
-html body #tbj-shell .tbj-title h1 img { display: block; width: auto; height: 120px; max-width: 80vw; }
+/* ---- Top bar: a dark strip with a line that runs from cyan to magenta, and a deeper slanted plate for the logo. ---- */
+html body #tbj-shell .tbj-title::before {
+  content: ""; position: absolute; z-index: -2; inset: 0 0 auto; height: calc(70 * var(--u)); background: rgb(6 9 20 / .92);
+  border-bottom: 2px solid; border-image: linear-gradient(90deg, var(--cyan) 60%, var(--magenta)) 1;
+}
+html body #tbj-shell .tbj-title h1 {
+  position: absolute; left: 0; top: 0; height: calc(105 * var(--u)); width: calc(570 * var(--u)); display: flex; align-items: center; gap: calc(6 * var(--u));
+  padding-left: var(--edge); box-sizing: border-box; font-size: 0;
+}
+html body #tbj-shell .tbj-title h1::before { /* the plate */
+  content: ""; position: absolute; z-index: -1; inset: 0 calc(12 * var(--u)) 0 calc(-60 * var(--u)); transform: skewX(-34deg); transform-origin: 100% 0;
+  background: rgb(6 9 20 / .96); border-bottom: 1.5px solid rgb(0 229 255 / .55);
+}
+html body #tbj-shell .tbj-title h1::after { /* the slashes beside it */
+  content: ""; position: absolute; z-index: -1; top: 0; right: calc(-28 * var(--u)); width: calc(40 * var(--u)); height: calc(84 * var(--u)); transform: skewX(-34deg); transform-origin: 100% 0;
+  background: linear-gradient(90deg, var(--magenta) 0 calc(13 * var(--u)), transparent 0 calc(25 * var(--u)), rgb(99 112 182 / .7) 0 calc(33 * var(--u)), transparent 0);
+  -webkit-mask: linear-gradient(#000 55%, rgb(0 0 0 / .85)); mask: linear-gradient(#000 55%, rgb(0 0 0 / .85));
+}
+html body #tbj-shell .tbj-title h1 img { display: block; width: auto; height: auto; }
+html body #tbj-shell .tbj-title h1 .mark { width: calc(150 * var(--u)); }
+html body #tbj-shell .tbj-title h1 .word { width: calc(322 * var(--u)); }
 html body #tbj-shell .tbj-tagline { display: none; }
 
-/* Six equal columns on desktop, three on phones. The shell's own nav grid is kept, with its items placed by role. */
+/* ---- Everything in the nav: the links share the top row, the rest go down the first column. ---- */
 html body #tbj-shell .tbj-title nav {
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: center;
+  position: absolute; inset: 0; display: grid; gap: 0; padding: 0 calc(46 * var(--u)) calc(var(--dock) + var(--notes)) 0;
+  grid-template-columns: minmax(calc(600 * var(--u)), 1fr) repeat(6, auto);
+  grid-template-rows: calc(70 * var(--u)) 2.1fr repeat(8, auto) 1fr;
 }
-
-/* Icons: a small line-art mask above each label. */
-html body #tbj-shell .tbj-title nav > :is([data-go="boards"], [data-go="stats"], [data-go="settings"], [data-go="news"], [data-go="howTo"], [data-go="credits"], [data-go="race"], [data-go="garage"], [data-go="versus"])::before {
-  content: ""; display: block; flex: none; width: 20px; height: 20px; background: currentColor;
-  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
-}
-html body #tbj-shell .tbj-title nav > [data-go="boards"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3'/%3E%3C/svg%3E"); }
-html body #tbj-shell .tbj-title nav > [data-go="stats"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 20V11M10 20V5M16 20v-7M21 20H3'/%3E%3C/svg%3E"); }
-html body #tbj-shell .tbj-title nav > [data-go="settings"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9'/%3E%3Ccircle cx='15' cy='7' r='2'/%3E%3Ccircle cx='9' cy='17' r='2'/%3E%3C/svg%3E"); }
-html body #tbj-shell .tbj-title nav > [data-go="news"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='13' height='15' rx='1'/%3E%3Cpath d='M17 9h2v9a2 2 0 0 1-2 2M7 9h7M7 13h7M7 16h4'/%3E%3C/svg%3E"); }
-html body #tbj-shell .tbj-title nav > [data-go="howTo"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01'/%3E%3C/svg%3E"); }
-html body #tbj-shell .tbj-title nav > [data-go="credits"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E"); }
-html body #tbj-shell .tbj-title nav > [data-go="race"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V3M5 4h13l-2.5 4.5L18 13H5'/%3E%3C/svg%3E"); }
-html body #tbj-shell .tbj-title nav > [data-go="garage"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16v-4l2.5-5h13L21 12v4zM3 12h18M6 16v3M18 16v3'/%3E%3C/svg%3E"); }
-html body #tbj-shell .tbj-title nav > [data-go="versus"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='8.5' cy='12' r='5'/%3E%3Ccircle cx='15.5' cy='12' r='5'/%3E%3C/svg%3E"); }
-
-/* Utility tiles: one row of equal tiles, icon above the label. */
-html body #tbj-shell .tbj-title nav > :is([data-go="settings"], [data-go="news"], [data-go="boards"], [data-go="stats"], [data-go="credits"], [data-go="howTo"]) {
-  order: 1; min-height: 56px; padding: 6px 4px; font-size: 12px; line-height: 1.2; white-space: nowrap;
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  border-radius: 10px; background: rgba(12, 16, 28, 0.6); border: 1px solid rgba(255, 255, 255, 0.22); backdrop-filter: blur(6px);
-}
+html body #tbj-shell .tbj-title nav > button { border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); text-transform: uppercase; position: relative; isolation: isolate; min-height: 0; }
 html body #tbj-shell .tbj-title nav > [data-go="saves"] { display: none; }
-/* The shell spans its last even item (Credits, the sixth) across the row. Keep it in its own column. */
-html body #tbj-shell .tbj-title nav > [data-go="credits"] { grid-column: auto !important; }
 
-/* Race, Garage and Versus: round, in one row, each over two of the six columns, so they sit evenly. */
-html body #tbj-shell .tbj-title nav > :is([data-go="race"], [data-go="garage"], [data-go="versus"]) {
-  order: 2; grid-column: span 2; justify-self: center; width: 88px; height: 88px; min-height: 0; padding: 0;
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  border-radius: 50%; font: 600 13px/1 var(--font-display, sans-serif);
-  background: rgba(12, 16, 28, 0.6); border: 1px solid rgba(255, 255, 255, 0.28); backdrop-filter: blur(6px);
+/* Icons are masks, so they take the colour of the words. */
+html body #tbj-shell .tbj-title nav > button::before, html body #front-setup label::before { content: ""; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+html body #tbj-shell .tbj-title nav > button::before { width: var(--s); height: var(--s); }
+
+/* The links */
+html body #tbj-shell .tbj-title nav > :is([data-go="home"], [data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"]) {
+  --s: calc(27 * var(--u)); grid-row: 1; grid-column: auto; display: flex; align-items: center; gap: calc(13 * var(--u)); padding: 0 calc(26 * var(--u)); white-space: nowrap;
+  font: 600 max(12px / var(--tbj-text, 1), calc(12 * var(--u) + 5 * var(--f)))/1 var(--font-display); letter-spacing: .01em; /* larger text grows these less: six of them share the row */
 }
-html body #tbj-shell .tbj-title nav > :is([data-go="race"], [data-go="garage"], [data-go="versus"])::before { width: 24px; height: 24px; }
+html body #tbj-shell .tbj-title nav > [data-go="home"] { grid-column: 2; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'><path d='M2 12 12 3l10 9M5 10v11h5v-6h4v6h5V10'/></svg>"); }
+html body #tbj-shell .tbj-title nav > [data-go="boards"] { grid-column: 3; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'><path d='M7 3h10v7a5 5 0 0 1-10 0zM7 5H3c0 4 1 6 4 6M17 5h4c0 4-1 6-4 6M12 15v4M8 21h8'/></svg>"); }
+html body #tbj-shell .tbj-title nav > [data-go="stats"] { grid-column: 4; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3 13h4v8H3zM10 3h4v18h-4zM17 9h4v12h-4z'/></svg>"); }
+html body #tbj-shell .tbj-title nav > [data-go="news"] { grid-column: 5; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M6 3h16v18H4a2 2 0 0 1-2-2V8h4zM6 8v11'/><path d='M10 7h4v4h-4zM17 8h2M17 11h2M10 14h9M10 17h9'/></svg>"); }
+html body #tbj-shell .tbj-title nav > [data-go="settings"] { grid-column: 6; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M10 1h4l.6 3 2 .9 2.600-1.700 2.800 2.800-1.700 2.600.9 2 3 .6v4l-3 .6-.9 2 1.700 2.600-2.800 2.800-2.600-1.700-2 .9-.6 3h-4l-.6-3-2-.9-2.600 1.700L2 20.400l1.700-2.600-.9-2-3-.6v-4l3-.6.9-2L2 6l2.800-2.800 2.600 1.700 2-.9zM12 8.500a3.700 3.700 0 1 0 0 7.400 3.700 3.700 0 0 0 0-7.400z'/></svg>"); }
+html body #tbj-shell .tbj-title nav > [data-go="credits"] { grid-column: 7; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='10'/><path d='M12 11v6M12 7h.01'/></svg>"); }
+/* A slash between links, and a glowing line under the page you are on. */
+html body #tbj-shell .tbj-title nav > :is([data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"])::after { content: ""; position: absolute; left: 0; top: 50%; height: calc(20 * var(--u)); width: 1.5px; translate: 0 -50%; rotate: 12deg; background: rgb(232 236 255 / .45); }
+html body #tbj-shell .tbj-title nav > [data-go="home"], html body #tbj-shell .tbj-title nav > :is([data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"]):hover { color: var(--cyan); }
+html body #tbj-shell .tbj-title nav > [data-go="home"]::after { content: ""; position: absolute; inset: auto 0 calc(-1 * var(--u)); height: max(3px, calc(5 * var(--u))); background: var(--cyan); box-shadow: 0 0 calc(14 * var(--u)) var(--cyan); }
+html body #tbj-shell .tbj-title nav .tbj-new { position: absolute; right: calc(6 * var(--u)); top: 1px; padding: 2px 5px; font-size: 8px; line-height: 1; } /* above the word, so the row keeps its width */
 
-/* DRIVE, or Continue when a drive is paused: the big cyan button across the row. */
-html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="continue"]) {
-  order: 3; grid-column: 1 / -1; min-height: 72px; border-radius: 14px;
-  font: 700 26px/1 var(--font-display, sans-serif); letter-spacing: 0.06em; text-transform: uppercase;
-  box-shadow: 0 0 28px rgba(0, 229, 255, 0.45);
+/* The buttons: ::before is the icon, ::after the slanted plate behind the words, open on the right where it fades into the road. */
+html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"]) {
+  --s: calc(48 * var(--u)); grid-column: 1; justify-self: start; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: calc(24 * var(--u)); text-align: left;
+  width: calc(400 * var(--u)); height: calc(64 * var(--u)); margin: 0 0 calc(8 * var(--u)) calc(97 * var(--u)); padding: 0 0 0 calc(40 * var(--u));
+  font: italic 700 calc(30 * var(--f))/1 var(--font-display); letter-spacing: .01em; text-shadow: 0 2px 6px rgb(0 0 0 / .6);
 }
-html body #tbj-shell .tbj-title nav > [data-go="continue"] { min-height: 56px; font-size: 20px; text-transform: none; letter-spacing: 0; }
+html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"])::after {
+  content: ""; position: absolute; z-index: -1; inset: 0; transform: skewX(var(--lean)); border: solid transparent; border-width: 1.5px 0 1.5px 2.5px;
+  border-image: linear-gradient(90deg, var(--cyan), rgb(0 229 255 / .5) 45%, transparent) 1; background: linear-gradient(90deg, var(--glass) 35%, transparent 94%);
+}
+html body #tbj-shell .tbj-title nav > button:not(.tbj-main):is([data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"])::after { -webkit-mask: linear-gradient(90deg, #000 60%, transparent 96%); mask: linear-gradient(90deg, #000 60%, transparent 96%); }
+html body #tbj-shell .tbj-title nav > :is([data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"]):not(.tbj-main):is(:hover, :focus-visible)::after { background: linear-gradient(90deg, rgb(0 229 255 / .38), transparent); }
+html body #tbj-shell .tbj-title nav > button:focus-visible { outline-offset: -3px; }
+html body #tbj-shell .tbj-title nav > [data-go="continue"] { grid-row: 3; }
+html body #tbj-shell .tbj-title nav > [data-go="play"] { grid-row: 4; }
+html body #tbj-shell .tbj-title nav > [data-go="race"] { grid-row: 5; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M4 3 1 21h1.500l1.300-8c3-1.500 5 1.500 8.500 1.500 3 0 5-1 8.700-1L23 4c-4-.5-6 1-9 .5S8 2 5.300 3.500zM8.500 4.100l3.400 1-.4 2.500-3.400-1zM15.500 5.900l3.600-.6-.4 2.500-3.600.6zM4.700 6.700l3.400-.1-.5 2.600-3.400.1zM11.500 7.600l3.600.8-.4 2.500-3.600-.8zM18.700 7.800l3.400-.1-.4 2.500-3.400.1zM7.600 9.200l3.500.9-.4 2.500-3.500-.9zM14.700 10.900l3.600-.6-.4 2.400-3.600.6z'/></svg>"); }
+html body #tbj-shell .tbj-title nav > [data-go="garage"] { grid-row: 6; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M12 2 1 7.500V21h4V10h14v11h4V7.500zM7 12h10v2H7zM7 15.500h10v2H7zM7 19h10v2H7z'/></svg>"); }
+html body #tbj-shell .tbj-title nav > [data-go="versus"] { grid-row: 7; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7.500h18l-4.500-4.500M21 16.500H3l4.500 4.500'/></svg>"); }
+html body #tbj-shell .tbj-title nav::before { content: ""; grid-row: 8; grid-column: 1; width: calc(380 * var(--u)); height: 2px; margin: calc(16 * var(--u)) 0 calc(18 * var(--u)) calc(105 * var(--u)); background: linear-gradient(90deg, var(--cyan), transparent); }
+html body #tbj-shell .tbj-title nav > [data-go="howTo"] { grid-row: 9; --s: calc(36 * var(--u)); height: calc(54 * var(--u)); font-size: calc(22 * var(--f)); font-style: normal; font-weight: 600; gap: calc(28 * var(--u)); --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.800' stroke-linejoin='round' stroke-linecap='round'><path d='M12 6C10 4 6 3.500 2 4v15c4-.5 8 0 10 2 2-2 6-2.500 10-2V4c-4-.5-8 0-10 2zM12 6v15M5 8.500l4 .5M5 12l4 .5M19 8.500l-4 .5M19 12l-4 .5'/></svg>"); }
 
-/* Setup and the safety line stay reachable, quietly, under the buttons. */
-html body #tbj-shell .tbj-aside { grid-column: 1 / -1; font-size: 12px; color: rgba(232, 236, 255, 0.75); }
+/* DRIVE, or Continue when a drive is waiting: the bright one. */
+html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"]) { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'><circle cx='12' cy='12' r='10.500'/><circle cx='12' cy='12.500' r='2.200'/><path d='M2 10.500c6-2.500 14-2.500 20 0M10 13.500 3 15M14 13.500l7 1.500M11 14.500l-1 7.500M13 14.500l1 7.500'/></svg>"); }
+html body #tbj-shell .tbj-title nav > .tbj-main { --s: calc(54 * var(--u)); width: calc(420 * var(--u)); height: calc(84 * var(--u)); margin-bottom: calc(12 * var(--u)); gap: calc(30 * var(--u)); font-size: calc(45 * var(--f)); color: #fff; }
+html body #tbj-shell .tbj-title nav > .tbj-main::after {
+  --chev: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'><path d='M2 0h7l9 14-9 14H2l9-14z' fill='white' fill-opacity='.5'/><path d='M18 0h8l11 14-11 14h-8l10-14z' fill='white'/></svg>");
+  border: 2.5px solid #7df3ff; border-image: none; border-radius: calc(5 * var(--u)); box-shadow: 0 0 calc(26 * var(--u)) rgb(0 229 255 / .65), inset 0 0 calc(22 * var(--u)) rgb(125 243 255 / .45);
+  background: var(--chev) right calc(30 * var(--u)) center / calc(38 * var(--u)) no-repeat, linear-gradient(100deg, rgb(0 120 150 / .92), var(--cyan) 92%);
+}
+html body #tbj-shell .tbj-title nav > .tbj-main:hover::after { filter: brightness(1.12); }
+html body #tbj-shell .tbj-title nav > [data-go="continue"] { flex-wrap: wrap; align-content: center; column-gap: calc(24 * var(--u)); row-gap: 0; font-size: calc(34 * var(--f)); }
+html body #tbj-shell .tbj-title nav > [data-go="continue"] small { max-width: 34%; font: 500 max(11px, calc(14 * var(--f)))/1.15 var(--font-sans); color: #fff; text-transform: none; }
 
-/* The shell's footer, with the required "Built by" text. */
-html body #tbj-shell .tbj-foot { text-align: center; font-size: 12px; color: rgba(232, 236, 255, 0.6); }
+/* ---- Quick Drive: a slanted frame with a raised tab for its name, lit cyan and running to magenta at the far corner. ---- */
+html body #tbj-shell .tbj-aside { position: absolute; left: var(--edge); right: calc(22 * var(--u)); bottom: 0; display: block; font-size: max(10px, calc(12 * var(--f))); }
+html body #quick-dock { position: relative; height: calc(124 * var(--u)); display: flex; align-items: center; gap: calc(36 * var(--u)); padding: calc(10 * var(--u)) calc(52 * var(--u)) 0 calc(96 * var(--u)); box-sizing: border-box; isolation: isolate; }
+html body #quick-dock::before, html body #quick-dock::after { content: ""; position: absolute; z-index: -2; inset: 0 calc(22 * var(--u)); transform: skewX(-22deg); border-radius: calc(16 * var(--u)); }
+html body #quick-dock::before { background: var(--glass); }
+html body #quick-dock::after { padding: 1.8px; background: linear-gradient(100deg, var(--cyan), rgb(125 180 220 / .75) 30% 62%, var(--magenta) 90%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+html body #quick-dock h2 { position: absolute; left: calc(56 * var(--u)); top: calc(-17 * var(--u)); height: calc(36 * var(--u)); padding: 0 calc(70 * var(--u)) 0 calc(24 * var(--u)); display: flex; align-items: center; font: italic 700 calc(24 * var(--f))/1 var(--font-display); text-transform: uppercase; color: var(--cyan); white-space: nowrap; }
+html body #quick-dock h2::before { content: ""; position: absolute; z-index: -1; inset: 0; transform: skewX(-22deg); border: solid transparent; border-width: 2px 0 0 2px; border-image: linear-gradient(90deg, var(--cyan) 40%, transparent) 1; background: linear-gradient(90deg, rgb(7 12 24 / .95) 55%, transparent); }
+html body #front-setup { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); gap: calc(28 * var(--u)); }
+html body #front-setup label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: calc(6 * var(--u)) calc(11 * var(--u)); padding: 0; font: 400 max(11px, calc(15 * var(--f)))/1.1 var(--font-sans); color: var(--ink); white-space: nowrap; }
+html body #front-setup label::before { width: calc(25 * var(--u)); height: calc(22 * var(--u)); margin-left: calc(12 * var(--u)); }
+html body #front-setup label:nth-child(1) { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.200'><path d='M12 22C7 16 5 13 5 9a7 7 0 0 1 14 0c0 4-2 7-7 13z'/><circle cx='12' cy='9' r='2.300'/></svg>"); }
+html body #front-setup label:nth-child(2) { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='4.500'/><path d='M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100'/></svg>"); }
+html body #front-setup label:nth-child(3) { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6.500 15a4.500 4.500 0 0 1-.4-9A6.500 6.500 0 0 1 18.500 7a4 4 0 0 1-.5 8zM8 19v.01M12 18v.01M16 19v.01M10 22v.01M14 22v.01'/></svg>"); }
+html body #front-setup label:nth-child(4) { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'><path d='M2 18v-5l3-2 2-6h10l2 6 3 2v5zM5 11h14M4 18v3h3v-3M17 18v3h3v-3M6 14.500h2M16 14.500h2'/></svg>"); }
+html body #tbj-shell #front-setup select {
+  grid-column: 1 / -1; appearance: none; width: 100%; box-sizing: border-box; height: calc(40 * var(--u)); min-height: 0; padding: 0 calc(40 * var(--u)) 0 calc(16 * var(--u)); text-overflow: ellipsis; cursor: pointer;
+  font: 500 max(12px, calc(17 * var(--f)))/1.2 var(--font-sans) !important; color: #fff; border: 1.5px solid rgb(150 200 230 / .75); border-radius: calc(9 * var(--u));
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10' fill='none' stroke='white' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'><path d='m2 2 6 6 6-6'/></svg>") right calc(14 * var(--u)) center / calc(15 * var(--u)) no-repeat rgb(8 14 28 / .9);
+}
+html body #tbj-shell #front-setup select:hover { border-color: var(--cyan); } html body #front-setup option { background: #0b0e1a; color: #e8ecff; }
+html body #tbj-shell #quick-drive {
+  position: relative; isolation: isolate; flex: none; align-self: center; width: calc(290 * var(--u)); height: calc(76 * var(--u)); margin: 0 0 calc(10 * var(--u)) calc(34 * var(--u)); padding: 0 calc(50 * var(--u)) 0 0; border: 0; background: none; cursor: pointer;
+  font: italic 700 calc(37 * var(--f))/1 var(--font-display); text-transform: uppercase; color: #04121a;
+}
+html body #quick-drive::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; transform: skewX(-22deg); border-radius: calc(6 * var(--u)); box-shadow: 0 0 calc(24 * var(--u)) rgb(0 229 255 / .5);
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 28'><path d='M2 0h7l9 14-9 14H2l9-14z' fill='%2304121a' fill-opacity='.6'/><path d='M18 0h8l11 14-11 14h-8l10-14z' fill='%2304121a'/></svg>") right calc(34 * var(--u)) center / calc(38 * var(--u)) no-repeat, var(--cyan);
+}
+html body #quick-drive::after { content: ""; position: absolute; right: calc(100% + 6 * var(--u)); top: 0; bottom: 0; width: calc(30 * var(--u)); transform: skewX(-22deg); background: linear-gradient(90deg, var(--cyan) 0 14%, transparent 0 40%, var(--cyan) 0 100%); }
+html body #tbj-shell #quick-drive:hover::before { filter: brightness(1.12); }
 
-/* Phones: three columns; the round tiles take one column each. */
-@media (max-width: 600px) {
-  html body #tbj-shell .tbj-title nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  html body #tbj-shell .tbj-title nav > :is([data-go="race"], [data-go="garage"], [data-go="versus"]) { grid-column: span 1; width: 76px; height: 76px; font-size: 12px; }
-  html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="continue"]) { min-height: 60px; font-size: 22px; }
-  html body #tbj-shell .tbj-title h1 img { height: 96px; }
+/* The small print under the dock, and the version and maker beside it. */
+html body #menu-notes { display: flex; gap: calc(18 * var(--u)); align-items: center; height: var(--notes); padding-left: calc(20 * var(--u)); color: rgb(232 236 255 / .72); white-space: nowrap; }
+html body #tbj-shell .tbj-title .tbj-foot { position: absolute; right: calc(40 * var(--u)); bottom: 0; height: var(--notes); align-items: center; font-size: max(10px, calc(12 * var(--f))); color: rgb(232 236 255 / .72); }
+
+/* Narrower desktop windows: the links lose their icons before they run out of room. */
+@media (max-width: 1240px) {
+  html body #tbj-shell .tbj-title nav { padding-right: calc(16 * var(--u)); }
+  html body #tbj-shell .tbj-title nav > :is([data-go="home"], [data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"]) { padding: 0 calc(18 * var(--u)); }
+  html body #tbj-shell .tbj-title nav > :is([data-go="home"], [data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"])::before { display: none; }
+}
+
+/* Phones on their side: the same design, with buttons big enough for a thumb, two to a row under Drive. */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  html body #tbj-shell .tbj-title { --f: .56px; --edge: max(10px, env(safe-area-inset-left)); --dock: 74px; --notes: 18px; }
+  html body #tbj-shell .tbj-title::before { height: 40px; }
+  html body #tbj-shell .tbj-title h1 { height: 46px; width: 196px; gap: 2px; } html body #tbj-shell .tbj-title h1 .mark { width: 62px; } html body #tbj-shell .tbj-title h1 .word { width: 104px; }
+  html body #tbj-shell .tbj-title h1::after { height: 40px; }
+  html body #tbj-shell .tbj-title nav { grid-template-columns: auto auto minmax(0, 1fr) repeat(6, auto); grid-template-rows: 40px 1fr repeat(4, auto) 1fr; padding-right: max(8px, env(safe-area-inset-right)); }
+  html body #tbj-shell .tbj-title nav > :is([data-go="home"], [data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"]) { padding: 0 9px; font-size: 11.5px; }
+  html body #tbj-shell .tbj-title nav > [data-go="home"] { grid-column: 4; } html body #tbj-shell .tbj-title nav > [data-go="boards"] { grid-column: 5; } html body #tbj-shell .tbj-title nav > [data-go="stats"] { grid-column: 6; } html body #tbj-shell .tbj-title nav > [data-go="news"] { grid-column: 7; } html body #tbj-shell .tbj-title nav > [data-go="settings"] { grid-column: 8; } html body #tbj-shell .tbj-title nav > [data-go="credits"] { grid-column: 9; }
+  html body #tbj-shell .tbj-title nav::before { display: none; }
+  html body #tbj-shell .tbj-title nav > :is([data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"]):not(.tbj-main) { --s: 22px; width: 158px; height: 44px; margin: 0 0 5px; padding-left: 20px; gap: 10px; font-size: 17px; white-space: nowrap; }
+  html body #tbj-shell .tbj-title nav > .tbj-main { --s: 28px; grid-column: 1 / 3; width: 270px; height: 50px; margin: 0 0 6px calc(var(--edge) + 16px); padding-left: 22px; gap: 14px; font-size: 24px; }
+  html body #tbj-shell .tbj-title nav > [data-go="continue"] { grid-row: 3; font-size: 20px; } html body #tbj-shell .tbj-title nav > .tbj-main[data-go="play"] { grid-row: 3; }
+  html body #tbj-shell .tbj-title nav > [data-go="play"]:not(.tbj-main) { grid-row: 4; grid-column: 1; }
+  html body #tbj-shell .tbj-title nav > [data-go="race"] { grid-row: 5; grid-column: 1; } html body #tbj-shell .tbj-title nav > [data-go="garage"] { grid-row: 5; grid-column: 2; }
+  html body #tbj-shell .tbj-title nav > [data-go="versus"] { grid-row: 6; grid-column: 1; } html body #tbj-shell .tbj-title nav > [data-go="howTo"] { grid-row: 6; grid-column: 2; }
+  html body #tbj-shell .tbj-title nav > :is([data-go="play"], [data-go="race"], [data-go="versus"]):not(.tbj-main) { margin-left: calc(var(--edge) + 8px); }
+  html body #tbj-shell .tbj-aside { right: max(8px, env(safe-area-inset-right)); }
+  html body #quick-dock { height: 66px; padding: 4px 22px 0 30px; gap: 12px; } html body #quick-dock::before, html body #quick-dock::after { inset: 0 12px; }
+  html body #quick-dock h2 { display: none; } html body #front-setup { gap: 10px; } html body #front-setup label { gap: 2px 5px; } html body #front-setup label::before { width: 14px; height: 13px; margin-left: 4px; }
+  html body #tbj-shell #front-setup select { height: 36px; padding: 0 20px 0 8px; background-position: right 6px center; background-size: 10px; border-radius: 6px; }
+  html body #tbj-shell #quick-drive { width: 116px; height: 46px; margin: 0 0 4px 14px; padding-right: 24px; font-size: 19px; } html body #quick-drive::before { background-position: right 14px center; background-size: 19px; }
+  html body #menu-notes { padding-left: 14px; gap: 10px; }
+  html body #tbj-shell #front-setup { grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr)); }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) and (max-width: 800px) { /* the smallest phones */
+  html body #tbj-shell .tbj-title nav > :is([data-go="home"], [data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"]) { padding: 0 5px; font-size: 10.5px; }
+  html body #tbj-shell .tbj-version { display: none; }
+}
+
+/* Upright phones and tall windows: one column that scrolls. */
+@media (max-aspect-ratio: 1/1) {
+  html body #tbj-shell .tbj-title { --f: .62px; --edge: 14px; display: flex; flex-direction: column; overflow-y: auto; pointer-events: auto; padding: max(12px, env(safe-area-inset-top)) 0 max(12px, env(safe-area-inset-bottom)); background: linear-gradient(rgb(5 6 13 / .88), rgb(5 6 13 / .35) 45%, rgb(5 6 13 / .85)); }
+  html body #tbj-shell .tbj-title::before, html body #tbj-shell .tbj-title h1::before, html body #tbj-shell .tbj-title h1::after { display: none; }
+  html body #tbj-shell .tbj-title :is(h1, nav, .tbj-aside, .tbj-foot) { position: static; flex: none; }
+  html body #tbj-shell .tbj-title h1 { width: auto; height: auto; padding: 0 var(--edge); } html body #tbj-shell .tbj-title h1 .mark { width: 92px; } html body #tbj-shell .tbj-title h1 .word { width: 200px; }
+  html body #tbj-shell .tbj-title nav { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; padding: 8px var(--edge) 0; }
+  html body #tbj-shell .tbj-title nav > button:nth-child(n) { grid-row: auto; grid-column: 1 / -1; }
+  html body #tbj-shell .tbj-title nav > :is([data-go="home"], [data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"]):nth-child(n) { order: 1; grid-column: auto; justify-content: center; height: 44px; padding: 0; font-size: 12px; }
+  html body #tbj-shell .tbj-title nav > :is([data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"])::after { display: none; }
+  html body #tbj-shell .tbj-title nav > [data-go="home"]::after { inset: auto 18% 4px; }
+  html body #tbj-shell .tbj-title nav::before { display: none; }
+  html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"]):nth-child(n) { --s: 26px; order: 3; width: min(300px, 80%); height: 48px; margin: 0 0 7px 14px; padding-left: 26px; gap: 16px; font-size: 20px; }
+  html body #tbj-shell .tbj-title nav > .tbj-main:nth-child(n) { --s: 34px; order: 2; width: min(330px, 88%); height: 62px; margin: 12px 0 10px 16px; font-size: 28px; }
+  html body #tbj-shell .tbj-title nav > [data-go="continue"]:nth-child(n) { font-size: 22px; }
+  html body #tbj-shell .tbj-title .tbj-aside { margin: auto var(--edge) 0; padding-top: 24px; font-size: 11px; }
+  html body #quick-dock { height: auto; padding: 24px 14px 14px; } html body #quick-dock::before, html body #quick-dock::after { inset: 0; transform: none; border-radius: 12px; }
+  html body #quick-dock h2 { left: 22px; top: -13px; height: 28px; padding: 0 40px 0 14px; font-size: 18px; }
+  html body #front-setup { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } html body #front-setup label { font-size: 13px; gap: 4px 7px; } html body #front-setup label::before { width: 16px; height: 15px; margin-left: 2px; }
+  html body #tbj-shell #front-setup select { height: 44px; padding: 0 28px 0 10px; font-size: 14px !important; background-position: right 9px center; background-size: 12px; }
+  html body #tbj-shell #quick-drive { display: none; } /* the big Drive above starts the same drive */
+  html body #menu-notes { height: auto; flex-wrap: wrap; gap: 2px 12px; padding: 10px 4px 0; white-space: normal; }
+  html body #tbj-shell .tbj-title .tbj-foot { height: auto; padding: 6px calc(var(--edge) + 4px) 0; font-size: 11px; }
 }
