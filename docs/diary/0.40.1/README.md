@@ -1,6 +1,6 @@
 # 0.40.1: Tidier taxi signs
 
-[All releases](../README.md) · [Before: 0.40.0](../0.40.0/README.md)
+[All releases](../README.md) · [Before: 0.40.0](../0.40.0/README.md) · [After: 0.41.0](../0.41.0/README.md)
 
 - Taxi roof signs now lie flush on the roof, with the screen at the front only.
 

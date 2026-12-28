@@ -96,14 +96,26 @@ half a metre, most on the side that was hit, the bonnet or boot lid folds up in 
 The driver's-seat view (Change camera) shows the Aldis's interior ([picture](docs/aldis-interior.png)): trimmed A, B and C pillars and a roof
 lining that follow the body, a dashboard with a working rev counter and speedometer, a centre screen, climate controls, vents, a steering
 wheel that turns, door cards, seats and sun visors. A rear-view mirror shows the road behind: in a frame at the top of the screen in the
-other views, and on the mirror glass inside the car from the driver's seat. It draws at a low resolution every other frame, and **Rear-view
-mirror** in the pause menu turns it off (it starts off on Low graphics). On a phone the gear sits just outside the dial.
+other views, and on the mirror glass inside the car from the driver's seat. The door mirrors show the road beside the car
+in every view. All three draw at a low resolution and take turns, less often on a slow device but never not at all (`src/ui/mirror.ts`). **Rear-view
+mirror** in the pause menu turns them off (it starts off on Low graphics). On a phone the gear sits just outside the dial.
 
-## Road screen (OBU) and ERP
+## The driving screen
 
-The road, heading, next exit, time and a pretend card balance show on a screen after the ERP 2.0 on-board unit: at the lower right on a
-computer, and under the buttons at the top right on a phone, where it doesn't cover the car. Passing a gantry that is charging shows the
-rate there and takes it off the pretend $50 card; nothing real is ever charged.
+Top left: your road and the next exit (in a race, the next turn), then the race, the score, who is online and the chat. Top right: the buttons.
+Bottom left: the map. Bottom right: the on-board unit (OBU), with the dials to its left. On a phone the map and the instruments stand just above
+the steering and the pedals. The sizes are in `src/ui/drive.css`; `tools/press/phones.mjs` looks for overlaps on 18 phone sizes.
+
+The OBU follows the ERP 2.0 unit. It shows your bottles, the time and the next ERP gantry on your road, and the charge as you pass under one that
+is charging; nothing real is ever charged, and bottles are not taken. Its menu has this drive's ERP charges, a trip meter you can reset, and
+settings for its beeps, the camera alerts and a night screen.
+
+## Starting, braking, boosting and crashing
+
+- **Starting:** the dash chimes, then the starter turns a petrol, diesel or hybrid engine until it catches, at the start of a drive and after a stall. Battery cars only chime (`src/game/ignition.ts`, `src/audio/`).
+- **Braking** leaves a translucent red trail from each tail lamp that follows the car's path and fades in about a second (`src/vehicle/brake-trail.ts`).
+- **Boosting** (B, or the button on a phone): nitrous with flames at the exhaust, or a supercapacitor with electric arcs on battery cars, scooters and bicycles. The blue ring round the speedometer shows what is left (`src/vehicle/boost.ts`, `src/ui/boost-ring.ts`).
+- **Crashing:** a car that is flipped, on its side or in the air is left to tumble. Once it lies still, the Back to the road button glows; press it, or R. Water, falling under the ground, and staying off the road in a race still put the car back by themselves (`src/game/wreck.ts`).
 
 ## Horns and high beams
 

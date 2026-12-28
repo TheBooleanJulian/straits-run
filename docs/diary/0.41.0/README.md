@@ -1,0 +1,240 @@
+# 0.41.0
+
+[All releases](../README.md) · [Before: 0.40.1](../0.40.1/README.md)
+
+### Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix
+
+<a href="1229-0321-mir-autoroadtpees7-near.jpg"><img src="1229-0321-mir-autoroadtpees7-near.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:21"></a>
+<a href="1229-0322-mir-autoroadtpees7-bonnet.jpg"><img src="1229-0322-mir-autoroadtpees7-bonnet.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:22"></a>
+<a href="1229-0322-mir-autoroadtpees7-driver.jpg"><img src="1229-0322-mir-autoroadtpees7-driver.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:22"></a>
+<a href="1229-0322-mir-autoroadtpees7-far.jpg"><img src="1229-0322-mir-autoroadtpees7-far.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:22"></a>
+<a href="1229-0323-mir-autoroadkpess1-driver.jpg"><img src="1229-0323-mir-autoroadkpess1-driver.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:23"></a>
+<a href="1229-0323-mir-autoroadkpess1-far.jpg"><img src="1229-0323-mir-autoroadkpess1-far.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:23"></a>
+<a href="1229-0323-mir-autoroadkpess1-near.jpg"><img src="1229-0323-mir-autoroadkpess1-near.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:23"></a>
+<a href="1229-0324-mir-autoroadctess9-driver.jpg"><img src="1229-0324-mir-autoroadctess9-driver.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:24"></a>
+<a href="1229-0324-mir-autoroadctess9-near.jpg"><img src="1229-0324-mir-autoroadctess9-near.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:24"></a>
+<a href="1229-0324-mir-autoroadkpess1-bonnet.jpg"><img src="1229-0324-mir-autoroadkpess1-bonnet.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:24"></a>
+<a href="1229-0325-mir-autoroadctess9-bonnet.jpg"><img src="1229-0325-mir-autoroadctess9-bonnet.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:25"></a>
+<a href="1229-0325-mir-autoroadctess9-far.jpg"><img src="1229-0325-mir-autoroadctess9-far.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:25"></a>
+<a href="1229-0326-mir-auto-bonnet.jpg"><img src="1229-0326-mir-auto-bonnet.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:26"></a>
+<a href="1229-0326-mir-auto-driver.jpg"><img src="1229-0326-mir-auto-driver.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:26"></a>
+<a href="1229-0326-mir-auto-far.jpg"><img src="1229-0326-mir-auto-far.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:26"></a>
+<a href="1229-0326-mir-auto-near.jpg"><img src="1229-0326-mir-auto-near.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:26"></a>
+
+### Before: the old driving screen
+
+<a href="1229-0331-state.jpg"><img src="1229-0331-state.jpg" width="270" alt="Before: the old driving screen" title="03:31"></a>
+
+### Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix
+
+<a href="1229-0338-m4-medium-clear-1100.jpg"><img src="1229-0338-m4-medium-clear-1100.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:38"></a>
+<a href="1229-0339-m4-medium-snow-1100.jpg"><img src="1229-0339-m4-medium-snow-1100.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:39"></a>
+<a href="1229-0339-m4-medium-storm-1100.jpg"><img src="1229-0339-m4-medium-storm-1100.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:39"></a>
+<a href="1229-0340-m4-low-clear-844.jpg"><img src="1229-0340-m4-low-clear-844.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:40"></a>
+<a href="1229-0340-m4-low-storm-844.jpg"><img src="1229-0340-m4-low-storm-844.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:40"></a>
+<a href="1229-0341-m4-low-snow-844.jpg"><img src="1229-0341-m4-low-snow-844.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:41"></a>
+<a href="1229-0341-m4-medium-clear-740.jpg"><img src="1229-0341-m4-medium-clear-740.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:41"></a>
+<a href="1229-0342-m4-medium-snow-740.jpg"><img src="1229-0342-m4-medium-snow-740.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:42"></a>
+<a href="1229-0342-m4-medium-storm-740.jpg"><img src="1229-0342-m4-medium-storm-740.jpg" width="270" alt="Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix" title="03:42"></a>
+
+### A wreck is left where it lies, and the way back to the road glows
+
+<a href="1229-0407-wreck-glow-1280.jpg"><img src="1229-0407-wreck-glow-1280.jpg" width="270" alt="A wreck is left where it lies, and the way back to the road glows" title="04:07"></a>
+<a href="1229-0407-wreck-glow-1280b.jpg"><img src="1229-0407-wreck-glow-1280b.jpg" width="270" alt="A wreck is left where it lies, and the way back to the road glows" title="04:07"></a>
+<a href="1229-0409-glow-phone.jpg"><img src="1229-0409-glow-phone.jpg" width="270" alt="A wreck is left where it lies, and the way back to the road glows" title="04:09"></a>
+<a href="1229-0409-glow-reduced.jpg"><img src="1229-0409-glow-reduced.jpg" width="270" alt="A wreck is left where it lies, and the way back to the road glows" title="04:09"></a>
+<a href="1229-0409-glow-side-0.jpg"><img src="1229-0409-glow-side-0.jpg" width="270" alt="A wreck is left where it lies, and the way back to the road glows" title="04:09"></a>
+<a href="1229-0409-glow-side-1.jpg"><img src="1229-0409-glow-side-1.jpg" width="270" alt="A wreck is left where it lies, and the way back to the road glows" title="04:09"></a>
+<a href="1229-0409-glow-side-2.jpg"><img src="1229-0409-glow-side-2.jpg" width="270" alt="A wreck is left where it lies, and the way back to the road glows" title="04:09"></a>
+<a href="1229-0409-glow-side-3.jpg"><img src="1229-0409-glow-side-3.jpg" width="270" alt="A wreck is left where it lies, and the way back to the road glows" title="04:09"></a>
+
+### First try at the brake light trail: too solid, and it began at the bumper
+
+<a href="1229-0410-trail-aldis-own.jpg"><img src="1229-0410-trail-aldis-own.jpg" width="270" alt="First try at the brake light trail: too solid, and it began at the bumper" title="04:10"></a>
+<a href="1229-0410-trail-hylux-24d.jpg"><img src="1229-0410-trail-hylux-24d.jpg" width="270" alt="First try at the brake light trail: too solid, and it began at the bumper" title="04:10"></a>
+<a href="1229-0410-trail-kamry-25.jpg"><img src="1229-0410-trail-kamry-25.jpg" width="270" alt="First try at the brake light trail: too solid, and it began at the bumper" title="04:10"></a>
+<a href="1229-0410-trail-pryus-20h.jpg"><img src="1229-0410-trail-pryus-20h.jpg" width="270" alt="First try at the brake light trail: too solid, and it began at the bumper" title="04:10"></a>
+<a href="1229-0410-trail-taikun.jpg"><img src="1229-0410-trail-taikun.jpg" width="270" alt="First try at the brake light trail: too solid, and it began at the bumper" title="04:10"></a>
+<a href="1229-0410-trail-vesel-15.jpg"><img src="1229-0410-trail-vesel-15.jpg" width="270" alt="First try at the brake light trail: too solid, and it began at the bumper" title="04:10"></a>
+<a href="1229-0410-trail-y15-015.jpg"><img src="1229-0410-trail-y15-015.jpg" width="270" alt="First try at the brake light trail: too solid, and it began at the bumper" title="04:10"></a>
+
+### First try at the boost: the electric arcs were too thick
+
+<a href="1229-0411-boost-aldis-own.jpg"><img src="1229-0411-boost-aldis-own.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:11"></a>
+<a href="1229-0411-boost-dolfyn-ev.jpg"><img src="1229-0411-boost-dolfyn-ev.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:11"></a>
+<a href="1229-0411-boost-hylux-24d.jpg"><img src="1229-0411-boost-hylux-24d.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:11"></a>
+<a href="1229-0411-boost-kamry-25.jpg"><img src="1229-0411-boost-kamry-25.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:11"></a>
+<a href="1229-0411-boost-taikun.jpg"><img src="1229-0411-boost-taikun.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:11"></a>
+
+### The boost: nitrous flames, and a supercapacitor on battery cars
+
+<a href="1229-0413-boost2-day-aldis-own.jpg"><img src="1229-0413-boost2-day-aldis-own.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:13"></a>
+
+### The brake light trail, by day, at night and through a bend
+
+<a href="1229-0413-trail2-day-aldis-own.jpg"><img src="1229-0413-trail2-day-aldis-own.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:13"></a>
+<a href="1229-0413-trail2-day-hylux-24d.jpg"><img src="1229-0413-trail2-day-hylux-24d.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:13"></a>
+<a href="1229-0413-trail2-day-kamry-25.jpg"><img src="1229-0413-trail2-day-kamry-25.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:13"></a>
+<a href="1229-0413-trail2-day-pryus-20h.jpg"><img src="1229-0413-trail2-day-pryus-20h.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:13"></a>
+<a href="1229-0413-trail2-day-taikun.jpg"><img src="1229-0413-trail2-day-taikun.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:13"></a>
+<a href="1229-0413-trail2-day-vesel-15.jpg"><img src="1229-0413-trail2-day-vesel-15.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:13"></a>
+<a href="1229-0413-trail2-day-y15-015.jpg"><img src="1229-0413-trail2-day-y15-015.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:13"></a>
+
+### The boost: nitrous flames, and a supercapacitor on battery cars
+
+<a href="1229-0414-boost2-day-dolfyn-ev.jpg"><img src="1229-0414-boost2-day-dolfyn-ev.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:14"></a>
+<a href="1229-0414-boost2-day-hylux-24d.jpg"><img src="1229-0414-boost2-day-hylux-24d.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:14"></a>
+<a href="1229-0414-boost2-day-kamry-25.jpg"><img src="1229-0414-boost2-day-kamry-25.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:14"></a>
+<a href="1229-0414-boost2-day-taikun.jpg"><img src="1229-0414-boost2-day-taikun.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:14"></a>
+
+### The brake light trail, by day, at night and through a bend
+
+<a href="1229-0414-trail2-night-aldis-own.jpg"><img src="1229-0414-trail2-night-aldis-own.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:14"></a>
+<a href="1229-0414-trail2-night-kamry-25.jpg"><img src="1229-0414-trail2-night-kamry-25.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:14"></a>
+
+### First try at the boost: the electric arcs were too thick
+
+<a href="1229-0415-boost-ready-aldis-own.jpg"><img src="1229-0415-boost-ready-aldis-own.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:15"></a>
+<a href="1229-0415-boost-ready-hylux-24d.jpg"><img src="1229-0415-boost-ready-hylux-24d.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:15"></a>
+<a href="1229-0415-boost-ready-kamry-25.jpg"><img src="1229-0415-boost-ready-kamry-25.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:15"></a>
+
+### The boost: nitrous flames, and a supercapacitor on battery cars
+
+<a href="1229-0415-boost2-night-aldis-own.jpg"><img src="1229-0415-boost2-night-aldis-own.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:15"></a>
+<a href="1229-0415-boost2-night-hylux-24d.jpg"><img src="1229-0415-boost2-night-hylux-24d.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:15"></a>
+<a href="1229-0415-boost2-night-kamry-25.jpg"><img src="1229-0415-boost2-night-kamry-25.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:15"></a>
+
+### The brake light trail, by day, at night and through a bend
+
+<a href="1229-0415-trail2-night-hylux-24d.jpg"><img src="1229-0415-trail2-night-hylux-24d.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:15"></a>
+<a href="1229-0415-trail2-night-pryus-20h.jpg"><img src="1229-0415-trail2-night-pryus-20h.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:15"></a>
+<a href="1229-0415-trail2-night-taikun.jpg"><img src="1229-0415-trail2-night-taikun.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:15"></a>
+<a href="1229-0415-trail2-night-vesel-15.jpg"><img src="1229-0415-trail2-night-vesel-15.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:15"></a>
+<a href="1229-0415-trail2-night-y15-015.jpg"><img src="1229-0415-trail2-night-y15-015.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:15"></a>
+
+### First try at the boost: the electric arcs were too thick
+
+<a href="1229-0416-boost-ready-dolfyn-ev.jpg"><img src="1229-0416-boost-ready-dolfyn-ev.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:16"></a>
+<a href="1229-0416-boost-ready-taikun.jpg"><img src="1229-0416-boost-ready-taikun.jpg" width="270" alt="First try at the boost: the electric arcs were too thick" title="04:16"></a>
+
+### The boost: nitrous flames, and a supercapacitor on battery cars
+
+<a href="1229-0416-boost2-night-dolfyn-ev.jpg"><img src="1229-0416-boost2-night-dolfyn-ev.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:16"></a>
+<a href="1229-0416-boost2-night-taikun.jpg"><img src="1229-0416-boost2-night-taikun.jpg" width="270" alt="The boost: nitrous flames, and a supercapacitor on battery cars" title="04:16"></a>
+
+### Mirrors after the fix: all three show a picture at every quality and window size
+
+<a href="1229-0417-m3-quality-high.jpg"><img src="1229-0417-m3-quality-high.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:17"></a>
+<a href="1229-0417-m3-quality-low.jpg"><img src="1229-0417-m3-quality-low.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:17"></a>
+<a href="1229-0417-m3-quality-medium.jpg"><img src="1229-0417-m3-quality-medium.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:17"></a>
+
+### The brake light trail, by day, at night and through a bend
+
+<a href="1229-0417-trail-bend-0.jpg"><img src="1229-0417-trail-bend-0.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:17"></a>
+<a href="1229-0417-trail-bend-1.jpg"><img src="1229-0417-trail-bend-1.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:17"></a>
+<a href="1229-0417-trail-bend-2.jpg"><img src="1229-0417-trail-bend-2.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:17"></a>
+<a href="1229-0417-trail-bend-3.jpg"><img src="1229-0417-trail-bend-3.jpg" width="270" alt="The brake light trail, by day, at night and through a bend" title="04:17"></a>
+
+### Mirrors after the fix: all three show a picture at every quality and window size
+
+<a href="1229-0418-m3-dpr-1-25.jpg"><img src="1229-0418-m3-dpr-1-25.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:18"></a>
+<a href="1229-0418-m3-missed-resize.jpg"><img src="1229-0418-m3-missed-resize.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:18"></a>
+<a href="1229-0418-m3-photo-shut.jpg"><img src="1229-0418-m3-photo-shut.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:18"></a>
+<a href="1229-0418-m3-quality-ultra.jpg"><img src="1229-0418-m3-quality-ultra.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:18"></a>
+<a href="1229-0418-m3-race.jpg"><img src="1229-0418-m3-race.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:18"></a>
+<a href="1229-0418-m3-window-shorter.jpg"><img src="1229-0418-m3-window-shorter.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:18"></a>
+<a href="1229-0418-m3-window-taller.jpg"><img src="1229-0418-m3-window-taller.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:18"></a>
+<a href="1229-0419-m3-long.jpg"><img src="1229-0419-m3-long.jpg" width="270" alt="Mirrors after the fix: all three show a picture at every quality and window size" title="04:19"></a>
+
+### The tutorial cards for the new layout
+
+<a href="1229-0422-coach-obu.jpg"><img src="1229-0422-coach-obu.jpg" width="270" alt="The tutorial cards for the new layout" title="04:22"></a>
+<a href="1229-0422-coach.jpg"><img src="1229-0422-coach.jpg" width="270" alt="The tutorial cards for the new layout" title="04:22"></a>
+
+### The on-board unit: its menu, trip meter, night screen, the gantry ahead and the charge
+
+<a href="1229-0422-obu-ahead.jpg"><img src="1229-0422-obu-ahead.jpg" width="270" alt="The on-board unit: its menu, trip meter, night screen, the gantry ahead and the charge" title="04:22"></a>
+<a href="1229-0422-obu-menu.jpg"><img src="1229-0422-obu-menu.jpg" width="270" alt="The on-board unit: its menu, trip meter, night screen, the gantry ahead and the charge" title="04:22"></a>
+<a href="1229-0422-obu-night.jpg"><img src="1229-0422-obu-night.jpg" width="270" alt="The on-board unit: its menu, trip meter, night screen, the gantry ahead and the charge" title="04:22"></a>
+<a href="1229-0422-obu-trip.jpg"><img src="1229-0422-obu-trip.jpg" width="270" alt="The on-board unit: its menu, trip meter, night screen, the gantry ahead and the charge" title="04:22"></a>
+<a href="1229-0423-obu-erp.jpg"><img src="1229-0423-obu-erp.jpg" width="270" alt="The on-board unit: its menu, trip meter, night screen, the gantry ahead and the charge" title="04:23"></a>
+
+### Boost and brake light trail on a phone
+
+<a href="1229-0423-phone-boost-aldis-own.jpg"><img src="1229-0423-phone-boost-aldis-own.jpg" width="270" alt="Boost and brake light trail on a phone" title="04:23"></a>
+<a href="1229-0423-phone-boost-taikun.jpg"><img src="1229-0423-phone-boost-taikun.jpg" width="270" alt="Boost and brake light trail on a phone" title="04:23"></a>
+<a href="1229-0423-phone-trail-aldis-own.jpg"><img src="1229-0423-phone-trail-aldis-own.jpg" width="270" alt="Boost and brake light trail on a phone" title="04:23"></a>
+<a href="1229-0423-phone-trail-taikun.jpg"><img src="1229-0423-phone-trail-taikun.jpg" width="270" alt="Boost and brake light trail on a phone" title="04:23"></a>
+
+### The new driving screen at each size, in a race, online and with every OBU page
+
+<a href="1229-0424-lay-drive-ip14.jpg"><img src="1229-0424-lay-drive-ip14.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-drive-ipad.jpg"><img src="1229-0424-lay-drive-ipad.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-drive-pc1000x600-130.jpg"><img src="1229-0424-lay-drive-pc1000x600-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-drive-pc1280x720-100.jpg"><img src="1229-0424-lay-drive-pc1280x720-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-drive-pc1280x720-130.jpg"><img src="1229-0424-lay-drive-pc1280x720-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-drive-pc1600x900-100.jpg"><img src="1229-0424-lay-drive-pc1600x900-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-drive-pc1920x1080-100.jpg"><img src="1229-0424-lay-drive-pc1920x1080-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-drive-se1.jpg"><img src="1229-0424-lay-drive-se1.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-lost-ip14.jpg"><img src="1229-0424-lay-lost-ip14.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-lost-ipad.jpg"><img src="1229-0424-lay-lost-ipad.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-lost-pc1000x600-130.jpg"><img src="1229-0424-lay-lost-pc1000x600-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-lost-pc1280x720-100.jpg"><img src="1229-0424-lay-lost-pc1280x720-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-lost-pc1280x720-130.jpg"><img src="1229-0424-lay-lost-pc1280x720-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-lost-pc1600x900-100.jpg"><img src="1229-0424-lay-lost-pc1600x900-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-lost-pc1920x1080-100.jpg"><img src="1229-0424-lay-lost-pc1920x1080-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-lost-se1.jpg"><img src="1229-0424-lay-lost-se1.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-menu-pc1000x600-130.jpg"><img src="1229-0424-lay-menu-pc1000x600-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-menu-pc1280x720-100.jpg"><img src="1229-0424-lay-menu-pc1280x720-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-menu-pc1280x720-130.jpg"><img src="1229-0424-lay-menu-pc1280x720-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-menu-pc1600x900-100.jpg"><img src="1229-0424-lay-menu-pc1600x900-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-menu-pc1920x1080-100.jpg"><img src="1229-0424-lay-menu-pc1920x1080-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-menu-se1.jpg"><img src="1229-0424-lay-menu-se1.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-online-ip14.jpg"><img src="1229-0424-lay-online-ip14.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-online-ipad.jpg"><img src="1229-0424-lay-online-ipad.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-online-pc1000x600-130.jpg"><img src="1229-0424-lay-online-pc1000x600-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-online-pc1280x720-100.jpg"><img src="1229-0424-lay-online-pc1280x720-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-online-pc1280x720-130.jpg"><img src="1229-0424-lay-online-pc1280x720-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-online-pc1600x900-100.jpg"><img src="1229-0424-lay-online-pc1600x900-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-online-pc1920x1080-100.jpg"><img src="1229-0424-lay-online-pc1920x1080-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-online-se1.jpg"><img src="1229-0424-lay-online-se1.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-race-ip14.jpg"><img src="1229-0424-lay-race-ip14.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-race-ipad.jpg"><img src="1229-0424-lay-race-ipad.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-race-pc1000x600-130.jpg"><img src="1229-0424-lay-race-pc1000x600-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-race-pc1280x720-100.jpg"><img src="1229-0424-lay-race-pc1280x720-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-race-pc1280x720-130.jpg"><img src="1229-0424-lay-race-pc1280x720-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-race-pc1600x900-100.jpg"><img src="1229-0424-lay-race-pc1600x900-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-race-pc1920x1080-100.jpg"><img src="1229-0424-lay-race-pc1920x1080-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0424-lay-race-se1.jpg"><img src="1229-0424-lay-race-se1.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:24"></a>
+<a href="1229-0425-lay-charges-ip14.jpg"><img src="1229-0425-lay-charges-ip14.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-charges-ipad.jpg"><img src="1229-0425-lay-charges-ipad.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-charges-pc1000x600-130.jpg"><img src="1229-0425-lay-charges-pc1000x600-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-charges-pc1280x720-100.jpg"><img src="1229-0425-lay-charges-pc1280x720-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-charges-pc1280x720-130.jpg"><img src="1229-0425-lay-charges-pc1280x720-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-charges-pc1600x900-100.jpg"><img src="1229-0425-lay-charges-pc1600x900-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-charges-pc1920x1080-100.jpg"><img src="1229-0425-lay-charges-pc1920x1080-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-charges-se1.jpg"><img src="1229-0425-lay-charges-se1.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-menu-ip14.jpg"><img src="1229-0425-lay-menu-ip14.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-menu-ipad.jpg"><img src="1229-0425-lay-menu-ipad.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-settings-ip14.jpg"><img src="1229-0425-lay-settings-ip14.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-settings-ipad.jpg"><img src="1229-0425-lay-settings-ipad.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-settings-pc1000x600-130.jpg"><img src="1229-0425-lay-settings-pc1000x600-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-settings-pc1280x720-100.jpg"><img src="1229-0425-lay-settings-pc1280x720-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-settings-pc1280x720-130.jpg"><img src="1229-0425-lay-settings-pc1280x720-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-settings-pc1600x900-100.jpg"><img src="1229-0425-lay-settings-pc1600x900-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-settings-pc1920x1080-100.jpg"><img src="1229-0425-lay-settings-pc1920x1080-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-settings-se1.jpg"><img src="1229-0425-lay-settings-se1.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-trip-ip14.jpg"><img src="1229-0425-lay-trip-ip14.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-trip-ipad.jpg"><img src="1229-0425-lay-trip-ipad.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-trip-pc1000x600-130.jpg"><img src="1229-0425-lay-trip-pc1000x600-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-trip-pc1280x720-100.jpg"><img src="1229-0425-lay-trip-pc1280x720-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-trip-pc1280x720-130.jpg"><img src="1229-0425-lay-trip-pc1280x720-130.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-trip-pc1600x900-100.jpg"><img src="1229-0425-lay-trip-pc1600x900-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-trip-pc1920x1080-100.jpg"><img src="1229-0425-lay-trip-pc1920x1080-100.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+<a href="1229-0425-lay-trip-se1.jpg"><img src="1229-0425-lay-trip-se1.jpg" width="270" alt="The new driving screen at each size, in a race, online and with every OBU page" title="04:25"></a>
+
+### The new driving screen by day, at night and in a race
+
+<a href="1229-0427-final-drive.jpg"><img src="1229-0427-final-drive.jpg" width="270" alt="The new driving screen by day, at night and in a race" title="04:27"></a>
+<a href="1229-0427-final-night.jpg"><img src="1229-0427-final-night.jpg" width="270" alt="The new driving screen by day, at night and in a race" title="04:27"></a>
+<a href="1229-0427-final-race.jpg"><img src="1229-0427-final-race.jpg" width="270" alt="The new driving screen by day, at night and in a race" title="04:27"></a>
