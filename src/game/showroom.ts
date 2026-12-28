@@ -64,8 +64,8 @@ function workshop(half: number, high: number): THREE.Group {
 
 /** The concrete floor: slabs, stains, tyre marks, and yellow and black tape round the turntable and beside the bays. */
 function concrete(): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; g.fillStyle = '#4a4d50'; g.fillRect(0, 0, 1024, 1024);
-  for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,255,255' : '0,0,0'},${0.015 + rnd() * 0.03})`; g.fillRect(rnd() * 1024, rnd() * 1024, 2 + rnd() * 26, 2 + rnd() * 9); }
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; g.fillStyle = '#404347'; g.fillRect(0, 0, 1024, 1024);
+  for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,255,255' : '0,0,0'},${0.006 + rnd() * 0.014})`; g.fillRect(rnd() * 1024, rnd() * 1024, 2 + rnd() * 26, 2 + rnd() * 9); }
   for (let k = 0; k < 22; k++) { const x = rnd() * 1024, y = rnd() * 1024, r = 14 + rnd() * 46, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(14,15,17,${0.18 + rnd() * 0.25})`); q.addColorStop(1, 'rgba(14,15,17,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
   g.strokeStyle = 'rgba(12,13,15,.5)'; g.lineWidth = 2; for (let k = 0; k <= 8; k++) { g.beginPath(); g.moveTo(k * 128, 0); g.lineTo(k * 128, 1024); g.moveTo(0, k * 128); g.lineTo(1024, k * 128); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;

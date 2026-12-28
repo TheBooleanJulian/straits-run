@@ -1,4 +1,10 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.33.0", "type": "release", "version": "0.33.0", "date": "2026-12-28", "title": { "en": "A new garage" }, "changes": [
+    { "kind": "new", "text": { "en": "The garage is now a workshop. Pick a make, then a model, a colour and upgrades. Upgrades are not on sale yet." } },
+    { "kind": "new", "text": { "en": "Petrol, hybrid, diesel and electric versions of a model are now separate vehicles, each with its own power, weight and top speed. The Doyoda Aldis comes as a 1.6L Petrol and a 1.8L Hybrid." } },
+    { "kind": "new", "text": { "en": "Each engine and motor has its own sound. Hold Rev in the garage to hear it. Hybrids pull away on the motor alone." } },
+    { "kind": "improved", "text": { "en": "Leaderboard times set with the old figures now say (before 0.33)." } }
+  ] },
   { "id": "0.32.0", "type": "release", "version": "0.32.0", "date": "2026-12-25", "title": { "en": "Weather on the leaderboards" }, "changes": [
     { "kind": "new", "text": { "en": "Each leaderboard time now shows its weather: D for dry, W for light rain or a thunderstorm, S for snow." } }
   ] },

@@ -30,10 +30,11 @@ the commit and when it was built, so you can tell whether the newest version is 
 Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, X for hazard lights, H for the horn and high beams, C to change camera, R to reset, P for a photo, M for the map, N to mute, T to chat and O to see who is online, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `morning`, `day`, `sunset`; also in Settings),
-`?traffic=off` (or `light`, `normal`), `?ride=envyro` (drive a vehicle by its id), `?garage=skania` (open the garage at one).
+`?traffic=off` (or `light`, `normal`), `?ride=envyro-89d` (drive a vehicle by its id), `?garage=skania-127d` (open the garage at one).
 
 The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `@thebooleanjulian/world/traffic/designs.ts`, the taxis and the race cars. The player's own
-Aldis has a model and interior of its own; every other vehicle is drawn by the traffic's fleet, with driving figures worked out from its size and type, and
+Aldis has a model and interior of its own; every other vehicle is drawn by the traffic's fleet. A model sold with several powertrains is several vehicles, each with its own power,
+weight, top speed, driven wheels and engine sound (`src/vehicle/variants.ts`; where the figures come from is in [docs/reference/drivetrain-figures.md](docs/reference/drivetrain-figures.md)). Players choose a make, then a model, a colour and upgrades, in a workshop (`src/game/showroom.ts`). Each vehicle also has
 a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`@thebooleanjulian/world/vehicle/breakdown.ts`): the car coasts
 until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`@thebooleanjulian/world/vehicle/airbag.ts`), seen from the driver's seat.
 
@@ -200,6 +201,8 @@ what to look at); delete the line once the spot is fine.
 ![Where Braddell Road dives under the CTE, seen from above](docs/screenshots/interchange.jpg)
 
 ![A race on the ECP: position, time and the gap to each rival](docs/screenshots/race.jpg)
+
+![The garage: a workshop with the Doyoda Aldis on a turntable, and the makes to choose from](docs/screenshots/garage.jpg)
 
 ### Taking new ones
 

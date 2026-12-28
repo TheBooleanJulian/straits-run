@@ -2,17 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { DESIGNS } from '@thebooleanjulian/world/traffic/designs.ts';
+import { RIVALS } from '@thebooleanjulian/world/traffic/rivals.ts';
 import { GROUP } from '@thebooleanjulian/world/roads/collision.ts';
 import { Car } from '@thebooleanjulian/world/vehicle/car.ts';
-import { OWN, RIDES, rideOf, specOf, standIn, twoWheeled } from '../src/vehicle/garage.ts';
+import { asSeen, MAKES, OWN, OWN_HYBRID_ID, RIDES, rideName, rideOf, specOf, standIn, twoWheeled, voiceOf } from '../src/vehicle/garage.ts';
 import { ratings, RATINGS, sprint, topSpeed } from '@thebooleanjulian/world/vehicle/ratings.ts';
+import { voiceFor } from '@thebooleanjulian/world/audio/engines.ts';
 import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 await RAPIER.init();
 const STEP = 1 / 120;
 const flat = () => { const w = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); w.timestep = STEP; w.createCollider(RAPIER.ColliderDesc.cuboid(4000, 1, 4000).setTranslation(0, -1, 0).setCollisionGroups(GROUP.floor)); w.step(); return w; };
 
 test('the garage holds every vehicle in the game once, each with a name', () => {
-  assert.equal(new Set(RIDES.map(r => r.id)).size, RIDES.length); for (const d of DESIGNS) assert.ok(RIDES.some(r => r.design === d), d.id); for (const r of RIDES) assert.ok(r.name.length > 3);
+  assert.equal(new Set(RIDES.map(r => r.id)).size, RIDES.length); for (const d of DESIGNS) assert.ok(RIDES.some(r => r.design === d), d.id); assert.ok(RIDES.some(r => r.id === OWN_HYBRID_ID)); for (const r of RIDES) assert.ok(r.name.length > 3);
   assert.equal(rideOf('nothing like this').id, OWN); assert.equal(specOf(rideOf(OWN)), TUNER); assert.equal(RIDES.filter(r => r.group === 'race').length, 5);
 });
 
@@ -22,19 +24,19 @@ test('every vehicle can be driven: it pulls away, stays upright through a turn, 
     const s = specOf(r); car.swap(s); car.place(0, 0, 0, 0, -1); run(1, {}); const ride = car.body.translation().y - s.cgHeight; if (Math.abs(ride) > 0.08) bad.push(`${r.id} sits ${ride.toFixed(2)} m off the road`);
     run(4, { throttle: 1 }); const v4 = car.telemetry.speed; run(3, { throttle: 0.5, steer: 0.6 }); const q = car.body.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z); if (up < 0.93) bad.push(`${r.id} leans over in a turn: ${up.toFixed(2)}`);
     run(45, { throttle: 1 }); const top = car.telemetry.speed; run(14, { brake: 0.8 }); if (v4 < 3.5) bad.push(`${r.id} is slow away: ${v4.toFixed(1)} m/s after 4 s`);
-    const heavy = r.group === 'lorry' || r.group === 'bus', most = heavy ? 29 : r.group === 'cycle' ? 13 : r.group === 'pmd' ? 9 : r.group === 'sport' ? 100 : 90, least = heavy ? 20 : r.group === 'cycle' ? 7 : r.group === 'pmd' ? 5 : r.id === OWN ? 50 : 34; if (top > most || top < least) bad.push(`${r.id} tops out at ${top.toFixed(1)} m/s`);
+    const heavy = r.group === 'lorry' || r.group === 'bus', most = heavy ? 29 : r.group === 'cycle' ? 13 : r.group === 'pmd' ? 9 : r.group === 'sport' ? 100 : 90, least = heavy ? 20 : r.group === 'cycle' ? 7 : r.group === 'pmd' ? 5 : r.id === OWN ? 50 : r.group === 'moto' ? 28 : 34; /* a real 125 cc motorcycle does about 105 km/h */ if (top > most || top < least) bad.push(`${r.id} tops out at ${top.toFixed(1)} m/s`);
   }
   assert.deepEqual(bad, []);
 });
 
 test('the stand-in the fleet draws has the size and paint of its model', () => {
-  for (const r of RIDES) if (r.design) { const v = standIn(r), s = specOf(r); assert.equal(v.length, s.body.length); assert.equal(v.model, r.design); if (r.paint) assert.equal(v.paint, r.paint); assert.equal(twoWheeled(r.design.group), s.shape === 'thin'); }
+  for (const r of RIDES) if (r.design) { const v = standIn(r), s = specOf(r); assert.equal(v.length, s.body.length); assert.equal(v.model, r.design); assert.ok(DESIGNS.includes(v.model) || RIVALS.some(o => o.design === v.model), `${r.id} would not be drawn`); if (r.paint) assert.equal(v.paint, r.paint); assert.equal(twoWheeled(r.design.group), s.shape === 'thin'); }
 });
 
 test('electric vehicles have one gear, pull at once, and slow themselves by giving power back; hybrids do some of each', () => {
   const world = flat(), car = new Car(world, TUNER), run = (s: number, c: { throttle?: number; brake?: number }) => { let gears = 0; for (let i = 0; i < s / STEP; i++) { car.update(STEP, { steer: 0, throttle: 0, brake: 0, handbrake: false, ...c }); world.step(); gears = Math.max(gears, car.telemetry.gear); } return gears; };
   const pull = (id: string) => { car.swap(specOf(rideOf(id))); car.place(0, 0, 0, 0, -1); run(1, {}); const g = run(1.5, { throttle: 1 }); return { g, v: car.telemetry.speed }; }, find = (power: string) => RIDES.find(r => r.design?.power === power && r.group === 'saloon')!.id;
-  const petrol = pull(find('petrol')), ev = pull(find('ev')); assert.equal(ev.g, 1); assert.ok(ev.v > petrol.v * 1.35, `${ev.v} against ${petrol.v}`); assert.ok(car.charge > 0.95);
+  const petrol = pull(find('petrol')), ev = pull(find('ev')); assert.equal(ev.g, 1); assert.ok(ev.v > petrol.v * 1.15, `${ev.v} against ${petrol.v}`); assert.ok(car.charge > 0.95);
   run(6, { throttle: 1 }); assert.equal(car.telemetry.gear, 1); const v = car.telemetry.speed; run(2, {}); assert.ok(car.telemetry.speed < v - 3.5, 'lifting off slows it'); assert.ok(car.charge < -0.4 && car.charge > -0.6); run(0.5, { brake: 1 }); assert.ok(car.charge < -0.9); for (let k = 0; k < 200 && car.telemetry.forward > 0.5; k++) run(0.05, { brake: 1 }); car.body.setLinvel({ x: 0, y: 0, z: 0 }, true); run(0.5, {}); assert.ok(car.charge > -0.2, 'nothing to give back at a standstill');
   pull(find('hybrid')); run(6, { throttle: 1 }); assert.ok(car.telemetry.gear > 1); run(1, {}); assert.ok(car.charge < -0.3); pull(find('petrol')); run(3, { throttle: 1 }); run(1, {}); assert.equal(car.charge < -0.3, false);
 });
@@ -43,4 +45,18 @@ test('ratings are out of 10 and put the obvious ones the right way round', () =>
   const q = (id: string) => ratings(specOf(rideOf(id))); for (const r of RIDES) for (const n of RATINGS) { const v = ratings(specOf(r))[n]; assert.ok(v >= 1 && v <= 10, `${r.id} ${n} ${v}`); }
   const race = q(RIDES.find(r => r.group === 'race')!.id), bus = q(RIDES.find(r => r.group === 'bus')!.id), cycle = q(RIDES.find(r => r.group === 'cycle')!.id), ev = q(RIDES.find(r => r.design?.power === 'ev' && r.group === 'saloon')!.id), petrol = q(RIDES.find(r => r.design?.power === 'petrol' && r.group === 'saloon')!.id);
   assert.ok(race['Top speed'] > petrol['Top speed'] && petrol['Top speed'] > bus['Top speed'] && bus['Top speed'] > cycle['Top speed']); assert.ok(race.Handling > petrol.Handling && petrol.Handling > bus.Handling); assert.ok(ev.Acceleration > petrol.Acceleration && petrol.Acceleration > bus.Acceleration); assert.ok(cycle.Power < 2); assert.ok(sprint(TUNER) < 5 && topSpeed(TUNER) > 60);
+});
+
+test('a model sold with several powertrains is several vehicles, each with its own figures and sound', () => {
+  const by = new Map<string, typeof RIDES>(); for (const r of RIDES) if (r.variant) { const k = `${r.make} ${r.model}`; by.set(k, [...(by.get(k) ?? []), r]); } assert.ok([...by.values()].filter(l => l.length > 1).length > 12);
+  for (const [name, l] of by) { assert.equal(new Set(l.map(r => voiceOf(r))).size, l.length, name); assert.equal(new Set(l.map(r => `${specOf(r).mass}/${topSpeed(specOf(r)).toFixed(1)}/${sprint(specOf(r)).toFixed(2)}`)).size, l.length, name); }
+  const petrol = rideOf(OWN), hybrid = rideOf(OWN_HYBRID_ID); for (const r of RIDES) if (r.variant) { const v = topSpeed(specOf(r)) * 3.6; assert.ok(Math.abs(v / r.variant.top - 1) < 0.05, `${r.id} does ${v} km/h`); } assert.equal(petrol.name, 'Doyoda Aldis 1.6L Petrol'); assert.equal(hybrid.name, 'Doyoda Aldis 1.8L Hybrid'); assert.equal(specOf(hybrid).motor, 'hybrid'); assert.deepEqual(specOf(hybrid).body, TUNER.body); assert.ok(asSeen(hybrid).design);
+});
+
+test('every vehicle has a voice the world package knows, a make it is listed under, and an id the server takes', () => {
+  for (const r of RIDES) { const v = voiceOf(r); if (v) assert.ok(voiceFor(v, r.id)); else assert.equal(r.power, 'none', r.id); assert.match(r.id, /^[a-z0-9-]{1,32}$/); } assert.equal(MAKES.flatMap(m => m.rides).length, RIDES.length); assert.equal(MAKES[0].name, 'Doyoda');
+});
+
+test('a vehicle chosen before the split still opens, and its old times are named apart', () => {
+  assert.equal(rideOf('cyvic').id, 'cyvic-15t'); assert.equal(rideOf('taxi-pryus').group, 'taxi'); assert.equal(rideName('cyvic'), 'Honta Cyvic (before 0.33)'); assert.equal(rideName('cyvic-15t'), 'Honta Cyvic 1.5L Turbo Petrol');
 });

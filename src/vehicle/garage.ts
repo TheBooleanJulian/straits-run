@@ -17,10 +17,10 @@ export interface Ride { id: string; name: string; group: keyof typeof KIND_NAMES
 /** What the garage calls vehicles with no maker's name. */
 export const NO_MAKE = 'Other';
 const TRIMS: Record<Power, string> = { petrol: 'Petrol', hybrid: 'Hybrid', ev: 'Electric', diesel: 'Diesel', none: '' };
-/** A ride in one of its model's powertrains, or as it comes. The design a variant is drawn from is the traffic's own where the two agree, so nothing is built twice. */
+/** A ride in one of its model's powertrains, or as it comes. Its design is always the traffic's own, as the fleet draws only designs it knows: ask the ride, not the design, what drives it. */
 const ride = (d: Design, r: { id: string; group: Ride['group']; name?: string } & Partial<Ride>, variant?: Variant): Ride => {
   const base = r.name ?? d.name, make = makeOf(base), power = variant?.power ?? d.power, trim = variant?.label ?? (d.sport ? TRIMS[power] : '');
-  return { ...r, name: variant ? `${base} ${variant.label}` : base, make: make || NO_MAKE, model: make ? base.slice(make.length + 1) : base, trim, power, variant, design: power === d.power ? d : { ...d, power } };
+  return { ...r, name: variant ? `${base} ${variant.label}` : base, make: make || NO_MAKE, model: make ? base.slice(make.length + 1) : base, trim, power, variant, design: d };
 };
 const design = (id: string) => DESIGNS.find(d => d.id === id)!;
 export const RIDES: Ride[] = [
@@ -40,6 +40,8 @@ export const rideName = (id: string) => id === LEGACY ? `${TUNER.name} (legacy)`
 export const rideOf = (id: string) => RIDES.find(r => r.id === (BEFORE.get(id)?.now ?? id)) ?? RIDES[0];
 /** The same vehicle as the traffic draws it: for the player's own car, which other players see from outside. */
 export const asSeen = (r: Ride): Ride => r.design ? r : { ...r, design: design('aldis'), paint: 0xeeeeee };
+/** Where the paint for it was kept while a model came one way: a colour chosen then still shows. */
+export const coatBefore = (r: Ride) => !r.variant || !r.design ? '' : r.taxi ? `taxi-${r.design.id}` : r.design.id;
 /** What it sounds like: a voice from the world package and the vehicle it belongs to, or null for silence. */
 export const voiceOf = (r: Ride): string | null => r.variant?.voice ?? (r.id === OWN ? OWN_VOICE : r.power === 'none' ? null : r.power === 'ev' ? 'taycan' : specOf(r).engine);
 /** The makes in the garage, the player's own first and the rest by name, each with its vehicles. */
@@ -68,7 +70,7 @@ const DIESEL: [number, number][] = [[0.18, 0.55], [0.36, 1], [0.55, 1], [0.8, 0.
 export function specOf(r: Ride): VehicleSpec {
   if (r.id === OWN) return TUNER; const d = r.design ?? design('aldis'), v = r.variant, w = WAYS[d.group], b = d.body, { length, width, height } = size(d), kind = kindOf(d), race = r.group === 'race', sport = d.sport, ev = r.power === 'ev', hybrid = r.power === 'hybrid', two = twoWheeled(d.group);
   const axles = 'axles' in b && Array.isArray(b.axles) ? b.axles as number[] : null, wheelbase = 'wb' in b && typeof b.wb === 'number' ? b.wb : axles ? axles[axles.length - 1] - axles[0] : length * 0.62;
-  const R = Math.max(0.24, Math.min(0.55, b.r)), mass = v ? v.kg : sport ? sport.mass : race ? 1200 : two ? kind.mass : Math.round(kind.mass * Math.max(0.6, Math.min(1.9, (length / kind.length) * (width / kind.width)))), heavy = d.group === 'lorry' || d.group === 'bus', diesel = heavy && !ev, small = r.power === 'diesel' && !heavy, redline = ev ? (heavy ? 9000 : 16000) : race ? 7600 : diesel ? 2800 : small ? 4600 : hybrid && v ? 5600 : d.group === 'moto' ? 9500 : sport ? 8000 : 6600, top = v ? v.top / 3.6 : sport?.top ?? r.top ?? w.top, gears = ev ? [1] : GEARS;
+  const R = r.design ? Math.max(0.24, Math.min(0.55, b.r)) : TUNER.wheelRadius, mass = v ? v.kg : sport ? sport.mass : race ? 1200 : two ? kind.mass : Math.round(kind.mass * Math.max(0.6, Math.min(1.9, (length / kind.length) * (width / kind.width)))), heavy = d.group === 'lorry' || d.group === 'bus', diesel = heavy && !ev, small = r.power === 'diesel' && !heavy, redline = ev ? (heavy ? 9000 : 16000) : race ? 7600 : diesel ? 2800 : small ? 4600 : hybrid && v ? 5600 : d.group === 'moto' ? 9500 : sport ? 8000 : 6600, top = v ? v.top / 3.6 : sport?.top ?? r.top ?? w.top, gears = ev ? [1] : GEARS;
   // Geared so that the redline in top is a little past the top speed, with as much torque as the pull in first gear needs.
   const finalDrive = (redline * R) / (top * (v ? 1.03 : 1.06) * 9.5493 * gears[gears.length - 1]), pull = race ? 8.4 : ev ? (heavy ? 3.1 : two ? w.pull * 1.15 : d.group === 'van' ? 6.2 : 9.2) : w.pull * (hybrid ? 1.12 : 1), kw = v?.kw ?? sport?.power, torque = kw ? (kw * 9549) / Math.max(...(ev ? FLAT.map(([at, t]) => at * redline * t) : small ? DIESEL.map(([at, t]) => (at > 1 ? 0 : at * redline * t)) : CURVE.map(([rpm, t]) => (rpm * redline / CURVE_REDLINE) * (t / 400)))) : (mass * pull * R) / (gears[0] * finalDrive * TUNER.efficiency), k = redline / CURVE_REDLINE, grip = race ? 1.2 : sport ? 1.24 : w.grip;
   const shell = r.design ? {} : { wheelbase: TUNER.wheelbase, track: TUNER.track, wheelRadius: TUNER.wheelRadius, cgHeight: TUNER.cgHeight, body: TUNER.body }; // the player's own car has one body, whatever drives it

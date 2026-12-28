@@ -1,5 +1,6 @@
 import { MAKES, OWN, rideOf, RIDES, type Ride } from '../vehicle/garage.ts';
 import { UPGRADES } from '../game/upgrades.ts';
+import { bottles, bottlesText } from '../game/bottles.ts';
 import { FINISHES, type Coat } from '../../shared/online.ts';
 import { RATINGS, ratings, topSpeed } from '@thebooleanjulian/world/vehicle/ratings.ts';
 import type { VehicleSpec } from '@thebooleanjulian/world/vehicle/spec.ts';
@@ -46,8 +47,8 @@ export class GarageScreen {
   /** Back a step, or out of the garage from the first. */
   private back() { const k = STEPS.indexOf(this.step); if (k) this.go(STEPS[k - 1]); else this.leave(); }
   private go(s: Step) {
-    this.step = s; const k = STEPS.indexOf(s); $('garage-title').textContent = s === 'model' ? `${this.at.make}: select model` : ASKS[s]; for (const o of STEPS) { $(`pane-${o}`).hidden = o !== s; $(`step-${o}`).setAttribute('aria-current', o === s ? 'step' : 'false'); }
-    $('garage-close').textContent = k ? 'Back' : 'Leave garage'; $('garage-on').hidden = k === STEPS.length - 1; $('garage-on').textContent = `Next: ${(STEPS[k + 1] ?? '')}`; this.list(); this.mark();
+    this.step = s; const k = STEPS.indexOf(s); $('garage').dataset.step = s; if (s === 'upgrades') $('garage-bottles').textContent = bottlesText(bottles()); $('garage-title').textContent = s === 'model' ? `${this.at.make}: select model` : ASKS[s]; for (const o of STEPS) { $(`pane-${o}`).hidden = o !== s; $(`step-${o}`).setAttribute('aria-current', o === s ? 'step' : 'false'); }
+    $('garage-close').textContent = k ? 'Back' : 'Leave garage'; $('garage-on').hidden = k === STEPS.length - 1; $('garage-on').textContent = `Next: ${STEPS[k + 1] ?? ''}`; this.list(); this.mark();
   }
   private listed = '';
   /** The models of the make, each with a button for every way it is driven. */
@@ -61,7 +62,7 @@ export class GarageScreen {
     this.at = r; this.revving = false; this.coat = { ...this.coatOf(r) }; this.shade(); const s = this.show(r); { const q = ratings(s); $('garage-bars').querySelectorAll('dd').forEach((d, k) => { const v = q[RATINGS[k]]; (d.firstElementChild as HTMLElement).style.setProperty('--v', String(v / 10)); d.lastElementChild!.textContent = `${v}/10`; }); } $('garage-name').textContent = r.name; $('g-rev').hidden = r.power === 'none'; $('g-rev').textContent = r.power === 'ev' ? 'Spin motor' : 'Rev'; if (this.step === 'model') $('garage-title').textContent = `${r.make}: select model`; this.list(); this.mark();
     const top = topSpeed(s), kw = r.variant?.kw ?? (r.id === OWN ? 106 : 0); $('garage-facts').textContent = [ONE[r.group], { petrol: 'petrol', hybrid: 'hybrid', ev: 'electric', diesel: 'diesel', none: 'no engine' }[r.power], ...(kw ? [`${Math.round(kw)} kW`] : []), `${s.body.length.toFixed(1)} m long`, `${s.mass.toLocaleString('en-SG')} kg`, `up to about ${Math.round((top * 3.6) / 5) * 5} km/h`].join(' \u00b7 ');
   }
-  /** Opens at the make, or at the model for a player who already has a vehicle here. */
+  /** Opens at the first step, with the vehicle the player has now on the turntable. */
   open(r: Ride) { Object.assign(this.lights, { left: false, right: false, hazard: false, brake: false, high: false }); this.sync(); this.turn = 0; this.zoom = 1; $('garage').hidden = false; this.pick(rideOf(r.id)); this.go('make'); $('garage-drive').focus(); }
   close() { this.revving = false; $('garage').hidden = true; }
   get isOpen() { return !$('garage').hidden; }

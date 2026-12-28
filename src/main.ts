@@ -76,7 +76,7 @@ import { PLACES, placeOf } from './game/places.ts';
 import { DoorMirrors, RearMirror } from './ui/mirror.ts';
 import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 import { Sparks } from '@thebooleanjulian/world/vehicle/sparks.ts';
-import { cabinOf, classOf, kindOf, rideOf, specOf, standIn, twoWheeled, type Ride } from './vehicle/garage.ts';
+import { cabinOf, classOf, kindOf, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
 import { Boards, askName } from './ui/online.ts';
 import { myName, postTime, shownName, startRun } from './online/player.ts';
@@ -252,7 +252,7 @@ addEventListener('keydown', e => {
     if (body) { const d = (body.dents ??= fresh()), had = [d.frontOff, d.rearOff], v = car.body.linvel(); if (!twoWheeled(ride.design!.group) && knock(d, is.x - was.x, is.z - was.z, yawNow(), body.length, kindOf(ride.design!).mass)) { if (ride.design!.body.type === 'car') for (const [k, end] of [[0, -1], [1, 1]] as const) if ([d.frontOff, d.rearOff][k] && !had[k]) traffic.shed.push({ car: { ...body, vx: v.x, vz: v.z }, end }); car.reshape([d.front, d.rear], [d.frontLean, d.rearLean]); } }
   };
   /** The paint chosen for a vehicle, and putting it on. Taxis and race cars keep their own colour until one is chosen. */
-  const coatOf = (r: Ride): Coat => settings.coats[r.id] ?? { colour: -1, finish: 0 }, wear = (c: Coat) => { model.paint(c.colour, c.finish); if (body) { body.paint = c.colour < 0 ? ride.paint : c.colour; body.finish = c.finish; } };
+  const coatOf = (r: Ride): Coat => settings.coats[r.id] ?? settings.coats[coatBefore(r)] ?? { colour: -1, finish: 0 }, wear = (c: Coat) => { model.paint(c.colour, c.finish); if (body) { body.paint = c.colour < 0 ? ride.paint : c.colour; body.finish = c.finish; } };
   let cabin: Cabin = 'car';
   /** Changes what the player drives. The new one starts as good as new; put it on the road with putAt() afterwards. */
   const takeRide = (r: Ride) => {
@@ -261,7 +261,7 @@ addEventListener('keydown', e => {
     const eye = !b ? 1.17 : b.type === 'lorry' ? b.cab.H * 0.7 : sort === 'bus' ? 1.95 : twoWheeled(sort!) ? 1.5 : Math.max(1.05, s.body.height * 0.815); seat.set(0, eye - 1.17 + TUNER.cgHeight - s.cgHeight, sort === 'lorry' || sort === 'bus' ? 0.95 - s.body.length / 2 : 0); if (!body) seat.set(0, 0, 0);
     chase.size = { length: s.body.length, height: r.design ? s.body.height : 1.45 }; chase.snap(); hud.fit(topOf(), s.redline, s.motor); voice(); if (online) peers.drive(r.id, coatOf(r));
   };
-  const voice = () => { if (!sound) return; sound.setEngine(car.spec.engine); sound.own = hornVoice(ride.design ? hornFor(kindOf(ride.design).id) : 'car', ride.design?.name ?? TUNER.name); };
+  const voice = () => { if (!sound) return; const v = voiceOf(ride); if (v) sound.setVoice(v, ride.design?.id ?? 'aldis'); else sound.setEngine(car.spec.engine); sound.own = hornVoice(ride.design ? hornFor(kindOf(ride.design).id) : 'car', ride.design?.name ?? TUNER.name); };
 
   /** Near the closed end of an exit, going back means the main road; anywhere else it is this very spot. */
   const closing = () => !!here && here.strip.dead && here.strip.shut[1] && here.strip.s[here.strip.n - 1] - here.s < 160, back = () => race ? race.back : closing() ? wayBack(net, here!.strip, here!.s) : last;
@@ -379,9 +379,9 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   function hintText() { $('swap').querySelector('kbd')!.textContent = shell.keyName('swap'); const k = (a: KeyAction) => `<kbd>${shell.keyName(a).replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</kbd>`; $('hint').innerHTML = `${k('gas')} ${k('left')} ${k('brake')} ${k('right')} or arrows to drive, ${k('hand')} handbrake, ${k('signal-left')} ${k('signal-right')} indicators, ${k('hazard')} hazard lights, ${k('horn')} horn and high beams, ${k('photo')} photo, ${k('camera')} camera, ${k('reset')} back to the road, ${k('map')} map, ${k('mute')} sound, <kbd>Esc</kbd> pause`; } hintText();
 
   // The garage: the vehicle on a turntable in a room of its own, reached from the main menu.
-  const css = getComputedStyle(document.documentElement), room = new Showroom(css.getPropertyValue('--cyan').trim() || '#00e5ff', css.getPropertyValue('--magenta').trim() || '#ff2bd6'); scene.add(room.group); let spinning = 0.6; const tableTurn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), turnOf = new THREE.Euler(), seatEye = new THREE.Vector3();
-  const showCamera = () => { const c = chase.camera, L = car.spec.body.length, H = ride.design ? car.spec.body.height : 1.45, narrow = c.aspect < 1.2, away = (3.4 + L * 0.95 + H * 0.5) * garage.zoom * (narrow ? 1.7 : 1), a = 0.5 + garage.turn, aside = narrow ? 0 : away * 0.2; c.position.set(pos.x + Math.sin(a) * away, cruise.at.y + 1.0 + H * 0.55, pos.z + Math.cos(a) * away); c.up.set(0, 1, 0); c.lookAt(pos.x - Math.cos(a) * aside, cruise.at.y + H * 0.36 - away * (c.aspect > 2 ? 0.19 : 0.08), pos.z + Math.sin(a) * aside); if (c.fov !== 46) { c.fov = 46; c.updateProjectionMatrix(); } };
-  const garage = new GarageScreen({ show: r => { takeRide(r); room.fit(car.spec.body.length); return car.spec; }, coat: r => coatOf(r), paint: (r, c) => { if (c.colour < 0 && !c.finish) delete settings.coats[r.id]; else settings.coats[r.id] = c; saveSettings(settings); wear(c); }, horn: on => { startSound(); sound?.hold(on); },
+  const css = getComputedStyle(document.documentElement), room = new Showroom(css.getPropertyValue('--cyan').trim() || '#00e5ff'); scene.add(room.group); let spinning = 0.6; const tableTurn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), turnOf = new THREE.Euler(), seatEye = new THREE.Vector3();
+  const showCamera = () => { const c = chase.camera, L = car.spec.body.length, H = ride.design ? car.spec.body.height : 1.45, narrow = c.aspect < 1.2, away = Math.min(room.reach, (3.4 + L * 0.95 + H * 0.5) * garage.zoom * (narrow ? 1.7 : 1)), a = 0.5 + garage.turn, aside = narrow || garage.step === 'make' ? 0 : away * 0.2; c.position.set(pos.x + Math.sin(a) * away, cruise.at.y + 1.0 + H * 0.55, pos.z + Math.cos(a) * away); c.up.set(0, 1, 0); c.lookAt(pos.x - Math.cos(a) * aside, cruise.at.y + H * 0.36 - away * (c.aspect > 2 ? 0.19 : 0.08), pos.z + Math.sin(a) * aside); if (c.fov !== 46) { c.fov = 46; c.updateProjectionMatrix(); } };
+  const garage = new GarageScreen({ show: r => { takeRide(r); room.fit(car.spec.body.length); return car.spec; }, coat: r => coatOf(r), paint: (r, c) => { delete settings.coats[coatBefore(r)]; if (c.colour < 0 && !c.finish) delete settings.coats[r.id]; else settings.coats[r.id] = c; saveSettings(settings); wear(c); }, horn: on => { startSound(); sound?.hold(on); }, rev: () => startSound(),
     drive: r => { settings.ride = r.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); atRoad = false; void drive(); }, close: () => { const back = atRoad; atRoad = false; settings.ride = garage.at.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); if (back) void drive(); else shell.menu(); } });
   const shutGarage = () => { sound?.hold(false); garage.close(); hazard = false; blinker = 0; }, openGarage = (id = ride.id) => { fleet.close = Math.max(1, fleet.close); shell.hideMenu(); spinning = 3.5; garage.open(rideOf(id)); };
 
@@ -495,7 +495,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
           if (deep > 0.4 && !splashed.has(c.id)) { splashed.add(c.id); spot.set(c.x, c.y, c.z).applyMatrix4(cam.matrixWorldInverse); if (playing) sound?.splash(Math.min(1, Math.hypot(c.vx, c.vz) / 26), seated, { x: spot.x, y: spot.y, z: spot.z }); } else if (deep < 0.1) splashed.delete(c.id); } }
       splash.update(wetFor, renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), bright); sound?.rain(playing && !paused ? storm.rain : 0, open, seated); }
     if (sound) {
-      sound.setLive((playing && !paused) || inGarage); if (inGarage) sound.hush();
+      sound.setLive((playing && !paused) || inGarage); if (inGarage) sound.rev(dt, garage.revving, car.spec.idle, car.spec.redline);
       if (!paused) {
         const v = car.body.linvel();
         // Every sound is placed where its vehicle is, relative to the camera, so it pans, fades with distance and shifts pitch as it passes.
