@@ -18,7 +18,7 @@ html body #tbj-shell .tbj-title h1 {
   position: fixed; top: max(20px, var(--tbj-t, 0px)); left: max(24px, var(--tbj-l, 0px));
   margin: 0; font: 700 26px/1 var(--font-display, sans-serif); color: #fff; letter-spacing: 0.02em;
 }
-html body #tbj-shell .tbj-title h1 svg { width: auto; height: 34px; }
+html body #tbj-shell .tbj-title h1 img { display: block; width: auto; height: 116px; }
 html body #tbj-shell .tbj-tagline { display: none; }
 
 /* Settings, news and credits: small round buttons, top-right. */
