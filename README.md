@@ -4,7 +4,7 @@
 
 Browser driving game on Singapore's expressways. Early prototype: all ten expressways (PIE, AYE,
 ECP, CTE, TPE, KPE, SLE, BKE, KJE, MCE) and about 4,000 km of real streets with their buildings, junctions, water and hills. Traffic on the expressways follows
-the time of day: cars, vans, lorries, buses, motorcycles, taxis and prime movers with bending trailers, plus bicycles and e-scooters on town roads. Ten point-to-point races against five rivals, or against other players in versus rooms. A garage lets you drive any vehicle in the game.
+the time of day: cars, vans, lorries, buses, motorcycles, taxis and prime movers with bending trailers, plus bicycles and e-scooters on town roads. Ten point-to-point races against five rivals, or against other players in versus rooms. Races pay in plastic bottles (10 bottles = $1 for balancing); tolls stay separate, in dollars. A garage lets you drive any vehicle in the game.
 Play at [straits-run.thebooleanjulian.dev](https://straits-run.thebooleanjulian.dev).
 
 ```
