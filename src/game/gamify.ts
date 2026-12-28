@@ -1,0 +1,65 @@
+/**
+ * The glue between the pure rules (score.ts, items.ts) and the game loop. It holds one drive's state
+ * and returns new state on every change, so the rules themselves stay in their modules.
+ * For now the only powerup is refillable nitro. Items (shells, oil, shields) are planned, not built.
+ */
+import { addEvent, endCombo, newScore, type ComboEnd, type ScoreEvent, type ScoreState } from './score.ts';
+import { NITRO_BOOST } from './items.ts';
+
+/** Nitro added by opening one loot box. */
+export const BOX_REFILL = 40;
+
+export interface Gamify {
+  readonly score: ScoreState;
+  /** Loot boxes earned and not yet opened. */
+  readonly boxesHeld: number;
+  /** Nitro boost runs until this time (ms on the race clock), or null when idle. */
+  readonly nitroUntil: number | null;
+  /** The last thing the player did that the HUD should say, and when it stops showing. */
+  readonly note: string;
+  readonly noteUntil: number;
+}
+
+export const newGamify = (): Gamify => ({ score: newScore(), boxesHeld: 0, nitroUntil: null, note: '', noteUntil: 0 });
+
+const withNote = (g: Gamify, note: string, now: number): Gamify => ({ ...g, note, noteUntil: now + 2200 });
+
+/** Applies a scoring event: the score, nitro and any new loot boxes. */
+export function scoreEvent(g: Gamify, e: ScoreEvent): Gamify {
+  const r = addEvent(g.score, e);
+  return { ...g, score: r.state, boxesHeld: g.boxesHeld + r.boxes };
+}
+
+/** Ends the open drift combo; a clean end banks its points and any boxes they earn. */
+export function endDrift(g: Gamify, reason: ComboEnd): Gamify {
+  const r = endCombo(g.score, reason);
+  return { ...g, score: r.state, boxesHeld: g.boxesHeld + r.boxes };
+}
+
+/** Opens one loot box. The only reward for now is a nitro refill. */
+export function openBox(g: Gamify, now: number): Gamify {
+  if (g.boxesHeld <= 0) return withNote(g, 'No loot box yet. Build your score.', now);
+  const nitro = g.score.nitro.add(BOX_REFILL);
+  return withNote({ ...g, score: { ...g.score, nitro }, boxesHeld: g.boxesHeld - 1 }, 'Nitro refilled.', now);
+}
+
+/** Spends part of the nitro meter for a short boost. Refused when nitro is empty or a boost is already running. */
+export function useNitro(g: Gamify, now: number): Gamify {
+  if (g.nitroUntil !== null && now < g.nitroUntil) return g;
+  const cost = g.score.nitro.level * NITRO_BOOST.cost;
+  if (cost <= 0) return withNote(g, 'No nitro yet. Drive clean to fill it.', now);
+  const spent = g.score.nitro.spend(cost);
+  if (!spent.ok) return g;
+  return { ...g, score: { ...g.score, nitro: spent.meter }, nitroUntil: now + NITRO_BOOST.duration };
+}
+
+/** Drops a boost that has run out. Call every frame. */
+export function tick(g: Gamify, now: number): Gamify {
+  if (g.nitroUntil === null || now < g.nitroUntil) return g;
+  return { ...g, nitroUntil: null };
+}
+
+/** The speed multiplier right now: 1 when no boost is running. */
+export function speedFactor(g: Gamify, now: number): number {
+  return g.nitroUntil !== null && now < g.nitroUntil ? NITRO_BOOST.factor : 1;
+}

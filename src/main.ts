@@ -1,6 +1,15 @@
 import './ui/style.css';
 import './ui/pedals.css';
 import './ui/menu.css';
+import './ui/gamify.css';
+import { endDrift, newGamify, openBox, scoreEvent, speedFactor, tick, useNitro, type Gamify } from './game/gamify.ts';
+import { renderGamify } from './ui/gamify-hud.ts';
+
+/** The drive's score, nitro, items and loot boxes. Kept for the whole session; local to this player for now. */
+let gamify: Gamify = newGamify();
+let lastSkidAt = 0, lastDamage = 0;
+const missedAt = new WeakMap<object, number>();
+
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Tally } from './ui/stats.ts';
@@ -135,7 +144,7 @@ async function boot() {
   // The splash, menus, settings, news and pause menu come from the shell every TheBooleanJulian game shares: docs/shell.md.
   const best = () => shell.settings.quality === 'auto' ? recommended() : shell.settings.quality; settings.quality = best();
   shell.progress(0.25); const net = await loadNetwork('/roads/network.bin'); shell.progress(0.5); const island = await Island.load(net), city = new Buildings(island.ground); shell.progress(0.7);
-  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [report(), para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/thebooleanjulian-world/tree/main/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Roadside parking contains information from URA Parking Lot, accessed on 25 December 2026 from ', link('https://data.gov.sg/datasets/d_d959102fa76d58f2de276bfbb7e8f68e/view', 'data.gov.sg'), ', made available under the terms of the ', link('https://data.gov.sg/open-data-licence', 'Open Data Licence version 1.0'), '. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser. While you drive, you are online: other players see your name or guest number, your vehicle, where you are and anything you write in the chat. None of that is saved. If you choose a name, the server keeps that name and your best time on each race. Speed camera places come from the map data and may be out of date. Leaderboards has a button that deletes it all.')];
+  const map0 = () => ['Road map data Ã‚Â© ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [report(), para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/thebooleanjulian-world/tree/main/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, Ã‚Â© DLR e.V. 2010-2014 and Ã‚Â© Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Roadside parking contains information from URA Parking Lot, accessed on 25 December 2026 from ', link('https://data.gov.sg/datasets/d_d959102fa76d58f2de276bfbb7e8f68e/view', 'data.gov.sg'), ', made available under the terms of the ', link('https://data.gov.sg/open-data-licence', 'Open Data Licence version 1.0'), '. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser. While you drive, you are online: other players see your name or guest number, your vehicle, where you are and anything you write in the chat. None of that is saved. If you choose a name, the server keeps that name and your best time on each race. Speed camera places come from the map data and may be out of date. Leaderboards has a button that deletes it all.')];
   /** What to send when something looks wrong on a device: its graphics chip, screen and how the game is coping. Nothing leaves the page unless the player copies it. */
   const report = () => { const b = document.createElement('button'); b.className = 'tbj-button tbj-small'; b.textContent = 'Copy a report about this device'; b.onclick = () => { const mid = [...frames].sort((a, c) => a - c)[frames.length >> 1] ?? 0, text = [`Straits Run ${__BUILD__.release} (${__BUILD__.commit})`, navigator.userAgent, `Graphics: ${chip}`, `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}, drawn ${canvas.width}x${canvas.height}`, `Quality: ${settings.quality}, given up ${pace.level}/${pace.load}, land ${landIs}`, `Frame: ${mid.toFixed(1)} ms, script ${script.toFixed(1)} ms, ${counts.calls} calls, ${counts.triangles} triangles`, `Processor cores: ${navigator.hardwareConcurrency}`].join('\n'); void navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied. Paste it to whoever is helping you'; }, () => { b.replaceWith(Object.assign(document.createElement('pre'), { textContent: text })); }); }; return b; };
   const canvas = $<HTMLCanvasElement>('view'); RICH.on = QUALITY[settings.quality].rich; if (RICH.on) softFog(); // before any material is made
@@ -176,6 +185,53 @@ async function boot() {
   let spawn = params.has('road') ? find(net, params.get('road')!, Number(params.get('s') ?? 5600) || 0) ?? startAt('') : startAt(settings.start);
   const now = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, old = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
   const yawNow = () => { const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); return Math.atan2(-f.x, -f.z); };
+
+/** Nitro and a boost item push the car forward a little each physics step, up to 260 km/h. */
+function boostPush(f: number): void {
+  const v = car.body.linvel(), yaw = yawNow(), kmh = Math.hypot(v.x, v.z) * 3.6;
+  if (kmh > 260) return;
+  const a = (f - 1) * 9;
+  car.body.setLinvel({ x: v.x - Math.sin(yaw) * a * STEP, y: v.y, z: v.z - Math.cos(yaw) * a * STEP }, true);
+}
+
+/** Scores the drive once a frame: top speed, drift combos, slipstream, near misses, and crashes that end a combo. */
+function gamifyStep(t: number, dt: number): void {
+  if (!playing || paused || photo.on || (race && !race.started)) return;
+  gamify = tick(gamify, t);
+  const tel = car.telemetry, kmh = tel.speed * 3.6;
+  gamify = scoreEvent(gamify, { kind: 'max-speed', kmh });
+  const skid = Math.max(...tel.skid);
+  if (skid > 0.35 && tel.speed > 8) { lastSkidAt = t; gamify = scoreEvent(gamify, { kind: 'drift', points: skid * dt * 60 }); }
+  else if (gamify.score.combo > 0 && t - lastSkidAt > 1200) gamify = endDrift(gamify, 'clean');
+  const dmg = car.damage.total;
+  if (dmg > lastDamage + 0.02) gamify = endDrift(gamify, 'crash');
+  lastDamage = dmg;
+  const p = car.body.translation(), yaw = yawNow(), fx = -Math.sin(yaw), fz = -Math.cos(yaw), sx = -fz, sz = fx;
+  let inSlip = false;
+  for (const c of everyone()) {
+    const dx = c.x - p.x, dz = c.z - p.z, along = dx * fx + dz * fz, lat = dx * sx + dz * sz;
+    if (along > 4 && along < 14 && Math.abs(lat) < 2.2 && tel.speed > 8) inSlip = true;
+    if (Math.abs(along) < 3 && Math.abs(lat) > 2.4 && Math.abs(lat) < 4 && t - (missedAt.get(c) ?? -1e9) > 3000) {
+      missedAt.set(c, t);
+      gamify = scoreEvent(gamify, { kind: 'near-miss' });
+    }
+  }
+  if (inSlip) gamify = scoreEvent(gamify, { kind: 'slipstream', seconds: dt });
+}
+
+// The nitro bottle on touch screens. It is shown only in touch mode.
+$('nitro-touch').onclick = () => { if (playing && !paused) gamify = useNitro(gamify, performance.now()); };
+
+// Keys: N nitro, E open a loot box. Ignored while typing or paused.
+addEventListener('keydown', e => {
+  if (e.repeat || !playing || paused) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
+  const t = performance.now();
+  if (e.code === 'KeyN') gamify = useNitro(gamify, t);
+  else if (e.code === 'KeyE') gamify = openBox(gamify, t);
+  else return;
+  e.preventDefault();
+});
   const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
   let last: { strip: Strip; s: number; back?: boolean; /** In the garage beside it. */ depot?: boolean } = spawn, here: Hit | undefined, off = 0;
   /** Told whenever the car is put somewhere: set further down. */ let moved = () => {};
@@ -239,7 +295,7 @@ async function boot() {
   const leave = (again = false) => { if (race?.versus && race.finish === null) peers.ask({ t: 'exit' }); /* the others need not wait */ race = null; guide?.dispose(); guide = null; hud.guide(null); traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); if (!again) fair(); if (parkedRide && !again) { const r = parkedRide; parkedRide = null; takeRide(r); putAt(last); } apply(); };
   /** The run the server opened for this race, if the player has a name there. */
   let run: Promise<string | null> | null = null, closed = false, raced: Mark | null = null;
-  const post = (time: number) => { const e = $('result-online'), r = run, mine = race, sky = raced ?? skyOf(settings.weather); run = null; if (!r) { e.textContent = myName() ? '' : 'Choose a name under Leaderboards to post your times.'; return; } e.textContent = 'Posting your time…';
+  const post = (time: number) => { const e = $('result-online'), r = run, mine = race, sky = raced ?? skyOf(settings.weather); run = null; if (!r) { e.textContent = myName() ? '' : 'Choose a name under Leaderboards to post your times.'; return; } e.textContent = 'Posting your timeÃ¢â‚¬Â¦';
     void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id, classOf(ride), sky); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = closed ? 'The leaderboards are not open yet.' : 'This time could not be posted to the leaderboard.'; }); };
   /** Set further down: the player's own time and weather back after a versus race. */ let ownSkies: Skies | null = null, fair = () => {};
   const enter = (c: Course, versus: Versus | null = null) => {
@@ -288,7 +344,11 @@ async function boot() {
     page.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => {}); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ours) { ours = false; if (playing && !paused) pause(); } });
   // Tilt steering: asked for on a tap, as iPhones only grant it then. The setting is kept, and asked for again when the next drive starts.
-  let tiltRefused = false; const useTilt = async () => { const ok = settings.tilt && (await input.tilt.start()); if (!ok) input.tilt.stop(); page.classList.toggle('tilting', ok); tiltRefused = settings.tilt && !ok; return ok; };
+  let tiltRefused = false;
+/* iPhones only grant the tilt permission inside a tap, and the splash and intro run first, so the drive's own request came too late.
+   The first tap of the session asks for it while the gesture is still live. */
+addEventListener('click', () => { if (settings.tilt) void useTilt(); }, { once: true, capture: true });
+const useTilt = async () => { const ok = settings.tilt && (await input.tilt.start()); if (!ok) input.tilt.stop(); page.classList.toggle('tilting', ok); tiltRefused = settings.tilt && !ok; return ok; };
   hooks.options = () => [
     { type: 'choice', label: 'Time of day', value: settings.time, choices: [['morning', 'Morning peak'], ['day', 'Daytime'], ['sunset', 'Evening peak'], ['night', 'Night']], set: v => pickTime(v as Time) },
     { type: 'choice', label: 'Traffic', value: settings.traffic, choices: BUSY, set: v => pickBusy(v as Busy), note: 'High and Max need a fast computer or phone.' },
@@ -326,7 +386,7 @@ async function boot() {
 
   // Online: the other players in the shared world. Driving joins it, and the game plays on alone while it can't be reached.
   const peers = new Peers(__BUILD__.release), crowd = new Crowd(peers, physics), names = new Names(), shared = new Shared(peers, traffic, town, net.strips); moved = () => crowd.unsettle(); scene.add(names.group); map.others = atlas.others = { *[Symbol.iterator]() { for (const o of peers.others.values()) yield { x: o.x, z: o.z, name: o.name, yaw: o.trail[o.trail.length - 1]?.s[3] }; } }; let online = false, crowdNow: Vehicle[] = [];
-  peers.onChange = () => { const e = $('online'), n = peers.others.size; e.hidden = peers.state === 'off'; e.classList.toggle('off', peers.state !== 'on'); e.textContent = peers.state === 'on' ? (n ? `Online with ${n} other${n > 1 ? 's' : ''}` : 'Online. Nobody else yet') : peers.state === 'old' ? 'New version out. Tap to reload' : peers.state === 'joining' ? 'Joining…' : peers.state === 'full' ? 'Every world is full' : 'Offline. Trying again'; social.sync(); lobby.fill(); };
+  peers.onChange = () => { const e = $('online'), n = peers.others.size; e.hidden = peers.state === 'off'; e.classList.toggle('off', peers.state !== 'on'); e.textContent = peers.state === 'on' ? (n ? `Online with ${n} other${n > 1 ? 's' : ''}` : 'Online. Nobody else yet') : peers.state === 'old' ? 'New version out. Tap to reload' : peers.state === 'joining' ? 'JoiningÃ¢â‚¬Â¦' : peers.state === 'full' ? 'Every world is full' : 'Offline. Trying again'; social.sync(); lobby.fill(); };
   const lobby = new Lobby(peers, { stop: () => input.clear(), back: () => back2(), skies: () => ownSkies ?? [settings.time, settings.weather, settings.traffic], tell: s => sameSkies(s) ? `${[...frontTime.options].find(o => o.value === s[0])?.text ?? s[0]}, ${WEATHER[s[1] as Weather].label.toLowerCase()}, ${s[2] === 'off' ? 'no' : s[2] === 'max' ? 'the most' : s[2]} traffic: the host's settings, for everyone` : '' });
   /** In a versus race the host's time of day, weather and traffic count for everyone; the player's own come back afterwards. */
   const sameSkies = ([t, w, b]: Skies) => TIMES.includes(t as Time) && !!asWeather(w) && Object.hasOwn(TRAFFIC, b), dress = ([t, w, b]: Skies) => { settings.time = t as Time; settings.weather = w as Weather; settings.traffic = b as Busy; setTime(settings.time); };
@@ -371,10 +431,11 @@ async function boot() {
         old.p.copy(now.p); old.q.copy(now.q);
         car.update(STEP, auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : input.controls);
         { const did = ride.design?.power === 'none' ? null : car.engine.step(STEP, car.damage.total, auto ? 1 : input.controls.throttle); if (did) { dented = true; sound?.engineNote(did === 'start'); } }
-        skids.update(car.telemetry); traffic.step(STEP, player()); town.step(STEP, player()); parked.step(STEP, player()); if (online) crowd.step(STEP, { ...player(), yaw: yawNow() }); const was = car.body.linvel(); physics.step(); traffic.after(); town.after(); parked.after(); crowd.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); { const i = car.collide(was); if (i) { dented = true; struck(i, was, is); } } read(); if (playing && !auto) { const d = now.p.distanceTo(old.p); if (d < 2) tally.drive(d, STEP, Math.hypot(is.x, is.z) * 3.6); } acc -= STEP;
+        skids.update(car.telemetry); traffic.step(STEP, player()); town.step(STEP, player()); parked.step(STEP, player()); if (online) crowd.step(STEP, { ...player(), yaw: yawNow() }); if (playing && !paused) { const f = speedFactor(gamify, t); if (f > 1) boostPush(f); } const was = car.body.linvel(); physics.step(); traffic.after(); town.after(); parked.after(); crowd.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); { const i = car.collide(was); if (i) { dented = true; struck(i, was, is); } } read(); if (playing && !auto) { const d = now.p.distanceTo(old.p); if (d < 2) tally.drive(d, STEP, Math.hypot(is.x, is.z) * 3.6); } acc -= STEP;
         if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5); race.step(STEP, under); if (race.started && race.finish === null) raced = easier(raced, skyOf(settings.weather)); if (race.versus && ticks % 8 === 0) for (const f of race.foes) { const o = crowd.vehicle(f.id) ?? peers.others.get(f.id); if (o && Number.isFinite(o.x)) race.see(f.id, net.index.at(o.x, o.z, 1)); } }
       } peers.moment = null;
-      if (race?.finish != null && !result.open) { raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); tally.finished(race.position, race.course.id, !!race.versus); post(race.finish); if (race.versus) peers.ask({ t: 'done' }); $('result-again').textContent = race.versus ? 'Back to the room' : 'Race again'; paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
+      if (race?.finish != null && !result.open) { gamify = scoreEvent(gamify, { kind: 'race-finish', clean: car.damage.total < 0.05 }); raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); tally.finished(race.position, race.course.id, !!race.versus); post(race.finish); if (race.versus) peers.ask({ t: 'done' }); $('result-again').textContent = race.versus ? 'Back to the room' : 'Race again'; paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
+      gamifyStep(t, dt);
       work = performance.now() - t0;
       scrape = false; grind = 0; const shell = car.body.collider(0), going = car.body.linvel(); physics.contactPairsWith(shell, o => physics.contactPair(shell, o, m => { if (!m.numContacts()) return; scrape = true;
         // Metal dragged along something hard throws sparks back along its path.
@@ -462,7 +523,7 @@ async function boot() {
     script += (performance.now() - began - script) * 0.1; counts = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; renderer.info.reset();
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, car.spec.redline, car.charge);
+      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, car.spec.redline, car.charge); renderGamify(gamify, t);
       // Speed cameras: the limit shows on the way to one, and it flashes if it is passed too fast. Nothing is charged.
       { posts.update(pos.x, pos.z); const w = paused || covered ? null : watch.step(pos.x, pos.z, yaw, tel.speed * 3.6, !!here && !here.strip.street, t / 1000), e = $('limit'); e.hidden = !w?.ahead; if (w?.ahead) { e.firstElementChild!.textContent = String(w.limit); e.lastElementChild!.textContent = `Camera ${Math.max(0, Math.round(w.far / 10) * 10)} m`; e.classList.toggle('over', tel.speed * 3.6 > w.limit); } if (w?.flash) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); sound?.beep(3); hud.erp('Speeding', `Caught at ${Math.round(tel.speed * 3.6)} km/h. A game: nothing is charged`, t); } } hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges({ speed: tel.speed, rpm: tel.rpm, gear: tel.gear, charge: car.charge }); if (dented) { dented = false; hud.damage(car.damage.zones); lamps.set(lit()); model.interior.lamps(lit(), redOn); const st = $('stall'), e = car.engine; st.hidden = !e.stalled; st.textContent = ride.design?.power === 'ev' ? 'Motor cut out. Press the accelerator to restart' : 'Engine stalled. Press the accelerator to restart'; }
       // The cluster's red lamps flash; the strip on the display does the same in its style sheet.
