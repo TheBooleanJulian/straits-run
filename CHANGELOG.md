@@ -2,6 +2,12 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.40.0
+
+- Taxis have a low-poly roof sign, lit at the front and the back: green when free, red when hired. It stands on any body, so the Hyunday Konna taxi has it too.
+- The Doyoda Aldis and Pryus taxis are full cars to drive: a cabin with the taxi's own colour on the mirrors, a bonnet and boot that spring open and come off, and dents where they were hit. They were drawn as traffic is.
+- Fix: a hybrid and a petrol car of one model each show their own dashboard. Whichever was chosen first set it for both.
+
 ## 0.39.0
 
 - Traffic, parked cars, taxis and other players use the low-poly Blender bodies too, for the twelve models that have one. How often each model appears is unchanged; the rest keep their drawn bodies until theirs are built.

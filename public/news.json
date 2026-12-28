@@ -1,4 +1,9 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.40.0", "type": "release", "version": "0.40.0", "date": "2026-12-29", "title": { "en": "Better taxis" }, "changes": [
+    { "kind": "new", "text": { "en": "Taxis have a new roof sign, lit at the front and the back: green when free, red when hired." } },
+    { "kind": "improved", "text": { "en": "The Doyoda Aldis and Pryus taxis now have a bonnet and boot that spring open and come off in a crash." } },
+    { "kind": "fixed", "text": { "en": "Hybrid and petrol versions of the same car now always show the right dashboard." } }
+  ] },
   { "id": "0.39.0", "type": "release", "version": "0.39.0", "date": "2026-12-29", "title": { "en": "New cars all around you" }, "changes": [
     { "kind": "improved", "text": { "en": "Traffic, parked cars, taxis and other players now use the detailed new bodies, for the twelve models that have one. More will follow." } },
     { "kind": "improved", "text": { "en": "The Doyoda Coruller Kross is now called the Doyoda Kross. Your times are kept." } }

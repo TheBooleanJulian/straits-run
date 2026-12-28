@@ -38,3 +38,10 @@ for (const id of ['kross', 'cyvic', 'jass', 'fread', 'vesel', 'kamry', 'harryer'
   for (const [n, x, z] of [['Wheel_FL', -1, -1], ['Wheel_FR', 1, -1], ['Wheel_RL', -1, 1], ['Wheel_RR', 1, 1]] as const) { const t = find(n).translation; assert.ok(Math.sign(t[0]) === x && Math.abs(t[2] - z * wheelbase / 2) < 0.02, `${n} is at ${t}`); }
   assert.ok(own.equals(at(`../node_modules/@thebooleanjulian/world/public/models/${id}.glb`)), 'copy the rebuilt file to the world package');
 });
+
+test('the taxi sign is light, has a painted housing and two lit faces, and is the file the world package serves', () => {
+  const at = (p: string) => readFileSync(new URL(p, import.meta.url)), own = at('../models/taxi_sign/taxi_sign.glb'), k = JSON.parse(own.toString('utf8', 20, 20 + own.readUInt32LE(12)));
+  const count = (name: string) => k.meshes[0].primitives.filter((p: { material: number }) => k.materials[p.material].name === name).reduce((n: number, p: { indices: number }) => n + k.accessors[p.indices].count / 3, 0);
+  assert.equal(count('Display'), 4); assert.ok(count('Body') > 0 && count('Body') + count('Trim') + count('Display') <= 150);
+  assert.ok(own.equals(at('../node_modules/@thebooleanjulian/world/public/models/taxi_sign.glb')), 'copy the rebuilt file to the world package');
+});
