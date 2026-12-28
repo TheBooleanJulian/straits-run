@@ -69,7 +69,7 @@ import { Minimap } from '@thebooleanjulian/world/ui/minimap.ts';
 import { follow } from '@thebooleanjulian/world/vehicle/autopilot.ts';
 import { Car, rotate } from '@thebooleanjulian/world/vehicle/car.ts';
 import { Skids } from '@thebooleanjulian/world/vehicle/skids.ts';
-import { loadShell, SHELLS } from '@thebooleanjulian/world/vehicle/shell.ts';
+import { loadShell, SHELLS } from '@thebooleanjulian/world/vehicle/shell.ts'; import { loadSign } from '@thebooleanjulian/world/vehicle/sign.ts';
 import { Debris, plainBumper } from '@thebooleanjulian/world/vehicle/debris.ts';
 import { AIRBAG, HARMLESS, tears, type Impact } from '@thebooleanjulian/world/vehicle/damage.ts';
 import { CarModel } from '@thebooleanjulian/world/vehicle/model.ts';
@@ -177,8 +177,8 @@ async function boot() {
   void loadShell().then(s => aldis.wear(s)).catch(e => console.warn('The Aldis keeps its plain body', e)); // the same car, built in Blender, with a bonnet and a boot that open
   /** The other cars with a Blender body, by design: fetched when first chosen, and drawn as traffic is until then. */
   const built = new Map<string, CarModel | null>(), ownOf = (r: Ride): CarModel | null => {
-    const d = r.design; if (!d) return aldis; if (r.taxi || !SHELLS[d.id]) return null; if (built.has(d.id)) return built.get(d.id)!; built.set(d.id, null);
-    void loadShell(d.id).then(s => { const m = new CarModel(specOf(r)); m.wear(s, SHELLS[d.id]); shaded(m); m.group.visible = false; m.interior.dress(cabinOf(r), specOf(r), specOf(r).cgHeight); m.night(dusk); scene.add(m.group); built.set(d.id, m); if (ride.design === d && !ride.taxi && !car.damage.total) takeRide(ride); }).catch(e => { built.delete(d.id); console.warn(`${r.name} is drawn as traffic is`, e); });
+    const d = r.design; if (!d) return aldis; if (!SHELLS[d.id]) return null; if (built.has(d.id)) return built.get(d.id)!; built.set(d.id, null);
+    void Promise.all([loadShell(d.id), loadSign().catch(() => null)]).then(([s, sign]) => { const m = new CarModel(specOf(r)); m.wear(s, SHELLS[d.id]); if (sign) m.fitSign(sign); /* shown while it is a taxi */ shaded(m); m.group.visible = false; m.night(dusk); scene.add(m.group); built.set(d.id, m); if (ride.design === d && !car.damage.total) takeRide(ride); }).catch(e => { built.delete(d.id); console.warn(`${r.name} is drawn as traffic is`, e); });
     return null; };
   let dusk = 0;
   const debris = new Debris(physics); scene.add(debris.group);
@@ -269,11 +269,12 @@ addEventListener('keydown', e => {
     if (body) { const d = (body.dents ??= fresh()), had = [d.frontOff, d.rearOff], v = car.body.linvel(); if (!twoWheeled(ride.design!.group) && knock(d, is.x - was.x, is.z - was.z, yawNow(), body.length, kindOf(ride.design!).mass)) { if (ride.design!.body.type === 'car') for (const [k, end] of [[0, -1], [1, 1]] as const) if ([d.frontOff, d.rearOff][k] && !had[k]) traffic.shed.push({ car: { ...body, vx: v.x, vz: v.z }, end }); car.reshape([d.front, d.rear], [d.frontLean, d.rearLean]); } }
   };
   /** The paint chosen for a vehicle, and putting it on. Taxis and race cars keep their own colour until one is chosen. */
-  const coatOf = (r: Ride): Coat => settings.coats[r.id] ?? settings.coats[coatBefore(r)] ?? { colour: -1, finish: 0 }, wear = (c: Coat) => { model.paint(c.colour, c.finish); if (body) { body.paint = c.colour < 0 ? ride.paint : c.colour; body.finish = c.finish; } };
-  let cabin: Cabin = 'car';
+  const coatOf = (r: Ride): Coat => settings.coats[r.id] ?? settings.coats[coatBefore(r)] ?? { colour: -1, finish: 0 }, wear = (c: Coat) => { model.paint(c.colour < 0 && ride.taxi ? ride.paint! : c.colour, c.finish); if (body) { body.paint = c.colour < 0 ? ride.paint : c.colour; body.finish = c.finish; } };
+  /** The cabin each model has now: a hybrid and a petrol car of one model share the body, not the dashboard. */
+  const cabins = new Map<CarModel, Cabin>([[aldis, 'car']]);
   /** Changes what the player drives. The new one starts as good as new; put it on the road with putAt() afterwards. */
   const takeRide = (r: Ride) => {
-    ride = r; { const own = ownOf(r); body = own ? null : standIn(r); const next = own ?? aldis; if (next !== model) { doors.rest(model.mirrors); model.group.visible = false; model = next; model.group.visible = true; } } wear(coatOf(r)); car.swap(specOf(r)); { const c = cabinOf(r); if (model === aldis && c !== cabin) { cabin = c; model.interior.dress(c, car.spec); } } model.bare(!!body); model.hybrid = r.power === 'hybrid'; repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
+    ride = r; { const own = ownOf(r); body = own ? null : standIn(r); const next = own ?? aldis; if (next !== model) { doors.rest(model.mirrors); model.group.visible = false; model = next; model.group.visible = true; } } wear(coatOf(r)); car.swap(specOf(r)); { const c = cabinOf(r); if (cabins.get(model) !== c) { cabins.set(model, c); if (model === aldis) model.interior.dress(c, car.spec); else model.interior.dress(c, car.spec, car.spec.cgHeight); } } model.taxi = !!r.taxi; model.bare(!!body); model.hybrid = r.power === 'hybrid'; repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
     // The Aldis's dashboard serves every cab: raised to where that vehicle's driver sits, and moved up to the front in a lorry or a bus.
     const eye = !b ? 1.17 : b.type === 'lorry' ? b.cab.H * 0.7 : sort === 'bus' ? 1.95 : twoWheeled(sort!) ? 1.5 : Math.max(1.05, s.body.height * 0.815); seat.set(0, eye - 1.17 + (body ? TUNER.cgHeight - s.cgHeight : 0) /* a model of its own already counts from its own middle */, sort === 'lorry' || sort === 'bus' ? 0.95 - s.body.length / 2 : 0); if (!r.design) seat.set(0, 0, 0);
     chase.size = { length: s.body.length, height: r.design ? s.body.height : 1.45 }; chase.snap(); hud.fit(topOf(), s.redline, s.motor); voice(); if (online) peers.drive(r.id, coatOf(r));
