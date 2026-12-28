@@ -1,4 +1,9 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.36.0", "type": "release", "version": "0.36.0", "date": "2026-12-29", "title": { "en": "A sharper main menu" }, "changes": [
+    { "kind": "improved", "text": { "en": "The main menu has a new look: an angled top bar, slanted glowing buttons and a framed Quick Drive panel, on computers and phones." } },
+    { "kind": "fixed", "text": { "en": "It no longer rains or snows inside the garage." } },
+    { "kind": "fixed", "text": { "en": "The score box now shows the right key for nitro: B." } }
+  ] },
   { "id": "0.35.0", "type": "release", "version": "0.35.0", "date": "2026-12-29", "title": { "en": "The garage has moved" }, "changes": [
     { "kind": "improved", "text": { "en": "The garage is now on Sengkang East Road, northbound, just past the bus stop opposite Blk 293D and before the TPE." } }
   ] },
