@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { bits } from '@thebooleanjulian/world/roads/collision.ts';
 import type { Player, Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { size } from '@thebooleanjulian/world/traffic/designs.ts';
-import { rideOf, standIn } from '../vehicle/garage.ts';
+import { asSeen, rideOf, standIn } from '../vehicle/garage.ts';
 import { placeAt, type Link, type Other } from './link.ts';
 
 /** Only the player's own car touches them: what they do to the traffic, their own page works out. Everything else is on group 32 or its own. */
@@ -21,7 +21,7 @@ export class Crowd {
   constructor(link: Link, world: RAPIER.World | null) { this.link = link; this.world = world; }
   private make({ id, ride, colour, finish }: Other, look: string): Shown {
     // Someone in the player's own car is drawn in the traffic's version of it, in the same white.
-    const r = rideOf(ride), v = standIn(r.design ? r : { ...rideOf('aldis'), paint: 0xeeeeee }); v.id = -100 - id; v.spots = []; if (colour >= 0) v.paint = colour; v.finish = finish; v.lit = undefined; return { look, v, body: null, gap: { x: 0, y: 0, z: 0, yaw: 0 }, last: NaN, clear: false, hurt: 0, given: null, paused: false, here: false };
+    const r = rideOf(ride), v = standIn(asSeen(r)); v.id = -100 - id; v.spots = []; if (colour >= 0) v.paint = colour; v.finish = finish; v.lit = undefined; return { look, v, body: null, gap: { x: 0, y: 0, z: 0, yaw: 0 }, last: NaN, clear: false, hurt: 0, given: null, paused: false, here: false };
   }
   private free(p: Shown) { if (p.body) this.world!.removeRigidBody(p.body); p.body = null; p.given = null; }
   private drop(id: number) { const p = this.seen.get(id); if (p) { this.free(p); this.seen.delete(id); } }
