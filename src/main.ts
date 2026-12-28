@@ -68,6 +68,7 @@ import { Minimap } from '@thebooleanjulian/world/ui/minimap.ts';
 import { follow } from '@thebooleanjulian/world/vehicle/autopilot.ts';
 import { Car, rotate } from '@thebooleanjulian/world/vehicle/car.ts';
 import { Skids } from '@thebooleanjulian/world/vehicle/skids.ts';
+import { loadShell } from '@thebooleanjulian/world/vehicle/shell.ts';
 import { Debris, plainBumper } from '@thebooleanjulian/world/vehicle/debris.ts';
 import { AIRBAG, HARMLESS, tears, type Impact } from '@thebooleanjulian/world/vehicle/damage.ts';
 import { CarModel } from '@thebooleanjulian/world/vehicle/model.ts';
@@ -166,12 +167,15 @@ async function boot() {
   // The body has no floor, so its tops must cast the shadow as well; otherwise the sun shines through onto the road below.
   model.group.traverse(o => { if (o instanceof THREE.Mesh && o.castShadow) for (const m of [o.material].flat()) m.shadowSide = THREE.DoubleSide; });
   // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
+  void loadShell().then(s => model.wear(s)).catch(e => console.warn('The Aldis keeps its plain body', e)); // the same car, built in Blender, with a bonnet and a boot that open
   const debris = new Debris(physics); scene.add(debris.group);
   /** A bumper comes away: it carries on roughly as fast as the car was going, thrown up a little and tumbling. */
   const fling = (look: THREE.Object3D, size: { x: number; y: number; z: number }, at: THREE.Vector3, q: THREE.Quaternion, v: { x: number; z: number }, out: THREE.Vector3) => debris.add(look, size, at, q, { x: v.x * 0.8 + out.x * 2.5, y: 1.6 + Math.random(), z: v.z * 0.8 + out.z * 2.5 }, { x: (Math.random() - 0.5) * 7, y: (Math.random() - 0.5) * 5, z: (Math.random() - 0.5) * 7 });
   const lose = (k: 0 | 1) => { const b = model.shed(k); if (!b) return; const p = car.body.translation(), r = car.body.rotation(), q = new THREE.Quaternion(r.x, r.y, r.z, r.w), out = new THREE.Vector3(0, 0, k ? 1 : -1).applyQuaternion(q); fling(b.look, b.size, b.middle.applyQuaternion(q).add(new THREE.Vector3(p.x, p.y, p.z)).addScaledVector(out, 0.15), q, car.body.linvel(), out); };
+  /** The bonnet or boot lid: a hard knock springs it open, the next tears it off. */
+  const loseLid = (k: 0 | 1, dv: number) => { const b = model.knockLid(k, dv); if (!b) return; const p = car.body.translation(), r = car.body.rotation(), q = new THREE.Quaternion(r.x, r.y, r.z, r.w), up = new THREE.Vector3(0, 0.6, k ? 0.4 : -0.4).applyQuaternion(q); fling(b.look, b.size, b.middle.applyQuaternion(q).add(new THREE.Vector3(p.x, p.y, p.z)).addScaledVector(up, 0.4), q, car.body.linvel(), up); };
   const loseMirror = (k: 0 | 1) => { const b = model.shedMirror(k); if (!b) return; const p = car.body.translation(), r = car.body.rotation(), q = new THREE.Quaternion(r.x, r.y, r.z, r.w), out = new THREE.Vector3(k ? 1 : -1, 0, 0).applyQuaternion(q); fling(b.look, b.size, b.middle.applyQuaternion(q).add(new THREE.Vector3(p.x, p.y, p.z)).addScaledVector(out, 0.15), q, car.body.linvel(), out); };
-  car.damage.onImpact = i => { if (body) return; model.dent(i.point, i.dir, i.depth); if (Math.abs(i.dir.z) > 0.6) { const k = i.dir.z > 0 ? 0 : 1; if (tears(i.severity + HARMLESS, model.ends.crush[k])) lose(k); } if (Math.abs(i.point.x) > 0.6) { const k = i.point.x > 0 ? 1 : 0; if ((Math.abs(i.dir.x) > 0.45 && i.severity > 1.8) || i.severity > 11) loseMirror(k); } car.reshape(model.ends.crush, model.ends.lean); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
+  car.damage.onImpact = i => { if (body) return; model.dent(i.point, i.dir, i.depth); if (Math.abs(i.dir.z) > 0.6) { const k = i.dir.z > 0 ? 0 : 1; if (tears(i.severity + HARMLESS, model.ends.crush[k])) lose(k); loseLid(k, i.severity + HARMLESS); } if (Math.abs(i.point.x) > 0.6) { const k = i.point.x > 0 ? 1 : 0; if ((Math.abs(i.dir.x) > 0.45 && i.severity > 1.8) || i.severity > 11) loseMirror(k); } car.reshape(model.ends.crush, model.ends.lean); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
   const lamps = new LampStrip($('lamps')), lit = () => { const l = car.damage.lamps(); if (car.engine.stalled) l.oil = l.battery = true; return l; }; lamps.check(lit);
   const repair = () => { debris.clear(); car.damage.clear(); car.engine.clear(); if (body) body.dents = undefined; model.repair(); smoke.clear(); sparks.clear(); car.reshape([0, 0], [0, 0]); dented = true; lamps.check(lit); };
   const doors = new DoorMirrors(); let wasV = { x: 0, z: 0 }, pulls = [0, 0], springs = 0; const mirror = new RearMirror(), mirrorBox = $('mirror'), glass = model.interior.mirror.material as THREE.MeshBasicMaterial;
@@ -256,7 +260,7 @@ addEventListener('keydown', e => {
   let cabin: Cabin = 'car';
   /** Changes what the player drives. The new one starts as good as new; put it on the road with putAt() afterwards. */
   const takeRide = (r: Ride) => {
-    ride = r; body = r.design ? standIn(r) : null; wear(coatOf(r)); car.swap(specOf(r)); { const c = cabinOf(r); if (c !== cabin) { cabin = c; model.interior.dress(c, car.spec); } } model.bare(!!body); repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
+    ride = r; body = r.design ? standIn(r) : null; wear(coatOf(r)); car.swap(specOf(r)); { const c = cabinOf(r); if (c !== cabin) { cabin = c; model.interior.dress(c, car.spec); } } model.bare(!!body); model.hybrid = r.power === 'hybrid'; repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
     // The Aldis's dashboard serves every cab: raised to where that vehicle's driver sits, and moved up to the front in a lorry or a bus.
     const eye = !b ? 1.17 : b.type === 'lorry' ? b.cab.H * 0.7 : sort === 'bus' ? 1.95 : twoWheeled(sort!) ? 1.5 : Math.max(1.05, s.body.height * 0.815); seat.set(0, eye - 1.17 + TUNER.cgHeight - s.cgHeight, sort === 'lorry' || sort === 'bus' ? 0.95 - s.body.length / 2 : 0); if (!body) seat.set(0, 0, 0);
     chase.size = { length: s.body.length, height: r.design ? s.body.height : 1.45 }; chase.snap(); hud.fit(topOf(), s.redline, s.motor); voice(); if (online) peers.drive(r.id, coatOf(r));

@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.34.0", "type": "release", "version": "0.34.0", "date": "2026-12-29", "title": { "en": "Bonnets that fly open" }, "changes": [
+    { "kind": "new", "text": { "en": "The Doyoda Aldis has a new body. A hard crash springs its bonnet or boot open, with the engine or luggage space showing, and another tears it off." } }
+  ] },
   { "id": "0.33.0", "type": "release", "version": "0.33.0", "date": "2026-12-28", "title": { "en": "A new garage" }, "changes": [
     { "kind": "new", "text": { "en": "The garage is now a workshop. Pick a make, then a model, a colour and upgrades. Upgrades are not on sale yet." } },
     { "kind": "new", "text": { "en": "Petrol, hybrid, diesel and electric versions of a model are now separate vehicles, each with its own power, weight and top speed. The Doyoda Aldis comes as a 1.6L Petrol and a 1.8L Hybrid." } },
