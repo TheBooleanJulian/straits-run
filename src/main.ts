@@ -1,4 +1,4 @@
-import './ui/style.css';
+﻿import './ui/style.css';
 import './ui/pedals.css';
 import './ui/menu.css';
 import './ui/gamify.css';
@@ -45,6 +45,7 @@ import { Signs } from '@thebooleanjulian/world/game/signs.ts';
 import { describe, find, loadNetwork, wayBack } from '@thebooleanjulian/world/game/network.ts';
 import { Scenery } from '@thebooleanjulian/world/game/scenery.ts';
 import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
+import { bottlesText, earn, payout } from './game/bottles.ts';
 import { sourced } from './game/erp-rates.ts';
 import { ErpGantries, gantryPosts } from './game/gantries.ts';
 import { Furniture, lightAt } from '@thebooleanjulian/world/game/furniture.ts';
@@ -434,7 +435,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
         skids.update(car.telemetry); traffic.step(STEP, player()); town.step(STEP, player()); parked.step(STEP, player()); if (online) crowd.step(STEP, { ...player(), yaw: yawNow() }); if (playing && !paused) { const f = speedFactor(gamify, t); if (f > 1) boostPush(f); } const was = car.body.linvel(); physics.step(); traffic.after(); town.after(); parked.after(); crowd.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); { const i = car.collide(was); if (i) { dented = true; struck(i, was, is); } } read(); if (playing && !auto) { const d = now.p.distanceTo(old.p); if (d < 2) tally.drive(d, STEP, Math.hypot(is.x, is.z) * 3.6); } acc -= STEP;
         if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5); race.step(STEP, under); if (race.started && race.finish === null) raced = easier(raced, skyOf(settings.weather)); if (race.versus && ticks % 8 === 0) for (const f of race.foes) { const o = crowd.vehicle(f.id) ?? peers.others.get(f.id); if (o && Number.isFinite(o.x)) race.see(f.id, net.index.at(o.x, o.z, 1)); } }
       } peers.moment = null;
-      if (race?.finish != null && !result.open) { gamify = scoreEvent(gamify, { kind: 'race-finish', clean: car.damage.total < 0.05 }); raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); tally.finished(race.position, race.course.id, !!race.versus); post(race.finish); if (race.versus) peers.ask({ t: 'done' }); $('result-again').textContent = race.versus ? 'Back to the room' : 'Race again'; paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
+      if (race?.finish != null && !result.open) { gamify = scoreEvent(gamify, { kind: 'race-finish', clean: car.damage.total < 0.05 }); raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); tally.finished(race.position, race.course.id, !!race.versus); { const pay = payout(race.position, race.standings.length); $('result-bottles').textContent = `+${bottlesText(pay.bottles)} (${dollars(pay.dollars)}) from ${pay.parts.map(([label, n]) => `${label.toLowerCase()} ${n}`).join(', ')}. Balance ${bottlesText(earn(pay.bottles))}.`; } post(race.finish); if (race.versus) peers.ask({ t: 'done' }); $('result-again').textContent = race.versus ? 'Back to the room' : 'Race again'; paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
       gamifyStep(t, dt);
       work = performance.now() - t0;
       scrape = false; grind = 0; const shell = car.body.collider(0), going = car.body.linvel(); physics.contactPairsWith(shell, o => physics.contactPair(shell, o, m => { if (!m.numContacts()) return; scrape = true;
