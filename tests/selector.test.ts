@@ -27,7 +27,8 @@ test('makers have emblem files of their own, named in plain letters', () => {
 
 test('the figures shown are those the vehicle is driven with', () => {
   for (const r of RIDES) { const s = specOf(r), q = ratings(s), f = figures(r, s); assert.deepEqual(f.map(o => o.name), [...RATINGS]); for (const o of f) { assert.equal(o.value, q[o.name]); assert.ok(o.text && !/NaN|undefined/.test(o.text), `${r.id} ${o.text}`); } if (r.variant) assert.equal(f[0].text, `${Math.round(r.variant.kw)} kW`, r.id); assert.ok(classOf(r)); }
-  const bike = rideOf('roadbike'); assert.ok(figures(bike, specOf(bike)).every(o => !/kW|0-60/.test(o.text)), 'nothing is claimed for a bicycle that it never does');
+  const bike = rideOf('roadbike'); assert.ok(figures(bike, specOf(bike)).every(o => !o.label && !/kW/.test(o.text)), 'nothing is claimed for a bicycle that it never does');
+  const kross = rideOf('kross-18h'), quick = figures(kross, specOf(kross))[1]; assert.equal(quick.label, '0-60 km/h', 'the time says which speed it is to'); assert.match(quick.text, /^\d+\.\d s$/);
 });
 
 test('arrow keys walk over the grid of makers and never leave it', () => {

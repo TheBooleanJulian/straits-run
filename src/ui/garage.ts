@@ -91,7 +91,7 @@ export class GarageScreen {
     if ($('garage-maker').textContent !== r.make) { $('garage-maker').textContent = r.make; $('garage-emblem').replaceChildren(emblem(r.make, false)); }
     $('garage-name').textContent = r.model; $('garage-class').textContent = `Class: ${CLASSES[classOf(r)]}`; $('garage-count').textContent = models.length > 1 ? `${at + 1} of ${models.length}` : '';
     $('garage-trims').replaceChildren(...models[at].rides.map(o => { const b = make('button', o.trim || ONE[o.group]); b.dataset.id = o.id; b.dataset.power = o.power; b.setAttribute('aria-label', o.name); b.setAttribute('aria-pressed', String(o === r)); b.onclick = () => this.pick(o); return b; }));
-    figures(r, s).forEach((f, k) => { const d = bars[k].lastElementChild!; d.firstElementChild!.textContent = f.text; (d.lastElementChild as HTMLElement).style.setProperty('--v', String(f.value / 10)); });
+    figures(r, s).forEach((f, k) => { const d = bars[k].lastElementChild!; bars[k].firstElementChild!.textContent = f.label ?? f.name; d.firstElementChild!.textContent = f.text; (d.lastElementChild as HTMLElement).style.setProperty('--v', String(f.value / 10)); });
     $('garage-facts').textContent = [ONE[r.group], POWERS[r.power], `${s.body.length.toFixed(1)} m long`, `${s.mass.toLocaleString('en-SG')} kg`].join(' \u00b7 ');
     $('g-rev').hidden = r.power === 'none'; $('g-rev').textContent = r.power === 'ev' ? 'Spin motor' : 'Rev';
     if (refocus) $('garage-trims').querySelector<HTMLElement>('[aria-pressed=true]')?.focus(); this.arrows();

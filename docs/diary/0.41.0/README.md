@@ -273,3 +273,18 @@
 <a href="1229-0406-gs-port-130-end.jpg"><img src="1229-0406-gs-port-130-end.jpg" width="270" alt="The garage's maker grid with its emblems, from phones to desktop, at normal and larger text" title="04:06"></a>
 <a href="1229-0406-gs-port-end.jpg"><img src="1229-0406-gs-port-end.jpg" width="270" alt="The garage's maker grid with its emblems, from phones to desktop, at normal and larger text" title="04:06"></a>
 <a href="1229-0406-gs-port-mid.jpg"><img src="1229-0406-gs-port-mid.jpg" width="270" alt="The garage's maker grid with its emblems, from phones to desktop, at normal and larger text" title="04:06"></a>
+
+### The acceleration time says its speed: 0-60 km/h
+
+<a href="1229-0437-gs-unit-desk-130.jpg"><img src="1229-0437-gs-unit-desk-130.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:37"></a>
+<a href="1229-0437-gs-unit-desk.jpg"><img src="1229-0437-gs-unit-desk.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:37"></a>
+<a href="1229-0437-gs-unit-laptop-130.jpg"><img src="1229-0437-gs-unit-laptop-130.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:37"></a>
+<a href="1229-0437-gs-unit-laptop.jpg"><img src="1229-0437-gs-unit-laptop.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:37"></a>
+<a href="1229-0438-gs-unit-land-130.jpg"><img src="1229-0438-gs-unit-land-130.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:38"></a>
+<a href="1229-0438-gs-unit-land.jpg"><img src="1229-0438-gs-unit-land.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:38"></a>
+<a href="1229-0438-gs-unit-tablet-130.jpg"><img src="1229-0438-gs-unit-tablet-130.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:38"></a>
+<a href="1229-0438-gs-unit-tablet.jpg"><img src="1229-0438-gs-unit-tablet.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:38"></a>
+<a href="1229-0439-gs-unit-port-130.jpg"><img src="1229-0439-gs-unit-port-130.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:39"></a>
+<a href="1229-0439-gs-unit-port.jpg"><img src="1229-0439-gs-unit-port.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:39"></a>
+<a href="1229-0439-gs-unit-short-130.jpg"><img src="1229-0439-gs-unit-short-130.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:39"></a>
+<a href="1229-0439-gs-unit-short.jpg"><img src="1229-0439-gs-unit-short.jpg" width="270" alt="The acceleration time says its speed: 0-60 km/h" title="04:39"></a>

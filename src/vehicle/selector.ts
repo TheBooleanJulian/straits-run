@@ -26,9 +26,9 @@ export function gridStep(at: number, key: string, rows: number, count: number): 
 }
 
 /** The five bars, each with the figure behind it where there is one a player would know. All worked out from the figures it is driven with. */
-export function figures(r: Ride, s: VehicleSpec): { name: Rating; value: number; text: string }[] {
+export function figures(r: Ride, s: VehicleSpec): { name: Rating; label?: string; value: number; text: string }[] {
   const q = ratings(s), out = (n: Rating) => `${q[n]}/10`, kw = kilowatts(s), quick = topSpeed(s) * 3.6 * 0.8 >= 60; // a slower one never gets to 60 km/h in the time sprint() gives
-  return [{ name: 'Power', value: q.Power, text: r.power === 'none' ? out('Power') : `${Math.round(kw)} kW` }, { name: 'Acceleration', value: q.Acceleration, text: quick ? `0-60 in ${sprint(s).toFixed(1)} s` : out('Acceleration') },
+  return [{ name: 'Power', value: q.Power, text: r.power === 'none' ? out('Power') : `${Math.round(kw)} kW` }, { name: 'Acceleration', value: q.Acceleration, ...(quick ? { label: '0-60 km/h', text: `${sprint(s).toFixed(1)} s` } : { text: out('Acceleration') }) },
     { name: 'Top speed', value: q['Top speed'], text: `${Math.round((topSpeed(s) * 3.6) / 5) * 5} km/h` }, { name: 'Handling', value: q.Handling, text: out('Handling') }, { name: 'Braking', value: q.Braking, text: out('Braking') }];
 }
 
