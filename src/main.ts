@@ -2,7 +2,7 @@ import './ui/style.css';
 import './ui/pedals.css';
 import './ui/menu.css';
 import './ui/gamify.css';
-import { endDrift, newGamify, openBox, scoreEvent, speedFactor, tick, useHeld, useNitro, type Gamify } from './game/gamify.ts';
+import { endDrift, newGamify, openBox, scoreEvent, speedFactor, tick, useNitro, type Gamify } from './game/gamify.ts';
 import { renderGamify } from './ui/gamify-hud.ts';
 
 /** The drive's score, nitro, items and loot boxes. Kept for the whole session; local to this player for now. */
@@ -219,14 +219,16 @@ function gamifyStep(t: number, dt: number): void {
   if (inSlip) gamify = scoreEvent(gamify, { kind: 'slipstream', seconds: dt });
 }
 
-// Keys: N nitro, Q use the held item, E open a loot box. Ignored while typing or paused.
+// The nitro bottle on touch screens. It is shown only in touch mode.
+$('nitro-touch').onclick = () => { if (playing && !paused) gamify = useNitro(gamify, performance.now()); };
+
+// Keys: N nitro, E open a loot box. Ignored while typing or paused.
 addEventListener('keydown', e => {
   if (e.repeat || !playing || paused) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
   const t = performance.now();
   if (e.code === 'KeyN') gamify = useNitro(gamify, t);
-  else if (e.code === 'KeyQ') gamify = useHeld(gamify, t);
-  else if (e.code === 'KeyE') gamify = openBox(gamify, Math.random, t);
+  else if (e.code === 'KeyE') gamify = openBox(gamify, t);
   else return;
   e.preventDefault();
 });
@@ -342,7 +344,11 @@ addEventListener('keydown', e => {
     page.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => {}); };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ours) { ours = false; if (playing && !paused) pause(); } });
   // Tilt steering: asked for on a tap, as iPhones only grant it then. The setting is kept, and asked for again when the next drive starts.
-  let tiltRefused = false; const useTilt = async () => { const ok = settings.tilt && (await input.tilt.start()); if (!ok) input.tilt.stop(); page.classList.toggle('tilting', ok); tiltRefused = settings.tilt && !ok; return ok; };
+  let tiltRefused = false;
+/* iPhones only grant the tilt permission inside a tap, and the splash and intro run first, so the drive's own request came too late.
+   The first tap of the session asks for it while the gesture is still live. */
+addEventListener('click', () => { if (settings.tilt) void useTilt(); }, { once: true, capture: true });
+const useTilt = async () => { const ok = settings.tilt && (await input.tilt.start()); if (!ok) input.tilt.stop(); page.classList.toggle('tilting', ok); tiltRefused = settings.tilt && !ok; return ok; };
   hooks.options = () => [
     { type: 'choice', label: 'Time of day', value: settings.time, choices: [['morning', 'Morning peak'], ['day', 'Daytime'], ['sunset', 'Evening peak'], ['night', 'Night']], set: v => pickTime(v as Time) },
     { type: 'choice', label: 'Traffic', value: settings.traffic, choices: BUSY, set: v => pickBusy(v as Busy), note: 'High and Max need a fast computer or phone.' },
