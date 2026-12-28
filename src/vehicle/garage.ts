@@ -1,32 +1,53 @@
-import { DESIGNS, size, TAXI_COLOURS, type Design, type Group } from '@thebooleanjulian/world/traffic/designs.ts';
+import { DESIGNS, size, TAXI_COLOURS, type Design, type Group, type Power } from '@thebooleanjulian/world/traffic/designs.ts';
 import { RIVALS } from '@thebooleanjulian/world/traffic/rivals.ts';
 import { FIRST, SIGNS, signOf } from '@thebooleanjulian/world/traffic/services.ts';
 import { KINDS, RIDERS, type Kind, type Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { CURVE, CURVE_REDLINE, GEARS, TUNER, type VehicleSpec } from '@thebooleanjulian/world/vehicle/spec.ts';
+import { makeOf } from '@thebooleanjulian/world/audio/horns.ts';
+import { OWN_HYBRID, OWN_VOICE, VARIANTS, type Variant } from './variants.ts';
 
 /** The player's own car, with its own model, interior and crumple zones. Every other vehicle is drawn as traffic is. */
-export const OWN = 'aldis-own';
+export const OWN = 'aldis-own', OWN_HYBRID_ID = `aldis-${OWN_HYBRID.key}`;
 export const KIND_NAMES: Record<Group | 'race' | 'taxi' | 'sport', string> = { saloon: 'Saloons', suv: 'SUVs', mpv: 'MPVs', van: 'Vans and pickups', lorry: 'Lorries', bus: 'Buses', moto: 'Motorcycles', cycle: 'Bicycles', pmd: 'E-scooters', sport: 'Sports cars', race: 'Race cars', taxi: 'Taxis' };
 /** One vehicle in the garage. design is null for the player's own car. */
 import type { Cabin } from '@thebooleanjulian/world/vehicle/interior.ts';
 import type { Class } from '../../shared/online.ts';
-export interface Ride { id: string; name: string; group: keyof typeof KIND_NAMES; design: Design | null; paint?: number; taxi?: boolean; top?: number }
+export interface Ride { id: string; name: string; group: keyof typeof KIND_NAMES; design: Design | null; paint?: number; taxi?: boolean; top?: number;
+  /** Who makes it, the model without its maker, and what drives it: how the garage sorts it. */ make: string; model: string; trim: string; power: Power; variant?: Variant }
+/** What the garage calls vehicles with no maker's name. */
+export const NO_MAKE = 'Other';
+const TRIMS: Record<Power, string> = { petrol: 'Petrol', hybrid: 'Hybrid', ev: 'Electric', diesel: 'Diesel', none: '' };
+/** A ride in one of its model's powertrains, or as it comes. The design a variant is drawn from is the traffic's own where the two agree, so nothing is built twice. */
+const ride = (d: Design, r: { id: string; group: Ride['group']; name?: string } & Partial<Ride>, variant?: Variant): Ride => {
+  const base = r.name ?? d.name, make = makeOf(base), power = variant?.power ?? d.power, trim = variant?.label ?? (d.sport ? TRIMS[power] : '');
+  return { ...r, name: variant ? `${base} ${variant.label}` : base, make: make || NO_MAKE, model: make ? base.slice(make.length + 1) : base, trim, power, variant, design: power === d.power ? d : { ...d, power } };
+};
 const design = (id: string) => DESIGNS.find(d => d.id === id)!;
 export const RIDES: Ride[] = [
-  { id: OWN, name: TUNER.name, group: 'saloon', design: null },
-  ...DESIGNS.map((d): Ride => ({ id: d.id, name: d.id === 'aldis' ? `${d.name} (standard)` : d.name, group: d.sport ? 'sport' : d.group, design: d })),
-  ...(['pryus', 'aldis', 'konna'] as const).map((id, k): Ride => ({ id: `taxi-${id}`, name: `${design(id).name} taxi`, group: 'taxi', design: design(id), taxi: true, paint: TAXI_COLOURS[k].hex })),
-  ...RIVALS.map((r): Ride => ({ id: r.design.id, name: `${r.design.name}, ${r.name}'s race car`, group: 'race', design: r.design, paint: r.paint, top: r.top * 1.15 })),
+  { id: OWN, name: `${TUNER.name} 1.6L Petrol`, group: 'saloon', design: null, make: 'Doyoda', model: 'Aldis', trim: '1.6L Petrol', power: 'petrol' },
+  { id: OWN_HYBRID_ID, name: `${TUNER.name} ${OWN_HYBRID.label}`, group: 'saloon', design: null, make: 'Doyoda', model: 'Aldis', trim: OWN_HYBRID.label, power: 'hybrid', variant: OWN_HYBRID },
+  ...DESIGNS.filter(d => d.id !== 'aldis').flatMap((d): Ride[] => VARIANTS[d.id]?.map(v => ride(d, { id: `${d.id}-${v.key}`, group: d.group }, v)) ?? [ride(d, { id: d.id, group: d.sport ? 'sport' : d.group })]),
+  ...(['pryus', 'aldis', 'konna'] as const).map((id, k): Ride => ride(design(id), { id: `taxi-${id}-${VARIANTS[id][0].key}`, name: `${design(id).name} Taxi`, group: 'taxi', taxi: true, paint: TAXI_COLOURS[k].hex }, VARIANTS[id][0])),
+  ...RIVALS.map((r): Ride => ({ ...ride(r.design, { id: r.design.id, group: 'race', paint: r.paint, top: r.top * 1.15 }), name: `${r.design.name}, ${r.name}'s race car`, trim: `${r.name}'s race car` })),
 ];
 /** Times set in the starter car before 0.30.0, when it had more than twice the power. Only the leaderboards know it: nobody can drive it. */
 export const LEGACY = 'aldis-legacy';
-/** A vehicle's name on the leaderboards. */
-export const rideName = (id: string) => id === LEGACY ? `${TUNER.name} (legacy)` : rideOf(id).name;
-export const rideOf = (id: string) => RIDES.find(r => r.id === id) ?? RIDES[0];
+/** Until 0.33.0 a model came one way, with figures shared by its whole group. Its id, and what it was called; choosing it now gives the first of its powertrains. */
+const BEFORE = new Map<string, { name: string; now: string }>([...DESIGNS.filter(d => VARIANTS[d.id]).map(d => [d.id, { name: d.name, now: d.id === 'aldis' ? OWN_HYBRID_ID : `${d.id}-${VARIANTS[d.id][0].key}` }] as const),
+  ...(['pryus', 'aldis', 'konna'] as const).map(id => [`taxi-${id}`, { name: `${design(id).name} Taxi`, now: `taxi-${id}-${VARIANTS[id][0].key}` }] as const)]);
+/** A vehicle's name on the leaderboards. Times set with the old figures say so. */
+export const rideName = (id: string) => id === LEGACY ? `${TUNER.name} (legacy)` : BEFORE.has(id) ? `${BEFORE.get(id)!.name} (before 0.33)` : rideOf(id).name;
+export const rideOf = (id: string) => RIDES.find(r => r.id === (BEFORE.get(id)?.now ?? id)) ?? RIDES[0];
+/** The same vehicle as the traffic draws it: for the player's own car, which other players see from outside. */
+export const asSeen = (r: Ride): Ride => r.design ? r : { ...r, design: design('aldis'), paint: 0xeeeeee };
+/** What it sounds like: a voice from the world package and the vehicle it belongs to, or null for silence. */
+export const voiceOf = (r: Ride): string | null => r.variant?.voice ?? (r.id === OWN ? OWN_VOICE : r.power === 'none' ? null : r.power === 'ev' ? 'taycan' : specOf(r).engine);
+/** The makes in the garage, the player's own first and the rest by name, each with its vehicles. */
+export const MAKES: { name: string; rides: Ride[] }[] = [...new Set(RIDES.map(r => r.make))].sort((a, b) => Number(b === RIDES[0].make) - Number(a === RIDES[0].make) || Number(a === NO_MAKE) - Number(b === NO_MAKE) || a.localeCompare(b)).map(name => ({ name, rides: RIDES.filter(r => r.make === name) }));
 /** Which leaderboard class a vehicle races in. */
-export const classOf = (r: Ride): Class => r.group === 'race' || r.group === 'sport' ? 'race' : r.group === 'moto' || r.group === 'cycle' || r.group === 'pmd' ? 'two' : r.group === 'lorry' || r.group === 'bus' ? 'heavy' : r.design?.power === 'ev' ? 'electric' : 'car';
+export const classOf = (r: Ride): Class => r.group === 'race' || r.group === 'sport' ? 'race' : r.group === 'moto' || r.group === 'cycle' || r.group === 'pmd' ? 'two' : r.group === 'lorry' || r.group === 'bus' ? 'heavy' : r.power === 'ev' ? 'electric' : 'car';
 /** Which cabin the driver sits in. */
-export const cabinOf = (r: Ride): Cabin => { const d = r.design, p = d?.power; return !d ? 'car' : r.group === 'race' ? 'race' : d.group === 'moto' ? 'moto' : d.group === 'cycle' || d.group === 'pmd' ? 'cycle' : d.group === 'bus' ? 'bus' : d.group === 'lorry' ? 'lorry' : p === 'ev' ? 'electric' : d.sport ? 'sport' : d.group === 'van' ? 'van' : p === 'hybrid' ? 'hybrid' : 'car'; };
+export const cabinOf = (r: Ride): Cabin => { const d = r.design, p = r.power; return !d ? (p === 'hybrid' ? 'hybrid' : 'car') : r.group === 'race' ? 'race' : d.group === 'moto' ? 'moto' : d.group === 'cycle' || d.group === 'pmd' ? 'cycle' : d.group === 'bus' ? 'bus' : d.group === 'lorry' ? 'lorry' : p === 'ev' ? 'electric' : d.sport ? 'sport' : d.group === 'van' ? 'van' : p === 'hybrid' ? 'hybrid' : 'car'; };
 export const kindOf = (d: Design): Kind => d.group === 'moto' ? RIDERS.moto : d.group === 'cycle' ? RIDERS.cycle : d.group === 'pmd' ? RIDERS.pmd : KINDS.find(k => k.id === d.group)!;
 
 /** How each sort of vehicle goes: top speed (m/s), the pull in first gear (m/s2), grip, braking (m/s2), frontal drag area, and the height of its weight. Our own figures, chosen to feel right. */
@@ -41,17 +62,20 @@ const engineOf = (d: Design, race: boolean) => d.power === 'ev' ? 'ev' : race ? 
 
 /** An electric motor's pull against its speed, as parts of the most of each: all of it from standstill, then the same power at rising speed. */
 const FLAT: [number, number][] = [[0, 1], [0.3, 1], [0.4, 0.75], [0.55, 0.545], [0.75, 0.4], [1, 0.3], [1.02, 0]];
-/** The driving figures of any vehicle, from its model's size and the sort of vehicle it is. */
+/** A small diesel's pull: strong and early, then gone. */
+const DIESEL: [number, number][] = [[0.18, 0.55], [0.36, 1], [0.55, 1], [0.8, 0.8], [0.95, 0.6], [1.02, 0.3]];
+/** The driving figures of any vehicle: power, weight, top speed and driven wheels from its powertrain (variants.ts), the rest from its model's size and the sort of vehicle it is. */
 export function specOf(r: Ride): VehicleSpec {
-  const d = r.design; if (!d) return TUNER; const w = WAYS[d.group], b = d.body, { length, width, height } = size(d), kind = kindOf(d), race = r.group === 'race', sport = d.sport, ev = d.power === 'ev', hybrid = d.power === 'hybrid', two = twoWheeled(d.group);
+  if (r.id === OWN) return TUNER; const d = r.design ?? design('aldis'), v = r.variant, w = WAYS[d.group], b = d.body, { length, width, height } = size(d), kind = kindOf(d), race = r.group === 'race', sport = d.sport, ev = r.power === 'ev', hybrid = r.power === 'hybrid', two = twoWheeled(d.group);
   const axles = 'axles' in b && Array.isArray(b.axles) ? b.axles as number[] : null, wheelbase = 'wb' in b && typeof b.wb === 'number' ? b.wb : axles ? axles[axles.length - 1] - axles[0] : length * 0.62;
-  const R = Math.max(0.24, Math.min(0.55, b.r)), mass = sport ? sport.mass : race ? 1200 : two ? kind.mass : Math.round(kind.mass * Math.max(0.6, Math.min(1.9, (length / kind.length) * (width / kind.width)))), heavy = d.group === 'lorry' || d.group === 'bus', diesel = heavy && !ev, redline = ev ? (heavy ? 9000 : 16000) : race ? 7600 : diesel ? 2800 : d.group === 'moto' ? 9500 : sport ? 8000 : 6600, top = sport?.top ?? r.top ?? w.top, gears = ev ? [1] : GEARS;
+  const R = Math.max(0.24, Math.min(0.55, b.r)), mass = v ? v.kg : sport ? sport.mass : race ? 1200 : two ? kind.mass : Math.round(kind.mass * Math.max(0.6, Math.min(1.9, (length / kind.length) * (width / kind.width)))), heavy = d.group === 'lorry' || d.group === 'bus', diesel = heavy && !ev, small = r.power === 'diesel' && !heavy, redline = ev ? (heavy ? 9000 : 16000) : race ? 7600 : diesel ? 2800 : small ? 4600 : hybrid && v ? 5600 : d.group === 'moto' ? 9500 : sport ? 8000 : 6600, top = v ? v.top / 3.6 : sport?.top ?? r.top ?? w.top, gears = ev ? [1] : GEARS;
   // Geared so that the redline in top is a little past the top speed, with as much torque as the pull in first gear needs.
-  const finalDrive = (redline * R) / (top * 1.06 * 9.5493 * gears[gears.length - 1]), pull = race ? 8.4 : ev ? (heavy ? 3.1 : two ? w.pull * 1.15 : d.group === 'van' ? 6.2 : 9.2) : w.pull * (hybrid ? 1.12 : 1), torque = sport ? (sport.power * 9549) / Math.max(...(ev ? FLAT.map(([at, t]) => at * redline * t) : CURVE.map(([rpm, t]) => (rpm * redline / CURVE_REDLINE) * (t / 400)))) : (mass * pull * R) / (gears[0] * finalDrive * TUNER.efficiency), k = redline / CURVE_REDLINE, grip = race ? 1.2 : sport ? 1.24 : w.grip;
+  const finalDrive = (redline * R) / (top * (v ? 1.03 : 1.06) * 9.5493 * gears[gears.length - 1]), pull = race ? 8.4 : ev ? (heavy ? 3.1 : two ? w.pull * 1.15 : d.group === 'van' ? 6.2 : 9.2) : w.pull * (hybrid ? 1.12 : 1), kw = v?.kw ?? sport?.power, torque = kw ? (kw * 9549) / Math.max(...(ev ? FLAT.map(([at, t]) => at * redline * t) : small ? DIESEL.map(([at, t]) => (at > 1 ? 0 : at * redline * t)) : CURVE.map(([rpm, t]) => (rpm * redline / CURVE_REDLINE) * (t / 400)))) : (mass * pull * R) / (gears[0] * finalDrive * TUNER.efficiency), k = redline / CURVE_REDLINE, grip = race ? 1.2 : sport ? 1.24 : w.grip;
+  const shell = r.design ? {} : { wheelbase: TUNER.wheelbase, track: TUNER.track, wheelRadius: TUNER.wheelRadius, cgHeight: TUNER.cgHeight, body: TUNER.body }; // the player's own car has one body, whatever drives it
   return { id: r.id, name: r.name, mass, wheelbase: Math.max(1.0, wheelbase), track: two ? 0.9 : width * 0.86, wheelRadius: R, cgHeight: sport ? 0.42 : w.cg, body: { width, height, length },
     spring: 36.5 * mass, damper: 3.333 * mass, travel: TUNER.travel, gripFront: grip, gripRear: grip * 1.06, stiffness: 11,
-    torque: ev ? FLAT.map(([at, t]): [number, number] => [at * redline, t * torque]) : hybrid ? CURVE.map(([rpm, t]): [number, number] => [rpm * k, (Math.max(t, rpm < 3000 ? 385 : 0) / 400) * torque]) : CURVE.map(([rpm, t]): [number, number] => [rpm * k, (t / 400) * torque]), motor: ev ? 'electric' : hybrid ? 'hybrid' : undefined, regen: ev ? (heavy ? 1.3 : 2.1) : hybrid ? 1.2 : undefined, idle: diesel ? 600 : d.power === 'ev' || d.power === 'none' ? 0 : d.group === 'moto' ? 1300 : 800, redline, gears, reverse: 3.3, finalDrive, efficiency: TUNER.efficiency, driveRear: sport ? sport.rear : heavy || race || two ? 1 : ev ? 0.5 : 0.4,
-    brakeForce: mass * (sport ? 13 : w.stop), brakeFront: 0.6, dragArea: sport ? 0.62 : w.drag, downforce: race ? 0.8 : sport ? 0.5 : 0.1, steerMax: w.steer, steerRate: heavy ? 2.4 : 3.2, stability: sport ? 0.75 : 0.6, engine: sport?.engine ?? engineOf(d, race), shape: heavy || d.group === 'van' ? 'box' : two ? 'thin' : 'car' };
+    torque: ev ? FLAT.map(([at, t]): [number, number] => [at * redline, t * torque]) : small ? DIESEL.map(([at, t]): [number, number] => [at * redline, t * torque]) : hybrid ? CURVE.map(([rpm, t]): [number, number] => [rpm * k, (Math.max(t, rpm < 3000 ? 385 : 0) / 400) * torque]) : CURVE.map(([rpm, t]): [number, number] => [rpm * k, (t / 400) * torque]), motor: ev ? 'electric' : hybrid ? 'hybrid' : undefined, regen: ev ? (heavy ? 1.3 : 2.1) : hybrid ? 1.2 : undefined, idle: diesel ? 600 : ev || r.power === 'none' ? 0 : d.group === 'moto' ? 1300 : 800, redline, gears, reverse: 3.3, finalDrive, efficiency: TUNER.efficiency, driveRear: v ? v.rear : sport ? sport.rear : heavy || race || two ? 1 : ev ? 0.5 : 0.4,
+    brakeForce: mass * (sport ? 13 : w.stop), brakeFront: 0.6, dragArea: sport ? 0.62 : w.drag, downforce: race ? 0.8 : sport ? 0.5 : 0.1, steerMax: w.steer, steerRate: heavy ? 2.4 : 3.2, stability: sport ? 0.75 : 0.6, engine: sport?.engine ?? engineOf(d, race), shape: heavy || d.group === 'van' ? 'box' : two ? 'thin' : 'car', ...shell };
 }
 
 /** A vehicle for the fleet to draw where the player is, or in the garage: just enough of one, with the traffic's fields it never uses left out. */
