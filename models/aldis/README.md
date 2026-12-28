@@ -1,6 +1,6 @@
 # Low-poly Aldis
 
-A flat-shaded, game-ready Doyoda Aldis with a bonnet, boot lid, bumpers and mirrors that come off, and something to see behind each. It is not used by the game yet; the player's car is still drawn by `CarModel` in `@thebooleanjulian/world`.
+A flat-shaded, game-ready Doyoda Aldis with a bonnet, boot lid, bumpers and mirrors that come off, and something to see behind each. `CarModel.wear()` in `@thebooleanjulian/world` puts it on the player's car. The game loads the copy in that package's `public/models`: copy `aldis.glb` there after a rebuild.
 
 | File | What it is |
 |---|---|
