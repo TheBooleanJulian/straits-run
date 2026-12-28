@@ -2,6 +2,10 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.40.1
+
+- Fix: the taxi roof sign lies flush on the roof, without legs. Its screen is on the front only; the back is plain, in the taxi's colour.
+
 ## 0.40.0
 
 - Taxis have a low-poly roof sign, lit at the front and the back: green when free, red when hired. It stands on any body, so the Hyunday Konna taxi has it too.

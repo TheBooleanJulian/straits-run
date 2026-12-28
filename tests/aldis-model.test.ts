@@ -39,9 +39,9 @@ for (const id of ['kross', 'cyvic', 'jass', 'fread', 'vesel', 'kamry', 'harryer'
   assert.ok(own.equals(at(`../node_modules/@thebooleanjulian/world/public/models/${id}.glb`)), 'copy the rebuilt file to the world package');
 });
 
-test('the taxi sign is light, has a painted housing and two lit faces, and is the file the world package serves', () => {
+test('the taxi sign is light, has a painted housing and one lit face, and is the file the world package serves', () => {
   const at = (p: string) => readFileSync(new URL(p, import.meta.url)), own = at('../models/taxi_sign/taxi_sign.glb'), k = JSON.parse(own.toString('utf8', 20, 20 + own.readUInt32LE(12)));
   const count = (name: string) => k.meshes[0].primitives.filter((p: { material: number }) => k.materials[p.material].name === name).reduce((n: number, p: { indices: number }) => n + k.accessors[p.indices].count / 3, 0);
-  assert.equal(count('Display'), 4); assert.ok(count('Body') > 0 && count('Body') + count('Trim') + count('Display') <= 150);
+  assert.equal(count('Display'), 2); assert.ok(count('Body') > 0 && count('Body') + count('Trim') + count('Display') <= 150);
   assert.ok(own.equals(at('../node_modules/@thebooleanjulian/world/public/models/taxi_sign.glb')), 'copy the rebuilt file to the world package');
 });
