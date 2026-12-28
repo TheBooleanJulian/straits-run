@@ -34,7 +34,7 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 `?traffic=off` (or `light`, `normal`), `?ride=envyro-89d` (drive a vehicle by its id), `?garage=skania-127d` (open the garage at one).
 
 The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `@thebooleanjulian/world/traffic/designs.ts`, the taxis and the race cars. The player's own
-Aldis has a model (`models/aldis.glb` from the world package, with a bonnet and boot that spring open and come off) and an interior of its own; every other vehicle is drawn by the traffic's fleet. A model sold with several powertrains is several vehicles, each with its own power,
+Aldis and the Coruller Kross have models built in Blender (`models/`, loaded from the world package, with a bonnet and boot that spring open and come off), and the Aldis has an interior of its own; every other vehicle is drawn by the traffic's fleet. A model sold with several powertrains is several vehicles, each with its own power,
 weight, top speed, driven wheels and engine sound (`src/vehicle/variants.ts`; where the figures come from is in [docs/reference/drivetrain-figures.md](docs/reference/drivetrain-figures.md)). Players choose a make, then a model, a colour and upgrades, in a workshop (`src/game/showroom.ts`). Each vehicle also has
 a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`@thebooleanjulian/world/vehicle/breakdown.ts`): the car coasts
 until the accelerator is let go and pressed again. A knock above about 20 km/h sets off the airbags (`@thebooleanjulian/world/vehicle/airbag.ts`), seen from the driver's seat.

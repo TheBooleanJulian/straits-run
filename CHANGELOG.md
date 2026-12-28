@@ -2,6 +2,16 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.37.0
+
+- The Coruller Kross, hybrid and petrol, has its own low-poly body with a bonnet and tailgate that spring open and come off. Its figures are unchanged.
+- Fix: the Doyoda Aldis Hybrid was half as tall to the things it hit as it was drawn, so it slid underneath other vehicles.
+- Fix: a car that loses both front wheels in a crash still drives and steers, slowly.
+- Fix: a vehicle that was hit no longer swings back into its lane through the player's car.
+- Fix: a crushed nose stays upright. It became a ramp, which softened every later crash.
+- Fix: the mirrors no longer go grey on a slow device; they update less often instead.
+- Crashes are louder and sharper, and count how hard the other vehicle was hit too.
+
 ## 0.36.0
 
 - The main menu follows its design render: an angled top bar with the full logo and a Home tab, slanted glowing buttons with icons, and a framed Quick Drive dock. It scales with the window and has its own layouts for phones.
