@@ -4,7 +4,8 @@
     { "kind": "improved", "text": { "en": "Crashes sound louder and sharper." } },
     { "kind": "fixed", "text": { "en": "The Doyoda Aldis Hybrid no longer slides underneath other vehicles." } },
     { "kind": "fixed", "text": { "en": "A car that loses its front wheels in a crash can still drive and steer." } },
-    { "kind": "fixed", "text": { "en": "Mirrors no longer turn grey on slower devices." } }
+    { "kind": "fixed", "text": { "en": "Mirrors no longer turn grey on slower devices." } },
+    { "kind": "fixed", "text": { "en": "Parked cars no longer slide through each other when you hit them. They push the next one along." } }
   ] },
   { "id": "0.36.0", "type": "release", "version": "0.36.0", "date": "2026-12-29", "title": { "en": "A sharper main menu" }, "changes": [
     { "kind": "improved", "text": { "en": "The main menu has a new look: an angled top bar, slanted glowing buttons and a framed Quick Drive panel, on computers and phones." } },

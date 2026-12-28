@@ -11,6 +11,8 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Fix: a crushed nose stays upright. It became a ramp, which softened every later crash.
 - Fix: the mirrors no longer go grey on a slow device; they update less often instead.
 - Crashes are louder and sharper, and count how hard the other vehicle was hit too.
+- Fix: parked cars that are knocked push the next one along. They used to slide straight through each other. On tight bends, each lot now gets a car that fits.
+- Fix: the tooltip on the nitro button showed the old key.
 
 ## 0.36.0
 
