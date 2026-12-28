@@ -64,7 +64,7 @@ test('a vehicle chosen before the split still opens, and its old times are named
 
 test('the electric Konna is listed with the others and has its own nose, and the taxi-only models are listed only as taxis', () => {
   const ev = rideOf('konna-ev'); assert.equal(ev.name, 'Hyunday Konna Electric'); assert.equal(ev.model, 'Konna'); assert.equal(ev.design!.id, 'konna_ev'); assert.equal(rideOf('konna-16h').design!.id, 'konna'); assert.equal(rideOf('taxi-konna-ev').name, 'Hyunday Konna Taxi Electric');
-  for (const id of ['pryus50', 'ioneq', 'esix', 'latytude', 'eklass']) { const l = RIDES.filter(r => r.design?.id === id); assert.equal(l.length, 1, id); assert.ok(l[0].taxi && specOf(l[0]).mass === l[0].variant!.kg); }
+  for (const id of ['pryus50', 'ioneq', 'esix', 'latytude', 'eklass', 'ng5']) { const l = RIDES.filter(r => r.design?.id === id); assert.equal(l.length, 1, id); assert.ok(l[0].taxi && specOf(l[0]).mass === l[0].variant!.kg); }
 });
 
 test('every vehicle is as tall to the things it hits as it is drawn, so none slides underneath them', async () => {
