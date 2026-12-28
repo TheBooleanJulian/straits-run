@@ -8,6 +8,8 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - New vehicles: the Doyoda Kamry (2.5 hybrid and 2.5 petrol) and Vyos (1.5 petrol). Both join the traffic too.
 - The Doyoda Pryus is now the 2.0 hybrid, with its own sound. Times set in the 1.8 are labelled "(Legacy)"; Pryus taxis stay the 1.8.
 - The ten cars have the sizes on their reference sheets, in traffic too.
+- Fix: parked cars that are knocked push the next one along. They used to slide straight through each other. On tight bends, each lot now gets a car that fits.
+- Fix: the tooltip on the nitro button showed the old key.
 
 ## 0.37.0
 
@@ -19,8 +21,6 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Fix: a crushed nose stays upright. It became a ramp, which softened every later crash.
 - Fix: the mirrors no longer go grey on a slow device; they update less often instead.
 - Crashes are louder and sharper, and count how hard the other vehicle was hit too.
-- Fix: parked cars that are knocked push the next one along. They used to slide straight through each other. On tight bends, each lot now gets a car that fits.
-- Fix: the tooltip on the nitro button showed the old key.
 
 ## 0.36.0
 
