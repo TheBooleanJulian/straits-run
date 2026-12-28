@@ -27,9 +27,9 @@ export class RearMirror {
     this.camera.position.copy(this.mount); this.camera.lookAt(this.look);
   }
 
-  /** Draws the view behind into the texture, every other frame. Shadows are left as the main view drew them. */
-  draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
-    if (this.frame++ % 2) return;
+  /** Draws the view behind into the texture, once every so many frames. Shadows are left as the main view drew them. */
+  draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene, every = 2) {
+    if (this.frame++ % every) return;
     const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(this.target); renderer.render(scene, this.camera); renderer.setRenderTarget(null);
     renderer.shadowMap.autoUpdate = auto;

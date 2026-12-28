@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { DESIGNS } from '@thebooleanjulian/world/traffic/designs.ts';
+import { DESIGNS, size } from '@thebooleanjulian/world/traffic/designs.ts';
 import { RIVALS } from '@thebooleanjulian/world/traffic/rivals.ts';
 import { GROUP } from '@thebooleanjulian/world/roads/collision.ts';
 import { Car } from '@thebooleanjulian/world/vehicle/car.ts';
@@ -59,4 +59,12 @@ test('every vehicle has a voice the world package knows, a make it is listed und
 
 test('a vehicle chosen before the split still opens, and its old times are named apart', () => {
   assert.equal(rideOf('cyvic').id, 'cyvic-15t'); assert.equal(rideOf('taxi-pryus').group, 'taxi'); assert.equal(rideName('cyvic'), 'Honta Cyvic (Legacy)'); assert.equal(rideName('cyvic-15t'), 'Honta Cyvic 1.5L Turbo Petrol');
+});
+
+test('every vehicle is as tall to the things it hits as it is drawn, so none slides underneath them', async () => {
+  await RAPIER.init();
+  const car = new Car(new RAPIER.World({ x: 0, y: 0, z: 0 }), specOf(RIDES[0])); let seen = 0;
+  for (const r of RIDES) { const s = specOf(r); car.swap(s); const v = (car as any).collider.shape.vertices as Float32Array | undefined; if (!v) continue; seen++; let top = -9; for (let i = 1; i < v.length; i += 3) top = Math.max(top, v[i]);
+    const tall = top + s.cgHeight, drawn = r.design ? size(r.design).height : 1.43; assert.ok(Math.abs(tall - drawn) < 0.15, `${r.id}: ${tall.toFixed(2)} m to hit, ${drawn.toFixed(2)} m drawn`); }
+  assert.ok(seen > 50);
 });
