@@ -1,6 +1,6 @@
-"""Renders aldis.glb (the exported file, not the .blend) from the reference sheet's angles onto one contact sheet.
+"""Renders a car's .glb (the exported file, not the .blend) from the reference sheet's angles onto one contact sheet.
 
-    blender --background --factory-startup --python models/aldis/render_aldis.py -- out.png [open]
+    blender --background --factory-startup --python models/render.py -- aldis out.png [open]
 
 With `open` it shows the bonnet and boot raised, the bumpers off and the underside instead.
 """
@@ -15,11 +15,11 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ARGS = sys.argv[sys.argv.index('--') + 1:]
-OUT = os.path.abspath(ARGS[0])
+NAME, OUT = ARGS[0], os.path.abspath(ARGS[1])
 W, H = 800, 480
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, 'aldis.glb'))
+bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, NAME, f'{NAME}.glb'))
 scene = bpy.context.scene
 scene.render.engine = 'BLENDER_EEVEE'
 scene.render.resolution_x, scene.render.resolution_y = W, H
@@ -42,7 +42,7 @@ def shot(pos, at=(0, 0, .68), ortho=None, lens=68, turn=0):
     cam.data.type = 'ORTHO' if ortho else 'PERSP'
     if ortho: cam.data.ortho_scale = ortho
     cam.data.lens = lens
-    path = os.path.join(tempfile.gettempdir(), 'aldis_shot.png')
+    path = os.path.join(tempfile.gettempdir(), f'{NAME}_shot.png')
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(path, check_existing=False)

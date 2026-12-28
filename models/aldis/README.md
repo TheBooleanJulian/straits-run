@@ -7,11 +7,10 @@ A flat-shaded, game-ready Doyoda Aldis with a bonnet, boot lid, bumpers and mirr
 | `aldis.glb` | The model to load |
 | `aldis.blend` | The same model for Blender 5.3 |
 | `build_aldis.py` | Writes both files. Change the shape here: hand edits to the `.blend` are lost on the next build |
-| `render_aldis.py` | Renders the `.glb` from twelve angles onto one picture; add `open` for the bays, the structure and the underside |
 
 ```
 blender --background --factory-startup --python models/aldis/build_aldis.py
-blender --background --factory-startup --python models/aldis/render_aldis.py -- out.png [open]
+blender --background --factory-startup --python models/render.py -- aldis out.png [open]
 ```
 
 - **Axes:** metres, nose at -Z, right at +X, as in the game. The origin is on the road midway between the axles; `CarModel` measures from the centre of gravity, so put this model at `y = -spec.cgHeight` inside it.

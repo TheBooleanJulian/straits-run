@@ -1,6 +1,9 @@
-# 0.32.1
+# 0.32.1: Crash and cameras
 
 [All releases](../README.md) · [Before: 0.32.0](../0.32.0/README.md) · [After: 0.33.0](../0.33.0/README.md)
+
+- A car that hits a wall drives and steers again.
+- Speed cameras are moved off the driving lanes onto the verge.
 
 ### Low-poly Aldis with an engine bay, boot, underside and plates
 
