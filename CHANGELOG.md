@@ -6,6 +6,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 - Traffic, parked cars, taxis and other players use the low-poly Blender bodies too, for the twelve models that have one. How often each model appears is unchanged; the rest keep their drawn bodies until theirs are built.
 - These bodies have about a third of the triangles of the drawn ones, and far fewer up close.
+- The Doyoda Coruller Kross is now called the Doyoda Kross. Its times are kept.
 
 ## 0.38.0
 
