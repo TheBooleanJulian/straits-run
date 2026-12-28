@@ -121,6 +121,12 @@ const clockText = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 
 
 type Hooks = Pick<TBJShellOptions<never>, 'play' | 'pause' | 'credits' | 'aside' | 'options' | 'menu' | 'continue' | 'onMenu'>;
 /** Filled in by boot() once there is a road to drive on; the menu only shows after that. */
+/* The shell calls its news "News" in the menu and in the panel. This game calls it Patch notes. The shell redraws the menu each time it opens, so relabel on every change. */
+const PATCH_NOTES = 'Patch notes', relabelNews = () => {
+  document.querySelectorAll<HTMLElement>('#tbj-shell [data-go="news"]').forEach(b => { const first = b.firstChild; if (first?.nodeType === Node.TEXT_NODE && first.textContent !== PATCH_NOTES) first.textContent = PATCH_NOTES; });
+  document.querySelectorAll<HTMLElement>('dialog[data-panel="news"]').forEach(d => { d.setAttribute('aria-label', PATCH_NOTES); const h = d.querySelector('h2'); if (h && h.textContent !== PATCH_NOTES) h.textContent = PATCH_NOTES; });
+};
+new MutationObserver(relabelNews).observe(document.body, { childList: true, subtree: true });
 const hooks: Partial<Hooks> = {}, was = oldChoices();
 const shell: TBJShellInstance<never> = TBJShell.create<never>({
   id: 'straits-run', title: 'Straits Run', version: __BUILD__.release, hash: __BUILD__.commit, tagline: "Singapore's expressways and streets, end to end.", news: '/news.json', repo: 'TheBooleanJulian/straits-run',
@@ -227,12 +233,12 @@ function gamifyStep(t: number, dt: number): void {
 // The nitro bottle on touch screens. It is shown only in touch mode.
 $('nitro-touch').onclick = () => { if (playing && !paused) gamify = useNitro(gamify, performance.now()); };
 
-// Keys: N nitro, E open a loot box. Ignored while typing or paused.
+// Keys: B nitro, E open a loot box. Ignored while typing or paused.
 addEventListener('keydown', e => {
   if (e.repeat || !playing || paused) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
   const t = performance.now();
-  if (e.code === 'KeyN') gamify = useNitro(gamify, t);
+  if (e.code === 'KeyB') gamify = useNitro(gamify, t);
   else if (e.code === 'KeyE') gamify = openBox(gamify, t);
   else return;
   e.preventDefault();
