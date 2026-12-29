@@ -44,12 +44,14 @@ for a few seconds, then it restarts by itself. A knock above about 20 km/h sets 
 `@thebooleanjulian/world/traffic/town.ts` is the traffic on ordinary streets. Each vehicle lays its own path: the lane its next turn needs, a curve round the corner, and the light, give-way line or bus stop it may have to stop for. It shares bodies, crashes and drivers' tempers
 with the expressway traffic (`@thebooleanjulian/world/traffic/traffic.ts`), but street vehicles don't collide with each other: they keep apart by looking. Buses there run a service that really uses that street in that direction, and follow its route from street to street. One that comes to the end of its route shows OFF SERVICE and is taken away once it is out of sight. The two kinds of traffic don't mix yet: nobody leaves an expressway onto a street.
 
+Bus stops line the streets: two Blender shelters, a flat one and a curved one (`models/bus_stop`, loaded from `public/models/bus_stop.glb`), with a service board and, on some, an arrival display. Where each stands is in `public/map/stops.json` (`npm run world:assets` copies it in). The boards show the real stop name, code and service numbers of the stops nearest the car; the arrival minutes are made up. The world draws them (`@thebooleanjulian/world/game/busstops.ts`, `game/stopboards.ts`), and lamps and trees keep clear of them.
+
 Sports cars are in `@thebooleanjulian/world/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
 Cabins are in `@thebooleanjulian/world/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
 
 ## The garage by the road, and versus
 
-Drives begin in a garage on the grass beside northbound Sengkang East Road, past bus stop 67599 and before the TPE (`src/game/depot.ts`, invented). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map.
+Drives begin in a garage on the grass beside northbound Sengkang East Road, past the footbridge and before the TPE (`src/game/depot.ts`, invented). The building is a Blender model ([models/garage](models/garage/README.md)). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map. It also drives a car, a lorry and both double-deckers out of every starting place.
 Stop inside and press **G** to change vehicle.
 
 Versus rooms are in `server/rooms.ts`, in memory only: open one, enter one, and its host starts the race. Everyone starts at the same moment and the server's own clock times the finish. The race ends two minutes after the first is home.
