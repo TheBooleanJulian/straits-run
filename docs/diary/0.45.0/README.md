@@ -1,6 +1,15 @@
-# 0.45.0
+# 0.45.0: A new driving screen and garage
 
 [All releases](../README.md) · [Before: 0.44.1](../0.44.1/README.md)
+
+- A new driving screen: one dial for speed, gear and revs, with your boost as a blue ring round it. On a phone the boost button is beside the map.
+- Warning lamps under the dial show what is damaged, from yellow to blinking red.
+- Engines crank before they start, and braking leaves a trail of red light.
+- Boosting has a sound, with flames at the exhaust, or electric sparks on battery vehicles.
+- Choose your vehicle by maker in the garage, each with an emblem of its own, then see it large with its figures.
+- A wrecked car stays where it lands until you press Back to the road.
+- Looking round the garage no longer changes your vehicle: only Drive this does.
+- The Doyoda Kross, once the Coruller Kross, is under Doyoda in the garage.
 
 ### Looking for the mirrors that go blank: every view, tunnels, night and storm, before the fix
 
