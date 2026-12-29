@@ -2,11 +2,22 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.43.0
+
+- The garage where drives begin is a real building now, modelled in Blender: 30 x 30 m, with three roller doors high enough for a double-decker, a sign tower, chargers and a forecourt. It stands about 30 m further along Sengkang East Road, past the footbridge.
+- Its shutters roll up for whoever drives at them, and its lights come on after dark.
+- Drives begin behind a door or in a charging place, facing the road, where no other player stands. Every place has a clear way out.
+- The inside is plain for now.
+
 ## 0.42.0
 
-- Bus stops line the streets, drawn as Blender models: a flat shelter and a curved one, each with a service board, and some with an arrival display. Where each stands comes from the map, and the nearest boards show the stop's real name, code and service numbers. The arrival minutes are made up.
-- The lamps and trees beside the road keep clear of the stops.
-- Town buses halt at the pole of their own stop, on the side of the road they drive.
+- Eight new low-poly vehicles: Doyoda Aldis Mk11 (the older one), Hyace, Hyace Mk6 and Hylux; Honta Cyvic Mk10 and Mk11, Vesel Mk2 and KR-V. Where a model has more than one generation, they share the road as the fleet workbook says.
+- The Hyace is the long van with the high roof now, so its old times are marked (Legacy).
+- The turbo Cyvic and the e:HEV-style Vesel engines moved to the newer bodies they belong to, and the older cars got their own. Times set in the old ones are marked (Legacy).
+- A pickup's tailgate drops outwards.
+- Bus stops are Blender models now: two kinds of shelter beside the road all over the map, with real stop names and services on their boards and an arrival display.
+- Fix: the rear-view mirror no longer shows a black block of a long vehicle's own tail.
+- Fix: a car on an ordinary street no longer parks inside another one standing at the end of the road.
 
 ## 0.41.0
 

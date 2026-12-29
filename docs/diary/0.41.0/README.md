@@ -1,6 +1,6 @@
 # 0.41.0: Eleven new taxis
 
-[All releases](../README.md) · [Before: 0.40.1](../0.40.1/README.md)
+[All releases](../README.md) · [Before: 0.40.1](../0.40.1/README.md) · [After: 0.42.0](../0.42.0/README.md)
 
 - Eleven new taxis to drive and to meet on the road, from the Hyunday Ioneq to the Merzedes-Bens Vyano.
 - Each taxi model now comes in the colours of the fleets that run it.

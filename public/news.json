@@ -1,8 +1,15 @@
 { "schema": 1, "game": "straits-run", "entries": [
-  { "id": "0.42.0", "type": "release", "version": "0.42.0", "date": "2026-12-29", "title": { "en": "Bus stops" }, "changes": [
-    { "kind": "new", "text": { "en": "Bus stops line the streets, with flat and curved shelters, service boards and some arrival displays." } },
-    { "kind": "improved", "text": { "en": "The boards show the real names, codes and service numbers of the stops nearest you. The arrival minutes are made up." } },
-    { "kind": "improved", "text": { "en": "Lamps and trees keep clear of the bus stops, and town buses halt at their own stop." } }
+  { "id": "0.43.0", "type": "release", "version": "0.43.0", "date": "2026-12-29", "title": { "en": "A real garage" }, "changes": [
+    { "kind": "new", "text": { "en": "Drives begin in a real garage beside Sengkang East Road, with roller doors that open for you and a neon sign." } },
+    { "kind": "improved", "text": { "en": "Buses and lorries start indoors too: the doors are high enough for a double-decker." } },
+    { "kind": "improved", "text": { "en": "Players who start together each get a place with a clear way out." } }
+  ] },
+  { "id": "0.42.0", "type": "release", "version": "0.42.0", "date": "2026-12-29", "title": { "en": "Eight everyday vehicles" }, "changes": [
+    { "kind": "new", "text": { "en": "Eight new vehicles to drive and to meet: an older Aldis, two Hyace vans, the Hylux pickup, two newer Cyvics, the Vesel Mk2 and the KR-V." } },
+    { "kind": "new", "text": { "en": "New bus stops across the island, with their real names and services on the boards." } },
+    { "kind": "improved", "text": { "en": "The older Cyvic and Vesel have engines of their own. Times set in the old versions are marked (Legacy)." } },
+    { "kind": "fixed", "text": { "en": "The rear-view mirror is clear in long vans and pickups." } },
+    { "kind": "fixed", "text": { "en": "Cars no longer park inside each other where a street ends." } }
   ] },
   { "id": "0.41.0", "type": "release", "version": "0.41.0", "date": "2026-12-29", "title": { "en": "Eleven new taxis" }, "changes": [
     { "kind": "new", "text": { "en": "Eleven new taxis to drive and to meet on the road, from the Hyunday Ioneq to the Merzedes-Bens Vyano." } },
