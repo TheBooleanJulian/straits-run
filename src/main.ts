@@ -1,12 +1,22 @@
 import './ui/style.css';
+import './ui/drive.css';
 import './ui/pedals.css';
 import './ui/menu.css';
 import './ui/gamify.css';
-import { endDrift, newGamify, openBox, scoreEvent, speedFactor, tick, useNitro, type Gamify } from './game/gamify.ts';
+import { endDrift, GameClock, mayBoost, newGamify, openBox, scoreEvent, speedFactor, stopBoost, tick, useNitro, type Gamify } from './game/gamify.ts';
 import { renderGamify } from './ui/gamify-hud.ts';
+import { NITRO_MAX } from './game/score.ts';
+import { ExtraSound } from './audio/extra.ts';
+import { Ignition } from './game/ignition.ts';
+import { nextGantry, Obu } from './game/obu.ts';
+import { roadUnder, Wreck } from './game/wreck.ts';
+import { BoostRing } from './ui/boost-ring.ts';
+import { ObuScreen } from './ui/obu.ts';
+import { BoostLook, boostOf } from './vehicle/boost.ts';
+import { BrakeTrail, lampsOf, lampsOn } from './vehicle/brake-trail.ts';
 
 /** The drive's score, nitro, items and loot boxes. Kept for the whole session; local to this player for now. */
-let gamify: Gamify = newGamify();
+let gamify: Gamify = newGamify(); const played = new GameClock();
 let lastSkidAt = 0, lastDamage = 0;
 const missedAt = new WeakMap<object, number>();
 
@@ -44,8 +54,8 @@ import { Ground } from '@thebooleanjulian/world/game/ground.ts';
 import { Signs } from '@thebooleanjulian/world/game/signs.ts';
 import { describe, find, loadNetwork, wayBack } from '@thebooleanjulian/world/game/network.ts';
 import { Scenery } from '@thebooleanjulian/world/game/scenery.ts';
-import { addedGantries, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
-import { bottlesText, earn, payout } from './game/bottles.ts';
+import { addedGantries, charge, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
+import { bottles, bottlesText, earn, payout } from './game/bottles.ts';
 import { sourced } from './game/erp-rates.ts';
 import { ErpGantries, gantryPosts } from './game/gantries.ts';
 import { Furniture, lightAt } from '@thebooleanjulian/world/game/furniture.ts';
@@ -54,7 +64,7 @@ import { LAND } from '@thebooleanjulian/world/game/mapfile.ts';
 import { StreetWorld } from '@thebooleanjulian/world/game/street-world.ts';
 import { EDGE, LANE_W } from '@thebooleanjulian/world/game/streets.ts';
 import { GRASS } from '@thebooleanjulian/world/roads/land.ts';
-import { LampStrip } from '@thebooleanjulian/world/ui/lamps.ts';
+import { LampStrip } from './ui/lamp-strip.ts'; import { fitted, levels, totalled } from './game/lamps.ts'; import { slide } from './game/totalled.ts'; import { LooseWheels, NO_WHEELS, teach, wheelsIn, wheelsOn } from './vehicle/loose-wheels.ts'; import { build } from '@thebooleanjulian/world/traffic/bodies.ts';
 import { Smoke } from '@thebooleanjulian/world/vehicle/smoke.ts';
 import { RoadWorld } from '@thebooleanjulian/world/game/world.ts';
 import { Input, KEYS, type KeyAction } from '@thebooleanjulian/world/input/input.ts';
@@ -70,12 +80,12 @@ import { Car, rotate } from '@thebooleanjulian/world/vehicle/car.ts';
 import { Skids } from '@thebooleanjulian/world/vehicle/skids.ts';
 import { loadShell, SHELLS } from '@thebooleanjulian/world/vehicle/shell.ts'; import { loadSign } from '@thebooleanjulian/world/vehicle/sign.ts';
 import { Debris, plainBumper } from '@thebooleanjulian/world/vehicle/debris.ts';
-import { AIRBAG, HARMLESS, tears, type Impact } from '@thebooleanjulian/world/vehicle/damage.ts';
+import { AIRBAG, HARMLESS, LAMP_RED, LAMPS, tears, type Impact, type Lamp } from '@thebooleanjulian/world/vehicle/damage.ts';
 import { CarModel } from '@thebooleanjulian/world/vehicle/model.ts';
 import { Cruise } from './game/straight.ts';
 import { applyBounce, isVyos, memeOn, setMemeOn, VyosMusic, HEAR_M } from './game/bouncing-vyos.ts';
 import { PLACES, placeOf } from './game/places.ts';
-import { DoorMirrors, RearMirror } from './ui/mirror.ts';
+import { DoorMirrors, plan as mirrorPlan, RearMirror } from './ui/mirror.ts';
 import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 import { Sparks } from '@thebooleanjulian/world/vehicle/sparks.ts';
 import { cabinOf, classOf, kindOf, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
@@ -115,8 +125,6 @@ const link = (href: string, textContent: string) => Object.assign(document.creat
 const para = (...kids: (Node | string)[]) => { const p = document.createElement('p'); p.append(...kids); return p; };
 const SAFETY = 'For entertainment purposes only. On real roads, keep to the speed limit, follow the Highway Code and drive with care for everyone around you.';
 
-/** The OBU's pretend stored-value card: it starts with this much, and ERP charges come off it. Nothing real is ever charged. */
-const CARD = 50;
 /** A clock in minutes after midnight, as the OBU shows it: "8:30 AM". */
 const clockText = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${Math.floor(m / 60) % 24 < 12 ? 'AM' : 'PM'}`;
 
@@ -140,7 +148,8 @@ const shell: TBJShellInstance<never> = TBJShell.create<never>({
   pause: { can: () => hooks.pause?.can?.() ?? false, stop: () => hooks.pause?.stop?.(), go: () => hooks.pause?.go?.(), get restart() { return hooks.pause?.restart; }, extra: () => (hooks.pause?.extra as () => { label: string; run(): void }[])(), quit: () => hooks.pause!.quit() },
   tutorial: () => [
     { title: 'Your car', text: document.documentElement.classList.contains('touch') ? 'Steer with your left thumb. The pedals and the handbrake are on the right.' : `${shell.keyName('gas')} ${shell.keyName('left')} ${shell.keyName('brake')} ${shell.keyName('right')} or the arrows drive, ${shell.keyName('hand')} is the handbrake. All keys can be changed in Settings.`, target: '#dash' },
-    { title: 'Where you are', text: 'This unit shows your road, the next exit and the ERP charge as you pass a gantry. No real money is used.', target: '#obu' },
+    { title: 'Where you are', text: 'Your road, the way it goes and the next exit.', target: '#nav' },
+    { title: 'The on-board unit', text: 'It shows your bottles and the ERP charge as you pass a gantry. Press its menu for your charges, a trip meter and its settings. No real money is used.', target: '#obu' },
     { title: 'The map', text: document.documentElement.classList.contains('touch') ? 'Tap it to see the whole island.' : `Click it, or press ${shell.keyName('map')}, to see the whole island.`, target: '#map-open' },
     { title: 'Stuck, or need a break?', text: 'These buttons put you back on the road, change the camera and pause. This is a game: on real roads, keep to the speed limit.', target: '#tools' },
   ],
@@ -189,12 +198,23 @@ async function boot() {
   const loseLid = (k: 0 | 1, dv: number) => { const b = model.knockLid(k, dv); if (!b) return; const p = car.body.translation(), r = car.body.rotation(), q = new THREE.Quaternion(r.x, r.y, r.z, r.w), up = new THREE.Vector3(0, 0.6, k ? 0.4 : -0.4).applyQuaternion(q); fling(b.look, b.size, b.middle.applyQuaternion(q).add(new THREE.Vector3(p.x, p.y, p.z)).addScaledVector(up, 0.4), q, car.body.linvel(), up); };
   const loseMirror = (k: 0 | 1) => { const b = model.shedMirror(k); if (!b) return; const p = car.body.translation(), r = car.body.rotation(), q = new THREE.Quaternion(r.x, r.y, r.z, r.w), out = new THREE.Vector3(k ? 1 : -1, 0, 0).applyQuaternion(q); fling(b.look, b.size, b.middle.applyQuaternion(q).add(new THREE.Vector3(p.x, p.y, p.z)).addScaledVector(out, 0.15), q, car.body.linvel(), out); };
   car.damage.onImpact = i => { if (body) return; model.dent(i.point, i.dir, i.depth); if (Math.abs(i.dir.z) > 0.6) { const k = i.dir.z > 0 ? 0 : 1; if (tears(i.severity + HARMLESS, model.ends.crush[k])) lose(k); loseLid(k, i.severity + HARMLESS); } if (Math.abs(i.point.x) > 0.6) { const k = i.point.x > 0 ? 1 : 0; if ((Math.abs(i.dir.x) > 0.45 && i.severity > 1.8) || i.severity > 11) loseMirror(k); } car.reshape(model.ends.crush, model.ends.lean); model.smash(car.damage.front > 0.6, car.damage.rear > 0.6); };
-  let lift = false; const lamps = new LampStrip($('lamps')), lit = () => { const l = car.damage.lamps(); if (car.engine.stalled) l.oil = l.battery = true; return l; }; lamps.check(lit);
-  const repair = () => { debris.clear(); car.damage.clear(); car.engine.clear(); if (body) body.dents = undefined; model.repair(); smoke.clear(); sparks.clear(); car.reshape([0, 0], [0, 0]); dented = true; lamps.check(lit); };
+  let lift = false; const lamps = new LampStrip(), lit = () => levels(car.damage, fitted(ride.power, !!ride.design && twoWheeled(ride.design.group)), car.engine.stalled); lamps.check();
+  /** The same lamps on the dashboard in the driver's view. on: false in the dark half of the blink. A lamp there has the colour it is given in the world package, so that is set first. */
+  const cluster = (on: boolean) => { const l = lit(); for (const k of LAMPS) LAMP_RED[k] = (l[k] ?? 0) > 1; model.interior.lamps(Object.fromEntries(LAMPS.map(k => [k, l[k] === 3 ? on : !!l[k]])) as Record<Lamp, boolean>, true); };
+  /** Totalled: every corner is gone, the wheels are off, and nothing drives the car until it is repaired (game/totalled.ts). */
+  let gone = false; const loose = new LooseWheels(physics), hidden: THREE.Object3D[] = []; scene.add(loose.group);
+  const breakUp = () => {
+    gone = dented = true; car.engine.clear(); if (ride.power !== 'none') sound?.engineNote(false); const p = car.body.translation(), q = car.body.rotation();
+    loose.fly(body ? wheelsIn(build(body.model.body, true).trim, car.spec.cgHeight) : wheelsOn(model, car.spec.wheelRadius), p, new THREE.Quaternion(q.x, q.y, q.z, q.w), car.body.linvel());
+    /* With no wheels, a motorcycle or a bicycle falls over. */ if (ride.design && twoWheeled(ride.design.group)) { const f = rotate(q, { x: 0, y: 0, z: -1 }), w = car.body.angvel(), k = Math.random() < 0.5 ? -5 : 5; car.body.setAngvel({ x: w.x + f.x * k, y: w.y, z: w.z + f.z * k }, true); }
+    if (body) { teach(fleet.group); (body.dents ??= fresh()).rearLean = NO_WHEELS; } else for (const w of model.wheels) { w.visible = false; hidden.push(w); }
+  };
+  const repair = () => { gone = false; loose.clear(); for (const w of hidden.splice(0)) w.visible = true; lampsAt = null; debris.clear(); car.damage.clear(); car.engine.clear(); if (body) body.dents = undefined; model.repair(); smoke.clear(); sparks.clear(); car.reshape([0, 0], [0, 0]); dented = true; lamps.check(); };
+  /* What this game adds to the drive: the start of the engine, the light the brakes leave, the boost, the unit on the dashboard, and when to put the car back. */ const ignition = new Ignition(), brakeTrail = new BrakeTrail(), boostLook = new BoostLook(), boostRing = new BoostRing(), wreck = new Wreck(), obu = new Obu(), obuScreen = new ObuScreen(obu, () => canvas.focus()); let lampsAt: { x: number; y: number; z: number }[] | null = null, driveTime = 0, extra: ExtraSound | null = null;
   const doors = new DoorMirrors(); let wasV = { x: 0, z: 0 }, pulls = [0, 0], springs = 0; const mirror = new RearMirror(), mirrorBox = $('mirror');
-  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); island.listeners.push(map); const skids = new Skids(), smoke = new Smoke(), sparks = new Sparks(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points, sparks.lines); let backing = 0;
+  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net); island.listeners.push(map); const skids = new Skids(), smoke = new Smoke(), sparks = new Sparks(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points, sparks.lines, brakeTrail.mesh, ...boostLook.meshes); let backing = 0;
 
-  const traffic = new Traffic(net.index, physics), fleet = new Fleet(MOST_CARS + MOST_TOWN + 230 /* parked cars, other players and the traffic they run */); scene.add(fleet.group); void fleet.wearAll(); /* the traffic, taxis and other players in the bodies made in Blender, as each arrives */ const town = new Town(island.all, physics, (g, a) => lightAt(furniture.clock, g, a)); const parked = new ParkedCars(island.all, island.ground, physics); island.listeners.push(town, parked); { const f = await busFile; if (f) traffic.buses = town.buses = new Buses(f, net.strips); }
+  const traffic = new Traffic(net.index, physics), fleet = new Fleet(MOST_CARS + MOST_TOWN + 230 /* parked cars, other players and the traffic they run */); scene.add(fleet.group); teach(fleet.group); void fleet.wearAll(); /* the traffic, taxis and other players in the bodies made in Blender, as each arrives */ const town = new Town(island.all, physics, (g, a) => lightAt(furniture.clock, g, a)); const parked = new ParkedCars(island.all, island.ground, physics); island.listeners.push(town, parked); { const f = await busFile; if (f) traffic.buses = town.buses = new Buses(f, net.strips); }
   /** Everyone else on the road: the expressways' traffic and the streets'. */ const everyone = () => town.cars.length ? [...traffic.cars, ...town.cars] : traffic.cars; let trafficAt = 0;
   const player = () => { const p = car.body.translation(), v = car.body.linvel(); return { x: p.x, y: p.y, z: p.z, vx: v.x, vz: v.z, length: car.spec.body.length, width: car.spec.body.width }; };
   const startAt = (id: string) => { const [road, s] = placeOf(id).at; return find(net, road, s) ?? { strip: net.strips[0], s: 100 }; };
@@ -215,7 +235,7 @@ function boostPush(f: number): void {
 /** Scores the drive once a frame: top speed, drift combos, slipstream, near misses, and crashes that end a combo. */
 function gamifyStep(t: number, dt: number): void {
   if (!playing || paused || photo.on || (race && !race.started)) return;
-  gamify = tick(gamify, t);
+  gamify = tick(gamify, played.now);
   const tel = car.telemetry, kmh = tel.speed * 3.6;
   gamify = scoreEvent(gamify, { kind: 'max-speed', kmh });
   const skid = Math.max(...tel.skid);
@@ -238,26 +258,27 @@ function gamifyStep(t: number, dt: number): void {
 }
 
 // The nitro bottle on touch screens. It is shown only in touch mode.
-$('nitro-touch').onclick = () => { if (playing && !paused) gamify = useNitro(gamify, performance.now()); };
+const askBoost = () => { if (mayBoost({ starting: ignition.starting || car.engine.stalled, upright: rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4, gone })) gamify = useNitro(gamify, played.now); };
+$('nitro-touch').onclick = () => { if (playing && !paused) askBoost(); };
 
 // Keys: B nitro, E open a loot box. Ignored while typing or paused.
 addEventListener('keydown', e => {
   if (e.repeat || !playing || paused) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
-  const t = performance.now();
-  if (e.code === 'KeyB') gamify = useNitro(gamify, t);
-  else if (e.code === 'KeyE') gamify = openBox(gamify, t);
+  if (e.code === 'KeyB') askBoost();
+  else if (e.code === 'KeyE') gamify = openBox(gamify, played.now);
   else return;
   e.preventDefault();
 });
   const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
-  let last: { strip: Strip; s: number; back?: boolean; /** In the garage beside it. */ depot?: boolean } = spawn, here: Hit | undefined, off = 0;
+  let last: { strip: Strip; s: number; back?: boolean; /** In the garage beside it. */ depot?: boolean } = spawn, here: Hit | undefined;
   /** Told whenever the car is put somewhere: set further down. */ let moved = () => {}; /** Whether another player stands at a spot: set further down as well. */ let taken = (_x: number, _z: number) => false;
   const putAt = (at: typeof last, lane = -1) => {
+    if (gone) repair();
     /* Not on top of a rival. */ for (let k = 0; k < 6 && traffic.cars.some(c => { const g = frameAt(at.strip, at.s); return c.racer && Math.hypot(c.x - g.x, c.z - g.z) < 9; }) && lane < 0 && at.s > 20; k++) at = { ...at, s: at.s - 12 };
     const f = frameAt(at.strip, at.s), draw = QUALITY[settings.quality].draw; world.update(f.x, f.z, 0, 0, draw, 0); streets.update(f.x, f.z, Math.min(draw, STREETS), 0); physics.step();
     // On a two-way street: the lane next to the middle, on the left, facing the way the car was going.
-    const st = at.strip.street, i = Math.max(0, at.strip.s.findIndex(v => v >= at.s)), way = st && at.back ? -1 : 1, mid = st && !st.one ? -f.half + EDGE + st.f[i] * LANE_W : 0, lat = st ? (st.one ? 0 : mid - (way * LANE_W) / 2) : lane < 0 ? 0 : laneAt(at.strip, at.s, lane), px = f.x - f.tz * lat, pz = f.z + f.tx * lat; car.place(px, levelAt(at.strip, f, px, pz), pz, f.tx * way, f.tz * way); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); moved(); last = { strip: at.strip, s: at.s, back: at.back }; off = 0; car.grass = false; traffic.clear(f.x, f.z, 45); town.clear(f.x, f.z, 45); skids.lift(); backing = 0; toll.reset();
+    const st = at.strip.street, i = Math.max(0, at.strip.s.findIndex(v => v >= at.s)), way = st && at.back ? -1 : 1, mid = st && !st.one ? -f.half + EDGE + st.f[i] * LANE_W : 0, lat = st ? (st.one ? 0 : mid - (way * LANE_W) / 2) : lane < 0 ? 0 : laneAt(at.strip, at.s, lane), px = f.x - f.tz * lat, pz = f.z + f.tx * lat; car.place(px, levelAt(at.strip, f, px, pz), pz, f.tx * way, f.tz * way); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); wreck.clear(); gamify = stopBoost(gamify); brakeTrail.clear(); boostLook.clear(); moved(); last = { strip: at.strip, s: at.s, back: at.back }; car.grass = false; traffic.clear(f.x, f.z, 45); town.clear(f.x, f.z, 45); skids.lift(); backing = 0; toll.reset();
     if (at.depot) { /* any place in the garage where no other player stands */ const L = car.spec.body.length, n = baysFor(L), first = Math.floor(Math.random() * n), all = Array.from({ length: n }, (_, k) => bayFor(PLOT, L, first + k)), b = all.find(q => !taken(q.x, q.z)) ?? all[0]; car.place(b.x, b.y, b.z, b.tx, b.tz); depot.ready(b.x, b.z); read(); old.p.copy(now.p); old.q.copy(now.q); chase.snap(); last.depot = true; }
   };
   const inDepot = () => covers(PLOT, now.p.x, now.p.z) && now.p.y > PLOT.y - 1 && now.p.y < PLOT.y + 4;
@@ -266,7 +287,7 @@ addEventListener('keydown', e => {
   const struck = (i: Impact, was: { x: number; z: number }, is: { x: number; z: number }) => {
     const p = car.body.translation(), o = rotate(car.body.rotation(), i.point), hard = i.severity + HARMLESS; if (hard >= AIRBAG) tally.crashed(); if (hard > 1.6) sparks.burst({ x: p.x + o.x, y: p.y + o.y - 0.1, z: p.z + o.z }, { x: is.x * 0.7, y: 1.5, z: is.z * 0.7 }, Math.min(90, Math.round(hard * 8)), 2 + hard * 0.35, p.y - car.spec.cgHeight);
     if (hard >= AIRBAG && !(body && twoWheeled(ride.design!.group)) && model.interior.bags.fire()) sound?.airbag();
-    if (body) { const d = (body.dents ??= fresh()), had = [d.frontOff, d.rearOff], v = car.body.linvel(); if (!twoWheeled(ride.design!.group) && knock(d, is.x - was.x, is.z - was.z, yawNow(), body.length, kindOf(ride.design!).mass)) { if (ride.design!.body.type === 'car') for (const [k, end] of [[0, -1], [1, 1]] as const) if ([d.frontOff, d.rearOff][k] && !had[k]) traffic.shed.push({ car: { ...body, vx: v.x, vz: v.z }, end }); car.reshape([d.front, d.rear], [d.frontLean, d.rearLean]); } }
+    if (body && !gone) { const d = (body.dents ??= fresh()), had = [d.frontOff, d.rearOff], v = car.body.linvel(); if (!twoWheeled(ride.design!.group) && knock(d, is.x - was.x, is.z - was.z, yawNow(), body.length, kindOf(ride.design!).mass)) { if (ride.design!.body.type === 'car') for (const [k, end] of [[0, -1], [1, 1]] as const) if ([d.frontOff, d.rearOff][k] && !had[k]) traffic.shed.push({ car: { ...body, vx: v.x, vz: v.z }, end }); car.reshape([d.front, d.rear], [d.frontLean, d.rearLean]); } }
   };
   /** The paint chosen for a vehicle, and putting it on. Taxis and race cars keep their own colour until one is chosen. */
   const coatOf = (r: Ride): Coat => settings.coats[r.id] ?? settings.coats[coatBefore(r)] ?? { colour: -1, finish: 0 }, wear = (c: Coat) => { model.paint(c.colour < 0 && ride.taxi ? ride.paint! : c.colour, c.finish); if (body) { body.paint = c.colour < 0 ? ride.paint : c.colour; body.finish = c.finish; } };
@@ -274,16 +295,16 @@ addEventListener('keydown', e => {
   const cabins = new Map<CarModel, Cabin>([[aldis, 'car']]);
   /** Changes what the player drives. The new one starts as good as new; put it on the road with putAt() afterwards. */
   const takeRide = (r: Ride) => {
-    ride = r; { const own = ownOf(r); body = own ? null : standIn(r); const next = own ?? aldis; if (next !== model) { doors.rest(model.mirrors); model.group.visible = false; model = next; model.group.visible = true; } } wear(coatOf(r)); car.swap(specOf(r)); { const c = cabinOf(r); if (cabins.get(model) !== c) { cabins.set(model, c); if (model === aldis) model.interior.dress(c, car.spec); else model.interior.dress(c, car.spec, car.spec.cgHeight); } } model.taxi = !!r.taxi; model.bare(!!body); model.hybrid = r.power === 'hybrid'; repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
+    ignition.change(r.power, playing, r.id === ride.id); ride = r; { const own = ownOf(r); body = own ? null : standIn(r); const next = own ?? aldis; if (next !== model) { doors.rest(model.mirrors); model.group.visible = false; model = next; model.group.visible = true; } } wear(coatOf(r)); car.swap(specOf(r)); { const c = cabinOf(r); if (cabins.get(model) !== c) { cabins.set(model, c); if (model === aldis) model.interior.dress(c, car.spec); else model.interior.dress(c, car.spec, car.spec.cgHeight); } } model.taxi = !!r.taxi; model.bare(!!body); model.hybrid = r.power === 'hybrid'; repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
     // The Aldis's dashboard serves every cab: raised to where that vehicle's driver sits, and moved up to the front in a lorry or a bus.
     const eye = !b ? 1.17 : b.type === 'lorry' ? b.cab.H * 0.7 : sort === 'bus' ? 1.95 : twoWheeled(sort!) ? 1.5 : Math.max(1.05, s.body.height * 0.815); seat.set(0, eye - 1.17 + (body ? TUNER.cgHeight - s.cgHeight : 0) /* a model of its own already counts from its own middle */, sort === 'lorry' || sort === 'bus' ? 0.95 - s.body.length / 2 : 0); if (!r.design) seat.set(0, 0, 0);
-    chase.size = { length: s.body.length, height: r.design ? s.body.height : 1.45 }; chase.snap(); hud.fit(topOf(), s.redline, s.motor); voice(); if (online) peers.drive(r.id, coatOf(r));
+    chase.size = { length: s.body.length, height: r.design ? s.body.height : 1.45 }; chase.snap(); hud.fit(s.redline, s.motor); boostRing.fit(boostOf(r.power)); voice(); if (online) peers.drive(r.id, coatOf(r));
   };
   const voice = () => { if (!sound) return; const v = voiceOf(ride); if (v) sound.setVoice(v, ride.design?.id ?? 'aldis'); else sound.setEngine(car.spec.engine); sound.own = hornVoice(ride.design ? hornFor(kindOf(ride.design).id) : 'car', ride.design?.name ?? TUNER.name); };
 
   /** Near the closed end of an exit, going back means the main road; anywhere else it is this very spot. */
   const closing = () => !!here && here.strip.dead && here.strip.shut[1] && here.strip.s[here.strip.n - 1] - here.s < 160, back = () => race ? race.back : closing() ? wayBack(net, here!.strip, here!.s) : last;
-  let dented = false;
+  let dented = true;
   let sound: CarSound | null = null, hit = 0, scrape = false, grind = 0, redOn = true, joint = 0;
   let memeTraffic = memeOn(); const vyosMusic = new VyosMusic();
   let playing = false, paused = true, debug = params.has('debug');
@@ -305,7 +326,7 @@ addEventListener('keydown', e => {
   sheet.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } }); // controls were cleared on opening; clearing again would drop a key pressed just now
   const input = new Input($('app'), { codes: a => shell.codes(a), reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => shell.set({ muted: !shell.settings.muted }), map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; blinkFrom = performance.now(); }, photo: () => { if (playing && !photo.on && !paused) { paused = true; input.clear(); photo.start(car.spec.body.length, yawNow()); } }, chat: () => { if (playing && !paused) social.open(); }, who: () => { if (playing && !paused) social.list(); }, swap: () => { if (!$('swap').hidden) { atRoad = true; playing = false; paused = true; input.clear(); $('swap').hidden = true; $('play').hidden = true; startSound(); openGarage(); } }, hazard: () => { hazard = !hazard; blinkFrom = performance.now(); $('hazard').setAttribute('aria-pressed', String(hazard)); } });
   // Indicators switch themselves off once the wheel comes back, as in a real car.
-  let hazard = false, blinker: -1 | 0 | 1 = 0, turned = false, blinkFrom = 0, relay = false; const hud = new Hud(), topOf = () => topSpeed(car.spec) * 1.06; hud.fit(topOf(), car.spec.redline); $('hazard').onclick = () => { input.press.hazard(); canvas.focus(); }; $('sig-left').onclick = () => input.press.signal(-1); $('sig-right').onclick = () => input.press.signal(1); $('camera').onclick = () => { chase.next(); canvas.focus(); };
+  let hazard = false, blinker: -1 | 0 | 1 = 0, turned = false, blinkFrom = 0, relay = false; const hud = new Hud(); hud.fit(car.spec.redline); boostRing.fit(boostOf(ride.power)); $('hazard').onclick = () => { input.press.hazard(); canvas.focus(); }; $('sig-left').onclick = () => input.press.signal(-1); $('sig-right').onclick = () => input.press.signal(1); $('camera').onclick = () => { chase.next(); canvas.focus(); };
   $('debug').hidden = !debug;
 
   // Races. The clock and the order run inside the physics steps, so pausing pauses them too.
@@ -382,9 +403,10 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     { type: 'range', label: 'Phone steering', min: 0.5, max: 1.5, step: 0.1, value: settings.steer, show: v => `${v.toFixed(1)}x`, set: v => { settings.steer = v; saveSettings(settings); apply(); } },
   ];
   shell.onChange((_, patch) => { if ('quality' in patch) { settings.quality = best(); pace.reset(); apply(); } sound?.setVolume(shell.level('sfx')); hintText(); });
-  $('pause').onclick = pause; $('reset').onclick = () => putAt(back());
+  $('pause').onclick = pause; $('reset').onclick = () => { putAt(back()); canvas.focus(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing && !paused) pause(); });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); paused = true; $('status').textContent = 'The graphics stopped. Reload the page to carry on.'; $('cover').hidden = false; });
+  /* The browser often gives the graphics back after a moment. The pictures drawn on the chip are gone then: the sky's light and the mirrors are made again before anything shows. */ canvas.addEventListener('webglcontextrestored', () => { setTime(settings.time); mirror.again(); doors.rest(model.mirrors); $('cover').hidden = true; if (playing) { paused = false; pause(); } else paused = false; });
 
   // The menu's own road: a straight expressway made by the same code as the real ones, with its own traffic. Only one of the two roads shows at a time.
   const cruise = new Cruise(), menuWorld = new RoadWorld(cruise.net, cruise.world), menuTrees = new Scenery(cruise.net), menuGround = new Ground(cruise.net.strips); scene.add(menuWorld.group, menuTrees.group, menuGround.mesh);
@@ -431,17 +453,20 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   const boards = new Boards(() => { if (!playing && !result.open) shell.menu(); }); $('result-board').onclick = () => boards.open(race?.course.id);
 
   /** Saving the battery: the browser says how full it is, where it can. */ const beat = new Beat(); let cell: { level: number; charging: boolean } | null = null; void (navigator as { getBattery?: () => Promise<{ level: number; charging: boolean }> }).getBattery?.().then(b => { cell = b; }, () => {}); const lowBattery = () => !!cell && !cell.charging && cell.level <= 0.25;
+  /** The revs shown and heard while the engine is being started; null once it runs. */ let turning: number | null = null;
   let script = 0, counts = { calls: 0, triangles: 0 };
   /** Traffic may have driven through the player while the game was paused. */ let aside = false;
+  /** How long a frame takes lately (ms). */ let usual = 16;
   const frame = (t: number) => {
     requestAnimationFrame(frame); { const idle = paused && playing && !photo.on && !online, menu = !playing && !garage.isOpen, fps = rateOf(settings.rate, { phone: page.classList.contains('touch'), low: lowBattery(), idle, menu }); if (!beat.due(t, fps)) return; pace.held = fps ? 1000 / fps : 0; }
-    const dt = Math.min(0.1, Math.max(0, (t - before) / 1000)); if (t - before > 0) { frames.push(t - before); if (frames.length > 240) frames.shift(); } before = t;
+    const between = Math.max(1, t - before), dt = Math.min(0.1, Math.max(0, (t - before) / 1000)); if (t - before > 0) { frames.push(t - before); if (frames.length > 240) frames.shift(); } before = t;
     // A picture that can't keep up gives up sharpness first, then the finishing passes (core/pace.ts).
     if (!paused && playing && !document.hidden && frames.length && pace.step(frames[frames.length - 1])) apply();
     const q = look(), began = performance.now(); let work = 0; renderer.info.autoReset = false;
-    if (!paused) {
+    played.step(dt, paused); if (!paused) {
       if (aside) { aside = false; traffic.clear(now.p.x, now.p.z, 9); town.clear(now.p.x, now.p.z, 9); crowd.unsettle(); }
-      input.update(dt); acc += dt;
+      input.update(dt); acc += dt; driveTime += dt;
+      const key = ignition.step(dt, ride.power, car.engine.cranking), idle = ignition.starting; if (key.chime) extra?.chime(); if (key.caught) sound?.engineNote(true); extra?.crank(key.cranking, ride.power === 'diesel'); if (idle) turning = key.cranking ? 230 : 0; else turning = null;
       const v = car.body.linvel(); island.update(now.p.x, now.p.z, Math.max(STREETS + 300, q.draw + 200)); world.update(now.p.x, now.p.z, v.x, v.z, q.draw, 3); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 1);
       const t0 = performance.now();
       if (t - trafficAt > 500) { trafficAt = t; share(); traffic.populate(player()); town.populate(player()); parked.populate(player()); town.astray = parked.astray; }
@@ -450,9 +475,9 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
       while (acc >= STEP) {
         peers.moment = t - (acc - STEP) * 1000;
         old.p.copy(now.p); old.q.copy(now.q);
-        car.update(STEP, auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : input.controls);
-        { const did = ride.design?.power === 'none' ? null : car.engine.step(STEP, car.damage.total, lift ? 0 : auto || car.engine.stalled ? 1 : input.controls.throttle); lift = did === 'stall'; /* a stalled engine restarts by itself: the pedal is let go and pressed for the player */ if (did) { dented = true; sound?.engineNote(did === 'start'); } }
-        skids.update(car.telemetry); traffic.step(STEP, player()); town.step(STEP, player()); parked.step(STEP, player()); if (online) crowd.step(STEP, { ...player(), yaw: yawNow() }); if (playing && !paused) { const f = speedFactor(gamify, t); if (f > 1) boostPush(f); } const was = car.body.linvel(); physics.step(); traffic.after(); town.after(); parked.after(); crowd.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); { const i = car.collide(was); if (i) { dented = true; struck(i, was, is); } } read(); if (playing && !auto) { const d = now.p.distanceTo(old.p); if (d < 2) tally.drive(d, STEP, Math.hypot(is.x, is.z) * 3.6); } acc -= STEP;
+        if (gone) slide(car, STEP); else car.update(STEP, auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : idle ? { ...input.controls, throttle: 0 } : input.controls);
+        { const did = gone || ride.design?.power === 'none' ? null : car.engine.step(STEP, car.damage.total, lift ? 0 : auto || car.engine.stalled ? 1 : input.controls.throttle); lift = did === 'stall'; /* a stalled engine restarts by itself: the pedal is let go and pressed for the player */ if (did) { dented = true; sound?.engineNote(did === 'start'); } }
+        skids.update(car.telemetry); traffic.step(STEP, player()); town.step(STEP, player()); parked.step(STEP, player()); if (online) crowd.step(STEP, { ...player(), yaw: yawNow() }); if (playing && !paused && !gone) { const f = speedFactor(gamify, played.now); if (f > 1) boostPush(f); } const was = car.body.linvel(); physics.step(); traffic.after(); town.after(); parked.after(); crowd.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); { const i = car.collide(was); if (i) { dented = true; struck(i, was, is); } if (!gone && totalled(car.damage.zones)) breakUp(); } read(); if (playing && !auto) { const d = now.p.distanceTo(old.p); if (d < 2) tally.drive(d, STEP, Math.hypot(is.x, is.z) * 3.6); } acc -= STEP;
         if (race) { if (!(++ticks % 4)) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5); race.step(STEP, under); if (race.started && race.finish === null) raced = easier(raced, skyOf(settings.weather)); if (race.versus && ticks % 8 === 0) for (const f of race.foes) { const o = crowd.vehicle(f.id) ?? peers.others.get(f.id); if (o && Number.isFinite(o.x)) race.see(f.id, net.index.at(o.x, o.z, 1)); } }
       } peers.moment = null;
       if (race?.finish != null && !result.open) { gamify = scoreEvent(gamify, { kind: 'race-finish', clean: car.damage.total < 0.05 }); raceHud.update(race); raceHud.results(race, record(race.course.id, race.finish)); tally.finished(race.position, race.course.id, !!race.versus); { const pay = payout(race.position, race.standings.length); $('result-bottles').textContent = `+${bottlesText(pay.bottles)} (${dollars(pay.dollars)}) from ${pay.parts.map(([label, n]) => `${label.toLowerCase()} ${n}`).join(', ')}. Balance ${bottlesText(earn(pay.bottles))}.`; } post(race.finish); if (race.versus) peers.ask({ t: 'done' }); $('result-again').textContent = race.versus ? 'Back to the room' : 'Race again'; paused = true; input.clear(); result.showModal(); $('result-again').focus(); }
@@ -463,12 +488,12 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
         const p = m.numSolverContacts() ? m.solverContactPoint(0) : null, ov = o.parent()?.linvel() ?? { x: 0, z: 0 }, dx = going.x - ov.x, dz = going.z - ov.z, rub = Math.hypot(dx, dz); if (p && rub > 3) { grind = Math.max(grind, Math.min(1, rub / 22)); sparks.stream(dt, p, { x: going.x - dx * 0.45, y: 1.2, z: going.z - dz * 0.45 }, Math.min(170, rub * 7), now.p.y - car.spec.cgHeight); } }));
       const hits = island.all.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral));
       const kept = hits.find(h => h.strip === here?.strip && h.s < h.strip.s[h.strip.n - 1] - 7), found = kept ?? hits.find(h => h.strip !== here?.strip) ?? hits[0];
-      const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4;
-      // Off the road is allowed: the grass and the pavements are solid. Back to the road only from the water, from under the ground, upside down, or after a while off it in a race.
-      const deep = now.p.y - island.ground.at(now.p.x, now.p.z) - GRASS, sunk = !found && deep < 1.6 && island.cover(now.p.x, now.p.z) === LAND.water && !island.all.at(now.p.x, now.p.z, 2.3).length, stuck = !upright || sunk || (!found && (race || deep < -1.2)); if (sunk) { const v = car.body.linvel(), k = Math.exp(-2.2 * dt); car.body.setLinvel({ x: v.x * k, y: v.y, z: v.z * k }, true); }
-      car.grass = !found && !inDepot() && !island.all.at(now.p.x, now.p.z, 7).some(h => Math.abs(h.lateral) - h.strip.half[h.i] < 2.3 + setback(h.strip, h.s, Math.sign(h.lateral))); /* the pavement is firm */ if (found) here = found; if (found && upright) { const st = found.strip, back = st.street && !st.street.one && Math.sin(yawNow()) * -st.tx[found.i] + Math.cos(yawNow()) * -st.tz[found.i] < 0; last = { strip: st, s: st.street ? Math.max(4, Math.min(st.s[st.n - 1] - 4, found.s)) : found.s, back }; } if (!stuck) off = 0; else if ((off += dt) > (deep < -1.2 && !found ? 0.6 : sunk ? 1.6 : 2.5)) putAt(race ? race.back : last);
+      const upright = rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4, spinNow = car.body.angvel();
+      // Off the road is allowed: the grass and the pavements are solid. The car goes back to it by itself only from the water, from under the ground, or after a while off it in a race; flipped or in the air it tumbles, and once it lies still the button for it glows (game/wreck.ts).
+      const deep = now.p.y - island.ground.at(now.p.x, now.p.z) - GRASS, sunk = !found && deep < 1.6 && island.cover(now.p.x, now.p.z) === LAND.water && !island.all.at(now.p.x, now.p.z, 2.3).length; if (sunk) { const v = car.body.linvel(), k = Math.exp(-2.2 * dt); car.body.setLinvel({ x: v.x * k, y: v.y, z: v.z * k }, true); }
+      car.grass = !found && !inDepot() && !island.all.at(now.p.x, now.p.z, 7).some(h => Math.abs(h.lateral) - h.strip.half[h.i] < 2.3 + setback(h.strip, h.s, Math.sign(h.lateral))); /* the pavement is firm */ if (found) here = found; if (found && upright) { const st = found.strip, back = st.street && !st.street.one && Math.sin(yawNow()) * -st.tx[found.i] + Math.cos(yawNow()) * -st.tz[found.i] < 0; last = { strip: st, s: st.street ? Math.max(4, Math.min(st.s[st.n - 1] - 4, found.s)) : found.s, back }; } if (wreck.step({ upright, wheels: car.telemetry.grounded, road: !!found, sunk, above: deep, over: !found && deep < 0 && roadUnder(island.all.at(now.p.x, now.p.z, 40).filter(h => Math.abs(h.lateral) < h.strip.half[h.i] + 1), now.p.y), race: !!race, speed: Math.hypot(going.x, going.y, going.z), turning: Math.hypot(spinNow.x, spinNow.y, spinNow.z) }, dt)) putAt(race ? race.back : last); obu.drive(car.telemetry.speed, dt); $('reset').classList.toggle('call', wreck.calling);
       // ERP: the charge for this time of day is shown and beeped, as an in-vehicle unit would, but never taken.
-      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; hud.erp(paid.amount ? dollars(paid.amount) : where ? 'No charge' : 'Not in use', paid.amount ? `Deducted from card${guess}. ${where}` : where ? `${where}, at this hour` : 'This gantry is not charging', t); sound?.beep(paid.amount ? 2 : 1); } }
+      if (here) { const paid = toll.pass(here.strip, here.s, CLOCK[settings.time]); if (paid) { const where = paid.gantry.group?.name, guess = paid.gantry.group && !sourced(paid.gantry.group, CLOCK[settings.time]) ? ' (estimated rate)' : ''; if (where) obu.charge(where, paid.amount, clockText(CLOCK[settings.time])); hud.erp(paid.amount ? dollars(paid.amount) : where ? 'No charge' : 'Not in use', paid.amount ? `ERP charge${guess}. ${where}` : where ? `${where}, at this hour` : 'This gantry is not charging', t); if (obu.settings.sound) sound?.beep(paid.amount ? 2 : 1); } }
     } else { island.update(now.p.x, now.p.z, Math.max(STREETS + 300, q.draw + 200), 6); world.update(now.p.x, now.p.z, 0, 0, q.draw, 6); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 2); }
     if (paused && online && playing) { peers.moment = t; crowd.step(dt, { ...player(), yaw: yawNow() }, false); { /* the traffic drives on, for the others: past this player, who isn't in the way now */ const away = { ...player(), y: now.p.y + 1000 }; traffic.guests = town.guests = crowd.solid; traffic.step(dt, away); town.step(dt, away); aside = true; } peers.moment = null; shared.sweep(t, { x: now.p.x, z: now.p.z, paused: true }); }
     solids.update(now.p.x, now.p.z); if (online && peers.state === 'on') furniture.clock = (peers.time(t) / 1000) % 86400 - (paused ? 0 : dt); /* the same lights for everyone */ furniture.update(paused ? 0 : dt, now.p.x, now.p.z, q.draw);
@@ -486,22 +511,28 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     const left = blinking && (both || lean < 0), right = blinking && (both || lean > 0), braking = inGarage ? gl.brake : !onMenu && tel.brake > 0.05, beaming = inGarage ? gl.high : input.horn && !paused;
     model.update(car.anchors, tel.compression, onMenu ? 0 : tel.steer, inGarage ? 0 : onMenu ? cruise.speed : tel.forward, braking, onMenu ? (shell.motion() || inGarage ? 0 : dt) : paused ? 0 : dt, { left, right, reverse: tel.gear < 0 });
     // The horn and the high beams go together: held, they stay on; each press asks the driver just ahead to move over.
-    model.highBeam(beaming); if (!paused) model.interior.bags.update(dt, tel.speed);
+    model.highBeam(beaming); if (beaming !== honking) { $('horn').classList.toggle('lit', beaming); $('horn').setAttribute('aria-pressed', String(beaming)); } if (!paused) model.interior.bags.update(dt, tel.speed);
     if (body) { // the vehicle drawn as traffic is: on its springs, leaning, with its own lights
       const e = turnOf.setFromQuaternion(rot, 'YXZ'), up = rotate(rot, { x: 0, y: 1, z: 0 }), low = car.spec.cgHeight, two = twoWheeled(ride.design!.group), still = onMenu; body.yaw = e.y; body.pitch = e.x + (still ? 0 : Math.max(-0.04, Math.min(0.035, pulls[0] * 0.0036))); body.roll = still ? 0 : e.z + (two ? Math.max(-0.75, Math.min(0.75, -pulls[1] * 0.085)) : Math.max(-0.05, Math.min(0.05, pulls[1] * 0.005)));
-      body.x = pos.x - up.x * low; body.y = pos.y - up.y * low; body.z = pos.z - up.z * low; body.rolled = (body.rolled ?? 0) + (inGarage || (paused && !onMenu) ? 0 : (onMenu ? cruise.speed : tel.forward) * dt); body.braking = braking; body.lit = flash; body.hazard = both; body.signal = lean; body.beams = beaming; } if (!paused && input.horn && !honking) { traffic.nudge(player(), fwd.x, fwd.z); } honking = input.horn;
+      body.x = pos.x - up.x * low; body.y = pos.y - up.y * low; body.z = pos.z - up.z * low; body.rolled = (body.rolled ?? 0) + (inGarage || (paused && !onMenu) ? 0 : (onMenu ? cruise.speed : tel.forward) * dt); body.braking = braking; body.lit = flash; body.hazard = both; body.signal = lean; body.beams = beaming; }
+    if (!paused && !onMenu) { // the light the brake lamps leave behind, and the boost; paused, both hang where they are
+      const s = car.spec, out = (p: { x: number; y: number; z: number }) => { const o = rotate(rot, p); return { x: pos.x + o.x, y: pos.y + o.y, z: pos.z + o.z }; }, boosting = !gone && speedFactor(gamify, played.now) > 1 ? boostOf(ride.power) : null;
+      lampsAt ??= body ? lampsOf(ride.design!, twoWheeled(ride.design!.group)).map(p => ({ ...p, y: p.y - s.cgHeight })) : lampsOn(model, ride.design?.id ?? 'aldis', s.body.length, s.cgHeight);
+      brakeTrail.update(driveTime, lampsAt.map(out), braking && car.damage.rear <= 0.6 /* broken lamps give no light */, tel.speed);
+      boostLook.update(driveTime, dt, boosting, { length: s.body.length, width: s.body.width, cg: s.cgHeight, wheelbase: s.wheelbase, radius: s.wheelRadius }, body ? 0 : model.ends.crush[1], out, shell.motion()); extra?.boost(boosting);
+    } else if (onMenu && (brakeTrail.live || boostLook.strength)) { brakeTrail.clear(); boostLook.clear(); } if (!paused && input.horn && !honking) { traffic.nudge(player(), fwd.x, fwd.z); } honking = input.horn;
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !onMenu && !!here && !!(here.strip.flags[here.i] & FLAG.roof);
     model.cockpit(playing && !photo.on && chase.view === 'driver'); if (inGarage) showCamera(); else if (photo.on) photo.aim(chase.camera, pos, pos.y - car.spec.cgHeight, ride.design ? car.spec.body.height : 1.45); else if (!playing) chase.pose(pos, yaw, shell.motion() ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: seatEye.copy(model.interior.eye).add(model.interior.group.position) });
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); 
     const storm = WEATHER[settings.weather], indoors = inGarage || (!onMenu && inDepot() && roofed(PLOT, now.p.x, now.p.z)), open = covered || indoors ? 0 : 1; /* no weather in the workshop, nor under the roof of the garage by the road */ car.wet = storm.wet * open; car.snow = storm.snow * open; const wetFor = paused && playing ? 0 : dt, bolt = lightning.step(wetFor, storm.thunder && playing); if (bolt) sound?.thunder(bolt.delay, bolt.level); sky.flash = shell.motion() ? 0 : lightning.flash; LIGHT.rain.value = inGarage ? 0 : storm.rain; LIGHT.wet.value = inGarage ? 0 : storm.wet; SNOW.value = inGarage ? 0 : storm.snow;
     const bright = (1 - sky.look.night * 0.8) * (0.4 + 0.6 * light.now) + sky.flash * 0.5; sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw)); erp.update(pos.x, pos.z, Math.min(1200, q.draw));
-    if (online && (!onMenu || atRoad)) { const e = turnOf.setFromQuaternion(atRoad ? now.q : rot, 'YXZ'), low = car.spec.cgHeight, p = atRoad ? now.p : pos; /* still parked there while choosing */ peers.tell([p.x, p.y - low, p.z, e.y, e.x, paused || atRoad ? 0 : tel.forward, (both || lean < 0 ? 1 : 0) | (both || lean > 0 ? 2 : 0) | (braking ? 4 : 0) | (beaming ? 8 : 0) | (paused || atRoad ? 16 : 0)], t, () => shared.goods(t, { x: p.x, z: p.z, paused: paused || atRoad })); } { const shown = online && !onMenu ? crowd.shown : []; crowdNow = shown.map(o => o.v); names.update(shown, peers, chase.camera.position); names.group.visible = shown.length > 0; }
+    if (online && (!onMenu || atRoad)) { const e = turnOf.setFromQuaternion(atRoad ? now.q : rot, 'YXZ'), low = car.spec.cgHeight, p = atRoad ? now.p : pos; /* still parked there while choosing */ peers.tell([p.x, p.y - low, p.z, e.y, e.x, paused || atRoad ? 0 : tel.forward, (both || lean < 0 ? 1 : 0) | (both || lean > 0 ? 2 : 0) | (braking ? 4 : 0) | (beaming ? 8 : 0) | (paused || atRoad ? 16 : 0), e.z], t, () => shared.goods(t, { x: p.x, z: p.z, paused: paused || atRoad })); } { const shown = online && !onMenu ? crowd.shown : []; crowdNow = shown.map(o => o.v); names.update(shown, peers, chase.camera.position); names.group.visible = shown.length > 0; }
     scenery.update(pos.x, pos.z, q.draw, q.scenery * pace.now.plants); city.update(pos.x, pos.z, q.draw); depot.bank.material = ground.mesh.material; depot.update(dt, onMenu ? [] : [pos, ...crowdNow], pos, q.draw); { const t = onMenu ? cruise.traffic : traffic, cars = onMenu ? t.cars : parked.cars.length ? [...everyone(), ...parked.cars] : everyone(); const unbounced = applyBounce(cars, performance.now() / 1000, memeTraffic && !shell.motion()); fleet.update(inGarage ? (body ? [body] : []) : body && !(playing && !photo.on && chase.view === 'driver') ? [...cars, body, ...crowdNow] : crowdNow.length ? [...cars, ...crowdNow] : cars, onMenu ? 0 : (1 - k) * STEP, chase.camera.position, t.clock); unbounced(); }
     // Bumpers off traffic: a plain one in the vehicle's paint, sized to it.
     for (const { car: c, end } of [...traffic.shed.splice(0), ...town.shed.splice(0), ...parked.shed.splice(0)]) { const top = bumperTops(c.model)[end < 0 ? 0 : 1], tall = top - 0.2, out = new THREE.Vector3(-Math.sin(c.yaw) * -end, 0, -Math.cos(c.yaw) * -end), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), c.yaw);
       fling(plainBumper(c.width * 0.97, tall, fleet.paintOf(c), end), { x: c.width * 0.97, y: tall, z: 0.3 }, new THREE.Vector3(c.x, c.y + 0.2 + tall / 2, c.z).addScaledVector(out, c.length / 2 + 0.1), q, { x: c.vx, z: c.vz }, out); }
-    if (!paused) { debris.update(dt, pos); sparks.update(dt); }
+    if (!paused) { debris.update(dt, pos); loose.update(dt, pos); sparks.update(dt); }
     // Knocks between other vehicles: sparks where they met, and the sound of it from there.
     for (const b of [...traffic.bangs.splice(0), ...town.bangs.splice(0), ...parked.bangs.splice(0)]) { if (b.own && hit > 0.6) hit = Math.max(hit, b.hard); /* what you hit is heard as well: a light car thrown away is loud, though it hardly slows yours */ if (b.hard < 1.2) continue; const far = chase.camera.position.distanceTo(spot.set(b.x, b.y, b.z)); if (far < 120 && b.hard > 2) sparks.burst(b, { x: b.vx * 0.7, y: 1.5, z: b.vz * 0.7 }, Math.min(40, Math.round(b.hard * 4)), 3); if (!b.own && far < 320) { spot.applyMatrix4(chase.camera.matrixWorldInverse); sound?.crash(Math.min(1, (b.hard - 0.9) / 13), { x: spot.x, y: spot.y, z: spot.z }); } }
     // Rain: falling round the camera, on the lens (or the windscreen, from the driver's seat), and thrown up by wheels.
@@ -515,7 +546,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
           if (deep > 0.4 && !splashed.has(c.id)) { splashed.add(c.id); spot.set(c.x, c.y, c.z).applyMatrix4(cam.matrixWorldInverse); if (playing) sound?.splash(Math.min(1, Math.hypot(c.vx, c.vz) / 26), seated, { x: spot.x, y: spot.y, z: spot.z }); } else if (deep < 0.1) splashed.delete(c.id); } }
       splash.update(wetFor, renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)), bright); sound?.rain(playing && !paused ? storm.rain : 0, open, seated); }
     if (sound) {
-      sound.setLive((playing && !paused) || inGarage); if (inGarage) sound.rev(dt, garage.revving, car.spec.idle, car.spec.redline);
+      sound.setLive((playing && !paused) || inGarage); if (paused) extra?.hush(); if (inGarage) sound.rev(dt, garage.revving, car.spec.idle, car.spec.redline);
       if (!paused) {
         const v = car.body.linvel();
         // Every sound is placed where its vehicle is, relative to the camera, so it pans, fades with distance and shifts pitch as it passes.
@@ -527,15 +558,15 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
         // Horns: a driver's outburst starts one; while it sounds it follows the vehicle.
         for (const c of [...everyone(), ...parked.cars.filter(o => o.hazard || o.honk)]) { if (c.honk?.horn) sound.horn(c.id, c.honk.horn, hornVoice(hornFor(c.kind.id), c.model.name), c.honk.level, rel(c.x, c.y + 0.8, c.z)); c.honk = undefined; if (sound.sounding(c.id)) sound.place(c.id, rel(c.x, c.y + 0.8, c.z), closing(c)); }
         sound.hold(input.horn);
-        sound.update(dt, { rpm: tel.rpm, idle: car.spec.idle, redline: car.spec.redline, throttle: tel.throttle, gear: tel.gear, speed: tel.speed, skid: Math.max(...tel.skid), grounded: tel.grounded, scrape, covered }, hit); sound.trouble(dt, car.engine.knock(car.damage.total) * (ride.design?.power === 'none' ? 0 : 1), tel.rpm, car.engine.cranking, grind);
+        sound.update(dt, { rpm: turning ?? tel.rpm, idle: car.spec.idle, redline: car.spec.redline, throttle: turning === null ? tel.throttle : 0, gear: tel.gear, speed: tel.speed, skid: Math.max(...tel.skid), grounded: tel.grounded, scrape, covered }, hit); sound.trouble(dt, car.engine.knock(car.damage.total) * (ride.design?.power === 'none' ? 0 : 1), tel.rpm, false /* the starter is this game's own: audio/extra.ts */, grind);
         const j = here ? Math.floor((here.s + JOINT / 2) / JOINT) : joint; if (j !== joint && tel.grounded > 2) sound.joint(tel.speed, car.spec.wheelbase); joint = j;
       }
     }
     hit = 0;
     // The rear-view mirror: drawn first, then shown in its frame at the top of the screen, or on the glass inside the car from the driver's seat.
-    const inside = chase.view === 'driver', mirrorOn = settings.mirror && playing, brisk = pace.work.mirror; /* a device that can't keep up draws the mirrors less often, never not at all */ document.documentElement.classList.toggle('mirror-on', mirrorOn);
-    if (mirrorOn) { mirror.aim(model.group, seatEye.y + 0.27, body ? car.spec.body.length / 2 + 0.1 : Math.max(0.7, car.spec.body.length / 2 - 1.5) /* a long body's tail stays inside the near plane */); mirror.draw(renderer, scene, brisk ? 2 : 6); }
-    /* From outside the car, the door mirrors only show a picture on High while it runs smoothly; from the driver's seat they always do. */ if (mirrorOn && !body && (inside || (pace.level === 0 && QUALITY[settings.quality].rich && chase.view !== 'bonnet'))) doors.draw(renderer, scene, model.group, model.mirrors, inside ? (brisk ? 1 : 4) : 3); else doors.rest(model.mirrors);
+    const inside = chase.view === 'driver', mirrorOn = settings.mirror && playing, seen = mirrorPlan(usual += (between - usual) * 0.2, pace.work.mirror, inside, pace.level === 0 && QUALITY[settings.quality].rich); /* a device that can't keep up sees less far in the mirrors, never an old picture or none */ document.documentElement.classList.toggle('mirror-on', mirrorOn);
+    if (mirrorOn) { mirror.aim(model.group, seatEye.y + 0.27, body ? car.spec.body.length / 2 + 0.1 : Math.max(0.7, car.spec.body.length / 2 - 1.5) /* a long body's tail stays inside the near plane */); mirror.draw(renderer, scene, seen.rear, seen.near); }
+    /* The door mirrors show a picture in every view and at every quality: a device that is busy draws them less often and less far, but they never go blank. */ if (mirrorOn && !body) doors.draw(renderer, scene, model.group, model.mirrors, seen.doors, seen.both, seen.near); else doors.rest(model.mirrors);
     const glass = model.interior.mirror.material as THREE.MeshBasicMaterial; if (!!glass.map !== mirrorOn) { glass.map = mirrorOn ? mirror.texture : null; glass.color.setHex(mirrorOn ? 0xffffff : 0x5a6670); glass.needsUpdate = true; }
     // Steam, then smoke, from the shut line at the back of the bonnet; it lingers and drifts while the car moves on.
     { const v = car.body.linvel(), cam = chase.camera; bay.set(0, 0.92 - car.spec.cgHeight, -car.spec.body.length / 2 + 1.0); model.group.localToWorld(bay);
@@ -545,11 +576,12 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     script += (performance.now() - began - script) * 0.1; counts = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; renderer.info.reset();
 
     if (t - hudAt > 66 && playing) {
-      hudAt = t; hud.update(tel.speed, tel.gear, tel.rpm, car.spec.redline, car.charge); renderGamify(gamify, t);
+      hudAt = t; hud.update(tel.speed, gone ? 0 : tel.gear, turning ?? tel.rpm, car.spec.redline, car.charge); renderGamify(gamify, played.now, boostOf(ride.power)); boostRing.update(gamify.score.nitro.level / NITRO_MAX, speedFactor(gamify, played.now) > 1);
       // Speed cameras: the limit shows on the way to one, and it flashes if it is passed too fast. Nothing is charged.
-      { posts.update(pos.x, pos.z); const w = paused || covered ? null : watch.step(pos.x, pos.z, yaw, tel.speed * 3.6, !!here && !here.strip.street, t / 1000), e = $('limit'); e.hidden = !w?.ahead; if (w?.ahead) { e.firstElementChild!.textContent = String(w.limit); e.lastElementChild!.textContent = `Camera ${Math.max(0, Math.round(w.far / 10) * 10)} m`; e.classList.toggle('over', tel.speed * 3.6 > w.limit); } if (w?.flash) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); sound?.beep(3); hud.erp('Speeding', `Caught at ${Math.round(tel.speed * 3.6)} km/h. A game: nothing is charged`, t); } } hud.obu(dollars(Math.max(0, CARD - toll.total)), clockText(CLOCK[settings.time])); if (chase.view === 'driver') model.interior.gauges({ speed: tel.speed, rpm: tel.rpm, gear: tel.gear, charge: car.charge }); if (dented) { dented = false; hud.damage(car.damage.zones); lamps.set(lit()); model.interior.lamps(lit(), redOn); const st = $('stall'), e = car.engine; st.hidden = !e.stalled; st.textContent = ride.design?.power === 'ev' ? 'Motor cut out. Restarting' : 'Engine stalled. Restarting'; }
-      // The cluster's red lamps flash; the strip on the display does the same in its style sheet.
-      { const on = shell.motion() || t % 900 < 520; if (on !== redOn) { redOn = on; if (chase.view === 'driver') { const l = lit(); if (l.temp || l.oil || l.battery || l.airbag) model.interior.lamps(l, on); } } } hud.tick(t); hud.signals(left, right); if (race && guide) { raceHud.update(race, ahead(race.route, guide.forks, race.d)); const c = cue(race.route, guide.forks, race.d); hud.guide(race.lost > 1 ? null : c); if (c.soon && race.d + c.left > chimed + 5) { chimed = race.d + c.left; sound?.chime(); } }
+      { posts.update(pos.x, pos.z); const w = paused || covered ? null : watch.step(pos.x, pos.z, yaw, tel.speed * 3.6, !!here && !here.strip.street, t / 1000), e = $('limit'); e.hidden = !w?.ahead || !obu.settings.cameras; if (w?.ahead) { e.firstElementChild!.textContent = String(w.limit); e.lastElementChild!.textContent = `Camera ${Math.max(0, Math.round(w.far / 10) * 10)} m`; e.classList.toggle('over', tel.speed * 3.6 > w.limit); } if (w?.flash) { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); if (obu.settings.sound) sound?.beep(3); hud.erp('Speeding', `Caught at ${Math.round(tel.speed * 3.6)} km/h. A game: nothing is charged`, t); } } { const n = here && !here.strip.street ? nextGantry(gantries, here.strip, here.s) : null; obuScreen.update({ bottles: bottles(), time: clockText(CLOCK[settings.time]), ahead: n && { where: n.gantry.group!.name, amount: charge(n.gantry, CLOCK[settings.time]), far: n.far } }); } if (chase.view === 'driver') model.interior.gauges({ speed: tel.speed, rpm: tel.rpm, gear: tel.gear, charge: car.charge }); if (dented) { dented = false; lampsAt = null; lamps.set(lit()); cluster(redOn); }
+      { const st = $('stall'), say = gone ? wreck.calling ? page.classList.contains('touch') ? 'Totalled. Tap the glowing arrow for a repaired one' : `Totalled. Press ${shell.keyName('reset')} for a repaired one` : '' : !car.engine.stalled ? '' : ride.power === 'ev' ? 'Motor cut out. Restarting' : 'Engine stalled. Restarting'; if (st.textContent !== say) st.textContent = say; st.hidden = !say; }
+      // Lamps past red blink, about once a second, together on the display and on the dashboard; with reduced motion they stay on.
+      { const on = shell.motion() || t % 900 < 520; if (on !== redOn) { redOn = on; if (chase.view === 'driver' && Object.values(lit()).includes(3)) cluster(on); } lamps.update(t, on); } hud.tick(t); hud.signals(left, right); if (race && guide) { raceHud.update(race, ahead(race.route, guide.forks, race.d)); const c = cue(race.route, guide.forks, race.d); hud.guide(race.lost > 1 ? null : c); if (c.soon && race.d + c.left > chimed + 5) { chimed = race.d + c.left; sound?.chime(); } }
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       if (!here && inDepot()) hud.road('', 'Straits Run Garage', DEPOT.name, 'Stop here to change vehicle');
@@ -564,12 +596,12 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     }
   };
   requestAnimationFrame(frame);
-  if (import.meta.env.DEV) Object.assign(window, { game: { depot, fleet, pace, solids, signs, town, parked, island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, peers, crowd, shared, garage, sparks, takeRide, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, world, net, renderer, scene, chase, get model() { return model; }, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
+  if (import.meta.env.DEV) Object.assign(window, { game: { depot, ignition, wreck, brakeTrail, boostLook, obu, get extra() { return extra; }, boost: (n = 100) => { gamify = { ...gamify, score: { ...gamify.score, nitro: gamify.score.nitro.add(n) } }; }, input, shell, mirror, doors, settings, sky, pace, solids, signs, town, parked, island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, peers, crowd, shared, garage, sparks, takeRide, rideOf, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, loose, fleet, get gone() { return gone; }, get body() { return body; }, world, net, renderer, scene, chase, get model() { return model; }, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
-  const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
+  const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); extra ??= new ExtraSound(sound); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
   let driven = false;
-  const begin = () => { goOnline(); if (settings.tilt && page.classList.contains('touch')) void useTilt(); goFull(); shell.hideMenu(); driven = true; $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
+  const begin = () => { goOnline(); if (settings.tilt && page.classList.contains('touch')) void useTilt(); goFull(); shell.hideMenu(); driven = true; if (!gone) ignition.turn(ride.power); $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
   const drive = async () => { begin(); startSound(); paused = true; await shell.coach(); if (playing && !document.querySelector('dialog[open]')) { paused = false; canvas.focus(); } };
   hooks.play = () => { if (driven) putAt(spawn); void drive(); };

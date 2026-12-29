@@ -1,22 +1,21 @@
-/** Draws the drive score, tier, nitro, loot boxes and the last note. Reads the state only; it changes nothing. */
+/** Draws the drive score, tier, loot boxes and the last note. Reads the state only; it changes nothing. What is left of the boost is ui/boost-ring.ts. */
 import type { Gamify } from '../game/gamify.ts';
-import { NITRO_MAX } from '../game/score.ts';
+import { BOOST_NAME, inWords, type BoostKind } from '../vehicle/boost.ts';
 
 const el = (id: string) => document.getElementById(id);
 
 let shown = '';
 
-export function renderGamify(g: Gamify, now: number): void {
-  const note = now < g.noteUntil ? g.note : '';
-  const boosting = g.nitroUntil !== null && now < g.nitroUntil;
-  const nitroPct = Math.round((g.score.nitro.level / NITRO_MAX) * 100);
-  const key = [Math.round(g.score.score), g.score.tier, g.score.combo > 0 ? Math.round(g.score.combo) : 0, nitroPct, g.boxesHeld, boosting ? 1 : 0, note].join('|');
+/** boost: what the vehicle being driven has, as the notes name it. */
+export function renderGamify(g: Gamify, now: number, boost: BoostKind): void {
+  const note = now < g.noteUntil ? inWords(g.note, boost) : '';
+  const key = [Math.round(g.score.score), g.score.tier, g.boxesHeld, boost, note].join('|');
   if (key === shown) return;
   shown = key;
-  const score = el('gf-score'); if (score) score.textContent = String(Math.round(g.score.score));
-  const tier = el('gf-tier'); if (tier) tier.textContent = g.score.tier ? `Tier ${g.score.tier}` : '';
-  const bar = el('gf-nitro'); if (bar) { bar.style.width = `${nitroPct}%`; bar.classList.toggle('on', boosting); }
-  const boxes = el('gf-boxes'); if (boxes) boxes.textContent = g.boxesHeld ? `Boxes: ${g.boxesHeld}` : '';
-  const n = el('gf-note'); if (n) n.textContent = note;
-  const touch = el('nitro-touch'); if (touch) touch.classList.toggle('empty', g.score.nitro.level <= 0 || boosting);
+  const say = (id: string, text: string) => { const e = el(id); if (e) e.textContent = text; };
+  say('gf-score', String(Math.round(g.score.score)));
+  say('gf-tier', g.score.tier ? `Tier ${g.score.tier}` : '');
+  say('gf-boxes', g.boxesHeld ? `Boxes: ${g.boxesHeld}` : '');
+  say('gf-note', note);
+  say('gf-keys', `B ${BOOST_NAME[boost].toLowerCase()}, E open box`);
 }
