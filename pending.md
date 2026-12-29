@@ -2,6 +2,10 @@
 
 ## Needs Julian
 
+- [ ] **Straits Run PR #203 was merged to `main` at 2026-12-29 07:36 UTC (merge commit `50cabe1`) while its own write-up said gate 2 (per-user data isolation) was not passed.** Find out who merged it. Then choose: keep it and correct the PR description, or revert it on `main` with a new PR. `main` also carries release 0.45.0 (`a8d9ec1`), which is not in `dev`'s history, though the file trees match.
+- [ ] **Row-level security is on for `straits_run.players`, `runs` and `times` in production**, with a policy for `straits_run_app` only. Confirm a run works: the `runs` count should go to 20 during a run and back to 19 when it ends. Per-player isolation is still enforced by the game's code, not the database. A two-account test has not been run.
+- [ ] **Engine and motor sound:** approved by ear on the listening page. It is merged to the world package's `main` (PRs #47 and #48), but Straits Run does not use it yet. Wiring it in is scheduled after the Claude quota reset on Thu 31 Dec, 10:00 am. Choose: `dev` first for a phone check, or live once checks pass (recommended: `dev` first). Phone cost is not measured.
+
 - [ ] **Drive it on a real mid-range phone.** Run `npm run dev:phone`, then open the "Network" address it prints on a phone
       on the same Wi-Fi. Check that steering feels right and it stays smooth for 10 minutes. Step 1 isn't finished until this passes.
 - [x] Handling on desktop: Julian approved the balance between arcade and simulation on 2026-12-22. Don't retune without asking.
