@@ -1,6 +1,6 @@
 # 0.44.1: Back on the ground
 
-[All releases](../README.md) · [Before: 0.43.0](../0.43.0/README.md)
+[All releases](../README.md) · [Before: 0.43.0](../0.43.0/README.md) · [After: 0.45.0](../0.45.0/README.md)
 
 - Most buildings no longer hang in the air, including the podium blocks on Raffles Boulevard by Esplanade.
 - Walls reach the ground on slopes, so no gap shows at the low corner.
