@@ -2,6 +2,10 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.44.2
+
+- Fix: bridges and roofs no longer have supports put under them. Their blocks beneath are gone, and they stay where the map draws them.
+
 ## 0.44.1
 
 - Fix: most buildings no longer hang in the air. The podium blocks on Raffles Boulevard by Esplanade, for one, now stand on the ground, and so do many others that floated over a road or a slope.
