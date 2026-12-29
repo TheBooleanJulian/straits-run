@@ -113,7 +113,7 @@ def person_door(p, side, u, at):
     """A steel door in its frame with a small canopy light."""
     out = {'s': (0, -1), 'n': (0, 1), 'e': (1, 0), 'w': (-1, 0)}[side]
     def slab(a, b, z0, z1, d0, d1, colour, mat='Paint'):
-        if out[0]: p.box((u + a, u + b)[::-1] if 0 else sorted((at + out[0] * d0, at + out[0] * d1)), (u + a, u + b), (z0, z1), colour, mat)
+        if out[0]: p.box(sorted((at + out[0] * d0, at + out[0] * d1)), (u + a, u + b), (z0, z1), colour, mat)
         else: p.box((u + a, u + b), sorted((at + out[1] * d0, at + out[1] * d1)), (z0, z1), colour, mat)
     slab(-.75, .75, 0, 2.7, -.05, .05, 'frame'); slab(-.6, .6, .05, 2.55, 0, .08, 'mid'); slab(.36, .5, 1.05, 1.15, .08, .16, 'black'); slab(-.4, .4, .12, .4, .08, .09, 'slat')
     slab(-.45, .45, 3.0, 3.16, 0, .16, 'frame'); slab(-.4, .4, 2.97, 3.0, .02, .15, 'white', 'White')
@@ -181,12 +181,11 @@ def shell():
     p.box((-W - g, BX), (W, W + g), (LOW - e, LOW), 'cyan', 'Cyan', skip='s'); p.box((-W - g, -W), (BD, W), (LOW - e, LOW), 'cyan', 'Cyan', skip='e')
     for x in [*piers, DOORS[-1] + DW + 1.1]: p.box((x - .2, x + .2), (f - .3, f), (5.75, 6.05), 'frame', skip='n'); p.face([(x - .15, f - .28, 5.745), (x - .15, f - .04, 5.745), (x + .15, f - .04, 5.745), (x + .15, f - .28, 5.745)], 'white', 'White')
     # Light falling on the walls after dark, added over them: cyan under the upper line, white from the lamps, magenta round the sign.
-    k = [(0, 0, 0, 1)]
     def fade(pts, c, m): p.face(pts, [tuple(v * q for v in rgb(c)[:3]) + (1,) if c != 'pink' else (.9 * q, .02 * q, .25 * q, 1) for q in m], 'Wash')
     o = .012
     fade([(TX, f - o, LINE - 1.6), (s, f - o, LINE - 1.6), (s, f - o, LINE - e), (TX, f - o, LINE - e)], 'cyan', (0, 0, .3, .3))
     fade([(s + o, f, LINE - 1.6), (s + o, f + 13, LINE - 1.6), (s + o, f + 13, LINE - e), (s + o, f, LINE - e)], 'cyan', (0, 0, .3, .3)); fade([(-s - o, BD, LINE - 1.6), (-s - o, TD, LINE - 1.6), (-s - o, TD, LINE - e), (-s - o, BD, LINE - e)], 'cyan', (0, 0, .3, .3))
-    for x in [*piers, DOORS[-1] + DW + 1.1]: fade([(x - .68, f - o, 0), (x + .68, f - o, 0), (x + .3, f - o, 5.7), (x - .3, f - o, 5.7)], 'white', (.12, .12, .55, .55))
+    for x in [*piers, DOORS[-1] + DW + 1.1]: [fade([(x, f - o, .2), (x + q * .68, f - o, 1.6), (x + q * .3, f - o, 5.7), (x, f - o, 5.7)], 'white', (.03, 0, 0, .4)) for q in (-1, 1)]
     m = (TX - W) / 2; ring = [(-W + .02, 4.2), (TX - .02, 4.2), (TX - .02, TH - .1), (-W + .02, TH - .1)]
     for a, b in zip(ring, ring[1:] + ring[:1]): fade([(a[0], -W - o, a[1]), (b[0], -W - o, b[1]), (m, -W - o, 7.4)], 'pink', (0, 0, .3))
     return p
@@ -199,7 +198,7 @@ def sign(p):
     x0, x1, y0, y1 = 30, 1226, n - 1040, n - 204
     a = px[y0:y1, x0:x1].copy(); rows = np.arange(y0, y1)[:, None]
     # How coloured each point is, white being none. In the mark the colour becomes magenta; the line under the words keeps its own.
-    c = a[..., :3]; full = c.max(-1); sat = np.where(full > 0, (full - c.min(-1)) / np.maximum(full, 1e-5), 0)[..., None]; pink = np.array([1, .18, .533], dtype=np.float32)
+    c = a[..., :3]; full = c.max(-1); sat = np.where(full > 0, (full - c.min(-1)) / np.maximum(full, 1e-5), 0)[..., None]; pink = np.array([1, .10, .50], dtype=np.float32)
     a[..., :3] = np.where((rows > n - 880)[..., None], (1 - sat + sat * pink) * full[..., None], c)
     w, h = 1024, round(1024 * a.shape[0] / a.shape[1]); ys, xs = (np.arange(h) * a.shape[0] / h).astype(int), (np.arange(w) * a.shape[1] / w).astype(int); out = a[ys][:, xs]
     out[out[..., 3] < .02, :3] = pink
@@ -221,6 +220,11 @@ def shutter(k, x):
         e, f = i * DH / n, (i + 1) * DH / n; m = e + .1
         for d, s in ((-1, 1), (1, -1)): p.face([(a, y + d * .01, e), (b, y + d * .01, e), (b, y + d * .045, m), (a, y + d * .045, m)][::s], 'slat', shade=.8); p.face([(a, y + d * .045, m), (b, y + d * .045, m), (b, y + d * .01, f), (a, y + d * .01, f)][::s], 'slat')
     return p
+
+
+def spill(k, x):
+    """Light falling out of an open door after dark. The game shows it only while the door is up."""
+    p = Part(f'Spill_{k + 1}'); p.face([(x - DW, -15.3, .02), (x - DW - .8, -21, .02), (x + DW + .8, -21, .02), (x + DW, -15.3, .02)], [tuple(v * q for v in (.8, .95, 1)) + (1,) for q in (.22, 0, 0, .22)], 'Wash'); return p
 
 
 def props():
@@ -266,9 +270,7 @@ def forecourt():
         for k in range(n):
             a = x - DW + k * h; p.face([(a, -15.32, z), (a + h, -15.32, z), (min(a + h + h, x + DW), -14.88, z), (min(a + h, x + DW), -14.88, z)], 'black' if k % 2 else 'yellow', L)
     for x in np.arange(F['x0'] + 1, F['x1'] - 1, 1.5): grid(p, (x, x + .9), (-30.6, -30.35), z, 'white', L)
-    grid(p, (F['x0'] + .5, F['x1'] - .5), (-15 - 9.6, -15 - 9.5), z, 'cyan', L) if 0 else None
-    # Light on the ground after dark: out of the open doors, and pink from the sign.
-    for x in DOORS: p.face([(x - DW, -15.3, .02), (x - DW - .8, -21, .02), (x + DW + .8, -21, .02), (x + DW, -15.3, .02)], [tuple(v * q for v in (.8, .95, 1)) + (1,) for q in (.22, 0, 0, .22)], 'Wash')
+    # Pink light on the ground from the sign after dark.
     p.face([(-W, -15.1, .02), (-W - 1, -20, .02), (TX + 1, -20, .02), (TX, -15.1, .02)], [(.9 * q, .03 * q, .3 * q, 1) for q in (.22, 0, 0, .22)], 'Wash')
     return p
 
@@ -298,7 +300,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 for name in ('Paint', 'Ground', 'Lines', 'Room', 'Floor', 'Wash'): material(name)
 material('Cyan', 'cyan', 1.6); material('White', 'white', 1.6); material('Glass', 'dark', rough=.2, alpha=.8)
 body = shell(); sign(body)
-for part in (body, props(), forecourt(), room(), *(shutter(k, x) for k, x in enumerate(DOORS))): part.build()
+for part in (body, props(), forecourt(), room(), *(f(k, x) for k, x in enumerate(DOORS) for f in (shutter, spill))): part.build()
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'garage.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, 'garage.glb'), export_format='GLB', export_yup=True, export_image_format='WEBP', export_image_quality=88, export_vertex_color='ACTIVE', export_all_vertex_colors=False)

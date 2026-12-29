@@ -44,7 +44,7 @@ const ROLL = 1.5, ACROSS = 4.8, NEAR = 17, SLATS = 30;
 export class Depot {
   readonly group = new THREE.Group(); /** The grass bank from the slab down to the land. It takes the land's own material, which main.ts gives it. */ readonly bank: THREE.Mesh;
   /** How far each shutter is up, 0 to 1. */ readonly open = PLAN.doors.map(() => 0);
-  private shutters: { solid: RAPIER.Collider; mesh?: THREE.Mesh }[]; private lamps: { m: THREE.MeshBasicMaterial; base: THREE.Color; day: number; night: number }[] = []; private dark = 0; private plot: Plot;
+  private shutters: { solid: RAPIER.Collider; mesh?: THREE.Mesh; spill?: THREE.Object3D }[]; private lamps: { m: THREE.MeshBasicMaterial; base: THREE.Color; day: number; night: number }[] = []; private dark = 0; private plot: Plot;
   constructor(world: RAPIER.World, R: typeof RAPIER, floor: number, wall: number, land: Land, plot = PLOT) {
     const p = (this.plot = plot), g = this.group; g.position.set(p.x, p.y, p.z); g.rotation.y = Math.atan2(-p.tz, p.tx);
     // In the scene the garage's y runs along -z.
@@ -70,21 +70,21 @@ export class Depot {
   wear(scene: THREE.Object3D) {
     const flat = { vertexColors: true }, glow = (o: THREE.MeshBasicMaterialParameters, day: number, night: number, name: string) => { const m = new THREE.MeshBasicMaterial(o); m.name = name; this.lamps.push({ m, base: m.color.clone(), day, night }); return m; };
     const mats = new Map<string, THREE.Material>(), make: Record<string, (was: THREE.MeshStandardMaterial) => THREE.Material> = {
-      Paint: () => matt(flat, 0.85, 0.1), Ground: () => matt(flat, 0.9), Lines: () => matt({ ...flat, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Floor: () => indoors({ ...flat, emissive: 0x15181c }, 0.6), Room: () => glow(flat, 1.25, 1, 'Room'),
-      Cyan: () => glow({ color: '#00d8e8' }, 1.15, 2.2, 'Cyan'), White: () => glow({ color: '#e6f4ff' }, 1.1, 2.4, 'White'), Sign: was => glow({ map: was.map, transparent: true, depthWrite: false }, 1.1, 1.9, 'Sign'),
-      Wash: () => { const m = glow({ ...flat, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 0, 0.8, 'Wash'); return m; }, Glass: () => matt({ color: 0x0b0f15, transparent: true, opacity: 0.8, side: THREE.DoubleSide }, 0.25) };
+      Paint: () => { const m = matt(flat, 0.85, 0.1); m.shadowSide = THREE.DoubleSide; /* the roof is one sheet: both its sides must keep the sun out */ return m; }, Ground: () => matt(flat, 0.9), Lines: () => matt({ ...flat, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Floor: () => indoors({ ...flat, emissive: 0x1c2026 }, 0.6), Room: () => glow(flat, 1.25, 1, 'Room'),
+      Cyan: () => glow({ color: '#00d8e8' }, 1.1, 1.45, 'Cyan'), White: () => glow({ color: '#e6f4ff' }, 1.1, 2.2, 'White'), Sign: was => glow({ map: was.map, transparent: true, depthWrite: false }, 1, 1.25, 'Sign'),
+      Wash: () => { const m = glow({ ...flat, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 0, 0.6, 'Wash'); return m; }, Glass: () => matt({ color: 0x0b0f15, transparent: true, opacity: 0.8, side: THREE.DoubleSide }, 0.25) };
     scene.updateMatrixWorld(true); const all: THREE.Mesh[] = []; scene.traverse(o => { if (o instanceof THREE.Mesh) all.push(o); });
     for (const o of all) {
       const was = o.material as THREE.MeshStandardMaterial, name = was.name; if (!mats.has(name)) mats.set(name, (make[name] ?? make.Paint)(was)); o.material = mats.get(name)!; o.castShadow = name === 'Paint'; o.receiveShadow = !['Cyan', 'White', 'Sign', 'Wash', 'Room'].includes(name);
       if (/^Forecourt/.test(o.name) || /^Forecourt/.test(o.parent?.name ?? '')) { const v = o.geometry.attributes.position; for (let k = 0; k < v.count; k++) v.setY(k, v.getY(k) + rise(this.plot, v.getX(k), -v.getZ(k))); }
-      const n = /^Shutter_(\d)/.exec(o.name); if (n) this.shutters[Number(n[1]) - 1].mesh = o;
+      const n = /^Shutter_(\d)/.exec(o.name); if (n) this.shutters[Number(n[1]) - 1].mesh = o; const lit = /^Spill_(\d)/.exec(o.name); if (lit) this.shutters[Number(lit[1]) - 1].spill = o;
     }
     this.group.add(scene); this.night(this.dark); this.open.forEach((_, k) => this.roll(k));
   }
   /** After dark its lights are brighter and fall on the walls and the ground. */
   night(n: number) { this.dark = n; for (const l of this.lamps) { const k = l.day + (l.night - l.day) * n; l.m.color.copy(l.base).multiplyScalar(k); l.m.visible = k > 0; } }
   /** Draws a shutter as far up as it is. Slats that have gone into the drum over the door are left out: the model has them from the bottom up, after the rail. */
-  private roll(k: number) { const s = this.shutters[k], up = this.open[k] * PLAN.door.high; s.solid.setEnabled(this.open[k] < 0.35); if (!s.mesh) return; s.mesh.position.y = up; const left = Math.max(1, Math.min(SLATS, Math.floor((PLAN.door.high + 0.35 - up) / (PLAN.door.high / SLATS)))); s.mesh.geometry.setDrawRange(0, 36 + (left - 1) * 24); }
+  private roll(k: number) { const s = this.shutters[k], up = this.open[k] * PLAN.door.high; s.solid.setEnabled(this.open[k] < 0.35); if (s.spill) s.spill.visible = this.open[k] > 0.3; if (!s.mesh) return; s.mesh.position.y = up; const left = Math.max(1, Math.min(SLATS, Math.floor((PLAN.door.high + 0.35 - up) / (PLAN.door.high / SLATS)))); s.mesh.geometry.setDrawRange(0, 36 + (left - 1) * 24); }
   /** Opens the doors that vehicles stand or drive at, at once if one was just put down there, and closes the others. */
   update(dt: number, vehicles: Iterable<{ x: number; z: number }>, eye?: { x: number; z: number }, draw = 1500) {
     if (eye) { this.group.visible = Math.hypot(eye.x - this.plot.x, eye.z - this.plot.z) < draw; if (!this.group.visible) return; }
