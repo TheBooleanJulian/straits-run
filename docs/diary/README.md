@@ -1,12 +1,13 @@
 # Progress diary
 
-780 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
+784 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
 
 To add some: `npm run diary -- --note "What they show" picture.png …`. These pages are written by `tools/diary.mjs`, so change the notes in `notes.json`, not here.
 
 | | |
 |---|---|
-| <a href="0.41.0/README.md"><img src="0.41.0/1229-0543-totalled-phone-at-rest.jpg" width="240" alt="0.41.0"></a> | **[0.41.0](0.41.0/README.md)**<br>29 December, 188 pictures |
+| <a href="0.42.0/README.md"><img src="0.42.0/1229-0543-totalled-phone-at-rest.jpg" width="240" alt="0.42.0"></a> | **[0.42.0](0.42.0/README.md)**<br>29 December, 188 pictures |
+| <a href="0.41.0/README.md"><img src="0.41.0/1229-0829-taxis-front.jpg" width="240" alt="0.41.0"></a> | **[0.41.0](0.41.0/README.md)**<br>Eleven new taxis<br>29 December, 4 pictures |
 | <a href="0.40.1/README.md"><img src="0.40.1/1229-0411-taxi-sign-back.jpg" width="240" alt="0.40.1"></a> | **[0.40.1](0.40.1/README.md)**<br>Tidier taxi signs<br>29 December, 2 pictures |
 | <a href="0.40.0/README.md"><img src="0.40.0/1229-0342-pryus-taxi-garage.jpg" width="240" alt="0.40.0"></a> | **[0.40.0](0.40.0/README.md)**<br>Better taxis<br>29 December, 2 pictures |
 | <a href="0.39.0/README.md"><img src="0.39.0/1229-0321-pryus-taxi-night.jpg" width="240" alt="0.39.0"></a> | **[0.39.0](0.39.0/README.md)**<br>New cars all around you<br>29 December, 3 pictures |
