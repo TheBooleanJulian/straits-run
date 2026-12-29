@@ -3,15 +3,13 @@ import * as THREE from 'three';
 import { bits } from '@thebooleanjulian/world/roads/collision.ts';
 import type { Player, Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { size } from '@thebooleanjulian/world/traffic/designs.ts';
-import { asSeen, rideOf, standIn } from '../vehicle/garage.ts';
+import { asSeen, rideOf, specOf, standIn } from '../vehicle/garage.ts';
 import { placeAt, type Link, type Other } from './link.ts';
 
 /** Only the player's own car touches them: what they do to the traffic, their own page works out. Everything else is on group 32 or its own. */
 const GROUP = bits(64, 4), NEAR = 120, /** A jump further than this (metres) is a new start. */ JUMP = 12;
 const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** Turned over, a car turns about its middle, which is about this far up (m); it is drawn from the road under it. */
-const MIDDLE = 0.55;
-interface Shown { /** How far that lifts it. */ lift: number; look: string; v: Vehicle; body: RAPIER.RigidBody | null; /** From where they should be to where they are drawn, eased away. */ gap: { x: number; y: number; z: number; yaw: number }; last: number; /** Nothing has been in the way since they appeared: from now on they can be touched. */ clear: boolean; /** Knocked just now: for this long they are steered back only gently (s). */ hurt: number; given: { x: number; z: number } | null; paused: boolean; here: boolean }
+interface Shown { /** How far up its middle is (m), about which it turns over; it is drawn from the road under it. */ low: number; /** How far turning over lifts it. */ lift: number; look: string; v: Vehicle; body: RAPIER.RigidBody | null; /** From where they should be to where they are drawn, eased away. */ gap: { x: number; y: number; z: number; yaw: number }; last: number; /** Nothing has been in the way since they appeared: from now on they can be touched. */ clear: boolean; /** Knocked just now: for this long they are steered back only gently (s). */ hurt: number; given: { x: number; z: number } | null; paused: boolean; here: boolean }
 /** Do two boxes on the ground come within `room` metres of each other? */
 export function overlap(a: { x: number; z: number; yaw: number; length: number; width: number }, b: typeof a, room = 0): boolean {
   const dx = b.x - a.x, dz = b.z - a.z; for (const yaw of [a.yaw, a.yaw + Math.PI / 2, b.yaw, b.yaw + Math.PI / 2]) { const ux = -Math.sin(yaw), uz = -Math.cos(yaw), reach = (o: typeof a) => Math.abs(-Math.sin(o.yaw) * ux - Math.cos(o.yaw) * uz) * o.length / 2 + Math.abs(Math.cos(o.yaw) * ux - Math.sin(o.yaw) * uz) * o.width / 2; if (Math.abs(dx * ux + dz * uz) > reach(a) + reach(b) + room) return false; } return true;
@@ -23,7 +21,7 @@ export class Crowd {
   constructor(link: Link, world: RAPIER.World | null) { this.link = link; this.world = world; }
   private make({ id, ride, colour, finish }: Other, look: string): Shown {
     // Someone in the player's own car is drawn in the traffic's version of it, in the same white.
-    const r = rideOf(ride), v = standIn(asSeen(r)); v.id = -100 - id; v.spots = []; if (colour >= 0) v.paint = colour; v.finish = finish; v.lit = undefined; return { lift: 0, look, v, body: null, gap: { x: 0, y: 0, z: 0, yaw: 0 }, last: NaN, clear: false, hurt: 0, given: null, paused: false, here: false };
+    const r = rideOf(ride), v = standIn(asSeen(r)); v.id = -100 - id; v.spots = []; if (colour >= 0) v.paint = colour; v.finish = finish; v.lit = undefined; return { low: specOf(r).cgHeight, lift: 0, look, v, body: null, gap: { x: 0, y: 0, z: 0, yaw: 0 }, last: NaN, clear: false, hurt: 0, given: null, paused: false, here: false };
   }
   private free(p: Shown) { if (p.body) this.world!.removeRigidBody(p.body); p.body = null; p.given = null; }
   private drop(id: number) { const p = this.seen.get(id); if (p) { this.free(p); this.seen.delete(id); } }
@@ -38,7 +36,7 @@ export class Crowd {
       const v = p.v, g = p.gap, [x, y, z, yaw, pitch, speed, lights, roll = 0] = s, newest = o.trail[o.trail.length - 1].t;
       if (!p.here) { g.x = g.y = g.z = g.yaw = 0; p.here = true; p.last = newest; } else { if (newest !== p.last || p.body) { p.last = newest; /* where it would be by now, had nothing new been heard */ g.x = v.x + v.vx * dt - x; g.y = v.y - p.lift - y; g.z = v.z + v.vz * dt - z; g.yaw = turn(v.yaw - yaw); if (Math.hypot(g.x, g.z) > JUMP) { g.x = g.y = g.z = g.yaw = 0; p.clear = false; this.free(p); } } }
       const ease = Math.exp(-dt * (p.hurt > 0 ? 1.5 : 7)); g.x *= ease; g.y *= ease; g.z *= ease; g.yaw *= ease; p.hurt = Math.max(0, p.hurt - dt); const wx = v.x, wz = v.z, tx = x + g.x, tz = z + g.z, tyaw = yaw + g.yaw; p.paused = !!(lights & 16);
-      p.lift = (1 - Math.cos(roll)) * MIDDLE; v.y = y + g.y + p.lift; v.pitch = pitch; v.roll = roll; v.speed = Math.abs(speed); v.rolled = (v.rolled ?? 0) + speed * dt; v.hazard = (lights & 3) === 3; v.signal = lights & 1 ? -1 : lights & 2 ? 1 : 0; v.braking = !!(lights & 4); v.beams = !!(lights & 8);
+      p.lift = (1 - Math.cos(roll)) * p.low; v.y = y + g.y + p.lift; v.pitch = pitch; v.roll = roll; v.speed = Math.abs(speed); v.rolled = (v.rolled ?? 0) + speed * dt; v.hazard = (lights & 3) === 3; v.signal = lights & 1 ? -1 : lights & 2 ? 1 : 0; v.braking = !!(lights & 4); v.beams = !!(lights & 8);
       if (!p.clear && Math.hypot(tx - me.x, tz - me.z) < NEAR) p.clear = !overlap({ ...me }, { x: tx, z: tz, yaw: tyaw, length: v.length, width: v.width }, 0.5) || Math.abs(v.y - me.y) > 4;
       const touch = solid && !!this.world && p.clear && !p.paused && !this.muted(o.id) && Math.hypot(tx - me.x, tz - me.z) < NEAR;
       if (!touch) { this.free(p); v.x = tx; v.z = tz; v.yaw = tyaw; if (dt > 0) { v.vx = (tx - wx) / dt; v.vz = (tz - wz) / dt; if (Math.hypot(v.vx, v.vz) > 130) v.vx = v.vz = 0; } continue; }

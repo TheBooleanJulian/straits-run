@@ -24,9 +24,9 @@ export function plan(frame: number, brisk: boolean, inside: boolean, rich: boole
   const f = Math.max(1, frame), within = (ms: number, most: number) => Math.max(1, Math.min(most, Math.floor(ms / f))), near = f >= 40, both = near;
   return { rear: within(70, brisk ? 2 : 6), doors: within((inside ? 160 : 200) / (both ? 1 : 2), brisk ? (inside ? 1 : rich ? 3 : 18) : 24), both, near };
 }
-/** Draws into a texture with the shadows and everything's place as the main view left them: working out every place again took most of the time. Whatever goes wrong, the main view draws to the screen again and the texture keeps its last picture. */
-function into(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget, scene: THREE.Scene, camera: THREE.Camera): boolean {
-  if (renderer.getContext?.().isContextLost()) return false; const auto = renderer.shadowMap.autoUpdate, places = scene.matrixWorldAutoUpdate; renderer.shadowMap.autoUpdate = scene.matrixWorldAutoUpdate = false;
+/** Draws into a texture with the shadows and everything's place as the main view left them: working out every place again took most of the time. Only the car itself, which the mirrors move with, is brought up to date. Whatever goes wrong, the main view draws to the screen again and the texture keeps its last picture. */
+function into(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget, scene: THREE.Scene, camera: THREE.Camera, car: THREE.Object3D | null): boolean {
+  if (renderer.getContext?.().isContextLost()) return false; const auto = renderer.shadowMap.autoUpdate, places = scene.matrixWorldAutoUpdate; renderer.shadowMap.autoUpdate = scene.matrixWorldAutoUpdate = false; car?.updateMatrixWorld();
   try { renderer.setRenderTarget(target); renderer.render(scene, camera); return true; } catch (e) { console.warn('A mirror was not drawn', e); return false; } finally { renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = auto; scene.matrixWorldAutoUpdate = places; }
 }
 const reach = (c: THREE.PerspectiveCamera, far: number) => { if (c.far !== far) { c.far = far; c.updateProjectionMatrix(); } };
@@ -41,7 +41,7 @@ export class RearMirror {
   readonly camera = new THREE.PerspectiveCamera(30, 4, 1.8, 420);
   private target = new THREE.WebGLRenderTarget(512, 128, { type: THREE.HalfFloatType });
   private overlay = new THREE.Scene(); private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private wait = Infinity; private mount = new THREE.Vector3(); private look = new THREE.Vector3(); private size = new THREE.Vector2();
+  private wait = Infinity; private car: THREE.Object3D | null = null; private mount = new THREE.Vector3(); private look = new THREE.Vector3(); private size = new THREE.Vector2();
   /** Swapped left for right: what shows on the screen frame and on the glass inside the car. */
   readonly texture: THREE.Texture;
 
@@ -53,6 +53,7 @@ export class RearMirror {
   /** Points the camera back from the car's roof. car: the car's model group; roof: height of the roof above its origin; back: how far behind
    * the origin the camera sits. The near plane is far enough out that the car's own boot never shows. */
   aim(car: THREE.Object3D, roof: number, back: number) {
+    this.car = car;
     this.mount.set(0, roof + 0.12, back); car.localToWorld(this.mount);
     this.look.set(0, roof - 0.6, back + 30); car.localToWorld(this.look);
     this.camera.position.copy(this.mount); this.camera.lookAt(this.look);
@@ -60,7 +61,7 @@ export class RearMirror {
 
   /** Draws the view behind into the texture, once every so many frames. Shadows are left as the main view drew them. */
   draw(renderer: THREE.WebGLRenderer, scene: THREE.Scene, every = 2, near = false) {
-    if (++this.wait < every) return; reach(this.camera, near ? 160 : 420); if (into(renderer, this.target, scene, this.camera)) this.wait = 0;
+    if (++this.wait < every) return; reach(this.camera, near ? 160 : 420); if (into(renderer, this.target, scene, this.camera, this.car)) this.wait = 0;
   }
   /** The picture was lost with the graphics context: the next frame draws it again. */
   again() { this.wait = Infinity; }
@@ -89,7 +90,7 @@ export class DoorMirrors {
   private one(renderer: THREE.WebGLRenderer, scene: THREE.Scene, car: THREE.Object3D, mirrors: readonly { glass: THREE.Mesh; at: THREE.Vector3; off: boolean }[], k: number, near: boolean) {
     const m = mirrors[k], s = this.sides[k], side = k ? 1 : -1; if (m.off) return; reach(s.camera, near ? 110 : 300);
     s.camera.position.copy(car.localToWorld(this.at.copy(m.at).add(this.to.set(side * 0.02, 0, 0.14)))); s.camera.lookAt(car.localToWorld(this.to.set(m.at.x + side * 3.2, m.at.y - 1.6, m.at.z + 30)));
-    if (into(renderer, s.target, scene, s.camera)) m.glass.material = s.glass;
+    /* Its own glass shows this very picture, and WebGL refuses to draw a picture into itself. */ const shown = m.glass.visible; m.glass.visible = false; const done = into(renderer, s.target, scene, s.camera, car); m.glass.visible = shown; if (done) m.glass.material = s.glass;
   }
   /** Plain grey glass, for when the mirrors are switched off. */
   rest(mirrors: readonly { glass: THREE.Mesh }[]) { for (const m of mirrors) m.glass.material = this.dull; }

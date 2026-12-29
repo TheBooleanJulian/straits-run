@@ -2,12 +2,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import * as THREE from 'three';
 import * as wrecks from '../src/game/wreck.ts';
 import * as gamify from '../src/game/gamify.ts';
 import { Ignition } from '../src/game/ignition.ts';
 import * as trail from '../src/vehicle/brake-trail.ts';
 import * as mirrors from '../src/ui/mirror.ts';
 import { Crowd } from '../src/online/crowd.ts';
+import { RIDES, specOf } from '../src/vehicle/garage.ts';
+import { size } from '@thebooleanjulian/world/traffic/designs.ts';
 import { Link, placeAt } from '../src/online/link.ts';
 import { World } from '../server/world.ts';
 import { parseClient, type State, type ToClient } from '../shared/online.ts';
@@ -55,4 +58,17 @@ test('8. a wreck that only creeps calls after a short while, and one that slides
 test('9. the slower the device, the fewer frames between two pictures in a mirror, and a drawing that fails leaves the last one', () => {
   for (const frame of [8, 16.7, 33, 66, 120, 250, 500]) for (const brisk of [true, false]) for (const inside of [true, false]) { const p = mirrors.plan(frame, brisk, inside, true); assert.ok(p.rear * frame <= Math.max(70, frame), `rear ${p.rear * frame} ms at ${frame}`); assert.ok(p.doors * frame * (p.both ? 1 : 2) <= Math.max(300, frame), `doors at ${frame}`); if (frame >= 66) assert.ok(p.near && p.both); }
   const calls: unknown[] = [], r = { shadowMap: { autoUpdate: true }, setRenderTarget: (t: unknown) => calls.push(t), render: () => { throw new Error('lost'); } }, m = new mirrors.RearMirror(); assert.doesNotThrow(() => m.draw(r as never, {} as never, 1)); assert.equal(calls.at(-1), null, 'the main picture goes to the screen again'); assert.equal(r.shadowMap.autoUpdate, true);
+});test('10. a car on its roof lies on the road for the others too, whatever it is', () => {
+  for (const r of RIDES) { const link = new Link(), crowd = new Crowd(link, null), low = specOf(r).cgHeight, look = (y: number, roll?: number) => { link.others.set(1, { id: 1, name: 'P1', ride: r.id, colour: -1, finish: 0, trail: [{ t: link.time(0), s: roll === undefined ? [10, y, 20, 1, 0, 0, 0] : [10, y, 20, 1, 0, 0, 0, roll] }], x: 10, z: 20, seen: 0 }); link.moment = 0; crowd.clearAll(); crowd.step(DT, { x: 0, y: 0, z: 0, vx: 0, vz: 0, length: 4, width: 2, yaw: 0 }); return crowd.vehicle(1)!; };
+    const high = size(look(5).model).height; assert.equal(look(5).y, 5, 'upright, it stands on the road'); /* on its roof on a road at 5: its middle is as far up as the roof is from it, and a page sends that less the height of the middle */ const v = look(5 + (high - low) - low, Math.PI); assert.ok(Math.abs(v.y - high - 5) < 0.01, `${r.id}: the roof is ${(v.y - high - 5).toFixed(2)} m above the road`); }
+});
+test('11. a door mirror is never drawn into the picture its own glass is showing, which WebGL refuses (error 1282)', () => {
+  const scene = new THREE.Scene(), car = new THREE.Group(), glasses = [-1, 1].map(x => { const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1)); glass.position.set(x, 1, 0); car.add(glass); return { glass, at: new THREE.Vector3(x, 1, 0), off: false }; }); scene.add(car);
+  let target: THREE.WebGLRenderTarget | null = null, drawn = 0; const loops: number[] = [], r = { shadowMap: { autoUpdate: true }, setRenderTarget: (t: THREE.WebGLRenderTarget | null) => { target = t; }, render: (s: THREE.Scene) => { drawn++; s.traverseVisible(o => { if (o instanceof THREE.Mesh && (o.material as THREE.MeshBasicMaterial).map === target!.texture) loops.push(drawn); }); if (drawn === 7) throw new Error('lost'); } };
+  const doors = new mirrors.DoorMirrors(); for (let i = 0; i < 6; i++) doors.draw(r as never, scene, car, glasses, 1, true, false); assert.ok(drawn >= 8); assert.deepEqual(loops, []); assert.ok(glasses.every(g => g.glass.visible), 'and the glass is back afterwards, also when a drawing fails');
+});
+test('12. a mirror sees the car where it is now, not where it was a frame ago', () => {
+  const scene = new THREE.Scene(), car = new THREE.Group(), tail = new THREE.Mesh(), glasses = [-1, 1].map(x => { const glass = new THREE.Mesh(); glass.position.set(x, 1, 0); car.add(glass); return { glass, at: new THREE.Vector3(x, 1, 0), off: false }; }); car.add(tail); scene.add(car);
+  let drawn = 0, behind = 0; const r = { shadowMap: { autoUpdate: true }, setRenderTarget: () => {}, render: (s: THREE.Scene) => { drawn++; if (s.matrixWorldAutoUpdate) s.updateMatrixWorld(); behind = Math.max(behind, Math.abs(tail.matrixWorld.elements[14] - car.position.z)); } }, doors = new mirrors.DoorMirrors(), rear = new mirrors.RearMirror();
+  for (let i = 0; i < 6; i++) { car.position.z -= 1.4; /* 30 m/s at 20 frames a second */ if (i % 2) { rear.aim(car, 1.4, 0.7); rear.draw(r as never, scene, 1); } else doors.draw(r as never, scene, car, glasses, 1, true); } assert.ok(drawn >= 6); assert.ok(behind < 1e-6, `${behind.toFixed(1)} m behind`);
 });
