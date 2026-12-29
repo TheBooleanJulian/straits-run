@@ -1,4 +1,9 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.42.0", "type": "release", "version": "0.42.0", "date": "2026-12-29", "title": { "en": "Bus stops" }, "changes": [
+    { "kind": "new", "text": { "en": "Bus stops line the streets, with flat and curved shelters, service boards and some arrival displays." } },
+    { "kind": "improved", "text": { "en": "The boards show the real names, codes and service numbers of the stops nearest you. The arrival minutes are made up." } },
+    { "kind": "improved", "text": { "en": "Lamps and trees keep clear of the bus stops, and town buses halt at their own stop." } }
+  ] },
   { "id": "0.41.0", "type": "release", "version": "0.41.0", "date": "2026-12-29", "title": { "en": "Eleven new taxis" }, "changes": [
     { "kind": "new", "text": { "en": "Eleven new taxis to drive and to meet on the road, from the Hyunday Ioneq to the Merzedes-Bens Vyano." } },
     { "kind": "improved", "text": { "en": "Each taxi model now comes in the colours of the fleets that run it." } },

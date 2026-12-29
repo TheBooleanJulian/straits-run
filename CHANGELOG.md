@@ -2,6 +2,12 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.42.0
+
+- Bus stops line the streets, drawn as Blender models: a flat shelter and a curved one, each with a service board, and some with an arrival display. Where each stands comes from the map, and the nearest boards show the stop's real name, code and service numbers. The arrival minutes are made up.
+- The lamps and trees beside the road keep clear of the stops.
+- Town buses halt at the pole of their own stop, on the side of the road they drive.
+
 ## 0.41.0
 
 - Eleven new low-poly taxis: Doyoda Pryus Mk4, Nowa and Vellfyre, Hyunday Ioneq, Konna hybrid and Konna electric, BYT E-Six, Renolt Latytude, Merzedes-Bens E-Klass and Vyano, and NG 5. The Doyoda Kamry is a taxi too.
