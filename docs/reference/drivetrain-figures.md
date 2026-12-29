@@ -38,6 +38,10 @@ The bodies come from the reference sheets, which for some cars show another gene
 | `taxi-ng5-ev` | 154 hp, 185 km/h. The weight is an estimate | [Roewe i5](https://en.wikipedia.org/wiki/Roewe_i5) |
 | `taxi-eklass-21d`, `taxi-vyano-21d`, `taxi-vellfyre-25h` | All figures are estimates | None checked |
 
+### Everyday vehicles added in 0.42.0
+
+Engines of `aldis170`, `cyvicfe`, `cyvicfc`, `vesel2`, `krv`, `hyace` and `hyace300` follow the workbook, which marks most of them "(verify)". The workbook has no row for the 2014 `cyvic` (1.6 petrol) and none for the first `vesel`'s hybrid. Power, weight and top speed of all of them are estimates from memory: none was checked against a source.
+
 ## Not checked
 
 - Every other engine code, power figure and top speed.

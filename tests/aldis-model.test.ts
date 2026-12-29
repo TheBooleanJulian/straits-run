@@ -27,7 +27,7 @@ test('the bonnet and boot lid hinge at the glass, and each plate goes with its p
   for (const [plate, panel] of [['Plate_Front', 'Bumper_Front'], ['Plate_Rear', 'Boot_Lid']]) assert.ok(node(panel).children?.includes(gltf.nodes.indexOf(node(plate))), `${plate} is not on ${panel}`);
 });
 
-for (const id of ['kross', 'cyvic', 'jass', 'fread', 'vesel', 'kamry', 'harryer', 'pryus', 'sienda', 'vyos', 'wysh', 'konna', 'konna_ev', 'pryus50', 'ioneq', 'esix', 'latytude', 'eklass', 'ng5', 'nowa', 'vellfyre', 'vyano']) test(`the low-poly ${id} keeps to its budget, has the same moving parts, and is the file the world package serves`, () => {
+for (const id of ['kross', 'cyvic', 'jass', 'fread', 'vesel', 'kamry', 'harryer', 'pryus', 'sienda', 'vyos', 'wysh', 'konna', 'konna_ev', 'pryus50', 'ioneq', 'esix', 'latytude', 'eklass', 'ng5', 'nowa', 'vellfyre', 'vyano', 'aldis170', 'hyace', 'hyace300', 'hylux', 'cyvicfe', 'cyvicfc', 'vesel2', 'krv']) test(`the low-poly ${id} keeps to its budget, has the same moving parts, and is the file the world package serves`, () => {
   const at = (p: string) => readFileSync(new URL(p, import.meta.url)), own = at(`../models/${id}/${id}.glb`), k = JSON.parse(own.toString('utf8', 20, 20 + own.readUInt32LE(12)));
   const find = (name: string) => { const n = k.nodes.find((x: { name: string }) => x.name === name); assert.ok(n, `no ${name}`); return n; };
   const { wheelbase } = JSON.parse(at(`../models/${id}/fit.json`).toString('utf8'));
