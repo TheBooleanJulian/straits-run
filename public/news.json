@@ -1,4 +1,10 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.41.0", "type": "release", "version": "0.41.0", "date": "2026-12-29", "title": { "en": "Eleven new taxis" }, "changes": [
+    { "kind": "new", "text": { "en": "Eleven new taxis to drive and to meet on the road, from the Hyunday Ioneq to the Merzedes-Bens Vyano." } },
+    { "kind": "improved", "text": { "en": "Each taxi model now comes in the colours of the fleets that run it." } },
+    { "kind": "improved", "text": { "en": "The Hyunday Konna and Doyoda Nowa have new bodies, and the electric Konna has its own nose." } },
+    { "kind": "fixed", "text": { "en": "A rear number plate no longer slides off the car in a head-on crash." } }
+  ] },
   { "id": "0.40.1", "type": "release", "version": "0.40.1", "date": "2026-12-29", "title": { "en": "Tidier taxi signs" }, "changes": [
     { "kind": "fixed", "text": { "en": "Taxi roof signs now lie flush on the roof, with the screen at the front only." } }
   ] },
