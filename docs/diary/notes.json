@@ -993,5 +993,7 @@
  "0.46.0/1229-2130-verify2-fail-phone-landscape-howto.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.0/1229-2131-verify2-fail-phone-portrait-howto.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.0/1229-2132-verify-portrait-stats-after-close.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
- "0.46.0/1229-2132-verify-portrait-stats-open.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)"
+ "0.46.0/1229-2132-verify-portrait-stats-open.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
+ "0.46.0/1229-2135-repro-spawn-overlap.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix",
+ "0.46.0/1230-0041-fixed-spawn-clear.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix"
 }
