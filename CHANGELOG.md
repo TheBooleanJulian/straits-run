@@ -2,6 +2,23 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.44.1
+
+- Fix: most buildings no longer hang in the air. The podium blocks on Raffles Boulevard by Esplanade, for one, now stand on the ground, and so do many others that floated over a road or a slope.
+- Fix: walls now reach the ground on slopes, so no gap shows at the low corner of a building.
+- Seven pieces still hang over roads and a walkway. They are known and will be mended later.
+
+## 0.44.0
+
+- Easter egg: every Doyoda Vyos in traffic squash-and-stretches to the beat, with a soft original UK-garage loop leaking from it within 20 m. The "Meme traffic" switch in Settings turns it off; it is on by default.
+
+## 0.43.0
+
+- The garage where drives begin is a real building now, modelled in Blender: 30 x 30 m, with three roller doors high enough for a double-decker, a sign tower, chargers and a forecourt. It stands about 30 m further along Sengkang East Road, past the footbridge.
+- Its shutters roll up for whoever drives at them, and its lights come on after dark.
+- Drives begin behind a door or in a charging place, facing the road, where no other player stands. Every place has a clear way out.
+- The inside is plain for now.
+
 ## 0.42.0
 
 - Eight new low-poly vehicles: Doyoda Aldis Mk11 (the older one), Hyace, Hyace Mk6 and Hylux; Honta Cyvic Mk10 and Mk11, Vesel Mk2 and KR-V. Where a model has more than one generation, they share the road as the fleet workbook says.
