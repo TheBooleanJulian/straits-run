@@ -2,6 +2,10 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.45.1
+
+- Fix: bouncing Vyos headlamp/indicator glows follow squash-and-stretch; its music is audible (no double distance fade, louder hats/stab, audio resume).
+
 ## 0.45.0
 
 - A new driving screen: one dial at the bottom right with the revs (or a motor's power) round it, and the speed and gear in the middle. The on-board unit stands beside it.
