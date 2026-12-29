@@ -26,6 +26,7 @@ export const TAXI_ONLY: Record<string, Variant> = {
 export const VARIANTS: Record<string, Variant[]> = {
   // Saloons and hatchbacks
   aldis: [OWN_HYBRID],
+  aldis170: [v('16', '1.6L Petrol', 'petrol', '1zr-fae', 90, 1240, 185), v('18', '1.8L Petrol', 'petrol', '2zr-fae', 103, 1275, 195)],
   cyvic: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 129, 1330, 200)],
   pryus: [v('20h', '2.0L Hybrid', 'hybrid', 'm20a-fxs', 144, 1420, 180)],
   kamry: [v('25h', '2.5L Hybrid', 'hybrid', 'a25a-fxs', 160, 1630, 180), v('25', '2.5L Petrol', 'petrol', 'a25a-fks', 152, 1530, 210)],
@@ -60,7 +61,8 @@ export const VARIANTS: Record<string, Variant[]> = {
   karnival: [v('22d', '2.2L Diesel', 'diesel', 'smartstream-d22', 148, 2090, 193), v('35', '3.5L Petrol', 'petrol', 'lambda-35', 216, 2030, 200)],
   starya: [v('22d', '2.2L Diesel', 'diesel', 'smartstream-d22', 130, 2250, 185), v('35', '3.5L Petrol', 'petrol', 'lambda-35', 200, 2200, 210)],
   // Vans and pickups
-  hyace: [v('30d', '3.0L Diesel', 'diesel', '1kd-ftv', 100, 1880, 160, 1), v('27', '2.7L Petrol', 'petrol', '2tr-fe', 111, 1800, 160, 1)],
+  hyace: [v('30dl', '3.0L Diesel', 'diesel', '1kd-ftv', 100, 1960, 160, 1), v('27l', '2.7L Petrol', 'petrol', '2tr-fe', 111, 1880, 160, 1)], // l: the long body
+  hyace300: [v('28d', '2.8L Diesel', 'diesel', '1gd-ftv', 120, 2090, 170, 1)],
   urban: [v('25d', '2.5L Diesel', 'diesel', 'yd25', 95, 1880, 155, 1)],
   nv202: [v('16', '1.6L Petrol', 'petrol', 'hr16de', 83, 1250, 160)],
   taunace: [v('15', '1.5L Petrol', 'petrol', '2nr-ve', 71, 1290, 150, 1)],
