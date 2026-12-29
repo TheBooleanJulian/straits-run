@@ -48,3 +48,8 @@
 <a href="1229-2131-verify2-fail-phone-portrait-howto.jpg"><img src="1229-2131-verify2-fail-phone-portrait-howto.jpg" width="270" alt="P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)" title="21:31"></a>
 <a href="1229-2132-verify-portrait-stats-after-close.jpg"><img src="1229-2132-verify-portrait-stats-after-close.jpg" width="270" alt="P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)" title="21:32"></a>
 <a href="1229-2132-verify-portrait-stats-open.jpg"><img src="1229-2132-verify-portrait-stats-open.jpg" width="270" alt="P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)" title="21:32"></a>
+
+### Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix
+
+<a href="1229-2135-repro-spawn-overlap.jpg"><img src="1229-2135-repro-spawn-overlap.jpg" width="270" alt="Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix" title="21:35"></a>
+<a href="1230-0041-fixed-spawn-clear.jpg"><img src="1230-0041-fixed-spawn-clear.jpg" width="270" alt="Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix" title="00:41"></a>
