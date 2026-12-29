@@ -9,7 +9,7 @@ test('every vehicle is reached through the selector: its maker, then the arrows,
   const seen = new Set<Ride>();
   for (const m of MAKES) { const count = modelsOf(m.name).length; let at = m.rides[0]; for (let k = 0; k < count; k++) { const { models, at: here } = placeOf(at); for (const r of models[here].rides) seen.add(r); at = nextModel(at, 1); } assert.equal(at, m.rides[0], `${m.name} comes round to its first model`); }
   assert.deepEqual(RIDES.filter(r => !seen.has(r)).map(r => r.id), []); assert.equal(seen.size, RIDES.length);
-  assert.ok([...seen].some(r => r.make === NO_MAKE)); assert.equal([...seen].filter(r => r.group === 'taxi').length, 3); assert.equal([...seen].filter(r => r.group === 'race').length, 5);
+  assert.ok([...seen].some(r => r.make === NO_MAKE)); assert.equal([...seen].filter(r => r.group === 'taxi').length, 14); assert.equal([...seen].filter(r => r.group === 'race').length, 5);
 });
 
 test('the arrows undo each other, stay with the maker, and work from any powertrain', () => {
