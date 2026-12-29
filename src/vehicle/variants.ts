@@ -27,7 +27,9 @@ export const VARIANTS: Record<string, Variant[]> = {
   // Saloons and hatchbacks
   aldis: [OWN_HYBRID],
   aldis170: [v('16', '1.6L Petrol', 'petrol', '1zr-fae', 90, 1240, 185), v('18', '1.8L Petrol', 'petrol', '2zr-fae', 103, 1275, 195)],
-  cyvic: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 129, 1330, 200)],
+  cyvic: [v('16', '1.6L Petrol', 'petrol', 'r16b', 92, 1210, 195)],
+  cyvicfe: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 131, 1345, 200)],
+  cyvicfc: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 127, 1310, 200)],
   pryus: [v('20h', '2.0L Hybrid', 'hybrid', 'm20a-fxs', 144, 1420, 180)],
   kamry: [v('25h', '2.5L Hybrid', 'hybrid', 'a25a-fxs', 160, 1630, 180), v('25', '2.5L Petrol', 'petrol', 'a25a-fks', 152, 1530, 210)],
   vyos: [v('15', '1.5L Petrol', 'petrol', '2nr-fe', 79, 1110, 180)],
@@ -39,7 +41,9 @@ export const VARIANTS: Record<string, Variant[]> = {
   jass: [v('15', '1.5L Petrol', 'petrol', 'l15b', 97, 1080, 190), v('15h', '1.5L Hybrid', 'hybrid', 'leb-idcd', 101, 1150, 175)],
   dolfyn: [v('ev', 'Electric', 'ev', 'bladeS', 70, 1405, 150)],
   // SUVs
-  vesel: [v('15h', '1.5L Hybrid', 'hybrid', 'leb-ehev', 96, 1380, 170), v('15', '1.5L Petrol', 'petrol', 'l15z', 89, 1270, 185)],
+  vesel: [v('15b', '1.5L Petrol', 'petrol', 'l15b', 96, 1190, 185), v('15i', '1.5L Hybrid', 'hybrid', 'leb-idcd', 112, 1280, 180)],
+  krv: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 142, 1540, 205)],
+  vesel2: [v('15h', '1.5L Hybrid', 'hybrid', 'leb-ehev', 96, 1380, 170), v('15', '1.5L Petrol', 'petrol', 'l15z', 89, 1270, 185)],
   kross: [v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1410, 170), v('20', '2.0L Petrol', 'petrol', 'm20a-fks', 125, 1390, 195)],
   harryer: [v('25h', '2.5L Hybrid', 'hybrid', 'a25a-fxs', 160, 1620, 180), v('20', '2.0L Petrol', 'petrol', 'm20a-fks', 126, 1530, 190)],
   otto3: [v('ev', 'Electric', 'ev', 'blade', 150, 1750, 160)],

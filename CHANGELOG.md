@@ -2,6 +2,15 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.42.0
+
+- Eight new low-poly vehicles: Doyoda Aldis Mk11 (the older one), Hyace, Hyace Mk6 and Hylux; Honta Cyvic Mk10 and Mk11, Vesel Mk2 and KR-V. Where a model has more than one generation, they share the road as the fleet workbook says.
+- The Hyace is the long van with the high roof now, so its old times are marked (Legacy).
+- The turbo Cyvic and the e:HEV-style Vesel engines moved to the newer bodies they belong to, and the older cars got their own. Times set in the old ones are marked (Legacy).
+- A pickup's tailgate drops outwards.
+- Fix: the rear-view mirror no longer shows a black block of a long vehicle's own tail.
+- Fix: a car on an ordinary street no longer parks inside another one standing at the end of the road.
+
 ## 0.41.0
 
 - Eleven new low-poly taxis: Doyoda Pryus Mk4, Nowa and Vellfyre, Hyunday Ioneq, Konna hybrid and Konna electric, BYT E-Six, Renolt Latytude, Merzedes-Bens E-Klass and Vyano, and NG 5. The Doyoda Kamry is a taxi too.
