@@ -1,19 +1,23 @@
 import type { Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 
-/** Easter egg: every Doyoda Vyos in traffic bounces on its springs, with a soft
+/** Easter egg: every Doyoda Vyos in traffic squash-and-stretches, with a soft
  *  original UK-garage loop leaking from it as you pass. No HUD, no explanation
  *  in game; the only trace is the "Meme traffic" switch in Settings. */
 
 const KEY = 'straits-run-meme-traffic';
-export const BOUNCE_HZ = 2.2, BOUNCE_M = 0.08, HEAR_M = 20;
+export const BOUNCE_HZ = 132 / 60, BOUNCE_M = 0.02, STRETCH = 1.18, SQUASH = 0.9, HEAR_M = 20;
 
 export const isVyos = (c: Pick<Vehicle, 'model'>) => c.model.id === 'vyos';
 
 /** Body offset for one car at time t (seconds). Phase from the car id, so a
  *  queue of Vyoses bounces out of step with each other. */
 export function bounce(id: number, t: number) {
-  const phase = (id * 2.399963) % (Math.PI * 2), a = Math.PI * 2 * BOUNCE_HZ * t + phase;
-  return { y: Math.abs(Math.sin(a)) * BOUNCE_M, pitch: Math.sin(a) * 0.018, roll: Math.sin(a + 1.3) * 0.014 };
+  const phase = (id * 2.399963) % (Math.PI * 2), a = Math.PI * 2 * BOUNCE_HZ * t + phase, s = Math.sin(a);
+  // Squash-and-stretch like the meme, not a rigid hop: the body stretches tall
+  // (scaleY to STRETCH, anchored at the ground, fleet narrows X/Z to keep
+  // volume) on the beat, then squashes wide to SQUASH. Beat-synced: BOUNCE_HZ
+  // is the music's 132 bpm.
+  return { y: Math.max(0, s) * BOUNCE_M, scaleY: 1 + (s > 0 ? (STRETCH - 1) * s : (1 - SQUASH) * s), pitch: s * 0.01, roll: Math.sin(a + 1.3) * 0.008 };
 }
 
 /** Volume at a distance: full-ish beside it, silent at HEAR_M. */
@@ -27,14 +31,14 @@ export const setMemeOn = (on: boolean) => { try { localStorage.setItem(KEY, on ?
  *  collisions and sound keep the true position. */
 export function applyBounce(cars: Vehicle[], t: number, on: boolean): () => void {
   if (!on) return () => {};
-  const moved: [Vehicle, number, number, number][] = [];
+  const moved: [Vehicle, number, number, number, number | undefined][] = [];
   for (const c of cars) {
     if (!isVyos(c)) continue;
     const b = bounce(c.id, t);
-    moved.push([c, c.y, c.pitch, c.roll]);
-    c.y += b.y; c.pitch += b.pitch; c.roll += b.roll;
+    moved.push([c, c.y, c.pitch, c.roll, c.squash]);
+    c.y += b.y; c.pitch += b.pitch; c.roll += b.roll; c.squash = b.scaleY;
   }
-  return () => { for (const [c, y, pitch, roll] of moved) { c.y = y; c.pitch = pitch; c.roll = roll; } };
+  return () => { for (const [c, y, pitch, roll, squash] of moved) { c.y = y; c.pitch = pitch; c.roll = roll; c.squash = squash; } };
 }
 
 export interface Heard { id: number; at: { x: number; y: number; z: number }; d: number }

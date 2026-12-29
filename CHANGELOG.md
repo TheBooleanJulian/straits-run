@@ -4,7 +4,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## 0.43.0
 
-- Easter egg: every Doyoda Vyos in traffic bounces on its springs, with a soft original UK-garage loop leaking from it within 20 m. The "Meme traffic" switch in Settings turns it off; it is on by default.
+- Easter egg: every Doyoda Vyos in traffic squash-and-stretches to the beat, with a soft original UK-garage loop leaking from it within 20 m. The "Meme traffic" switch in Settings turns it off; it is on by default.
 
 ## 0.42.0
 
