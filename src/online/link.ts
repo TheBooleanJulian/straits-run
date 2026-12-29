@@ -3,6 +3,7 @@ import { arc } from '@thebooleanjulian/world/core/arc.ts';
 /** Another player: where they have been lately, by the server's clock, so that where they are now can be worked out. */
 export interface Other { id: number; name: string; ride: string; colour: number; finish: number; trail: { t: number; s: State }[]; /** Where they are on the map. */ x: number; z: number; seen: number }
 const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+const leaning = (s: State, roll = 0): State => { if (roll) s[7] = roll; return s; };
 /** The longest a report is carried forward (s): after that they stand still until there is news. */
 const ON = 0.7;
 export { arc };
@@ -10,10 +11,10 @@ export { arc };
 export function placeAt(trail: Other['trail'], t: number): State | null {
   const n = trail.length, last = trail[n - 1]; if (!last || t < trail[0].t - 1000 || t > last.t + 4000) return null; if (t < trail[0].t) return trail[0].s;
   if (t >= last.t) { const s = last.s, p = trail[n - 2], gap = p ? (last.t - p.t) / 1000 : 0, near = gap > 0.03 && gap < 0.6 && Math.hypot(s[0] - p.s[0], s[2] - p.s[2]) < 40, on = Math.min(ON, (t - last.t) / 1000);
-    const rate = near && Math.abs(s[5]) > 1 ? Math.max(-1.6, Math.min(1.6, turn(0, s[3] - p.s[3], 1) / gap)) : 0, rise = near ? Math.max(-6, Math.min(6, (s[1] - p.s[1]) / gap)) : 0, [x, z, yaw] = arc(s[0], s[2], s[3], s[5], rate, on); return [x, s[1] + rise * Math.min(on, 0.3), z, yaw, s[4], s[5], s[6]]; }
-  let i = n - 1; while (trail[i - 1].t > t) i--; const a = trail[i - 1], b = trail[i], k = (t - a.t) / Math.max(1, b.t - a.t), mix = (m: number) => a.s[m] + (b.s[m] - a.s[m]) * k;
+    const rate = near && Math.abs(s[5]) > 1 ? Math.max(-1.6, Math.min(1.6, turn(0, s[3] - p.s[3], 1) / gap)) : 0, rise = near ? Math.max(-6, Math.min(6, (s[1] - p.s[1]) / gap)) : 0, [x, z, yaw] = arc(s[0], s[2], s[3], s[5], rate, on); return leaning([x, s[1] + rise * Math.min(on, 0.3), z, yaw, s[4], s[5], s[6]], s[7]); }
+  let i = n - 1; while (trail[i - 1].t > t) i--; const a = trail[i - 1], b = trail[i], k = (t - a.t) / Math.max(1, b.t - a.t), mix = (m: number) => a.s[m]! + (b.s[m]! - a.s[m]!) * k;
   if (Math.hypot(b.s[0] - a.s[0], b.s[2] - a.s[2]) > 60) return b.s; // put back on the road, or a new start: don't slide across the island
-  return [mix(0), mix(1), mix(2), turn(a.s[3], b.s[3], k), turn(a.s[4], b.s[4], k), mix(5), b.s[6]];
+  return leaning([mix(0), mix(1), mix(2), turn(a.s[3], b.s[3], k), turn(a.s[4], b.s[4], k), mix(5), b.s[6]], a.s[7] || b.s[7] ? turn(a.s[7] ?? 0, b.s[7] ?? 0, k) : 0);
 }
 /** The server's clock, from the quickest few of the round trips: what is added to this page's own clock (ms). */
 export class Clock {
@@ -66,7 +67,7 @@ export class Link {
   tell(s: State, now: number, goods?: () => Goods) {
     if (this.state !== 'on') return; if (now - this.asked > (this.asks < 5 ? 300 : PING)) { this.asked = now; this.asks++; this.send({ t: 'ping', c: now }); }
     let company = false; for (const o of this.others.values()) if (Math.hypot(o.x - s[0], o.z - s[2]) < COMPANY) { company = true; break; } if (now - this.sent < (company ? EVERY : ALONE)) return; this.sent = now; const r = (n: number, k: number) => Math.round(n * k) / k;
-    this.send({ t: 'at', w: Math.round(this.time(now)), s: [r(s[0], 100), r(s[1], 100), r(s[2], 100), r(s[3], 1000), r(s[4], 1000), r(s[5], 100), s[6]], ...goods?.() });
+    this.send({ t: 'at', w: Math.round(this.time(now)), s: [r(s[0], 100), r(s[1], 100), r(s[2], 100), r(s[3], 1000), r(s[4], 1000), r(s[5], 100), s[6]], ...(Math.abs(s[7] ?? 0) > 0.05 && { r: r(s[7]!, 1000) }), ...goods?.() });
   }
   drive(ride: string, coat: Coat) { this.ride = ride; this.coat = coat; if (this.state === 'on') this.send({ t: 'ride', ride, ...coat }); }
   /** Goes by another name from now on. */

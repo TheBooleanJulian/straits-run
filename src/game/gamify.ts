@@ -13,12 +13,15 @@ export interface Gamify {
   readonly score: ScoreState;
   /** Loot boxes earned and not yet opened. */
   readonly boxesHeld: number;
-  /** Nitro boost runs until this time (ms on the race clock), or null when idle. */
+  /** Nitro boost runs until this time (ms on the game clock), or null when idle. */
   readonly nitroUntil: number | null;
   /** The last thing the player did that the HUD should say, and when it stops showing. */
   readonly note: string;
   readonly noteUntil: number;
 }
+
+/** The time played, in ms: it stands still while the game is paused, so a pause uses up nothing. */
+export class GameClock { now = 0; step(dt: number, paused: boolean) { if (!paused) this.now += dt * 1000; } }
 
 export const newGamify = (): Gamify => ({ score: newScore(), boxesHeld: 0, nitroUntil: null, note: '', noteUntil: 0 });
 
@@ -52,6 +55,12 @@ export function useNitro(g: Gamify, now: number): Gamify {
   if (!spent.ok) return g;
   return { ...g, score: { ...g.score, nitro: spent.meter }, nitroUntil: now + NITRO_BOOST.duration };
 }
+
+/** Can a boost start now? Not before the engine runs, on the roof or side, or in a totalled car. */
+export const mayBoost = (c: { starting: boolean; upright: boolean; gone: boolean }) => !c.starting && c.upright && !c.gone;
+
+/** Ends a boost at once, as when the car is put back on the road. What it cost stays spent. */
+export const stopBoost = (g: Gamify): Gamify => (g.nitroUntil === null ? g : { ...g, nitroUntil: null });
 
 /** Drops a boost that has run out. Call every frame. */
 export function tick(g: Gamify, now: number): Gamify {

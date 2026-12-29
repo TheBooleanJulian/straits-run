@@ -1,0 +1,110 @@
+/* Where everything sits on the driving display, for computers and phones alike; only the sizes differ.
+   Top left: one column with where you are, the race, the score, who is online and the chat. Top middle: the rear-view mirror. Top right: the buttons.
+   Bottom left: the map. Bottom right: the on-board unit, with the dial on its left and the warning lamps under it. On a phone the steering and the pedals keep the corners the thumbs
+   reach, and the map and the instruments stand on top of them, with the boost beside the map. */
+#play { --map: 190px; --card: 300px; --gap: 12px; --top: max(var(--space-3), env(safe-area-inset-top)); --low: max(var(--space-3), env(safe-area-inset-bottom)); --mirror: min(360px, 28vw); --text: var(--tbj-text, 1);
+  /* What is left beside the car, which stands in the middle and grows with the window's height: the unit and the dial share it, so that they never stand in front of the car. */
+  --room: calc(50vw - 21.5vh - var(--space-4) - var(--gap) - 8px); --unit: clamp(206px, calc(var(--room) * .44), 300px); --dial: clamp(96px, calc((var(--room) - var(--unit) * var(--text)) / 1.17), 190px); --boost: color-mix(in srgb, var(--cyan) 45%, var(--line-strong)); }
+@media (max-width: 1000px) { #play { --map: 140px; } }
+#map-open { left: var(--edge); bottom: var(--low); width: var(--map); height: var(--map); }
+#mirror { top: var(--top); width: var(--mirror); }
+/* An achievement is told under the mirror and whatever stands right below that: the hint, the speed limit or a note. It lies outside #play, so it has no sizes of its own from there. */
+html.mirror-on:not(.touch) #ach-toast { top: calc(max(var(--space-3), env(safe-area-inset-top)) + min(360px, 28vw) / 4 + 76px); }
+@media (max-width: 1100px) { html.mirror-on:not(.touch) #ach-toast { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 28vw / 4 + 126px); } }
+.touch.mirror-on #ach-toast { top: calc(max(8 * var(--u), env(safe-area-inset-top)) + 232 * var(--u) / 4 + 34px); width: max-content; max-width: calc(232 * var(--u)); font-size: 11px; }
+#obu { right: calc(var(--edge-r) / var(--text)); bottom: calc(var(--low) / var(--text)); width: var(--unit); zoom: var(--text); }
+#dash { right: calc(var(--edge-r) + var(--unit) * var(--text) + var(--gap)); bottom: var(--low); display: grid; justify-items: center; gap: 6px; font-family: var(--font-display); }
+#limit { left: calc(50% + var(--mirror) / 2 + var(--gap)); top: var(--top); }
+@media (max-width: 1100px) { html:not(.touch) #limit { left: 50%; translate: -50% 0; } html.mirror-on:not(.touch) #limit { top: calc(var(--top) + var(--mirror) / 4 + 8px); } }
+#hint { max-width: min(600px, max(calc((var(--mirror) + var(--edge)) / var(--text)), calc(100vw / var(--text) - 2 * (var(--card) + 40px)))); }
+
+/* The column at the top left. It is as tall as the space over the map; the race shortens itself to who is just ahead and behind when that is little, and the chat gives way last. */
+#corner { left: var(--edge); top: var(--top); zoom: var(--text); display: flex; flex-direction: column; align-items: stretch; gap: 6px; container: corner / size;
+  width: min(var(--card), calc((50vw - var(--mirror) / 2 - 2 * var(--edge)) / var(--text))); height: calc((100dvh - var(--top) - var(--low) - var(--map) - var(--gap)) / var(--text)); overflow: hidden; }
+#corner > .hud { position: static; width: auto; flex: none; } #corner > #chat { flex: 0 1 auto; min-height: 32px; overflow: hidden; }
+#corner > #online { align-self: flex-start; }
+@container corner (max-height: 515px) { #race-list { display: none; } #race-gaps { display: grid; } }
+@container corner (max-height: 380px) { #gf-keys, #race-next:not(.lost), #corner:has(#chat.awake li) #online { display: none !important; } #nav { min-height: 0; } #corner #race-place { font-size: 38px; } }
+
+/* Where you are: the road, the way it goes and the next exit; in a race, the next turn takes its place. */
+#nav { padding: 8px 12px; min-height: 76px; display: flex; flex-direction: column; justify-content: center; }
+.nav-row { display: flex; align-items: center; gap: 8px; min-width: 0; } #code { padding: 0 6px; border-radius: 3px; background: var(--ink); color: var(--surface); font: 700 15px/22px var(--font-display); }
+#road { font: 700 15px/1.15 var(--font-display); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#heading { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-muted); } #next { margin-top: 3px; font-size: 13px; color: var(--warning); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#nav-turn { display: flex; align-items: center; gap: 12px; } #nav-turn[hidden], #nav:has(#nav-turn:not([hidden])) #nav-road { display: none; } #nav-turn div { display: grid; min-width: 0; }
+#nav-turn svg { flex: none; width: 52px; height: 52px; padding: 5px; border-radius: 6px; background: var(--ink); } #turn-arrow { fill: var(--surface); } #nav-turn.soon svg { background: var(--warning); }
+#turn-left { font: 700 22px/1.1 var(--font-display); color: var(--warning); } #turn-title { font-weight: 600; font-size: 15px; } #turn-text { font-size: 13px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#online { padding: 3px 10px; min-height: 28px; font: 600 13px var(--font-display); color: var(--ink-muted); pointer-events: auto; cursor: pointer; } #online::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--success); } #online.off::before { background: var(--danger); }
+#chat { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; opacity: .75; transition: opacity var(--dur-slow); } #chat[hidden], #chat.off { display: none; } #chat.awake { opacity: 1; }
+#chat #chat-log { flex: 0 1 auto; min-height: 0; justify-content: flex-end; } #chat-open { flex: none; }
+
+/* The on-board unit, after the ERP 2.0 OBU on Singapore's dashboards: a black bezel round a blue screen, with a bar along the top for the bottles, the
+   time and the menu. Its own colours, as on the real one. */
+#obu { padding: 9px; border-radius: 10px; background: #101215; border: 1px solid #2c3036; box-shadow: 0 6px 18px #0009; font-family: var(--font-sans); --key: 34px; }
+.obu-screen { display: flex; flex-direction: column; min-height: 126px; padding: 4px 8px 8px 10px; border-radius: 3px; background: linear-gradient(160deg, #2348c8, #1a35a0); color: #fff; overflow: hidden; } #obu.night .obu-screen { background: linear-gradient(160deg, #0d1a4a, #070d26); }
+.obu-bar { display: flex; align-items: center; gap: 6px; font-size: 13px; min-height: 30px; } .obu-bar svg { flex: none; width: 10px; height: 20px; fill: #7fe0ff; } .obu-sum { white-space: nowrap; } #obu-bal { font-weight: 600; font-variant-numeric: tabular-nums; } #obu-time { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.obu-screen button { min-height: var(--key); padding: 0 6px; border: 1px solid #ffffff59; border-radius: 4px; background: #ffffff1f; color: #fff; font: 600 13px var(--font-sans); pointer-events: auto; } .obu-screen button:focus-visible { outline-color: #fff; } .obu-screen button[aria-pressed=true] { background: #fff; color: #1a35a0; }
+#obu #obu-menu { flex: none; width: 36px; min-height: 30px; margin: 0; padding: 0; border: 0; background: none; } #obu-menu svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; } #obu-menu[aria-expanded=true] .bars, #obu-menu[aria-expanded=false] .cross { display: none; }
+.obu-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 0; } .obu-body[hidden], #obu:has(#erp:not([hidden])) #obu-page { display: none; }
+.obu-body small { font-size: 12px; color: #d8e2ff; } .obu-body strong { font: 700 17px/1.2 var(--font-display); color: #ffe27a; } .obu-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.35; } .obu-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .obu-line b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.obu-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; }
+#erp { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; } #erp div { display: flex; flex-direction: column; min-width: 0; }
+.obu-erp { flex: none; display: grid; place-items: center; width: 54px; height: 34px; border-radius: 50%; background: #fff; color: #1a35a0; font: 700 15px var(--font-display); }
+#erp-amount { font: 700 22px/1.1 var(--font-display); color: #ffe27a; } #erp-note { line-height: 1.3; }
+
+/* A narrow window: the unit and the dial as small as on a phone. */
+@media (max-width: 1100px) { html:not(.touch) #play { --unit: 188px; --dial: clamp(96px, calc((var(--room) - var(--unit) * var(--text)) / 1.17), 190px); --gap: 8px; } html:not(.touch) #obu { padding: 6px; } html:not(.touch) .obu-screen button { padding: 0 2px; font-size: 12px; } html:not(.touch) .obu-bar { font-size: 12px; gap: 4px; } html:not(.touch) #obu #obu-menu { width: 30px; } }
+
+/* One dial: the revs round it, and in the middle the speed over the gear. The arrows of the indicators sit at its top corners. */
+#dash .dial { margin: calc(var(--dial) * .075) calc(var(--dial) * .085) 0; }
+.mid { position: absolute; inset: 0; text-align: center; } .mid > * { position: absolute; left: 0; right: 0; translate: 0 -50%; line-height: 1; } .mid small { font-weight: 600; color: var(--ink-muted); }
+#speed { top: 50%; font: italic 700 calc(var(--dial) * .25)/1 var(--font-display); font-variant-numeric: tabular-nums; } #kmh { top: 64%; font-size: max(8px, calc(var(--dial) * .065)); } #gear { top: 75.5%; font: 700 calc(var(--dial) * .14)/1 var(--font-display); color: var(--cyan-ink); } #rev-unit { top: 33%; font-size: calc(var(--dial) * .052); }
+.sig { position: absolute; top: -4px; width: 30px; min-height: 30px; padding: 0; border: 0; background: none; font-size: 20px; line-height: 1; color: var(--success); opacity: 0; pointer-events: none; text-shadow: 0 0 4px #000; } .sig.on { opacity: 1; } #sig-left { left: 0; } #sig-right { right: 0; }
+
+/* The warning lamps tell how damaged the car is: dark, yellow, red, then blinking on a red ground. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#lamps { display: flex; justify-content: center; gap: calc(var(--dial) * .014); padding: 3px 5px; border-radius: var(--radius-md); background: color-mix(in srgb, #05070a 72%, transparent); }
+#lamps svg { width: calc(var(--dial) * .118); height: calc(var(--dial) * .118); border-radius: 22%; fill: none; stroke: var(--lamp); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; --lamp: #59606b; } #lamps text { fill: var(--lamp); stroke: none; font: 700 6px var(--font-display); text-anchor: middle; }
+#lamps [data-level="1"], #lamps.test svg { --lamp: #ffb21e; } #lamps [data-level="2"] { --lamp: #ff4a3f; } #lamps :is([data-level="1"], [data-level="2"]), #lamps.test svg { filter: drop-shadow(0 0 3px var(--lamp)); }
+#lamps [data-level="3"] { --lamp: #fff; background: #e0281e; box-shadow: 0 0 7px #ff3b30; } #lamps.dark [data-level="3"] { --lamp: #8a2a25; background: none; box-shadow: none; }
+
+/* On a phone the unit is only its top bar while it has nothing to tell. */
+.touch #obu.idle #obu-page { display: none; } .touch #obu.idle:not(:has(#erp:not([hidden]))) .obu-screen { min-height: 0; padding-bottom: calc(2 * var(--u)); }
+
+#play:has(#stall:not([hidden])) #check { display: none; }
+
+/* The boost: a glowing ring round the dial that shortens as it is used, over a small picture of what it is. */
+#boost { position: absolute; inset: 0; pointer-events: none; } .dial #boost path { fill: none; stroke-width: 7; stroke-linecap: round; } .dial #boost .rail { stroke: color-mix(in srgb, var(--boost) 22%, transparent); } .dial #boost .charge { stroke: var(--boost); filter: drop-shadow(0 0 3px var(--boost)) drop-shadow(0 0 8px var(--cyan)); transition: stroke-dasharray .2s linear; }
+.dial #boost .icon path { fill: var(--boost); stroke: none; filter: drop-shadow(0 0 3px var(--cyan)); } .dial #boost .icon .mark { fill: var(--bg); filter: none; } #boost.empty .icon { opacity: .35; }
+#boost.on .charge { stroke: var(--cyan); stroke-width: 9; animation: boost-on .22s ease-in-out infinite alternate; } @keyframes boost-on { to { opacity: .72; } }
+
+/* The way back to the road, once the car lies still and can't drive on: it glows and beats until it is pressed. */
+#tools #reset.call { border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 32%, var(--surface)); box-shadow: 0 0 0 2px var(--cyan), 0 0 22px 6px color-mix(in srgb, var(--cyan) 75%, transparent); animation: call 1s ease-in-out infinite; } #tools #reset.call svg { stroke: var(--cyan); }
+@keyframes call { 50% { scale: 1.16; box-shadow: 0 0 0 4px var(--cyan), 0 0 40px 14px color-mix(in srgb, var(--cyan) 80%, transparent); } }
+@media (prefers-reduced-motion: reduce) { #tools #reset.call, #boost.on .charge { animation: none; } } [data-tbj-motion=reduce] :is(#tools #reset.call, #boost.on .charge) { animation: none; }
+
+/* Phones and tablets. Everything is sized in --u, a share of the screen, so a small phone gets the same arrangement as a big one and nothing meets. tools/press/phones.mjs checks 18 screen sizes. */
+.touch { --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --u: clamp(.66px, min((100vw - var(--safe-l) - var(--safe-r)) / 800, 100dvh / 360), 1.3px); }
+.touch #play { --map: calc(84 * var(--u)); --dial: calc(96 * var(--u)); --unit: calc(152 * var(--u)); --gap: calc(6 * var(--u)); --top: max(calc(8 * var(--u)), env(safe-area-inset-top)); --edge: max(calc(12 * var(--u)), var(--safe-l)); --edge-r: max(calc(12 * var(--u)), var(--safe-r)); --mirror: calc(232 * var(--u)); --button: max(38px, calc(42 * var(--u))); --text: 1; --thumb: calc(108 * var(--u)); --pedals: calc(162 * var(--u)); }
+.touch .hud { --edge: inherit; --edge-r: inherit; }
+.touch #tools { top: var(--top); right: var(--edge-r); gap: calc(5 * var(--u)); } .touch #tools button { width: var(--button); min-height: var(--button); } .touch #tools svg { width: 20px; height: 20px; } .touch #hazard, .touch #photo-open, html:not(.touch) #horn { display: none; } #horn { touch-action: none; user-select: none; -webkit-user-select: none; } #tools #horn.lit { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 14px var(--cyan); } #tools #horn.lit svg { stroke: var(--on-accent); }
+.touch #map-open { bottom: var(--thumb); } .touch #obu, .touch #dash { bottom: var(--pedals); }
+.touch #dash { gap: calc(2 * var(--u)); } .touch #rev-unit { display: none; }
+.touch .sig { opacity: .45; pointer-events: auto; top: calc(-20 * var(--u)); width: calc(34 * var(--u)); min-height: calc(34 * var(--u)); font-size: calc(18 * var(--u)); } .touch .sig.on { opacity: 1; }
+.touch #lamps { padding: 2px 3px; gap: 1px; }
+.touch #obu { padding: calc(4 * var(--u)); border-radius: 7px; --key: max(30px, calc(32 * var(--u))); } .touch .obu-screen { min-height: calc(64 * var(--u)); padding: calc(2 * var(--u)) calc(5 * var(--u)) calc(4 * var(--u)); } .touch .obu-bar { min-height: calc(22 * var(--u)); gap: calc(3 * var(--u)); font-size: max(9px, calc(10 * var(--u))); } .touch #obu-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } @media (max-width: 1500px) { #obu-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* the bottle beside it says it */
+.touch .obu-bar > svg { width: calc(7 * var(--u)); height: calc(14 * var(--u)); }
+.touch #obu #obu-menu { width: calc(30 * var(--u)); min-height: calc(26 * var(--u)); } .touch .obu-screen button { padding: 0 2px; font-size: max(9px, calc(10.5 * var(--u))); line-height: 1.1; } .touch .obu-body small, .touch .obu-line { font-size: max(8.5px, calc(9.5 * var(--u))); } .touch .obu-body strong { font-size: calc(13 * var(--u)); } .touch .obu-keys { gap: calc(4 * var(--u)); }
+.touch #erp { gap: calc(6 * var(--u)); } .touch .obu-erp { width: calc(36 * var(--u)); height: calc(24 * var(--u)); font-size: calc(11 * var(--u)); } .touch #erp-amount { font-size: calc(16 * var(--u)); }
+.touch #corner { flex-flow: row wrap; align-content: flex-start; align-items: flex-start; gap: calc(4 * var(--u)); container: none; width: calc(50vw - var(--mirror) / 2 - var(--edge) - 8 * var(--u)); height: calc(100dvh - var(--top) - var(--thumb) - var(--map) - 8 * var(--u)); }
+.touch #nav { flex: 1 0 100%; min-height: 0; padding: calc(4 * var(--u)) calc(8 * var(--u)); } .touch #code { font-size: calc(12 * var(--u)); line-height: calc(16 * var(--u)); } .touch #road { font-size: max(9px, calc(12 * var(--u))); } .touch #heading { margin: 0; font-size: max(8.5px, calc(10 * var(--u))); } .touch #next { margin: 0; font-size: max(8.5px, calc(10 * var(--u))); }
+.touch #nav-turn { gap: calc(8 * var(--u)); } .touch #nav-turn svg { width: calc(34 * var(--u)); height: calc(34 * var(--u)); padding: 3px; } .touch #turn-left { font-size: calc(14 * var(--u)); } .touch #turn-title { font-size: max(9px, calc(11 * var(--u))); } .touch #turn-text { font-size: max(8.5px, calc(9.5 * var(--u))); } .touch #nav-turn div { grid-template-columns: auto 1fr; column-gap: calc(8 * var(--u)); align-items: baseline; } .touch #turn-text { grid-column: 1 / 3; }
+.touch #corner > #race { flex: 1 1 calc(130 * var(--u)); min-width: 0; } .touch .score { padding: 1px calc(9 * var(--u)); border-radius: 6px; } .touch #race-place { font-size: calc(24 * var(--u)); } .touch #race-of { font-size: calc(13 * var(--u)); } .touch #race-time { font-size: calc(14 * var(--u)); } .touch #race-list, .touch #race-next:not(.lost) { display: none; } .touch #race-next { padding: 2px calc(8 * var(--u)); font-size: max(9px, calc(10 * var(--u))); line-height: 1.2; } .touch #race-gaps { display: grid; } .touch #race-gaps span { flex: 1; } .touch #race:has(#race-next.lost) #race-gaps { display: none; }
+.touch #online { min-height: calc(22 * var(--u)); padding: 0 6px; font-size: max(9.5px, calc(11 * var(--u))); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.touch #corner > #chat { flex: 1 1 calc(60 * var(--u)); min-height: 0; } .touch #corner:has(#chat.awake li) #online { display: none; } .touch #corner:has(#race:not([hidden])) > #chat { flex: 1 0 100%; } .touch #chat-open { min-height: calc(22 * var(--u)); padding: 0 8px; font-size: max(9.5px, calc(11 * var(--u))); } .touch #chat.awake:has(li) #chat-open, .touch #chat-log li:nth-last-child(n + 3) { display: none; } .touch #chat-log { pointer-events: auto; gap: 2px; } .touch #chat-log li { padding: 1px 6px; font-size: max(9.5px, calc(11 * var(--u))); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .touch #chat-form { position: fixed; left: 50%; top: calc(var(--top) + 64 * var(--u)); translate: -50% 0; width: min(420px, 70vw); z-index: 5; }
+.touch #limit b { width: calc(36 * var(--u)); height: calc(36 * var(--u)); font-size: calc(15 * var(--u)); border-width: calc(4 * var(--u)); } .touch #limit small { width: calc(48 * var(--u)); padding: 0 2px; text-align: center; font-size: max(8px, calc(9 * var(--u))); line-height: 1.1; }
+@media (max-width: 620px) { .touch #limit { left: 50%; translate: -50% 0; top: calc(var(--top) + var(--mirror) / 4 + 6px); } }
+.touch #check, .touch.mirror-on #check { top: calc(var(--top) + var(--mirror) / 4 + 8 * var(--u)); max-width: var(--mirror); font-size: 11px; } .touch:has(#race:not([hidden])) #check { display: none; } .touch #banner { top: 42%; font-size: calc(44 * var(--u)); } .touch #banner.count { font-size: calc(84 * var(--u)); }
+.touch #steer i { left: calc(var(--edge) + 62 * var(--u)); bottom: calc(20 * var(--u)); width: calc(78 * var(--u)); height: calc(78 * var(--u)); } .touch #steer::before { left: calc(var(--edge) + 14 * var(--u)); bottom: calc(57 * var(--u)); width: calc(174 * var(--u)); } .touch #steer { height: var(--thumb); }
+.touch #gas { right: var(--edge-r); bottom: calc(16 * var(--u)); width: calc(88 * var(--u)); height: calc(122 * var(--u)); } .touch #stop { right: calc(var(--edge-r) + 98 * var(--u)); bottom: calc(16 * var(--u)); width: calc(88 * var(--u)); height: calc(86 * var(--u)); } .touch #hand { right: calc(var(--edge-r) + 98 * var(--u)); bottom: calc(110 * var(--u)); width: calc(84 * var(--u)); height: calc(46 * var(--u)); }

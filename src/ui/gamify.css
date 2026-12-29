@@ -1,20 +1,18 @@
-/* The drive HUD for the gamify rules: score, tier, nitro, held item, loot boxes. Top-right, under the tools. */
-#gamify { top: 64px; right: var(--edge-r); width: 220px; padding: var(--space-2) var(--space-3); display: grid; gap: 4px; font-size: 13px; }
+/* The drive's score, tier and loot boxes, in the column at the top left. What is left of the boost shows round the dial (drive.css). */
+#gamify { padding: 5px 12px; display: grid; gap: 2px; font-size: 13px; }
 #gamify .gf-row { display: flex; align-items: baseline; gap: 8px; }
-#gamify #gf-score { font: 700 22px/1 var(--font-display); }
+#gamify #gf-score { font: 700 20px/1 var(--font-display); }
 #gamify #gf-score + small { color: var(--ink-muted); }
-#gamify #gf-tier, #gamify #gf-boxes { margin-left: auto; color: var(--cyan); font-weight: 600; }
-#gamify .gf-nitro { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 15%, transparent); overflow: hidden; }
-#gamify .gf-nitro i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 0.3s; }
-#gamify .gf-nitro i.on { background: var(--danger, #ff6482); }
-#gamify #gf-note { min-height: 1em; color: var(--ink-muted); }
-#gamify #gf-keys { color: var(--ink-muted); font-size: 11px; }
-.touch #gamify #gf-keys { display: none; }
+#gamify #gf-tier, #gamify #gf-boxes { color: var(--cyan-ink); font-weight: 600; } #gamify #gf-tier { margin-left: auto; }
+#gamify #gf-note:empty, #gamify #gf-tier:empty, #gamify #gf-boxes:empty { display: none; }
+#gamify #gf-keys, #gamify #gf-note { color: var(--ink-muted); font-size: 12px; }
+#gamify:has(#gf-note:not(:empty)) #gf-keys { display: none; }
+.touch #gamify { flex: 0 1 auto; padding: 2px calc(8 * var(--u)); font-size: max(9.5px, calc(10.5 * var(--u))); gap: 0; } .touch #gamify .gf-row { gap: calc(5 * var(--u)); } .touch #gamify #gf-score { font-size: calc(15 * var(--u)); } .touch #gamify #gf-keys { display: none; } .touch #gamify #gf-note { max-width: calc(110 * var(--u)); font-size: max(8.5px, calc(9 * var(--u))); line-height: 1.15; }
 
-/* The nitro bottle, for touch screens only: on the right, level with the thumb. */
+/* The boost, for touch screens only: on the left, beside the map. */
 #nitro-touch { display: none; }
-.touch #nitro-touch { display: grid; place-items: center; align-content: center; gap: 2px; position: absolute; right: var(--edge-r); top: 46%; width: 64px; height: 84px; padding: 6px; pointer-events: auto; border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--line-strong); color: var(--cyan); }
-.touch #nitro-touch svg { width: 28px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-.touch #nitro-touch small { font-size: 11px; color: var(--ink); }
+.touch #nitro-touch { display: grid; place-items: center; align-content: center; gap: 0; position: absolute; left: calc(var(--edge) + var(--map) + var(--gap)); bottom: var(--thumb); width: calc(56 * var(--u)); height: calc(74 * var(--u)); min-height: 0; padding: 2px; pointer-events: auto; border-radius: 12px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--boost); color: var(--boost); }
+.touch #nitro-touch svg { width: calc(26 * var(--u)); height: calc(42 * var(--u)); fill: currentColor; } #nitro-touch .mark { fill: var(--bg); }
+.touch #nitro-touch small { max-width: 100%; overflow: hidden; font-size: max(8.5px, calc(9.5 * var(--u))); color: var(--ink); }
 .touch #nitro-touch.empty { opacity: 0.4; }
 .touch #nitro-touch:active { transform: scale(0.96); }

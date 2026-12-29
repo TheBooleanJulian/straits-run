@@ -28,7 +28,7 @@ The start screen and the pause menu show the release number (`version` in `packa
 
 **Versioning.** Semantic versions. Each promotion from `dev` to `main` raises `version` (patch for fixes, minor for new features), adds its entry to [CHANGELOG.md](CHANGELOG.md) in the same PR, and is tagged `vX.Y.Z` on `main` once merged. `tests/version.test.ts` fails if the changelog and the version disagree. `public/_headers` tells browsers to check for a newer page and road data on every load.
 
-Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, X for hazard lights, H for the horn and high beams, C to change camera, R to reset, P for a photo, M for the map, N to mute, T to chat and O to see who is online, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
+Drive with WASD or arrows, Space for the handbrake, Q and E for indicators, X for hazard lights, H for the horn and high beams, C to change camera, R to reset, P for a photo, M for the map, N to mute, T to chat and O to see who is online, Esc to pause, F3 for timings. All but Esc and F3 can be changed in Settings. Gamepads and touch work too: on a phone, drag on the left to steer and use the pedals and the handbrake lever on the right; the boost is beside the map and the horn is among the buttons at the top. **Full screen** in Settings (on by default on phones) hides the browser bar; on an iPhone, add the game to the Home Screen instead.
 Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (start point),
 `?time=night` (or `morning`, `day`, `sunset`; also in Settings),
 `?traffic=off` (or `light`, `normal`), `?ride=envyro-89d` (drive a vehicle by its id), `?garage=skania-127d` (open the garage at one).
@@ -44,12 +44,14 @@ for a few seconds, then it restarts by itself. A knock above about 20 km/h sets 
 `@thebooleanjulian/world/traffic/town.ts` is the traffic on ordinary streets. Each vehicle lays its own path: the lane its next turn needs, a curve round the corner, and the light, give-way line or bus stop it may have to stop for. It shares bodies, crashes and drivers' tempers
 with the expressway traffic (`@thebooleanjulian/world/traffic/traffic.ts`), but street vehicles don't collide with each other: they keep apart by looking. Buses there run a service that really uses that street in that direction, and follow its route from street to street. One that comes to the end of its route shows OFF SERVICE and is taken away once it is out of sight. The two kinds of traffic don't mix yet: nobody leaves an expressway onto a street.
 
+Bus stops line the streets: two Blender shelters, a flat one and a curved one (`models/bus_stop`, loaded from `public/models/bus_stop.glb`), with a service board and, on some, an arrival display. Where each stands is in `public/map/stops.json` (`npm run world:assets` copies it in). The boards show the real stop name, code and service numbers of the stops nearest the car; the arrival minutes are made up. The world draws them (`@thebooleanjulian/world/game/busstops.ts`, `game/stopboards.ts`), and lamps and trees keep clear of them.
+
 Sports cars are in `@thebooleanjulian/world/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
 Cabins are in `@thebooleanjulian/world/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
 
 ## The garage by the road, and versus
 
-Drives begin in a garage on the grass beside northbound Sengkang East Road, past bus stop 67599 and before the TPE (`src/game/depot.ts`, invented). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map.
+Drives begin in a garage on the grass beside northbound Sengkang East Road, past the footbridge and before the TPE (`src/game/depot.ts`, invented). The building is a Blender model ([models/garage](models/garage/README.md)). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map. It also drives a car, a lorry and both double-deckers out of every starting place.
 Stop inside and press **G** to change vehicle.
 
 Versus rooms are in `server/rooms.ts`, in memory only: open one, enter one, and its host starts the race. Everyone starts at the same moment and the server's own clock times the finish. The race ends two minutes after the first is home.
@@ -91,19 +93,36 @@ hit (`CarModel.dent`), and a knock to the nose or tail crushes that end's crumpl
 half a metre, most on the side that was hit, the bonnet or boot lid folds up in the middle and the wings ripple ([before and after](docs/crumple.png);
 `DENT=1 npm run render:car` draws it). A hard enough knock tears a bumper off: it tumbles down the road (`@thebooleanjulian/world/vehicle/debris.ts`) and leaves the crash beam showing ([picture](docs/bumpers-off.png)). **Repair the car** is in the pause menu, and every race starts repaired.
 
+The warning lamps under the dial show how bad it is: dark, yellow, red, then blinking red (steady with reduced motion). Each follows its own part, such as the
+engine and temperature for the front (`src/game/lamps.ts`). When every corner is gone they all blink: the car is totalled. Its wheels fly off, it slides or tumbles to
+rest, and it can't be driven until you press Back to the road, which gives you a repaired one (`src/game/totalled.ts`, `src/vehicle/loose-wheels.ts`). Other players
+online don't see damage yet.
+
 ## Driver's seat and mirror
 
 The driver's-seat view (Change camera) shows the Aldis's interior ([picture](docs/aldis-interior.png)): trimmed A, B and C pillars and a roof
 lining that follow the body, a dashboard with a working rev counter and speedometer, a centre screen, climate controls, vents, a steering
 wheel that turns, door cards, seats and sun visors. A rear-view mirror shows the road behind: in a frame at the top of the screen in the
-other views, and on the mirror glass inside the car from the driver's seat. It draws at a low resolution every other frame, and **Rear-view
-mirror** in the pause menu turns it off (it starts off on Low graphics). On a phone the gear sits just outside the dial.
+other views, and on the mirror glass inside the car from the driver's seat. The door mirrors show the road beside the car
+in every view. All three draw at a low resolution and take turns, less often on a slow device but never not at all (`src/ui/mirror.ts`). **Rear-view
+mirror** in the pause menu turns them off (it starts off on Low graphics).
 
-## Road screen (OBU) and ERP
+## The driving screen
 
-The road, heading, next exit, time and a pretend card balance show on a screen after the ERP 2.0 on-board unit: at the lower right on a
-computer, and under the buttons at the top right on a phone, where it doesn't cover the car. Passing a gantry that is charging shows the
-rate there and takes it off the pretend $50 card; nothing real is ever charged.
+Top left: your road and the next exit (in a race, the next turn), then the race, the score, who is online and the chat. Top right: the buttons.
+Bottom left: the map. Bottom right: the on-board unit (OBU), with one dial to its left: the revs (or a motor's power) round it, and the speed
+and the gear in the middle. The warning lamps are under the dial. On a phone the map and the instruments stand just above the steering and the pedals, and the OBU is only its top bar until it has something to tell. The sizes are in `src/ui/drive.css`; `tools/press/phones.mjs` looks for overlaps on 18 phone sizes.
+
+The OBU follows the ERP 2.0 unit. It shows your bottles, the time and the next ERP gantry on your road, and the charge as you pass under one that
+is charging; nothing real is ever charged, and bottles are not taken. Its menu has this drive's ERP charges, a trip meter you can reset, and
+settings for its beeps, the camera alerts and a night screen.
+
+## Starting, braking, boosting and crashing
+
+- **Starting:** the dash chimes, then the starter turns a petrol, diesel or hybrid engine until it catches, at the start of a drive and after a stall. Battery cars only chime (`src/game/ignition.ts`, `src/audio/`).
+- **Braking** leaves a translucent red trail from each tail lamp that follows the car's path and fades in about a second (`src/vehicle/brake-trail.ts`).
+- **Boosting** (B, or the button on a phone): nitrous with flames at the exhaust, or a supercapacitor with electric arcs on battery cars, scooters and bicycles. The blue ring round the dial shows what is left (`src/vehicle/boost.ts`, `src/ui/boost-ring.ts`).
+- **Crashing:** a car that is flipped, on its side or in the air is left to tumble. Once it lies still, the Back to the road button glows; press it, or R. Water, falling under the ground, and staying off the road in a race still put the car back by themselves (`src/game/wreck.ts`).
 
 ## Horns and high beams
 
@@ -187,7 +206,11 @@ what to look at); delete the line once the spot is fine.
 
 ![The main menu: Drive, Race, Garage and Versus down the left, Quick Drive along the bottom, and the car on a snowy expressway behind](docs/screenshots/menu.jpg)
 
-![Driving along the expressway past housing blocks, with the minimap and speedometer](docs/screenshots/driving.jpg)
+![Driving along the expressway past housing blocks, with the minimap, the dial and the on-board unit](docs/screenshots/driving.jpg)
+
+![A totalled car sliding to rest, its wheels flying off and every warning lamp blinking](docs/screenshots/totalled.jpg)
+
+![The driving screen on a phone](docs/screenshots/phone.jpg)
 
 ![The same expressway at night, with lit windows](docs/screenshots/night.jpg)
 
