@@ -7,11 +7,11 @@ const el = (tag: string, text = '', cls = '') => { const e = document.createElem
 /** Keeps the stats in this browser, shows them in the Stats dialog, and announces each new achievement. Saving is batched while driving. */
 export class Tally {
   private s: Stats; private saved = performance.now(); private toastTimer = 0;
-  constructor() {
+  constructor(closed?: () => void) {
     try { this.s = clean(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { this.s = { ...EMPTY }; }
     $('stats-close').onclick = () => $<HTMLDialogElement>('stats').close();
     const wipe = $('stats-reset'); wipe.onclick = () => { if (wipe.dataset.sure !== 'yes') { wipe.dataset.sure = 'yes'; wipe.textContent = 'Delete my stats and achievements?'; return; } this.s = { ...EMPTY }; this.write(); this.calm(); this.render(); };
-    $<HTMLDialogElement>('stats').addEventListener('close', () => { this.calm(); this.write(); });
+    $<HTMLDialogElement>('stats').addEventListener('close', () => { this.calm(); this.write(); closed?.(); });
     addEventListener('pagehide', () => this.write());
   }
   get stats(): Stats { return this.s; }
