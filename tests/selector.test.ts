@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { classOf, MAKES, NO_MAKE, RIDES, rideName, rideOf, specOf, type Ride } from '../src/vehicle/garage.ts';
-import { figures, frameFor, gridStep, modelsOf, nextModel, placeOf, slugOf } from '../src/vehicle/selector.ts';
+import { figures, frameFor, gridStep, modelsOf, nextModel, placeOf, slugOf, Visit } from '../src/vehicle/selector.ts';
 import { RATINGS, ratings } from '@thebooleanjulian/world/vehicle/ratings.ts';
 
 test('every vehicle is reached through the selector: its maker, then the arrows, then its powertrain', () => {
@@ -53,4 +53,11 @@ test('the Kross is called the Doyoda Kross, and keeps its ids and its times', ()
 test('the page has every part of the garage that its code asks for', () => {
   const page = readFileSync('index.html', 'utf8'), code = readFileSync('src/ui/garage.ts', 'utf8'), ids = [...code.matchAll(/\$(?:<\w+>)?\('([a-z-]+)'\)/g)].map(m => m[1]); assert.ok(ids.length > 20);
   for (const id of new Set([...ids, 'g-left', 'g-right', 'g-hazard', 'g-brake', 'g-high', 'open-colour', 'open-lights', 'open-upgrades', 'pane-colour', 'pane-lights', 'pane-upgrades'])) assert.equal(page.split(`id="${id}"`).length, 2, id);
+});
+
+test('only driving a vehicle changes the one the player has: leaving the garage gives back what they came with', () => {
+  const [mine, seen, other] = [rideOf('kross-20'), rideOf('karrera'), rideOf('zitaro-64d')]; let on: Ride = mine; const saved: string[] = [], visit = new Visit({ on: () => on, take: r => { on = r; }, save: r => saved.push(r.id) });
+  visit.start(); on = seen; on = other; visit.end(); assert.equal(on, mine); assert.deepEqual(saved, [], 'looking saves nothing');
+  visit.start(); on = seen; visit.end(seen); assert.equal(on, seen); assert.deepEqual(saved, ['karrera']);
+  visit.start(); on = other; visit.end(); assert.equal(on, seen, 'the one driven last is the one to come back to'); visit.end(); assert.equal(on, seen); assert.deepEqual(saved, ['karrera']);
 });

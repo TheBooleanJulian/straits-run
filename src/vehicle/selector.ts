@@ -18,6 +18,15 @@ export const placeOf = (r: Ride) => { const models = modelsOf(r.make); return { 
 /** The maker's next model (d = 1) or the one before (-1), round and round. */
 export const nextModel = (r: Ride, d: number): Ride => { const { models, at } = placeOf(r); return models[(at + d + models.length) % models.length].rides[0]; };
 
+/** A stay in the garage. Looking at a vehicle puts the player on it, so that it can be shown; only driving it makes it theirs. */
+export class Visit {
+  private had: Ride | null = null; private game: { on(): Ride; take(r: Ride): void; save(r: Ride): void };
+  constructor(game: Visit['game']) { this.game = game; }
+  start() { this.had = this.game.on(); }
+  /** Leaves in the vehicle driven, or, however else the player leaves, in the one they came with. */
+  end(driven?: Ride) { const r = driven ?? this.had; this.had = null; if (r && r !== this.game.on()) this.game.take(r); if (driven) this.game.save(driven); }
+}
+
 /** Where an arrow key goes in a grid that fills its columns from top to bottom. */
 export function gridStep(at: number, key: string, rows: number, count: number): number {
   const to = key === 'ArrowRight' ? at + rows : key === 'ArrowLeft' ? at - rows : key === 'ArrowDown' ? at + 1 : key === 'ArrowUp' ? at - 1 : key === 'Home' ? 0 : key === 'End' ? count - 1 : at;
