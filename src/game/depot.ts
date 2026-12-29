@@ -5,8 +5,8 @@ import { GRASS, type Land } from '@thebooleanjulian/world/roads/land.ts';
 import { frameAt, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
 import PLAN from '../../models/garage/plan.json' with { type: 'json' };
 
-/** The garage by the road where drives begin: on the grass beside northbound Sengkang East Road, just past the footbridge and before the TPE junction into Punggol. Invented; there is nothing like it there. A spot on the road before its middle door. */
-export const DEPOT = { x: 9087.8, z: -6601.7, name: 'Sengkang East Road' };
+/** The garage by the road where drives begin: on the grass beside northbound Sengkang East Road, some 20 m past the footbridge and before the TPE junction into Punggol. Invented; there is nothing like it there. A spot on the road before its middle door. */
+export const DEPOT = { x: 9093.1, z: -6615.7, name: 'Sengkang East Road' };
 export { PLAN };
 /** The slab stands a hair over the pavement at the kerb, so vehicles roll straight out. */
 export const OVER = 0.13;
@@ -17,7 +17,7 @@ const F = PLAN.forecourt, B = PLAN.pad, HALF = PLAN.wide / 2, FRONT = -HALF, STE
  * The road there is only loaded near the place, so this is kept as numbers; tests/depot.test.ts checks them against the map.
  */
 export interface Plot { x: number; y: number; z: number; tx: number; tz: number; /** How far the slab's edge at the kerb lies above the floor, at eleven even steps along the forecourt. */ kerb: number[] }
-export const PLOT: Plot = { x: 9049.75, y: 14.463, z: -6616.17, tx: 0.3554, tz: -0.9347, kerb: [0.18, 0.137, 0.094, 0.048, 0.001, -0.049, -0.1, -0.148, -0.184, -0.221, -0.262] };
+export const PLOT: Plot = { x: 9055.09, y: 14.298, z: -6630.19, tx: 0.3554, tz: -0.9347, kerb: [0.192, 0.145, 0.094, 0.042, 0.001, -0.035, -0.074, -0.114, -0.156, -0.2, -0.246] };
 /** The same, worked out from the road, s metres along it being before the middle of the building. */
 export function plotOf(st: Strip, s: number): Plot {
   const a = frameAt(st, s + F.x0), b = frameAt(st, s + F.x1), m = frameAt(st, s), l = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / l, tz = (b.z - a.z) / l, /* left of the way traffic goes is (tz, -tx) */ off = m.half - 0.15 - F.y0, y = m.y + OVER;
@@ -70,9 +70,9 @@ export class Depot {
   wear(scene: THREE.Object3D) {
     const flat = { vertexColors: true }, glow = (o: THREE.MeshBasicMaterialParameters, day: number, night: number, name: string) => { const m = new THREE.MeshBasicMaterial(o); m.name = name; this.lamps.push({ m, base: m.color.clone(), day, night }); return m; };
     const mats = new Map<string, THREE.Material>(), make: Record<string, (was: THREE.MeshStandardMaterial) => THREE.Material> = {
-      Paint: () => { const m = matt(flat, 0.85, 0.1); m.shadowSide = THREE.DoubleSide; /* the roof is one sheet: both its sides must keep the sun out */ return m; }, Ground: () => matt(flat, 0.9), Lines: () => matt({ ...flat, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Floor: () => indoors({ ...flat, emissive: 0x1c2026 }, 0.6), Room: () => glow(flat, 1.25, 1, 'Room'),
+      Paint: () => { const m = matt(flat, 0.85, 0.1); m.shadowSide = THREE.DoubleSide; /* the roof is one sheet: both its sides must keep the sun out */ return m; }, Ground: () => matt(flat, 0.9), Lines: () => matt({ ...flat, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -2 }), Floor: () => indoors({ ...flat, emissive: 0x1c2026 }, 0.6), Room: () => glow(flat, 1.25, 1, 'Room'),
       Cyan: () => glow({ color: '#00d8e8' }, 1.1, 1.45, 'Cyan'), White: () => glow({ color: '#e6f4ff' }, 1.1, 2.2, 'White'), Sign: was => glow({ map: was.map, transparent: true, depthWrite: false }, 1, 1.25, 'Sign'),
-      Wash: () => { const m = glow({ ...flat, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 0, 0.6, 'Wash'); return m; }, Glass: () => matt({ color: 0x0b0f15, transparent: true, opacity: 0.8, side: THREE.DoubleSide }, 0.25) };
+      Wash: () => { const m = glow({ ...flat, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -4 }, 0, 0.6, 'Wash'); return m; }, Glass: () => matt({ color: 0x0b0f15, transparent: true, opacity: 0.8, side: THREE.DoubleSide }, 0.25) };
     scene.updateMatrixWorld(true); const all: THREE.Mesh[] = []; scene.traverse(o => { if (o instanceof THREE.Mesh) all.push(o); });
     for (const o of all) {
       const was = o.material as THREE.MeshStandardMaterial, name = was.name; if (!mats.has(name)) mats.set(name, (make[name] ?? make.Paint)(was)); o.material = mats.get(name)!; o.castShadow = name === 'Paint'; o.receiveShadow = !['Cyan', 'White', 'Sign', 'Wash', 'Room'].includes(name);

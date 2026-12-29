@@ -49,7 +49,7 @@ Cabins are in `@thebooleanjulian/world/vehicle/interior.ts` (`LOOKS`), chosen by
 
 ## The garage by the road, and versus
 
-Drives begin in a garage on the grass beside northbound Sengkang East Road, past bus stop 67599 and before the TPE (`src/game/depot.ts`, invented). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map.
+Drives begin in a garage on the grass beside northbound Sengkang East Road, past the footbridge and before the TPE (`src/game/depot.ts`, invented). The building is a Blender model ([models/garage](models/garage/README.md)). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map. It also drives a car, a lorry and both double-deckers out of every starting place.
 Stop inside and press **G** to change vehicle.
 
 Versus rooms are in `server/rooms.ts`, in memory only: open one, enter one, and its host starts the race. Everyone starts at the same moment and the server's own clock times the finish. The race ends two minutes after the first is home.
