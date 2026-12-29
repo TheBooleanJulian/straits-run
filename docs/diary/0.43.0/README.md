@@ -293,3 +293,13 @@
 
 <a href="1229-0458-gs-doyoda-grid.jpg"><img src="1229-0458-gs-doyoda-grid.jpg" width="270" alt="Doyoda's new emblem on the maker grid and beside the Kross" title="04:58"></a>
 <a href="1229-0458-gs-doyoda-kross.jpg"><img src="1229-0458-gs-doyoda-kross.jpg" width="270" alt="Doyoda's new emblem on the maker grid and beside the Kross" title="04:58"></a>
+
+### Emblems for NG and Renolt, once the new taxis joined the garage
+
+<a href="1229-1103-mix-desk-grid.jpg"><img src="1229-1103-mix-desk-grid.jpg" width="270" alt="Emblems for NG and Renolt, once the new taxis joined the garage" title="11:03"></a>
+<a href="1229-1103-mix-taxi-latytude-20.jpg"><img src="1229-1103-mix-taxi-latytude-20.jpg" width="270" alt="Emblems for NG and Renolt, once the new taxis joined the garage" title="11:03"></a>
+<a href="1229-1103-mix-taxi-ng5-ev.jpg"><img src="1229-1103-mix-taxi-ng5-ev.jpg" width="270" alt="Emblems for NG and Renolt, once the new taxis joined the garage" title="11:03"></a>
+<a href="1229-1104-mix-land-grid.jpg"><img src="1229-1104-mix-land-grid.jpg" width="270" alt="Emblems for NG and Renolt, once the new taxis joined the garage" title="11:04"></a>
+<a href="1229-1104-mix-small-grid.jpg"><img src="1229-1104-mix-small-grid.jpg" width="270" alt="Emblems for NG and Renolt, once the new taxis joined the garage" title="11:04"></a>
+<a href="1229-1104-mix-tablet-grid.jpg"><img src="1229-1104-mix-tablet-grid.jpg" width="270" alt="Emblems for NG and Renolt, once the new taxis joined the garage" title="11:04"></a>
+<a href="1229-1105-mix-port-grid.jpg"><img src="1229-1105-mix-port-grid.jpg" width="270" alt="Emblems for NG and Renolt, once the new taxis joined the garage" title="11:05"></a>
