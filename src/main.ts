@@ -530,7 +530,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     hit = 0;
     // The rear-view mirror: drawn first, then shown in its frame at the top of the screen, or on the glass inside the car from the driver's seat.
     const inside = chase.view === 'driver', mirrorOn = settings.mirror && playing, brisk = pace.work.mirror; /* a device that can't keep up draws the mirrors less often, never not at all */ document.documentElement.classList.toggle('mirror-on', mirrorOn);
-    if (mirrorOn) { mirror.aim(model.group, seatEye.y + 0.27, body ? car.spec.body.length / 2 + 0.1 : 0.7); mirror.draw(renderer, scene, brisk ? 2 : 6); }
+    if (mirrorOn) { mirror.aim(model.group, seatEye.y + 0.27, body ? car.spec.body.length / 2 + 0.1 : Math.max(0.7, car.spec.body.length / 2 - 1.5) /* a long body's tail stays inside the near plane */); mirror.draw(renderer, scene, brisk ? 2 : 6); }
     /* From outside the car, the door mirrors only show a picture on High while it runs smoothly; from the driver's seat they always do. */ if (mirrorOn && !body && (inside || (pace.level === 0 && QUALITY[settings.quality].rich && chase.view !== 'bonnet'))) doors.draw(renderer, scene, model.group, model.mirrors, inside ? (brisk ? 1 : 4) : 3); else doors.rest(model.mirrors);
     const glass = model.interior.mirror.material as THREE.MeshBasicMaterial; if (!!glass.map !== mirrorOn) { glass.map = mirrorOn ? mirror.texture : null; glass.color.setHex(mirrorOn ? 0xffffff : 0x5a6670); glass.needsUpdate = true; }
     // Steam, then smoke, from the shut line at the back of the bonnet; it lingers and drifts while the car moves on.
