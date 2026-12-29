@@ -21,7 +21,8 @@ export function bounce(id: number, t: number) {
 }
 
 /** Volume at a distance: full-ish beside it, silent at HEAR_M. */
-export const hearGain = (d: number) => d >= HEAR_M ? 0 : 0.14 * (1 - d / HEAR_M) ** 2;
+/** Sole distance attenuation (panner rolloff is 0, else it double-fades to inaudible). */
+export const hearGain = (d: number) => d >= HEAR_M ? 0 : 0.55 * (1 - d / HEAR_M) ** 1.5;
 
 export const memeOn = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } };
 export const setMemeOn = (on: boolean) => { try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* not essential */ } };
@@ -55,11 +56,12 @@ export class VyosMusic {
 
   /** spots: nearest first, positions relative to the camera. level: 0..1 sfx. */
   hear(ctx: AudioContext, spots: Heard[], level: number, on: boolean) {
+    if (ctx.state === 'suspended') void ctx.resume();
     if (this.ctx !== ctx) { this.ctx = ctx; this.voices = []; this.next = 0; }
     const near = on ? spots.slice(0, 3) : [];
     while (this.voices.length < near.length) {
       const gain = ctx.createGain(), filter = ctx.createBiquadFilter(), pan = ctx.createPanner();
-      filter.type = 'lowpass'; pan.panningModel = 'HRTF'; pan.distanceModel = 'linear'; pan.maxDistance = HEAR_M;
+      filter.type = 'lowpass'; pan.panningModel = 'HRTF'; pan.distanceModel = 'linear'; pan.maxDistance = HEAR_M; pan.refDistance = HEAR_M; pan.rolloffFactor = 0;
       gain.connect(filter).connect(pan).connect(ctx.destination);
       this.voices.push({ gain, filter, pan });
     }
@@ -67,7 +69,7 @@ export class VyosMusic {
       const s = near[i], t = ctx.currentTime;
       v.gain.gain.setTargetAtTime(s ? hearGain(s.d) * level : 0, t, 0.08);
       if (!s) return;
-      v.filter.frequency.setTargetAtTime(500 + 3500 * (1 - s.d / HEAR_M), t, 0.08);
+      v.filter.frequency.setTargetAtTime(900 + 5100 * (1 - s.d / HEAR_M), t, 0.08);
       if (v.pan.positionX) { v.pan.positionX.setTargetAtTime(s.at.x, t, 0.05); v.pan.positionY.setTargetAtTime(s.at.y, t, 0.05); v.pan.positionZ.setTargetAtTime(s.at.z, t, 0.05); }
       else v.pan.setPosition(s.at.x, s.at.y, s.at.z);
     });
@@ -91,9 +93,9 @@ export class VyosMusic {
         o.connect(g).connect(dest); o.start(t); o.stop(t + dur + 0.02);
       }
     };
-    if (step % 4 === 2) tone(6000, 'square', 0.03, 0.015); // shuffled hat tick
+    if (step % 4 === 2) tone(6000, 'square', 0.03, 0.07); // shuffled hat tick
     const bass = [55, 0, 0, 55, 0, 0, 65.4, 0, 49, 0, 0, 49, 0, 73.4, 0, 0][step % 16];
     if (bass) tone(bass, 'sine', 0.22, 0.5); // sub line, A minor-ish
-    if (step % 32 === 14) for (const f of [220, 261.6, 329.6]) tone(f, 'triangle', 0.18, 0.08); // stab
+    if (step % 32 === 14) for (const f of [220, 261.6, 329.6]) tone(f, 'triangle', 0.18, 0.18); // stab
   }
 }

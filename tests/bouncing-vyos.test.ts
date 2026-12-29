@@ -31,7 +31,7 @@ test('applyBounce moves Vyoses for the draw and restores them after', () => {
 });
 
 test('the music fades out by 20 m', () => {
-  assert.ok(hearGain(0) > hearGain(10) && hearGain(10) > 0);
+  assert.ok(hearGain(0) > hearGain(10) && hearGain(10) > 0.15, `10 m gain ${hearGain(10)}`); assert.ok(hearGain(15) > 0.05);
   assert.equal(hearGain(HEAR_M), 0);
   assert.equal(hearGain(HEAR_M + 5), 0);
 });
