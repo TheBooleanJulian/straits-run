@@ -2,6 +2,25 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.42.0
+
+- Eight new low-poly vehicles: Doyoda Aldis Mk11 (the older one), Hyace, Hyace Mk6 and Hylux; Honta Cyvic Mk10 and Mk11, Vesel Mk2 and KR-V. Where a model has more than one generation, they share the road as the fleet workbook says.
+- The Hyace is the long van with the high roof now, so its old times are marked (Legacy).
+- The turbo Cyvic and the e:HEV-style Vesel engines moved to the newer bodies they belong to, and the older cars got their own. Times set in the old ones are marked (Legacy).
+- A pickup's tailgate drops outwards.
+- Bus stops are Blender models now: two kinds of shelter beside the road all over the map, with real stop names and services on their boards and an arrival display.
+- Fix: the rear-view mirror no longer shows a black block of a long vehicle's own tail.
+- Fix: a car on an ordinary street no longer parks inside another one standing at the end of the road.
+
+## 0.41.0
+
+- Eleven new low-poly taxis: Doyoda Pryus Mk4, Nowa and Vellfyre, Hyunday Ioneq, Konna hybrid and Konna electric, BYT E-Six, Renolt Latytude, Merzedes-Bens E-Klass and Vyano, and NG 5. The Doyoda Kamry is a taxi too.
+- Each taxi model comes in the colours of the fleets that run it, and as often as the fleet workbook says.
+- Every Hyunday Konna and Doyoda Nowa on the road has its new body, and the electric Konna has a nose of its own.
+- The 1.8L Pryus taxi has the older Pryus's body it should have; times set in the old one are marked (Legacy). The newer Pryus taxi is a 2.0L.
+- Fix: in a nose-on crash, a number plate on the rear bumper no longer slides backwards off the car.
+- Fix: the Pryus's roof aerial is closed at the front, and no gap shows behind its tail lamps with the rear bumper off.
+
 ## 0.40.1
 
 - Fix: the taxi roof sign lies flush on the roof, without legs. Its screen is on the front only; the back is plain, in the taxi's colour.

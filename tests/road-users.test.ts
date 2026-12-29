@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildTrailer } from '@thebooleanjulian/world/traffic/bodies.ts';
-import { DESIGNS, FIFTH, size, TRAILERS } from '@thebooleanjulian/world/traffic/designs.ts';
+import { DESIGNS, FIFTH, size, TAXI_MODELS, TRAILERS } from '@thebooleanjulian/world/traffic/designs.ts';
 import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
 import { isTown, Traffic, type Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { net, place } from './helpers.ts';
@@ -17,7 +17,7 @@ test('motorcycles and taxis turn up in the traffic, and taxis wear a fleet colou
   const seen = new Map<number, Vehicle>(); run('PIE-W', 21500, 11, 60, t => { for (const c of t.cars) seen.set(c.id, c); });
   const all = [...seen.values()], motos = all.filter(c => c.kind.id === 'motorcycle'), taxis = all.filter(c => c.taxi);
   assert.ok(motos.length / all.length > 0.05 && motos.length / all.length < 0.25, `${motos.length} of ${all.length} are motorcycles`);
-  assert.ok(taxis.length > 0 && taxis.every(c => c.kind.id === 'saloon' && ['pryus', 'aldis', 'konna'].includes(c.model.id)), 'taxis are saloon-sized taxi models');
+  assert.ok(taxis.length > 0 && taxis.every(c => c.kind.id === 'saloon' && TAXI_MODELS.some(m => m.id === c.model.id && m.colours.some(o => o.hex === c.taxi!.paint))), 'taxis are saloon-sized taxi models');
   assert.ok(motos.every(c => c.model.group === 'moto' && Math.abs(c.ride) <= 0.8), 'motorcycles ride somewhere in their lane');
 });
 

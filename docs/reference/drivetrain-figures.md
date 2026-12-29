@@ -28,6 +28,20 @@ Engines follow the workbook; power, and the range each weight is taken from, are
 
 The bodies come from the reference sheets, which for some cars show another generation than the workbook: the Cyvic (2014 body, later 1.5 turbo engine), Kamry (2024 body), Sienda (2022 body) and Vyos (2018 body). The Wysh is not in the workbook and keeps its 1.8.
 
+### Models met only as taxis
+
+| Vehicle id | Figures | Source |
+|---|---|---|
+| `taxi-ioneq-16h` | Kappa 1.6 hybrid; 1,359 to 1,469 kg. 104 kW together is an estimate | [Hyundai Ioniq](https://en.wikipedia.org/wiki/Hyundai_Ioniq) |
+| `taxi-esix-ev` | 75 kW, 2,020 kg, 140 km/h | [BYD e6](https://en.wikipedia.org/wiki/BYD_e6) |
+| `taxi-latytude-20` | 2.0 petrol, 140 PS, about 195 km/h; from 1,602 kg | [Renault Latitude](https://en.wikipedia.org/wiki/Renault_Latitude) |
+| `taxi-ng5-ev` | 154 hp, 185 km/h. The weight is an estimate | [Roewe i5](https://en.wikipedia.org/wiki/Roewe_i5) |
+| `taxi-eklass-21d`, `taxi-vyano-21d`, `taxi-vellfyre-25h` | All figures are estimates | None checked |
+
+### Everyday vehicles added in 0.42.0
+
+Engines of `aldis170`, `cyvicfe`, `cyvicfc`, `vesel2`, `krv`, `hyace` and `hyace300` follow the workbook, which marks most of them "(verify)". The workbook has no row for the 2014 `cyvic` (1.6 petrol) and none for the first `vesel`'s hybrid. Power, weight and top speed of all of them are estimates from memory: none was checked against a source.
+
 ## Not checked
 
 - Every other engine code, power figure and top speed.

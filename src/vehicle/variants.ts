@@ -15,14 +15,21 @@ const v = (key: string, label: string, power: Power, voice: string, kw: number, 
 export const OWN_HYBRID = v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1385, 180);
 export const OWN_VOICE = '1zr-fae';
 
-/** Most Pryus taxis are the older 1.8, as in the workbook. */
-export const TAXI_PRYUS = v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1375, 180);
+/** What drives the models met only as taxis. The other taxis are the first of their model's VARIANTS. */
+export const TAXI_ONLY: Record<string, Variant> = {
+  pryus50: v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1375, 180), ioneq: v('16h', '1.6L Hybrid', 'hybrid', 'kappa-16', 104, 1400, 185), esix: v('ev', 'Electric', 'ev', 'bladeM', 75, 2020, 140), latytude: v('20', '2.0L Petrol', 'petrol', 'mr20dd', 103, 1620, 195),
+  ng5: v('ev', 'Electric', 'ev', 'van', 115, 1562, 185), vellfyre: v('25h', '2.5L Hybrid', 'hybrid', '2ar-fxe', 145, 2130, 180, 0.2), vyano: v('21d', '2.1L Diesel', 'diesel', 'om654-van', 120, 2150, 188, 1),
+  eklass: v('21d', '2.1L Diesel', 'diesel', 'om654', 125, 1735, 227, 1),
+};
 
 /** By model, in the order the garage lists them. The first is what an old choice of the model becomes. */
 export const VARIANTS: Record<string, Variant[]> = {
   // Saloons and hatchbacks
   aldis: [OWN_HYBRID],
-  cyvic: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 129, 1330, 200)],
+  aldis170: [v('16', '1.6L Petrol', 'petrol', '1zr-fae', 90, 1240, 185), v('18', '1.8L Petrol', 'petrol', '2zr-fae', 103, 1275, 195)],
+  cyvic: [v('16', '1.6L Petrol', 'petrol', 'r16b', 92, 1210, 195)],
+  cyvicfe: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 131, 1345, 200)],
+  cyvicfc: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 127, 1310, 200)],
   pryus: [v('20h', '2.0L Hybrid', 'hybrid', 'm20a-fxs', 144, 1420, 180)],
   kamry: [v('25h', '2.5L Hybrid', 'hybrid', 'a25a-fxs', 160, 1630, 180), v('25', '2.5L Petrol', 'petrol', 'a25a-fks', 152, 1530, 210)],
   vyos: [v('15', '1.5L Petrol', 'petrol', '2nr-fe', 79, 1110, 180)],
@@ -34,7 +41,9 @@ export const VARIANTS: Record<string, Variant[]> = {
   jass: [v('15', '1.5L Petrol', 'petrol', 'l15b', 97, 1080, 190), v('15h', '1.5L Hybrid', 'hybrid', 'leb-idcd', 101, 1150, 175)],
   dolfyn: [v('ev', 'Electric', 'ev', 'bladeS', 70, 1405, 150)],
   // SUVs
-  vesel: [v('15h', '1.5L Hybrid', 'hybrid', 'leb-ehev', 96, 1380, 170), v('15', '1.5L Petrol', 'petrol', 'l15z', 89, 1270, 185)],
+  vesel: [v('15b', '1.5L Petrol', 'petrol', 'l15b', 96, 1190, 185), v('15i', '1.5L Hybrid', 'hybrid', 'leb-idcd', 112, 1280, 180)],
+  krv: [v('15t', '1.5L Turbo Petrol', 'petrol', 'l15b-turbo', 142, 1540, 205)],
+  vesel2: [v('15h', '1.5L Hybrid', 'hybrid', 'leb-ehev', 96, 1380, 170), v('15', '1.5L Petrol', 'petrol', 'l15z', 89, 1270, 185)],
   kross: [v('18h', '1.8L Hybrid', 'hybrid', '2zr-fxe', 90, 1410, 170), v('20', '2.0L Petrol', 'petrol', 'm20a-fks', 125, 1390, 195)],
   harryer: [v('25h', '2.5L Hybrid', 'hybrid', 'a25a-fxs', 160, 1620, 180), v('20', '2.0L Petrol', 'petrol', 'm20a-fks', 126, 1530, 190)],
   otto3: [v('ev', 'Electric', 'ev', 'blade', 150, 1750, 160)],
@@ -56,7 +65,8 @@ export const VARIANTS: Record<string, Variant[]> = {
   karnival: [v('22d', '2.2L Diesel', 'diesel', 'smartstream-d22', 148, 2090, 193), v('35', '3.5L Petrol', 'petrol', 'lambda-35', 216, 2030, 200)],
   starya: [v('22d', '2.2L Diesel', 'diesel', 'smartstream-d22', 130, 2250, 185), v('35', '3.5L Petrol', 'petrol', 'lambda-35', 200, 2200, 210)],
   // Vans and pickups
-  hyace: [v('30d', '3.0L Diesel', 'diesel', '1kd-ftv', 100, 1880, 160, 1), v('27', '2.7L Petrol', 'petrol', '2tr-fe', 111, 1800, 160, 1)],
+  hyace: [v('30dl', '3.0L Diesel', 'diesel', '1kd-ftv', 100, 1960, 160, 1), v('27l', '2.7L Petrol', 'petrol', '2tr-fe', 111, 1880, 160, 1)], // l: the long body
+  hyace300: [v('28d', '2.8L Diesel', 'diesel', '1gd-ftv', 120, 2090, 170, 1)],
   urban: [v('25d', '2.5L Diesel', 'diesel', 'yd25', 95, 1880, 155, 1)],
   nv202: [v('16', '1.6L Petrol', 'petrol', 'hr16de', 83, 1250, 160)],
   taunace: [v('15', '1.5L Petrol', 'petrol', '2nr-ve', 71, 1290, 150, 1)],
