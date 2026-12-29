@@ -58,7 +58,8 @@ test('every vehicle has a voice the world package knows, a make it is listed und
 });
 
 test('a vehicle chosen before the split still opens, and its old times are named apart', () => {
-  assert.equal(rideOf('cyvic').id, 'cyvic-15t'); assert.equal(rideOf('taxi-pryus').group, 'taxi'); assert.equal(rideName('cyvic'), 'Honta Cyvic (Legacy)'); assert.equal(rideName('cyvic-15t'), 'Honta Cyvic 1.5L Turbo Petrol');
+  assert.equal(rideOf('cyvic').id, 'cyvic-16'); assert.equal(rideOf('taxi-pryus').group, 'taxi'); assert.equal(rideName('cyvic'), 'Honta Cyvic (Legacy)'); assert.equal(rideName('cyvic-16'), 'Honta Cyvic 1.6L Petrol');
+  for (const [old, now, name] of [['cyvic-15t', 'cyvicfe-15t', 'Honta Cyvic 1.5L Turbo Petrol'], ['vesel-15h', 'vesel2-15h', 'Honta Vesel 1.5L Hybrid'], ['vesel-15', 'vesel2-15', 'Honta Vesel 1.5L Petrol'], ['hyace-30d', 'hyace-30dl', 'Doyoda Hyace 3.0L Diesel'], ['hyace-27', 'hyace-27l', 'Doyoda Hyace 2.7L Petrol']]) { assert.equal(rideOf(old).id, now); assert.equal(rideName(old), `${name} (Legacy)`); assert.ok(!RIDES.some(r => r.id === old)); }
   assert.equal(rideOf('taxi-pryus-18h').id, 'taxi-pryus50-18h'); assert.equal(rideOf('taxi-pryus').id, 'taxi-pryus50-18h'); assert.equal(rideName('taxi-pryus-18h'), 'Doyoda Pryus Taxi 1.8L Hybrid (Legacy)');
 });
 

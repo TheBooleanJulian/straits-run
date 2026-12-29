@@ -40,6 +40,8 @@ export const LEGACY = 'aldis-legacy';
 const BEFORE = new Map<string, { name: string; now: string }>([...DESIGNS.filter(d => VARIANTS[d.id]).map(d => [d.id, { name: d.name, now: d.id === 'aldis' ? OWN_HYBRID_ID : `${d.id}-${VARIANTS[d.id][0].key}` }] as const),
   ...([['pryus', 'pryus50-18h'], ['aldis', 'aldis-18h'], ['konna', 'konna-16h']] as const).map(([id, now]) => [`taxi-${id}`, { name: `${design(id).name} Taxi`, now: `taxi-${now}` }] as const),
   ['taxi-pryus-18h', { name: 'Doyoda Pryus Taxi 1.8L Hybrid', now: 'taxi-pryus50-18h' }], // until 0.41.0 the 1.8 taxi had the newer Pryus's body
+  ['cyvic-15t', { name: 'Honta Cyvic 1.5L Turbo Petrol', now: 'cyvicfe-15t' }], ['vesel-15h', { name: 'Honta Vesel 1.5L Hybrid', now: 'vesel2-15h' }], ['vesel-15', { name: 'Honta Vesel 1.5L Petrol', now: 'vesel2-15' }], // until 0.42.0 the older bodies had the newer cars' engines
+  ['hyace-30d', { name: 'Doyoda Hyace 3.0L Diesel', now: 'hyace-30dl' }], ['hyace-27', { name: 'Doyoda Hyace 2.7L Petrol', now: 'hyace-27l' }], // until 0.42.0 the Hyace was the short one with the low roof
   ['pryus-18h', { name: 'Doyoda Pryus 1.8L Hybrid', now: 'pryus-20h' }]]); // the workbook's Prius is the 2.0; until 0.38.0 the game had the 1.8
 /** A vehicle's name on the leaderboards. A time set in a vehicle that drives differently now is marked (Legacy): see AGENTS.md. */
 export const rideName = (id: string) => id === LEGACY ? `${TUNER.name} (Legacy)` : BEFORE.has(id) ? `${BEFORE.get(id)!.name} (Legacy)` : rideOf(id).name;
