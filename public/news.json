@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.43.0", "type": "release", "version": "0.43.0", "date": "2026-12-29", "title": { "en": "Something is bouncing" }, "changes": [
+    { "kind": "new", "text": { "en": "Keep an ear out as you pass a Doyoda Vyos. The Meme traffic switch in Settings turns it off." } }
+  ] },
   { "id": "0.42.0", "type": "release", "version": "0.42.0", "date": "2026-12-29", "title": { "en": "Eight everyday vehicles" }, "changes": [
     { "kind": "new", "text": { "en": "Eight new vehicles to drive and to meet: an older Aldis, two Hyace vans, the Hylux pickup, two newer Cyvics, the Vesel Mk2 and the KR-V." } },
     { "kind": "new", "text": { "en": "New bus stops across the island, with their real names and services on the boards." } },

@@ -2,6 +2,10 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.43.0
+
+- Easter egg: every Doyoda Vyos in traffic bounces on its springs, with a soft original UK-garage loop leaking from it within 20 m. The "Meme traffic" switch in Settings turns it off; it is on by default.
+
 ## 0.42.0
 
 - Eight new low-poly vehicles: Doyoda Aldis Mk11 (the older one), Hyace, Hyace Mk6 and Hylux; Honta Cyvic Mk10 and Mk11, Vesel Mk2 and KR-V. Where a model has more than one generation, they share the road as the fleet workbook says.
