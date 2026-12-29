@@ -451,8 +451,8 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   document.addEventListener('named', () => { if (online) peers.call(shownName()); }); crowd.muted = shared.muted = id => social.isMuted(id);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && online && peers.state === 'lost') peers.join(shownName(), ride.id, coatOf(ride)); });
   const photo = new Photo(() => { if (playing) { paused = false; canvas.focus(); } }); $('photo-open').onclick = () => input.press.photo();
-  const tally = new Tally();
-  const boards = new Boards(() => { if (!playing && !result.open) shell.menu(); }); $('result-board').onclick = () => boards.open(race?.course.id);
+  const tally = new Tally(() => { if (!playing && !result.open && !pick.open) shell.menu(); });
+  const boards = new Boards(() => { if (!playing && !result.open && !pick.open) shell.menu(); }); $('result-board').onclick = () => boards.open(race?.course.id);
 
   /** Saving the battery: the browser says how full it is, where it can. */ const beat = new Beat(); let cell: { level: number; charging: boolean } | null = null; void (navigator as { getBattery?: () => Promise<{ level: number; charging: boolean }> }).getBattery?.().then(b => { cell = b; }, () => {}); const lowBattery = () => !!cell && !cell.charging && cell.level <= 0.25;
   /** The revs shown and heard while the engine is being started; null once it runs. */ let turning: number | null = null;
