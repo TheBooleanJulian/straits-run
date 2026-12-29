@@ -1,6 +1,6 @@
 # 0.45.0: A new driving screen and garage
 
-[All releases](../README.md) · [Before: 0.44.1](../0.44.1/README.md)
+[All releases](../README.md) · [Before: 0.44.1](../0.44.1/README.md) · [After: 0.46.0](../0.46.0/README.md)
 
 - A new driving screen: one dial for speed, gear and revs, with your boost as a blue ring round it. On a phone the boost button is beside the map.
 - Warning lamps under the dial show what is damaged, from yellow to blinking red.
