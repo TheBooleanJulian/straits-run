@@ -1,4 +1,8 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.44.1", "type": "release", "version": "0.44.1", "date": "2026-12-29", "title": { "en": "Back on the ground" }, "changes": [
+    { "kind": "fixed", "text": { "en": "Most buildings no longer hang in the air, including the podium blocks on Raffles Boulevard by Esplanade." } },
+    { "kind": "fixed", "text": { "en": "Walls reach the ground on slopes, so no gap shows at the low corner." } }
+  ] },
   { "id": "0.44.0", "type": "release", "version": "0.44.0", "date": "2026-12-29", "title": { "en": "Something is bouncing" }, "changes": [
     { "kind": "new", "text": { "en": "Keep an ear out as you pass a Doyoda Vyos. The Meme traffic switch in Settings turns it off." } }
   ] },
