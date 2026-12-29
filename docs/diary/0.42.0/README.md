@@ -1,8 +1,9 @@
 # 0.42.0: Eight everyday vehicles
 
-[All releases](../README.md) · [Before: 0.41.0](../0.41.0/README.md)
+[All releases](../README.md) · [Before: 0.41.0](../0.41.0/README.md) · [After: 0.43.0](../0.43.0/README.md)
 
 - Eight new vehicles to drive and to meet: an older Aldis, two Hyace vans, the Hylux pickup, two newer Cyvics, the Vesel Mk2 and the KR-V.
+- New bus stops across the island, with their real names and services on the boards.
 - The older Cyvic and Vesel have engines of their own. Times set in the old versions are marked (Legacy).
 - The rear-view mirror is clear in long vans and pickups.
 - Cars no longer park inside each other where a street ends.
