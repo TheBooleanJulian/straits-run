@@ -8,6 +8,7 @@ Flat-shaded, game-ready bodies built in Blender 5.3 from scripts. Each has a bon
 | `render.py` | Renders a car's `.glb` from twelve angles onto one picture; add `open` for the bays, the structure and the underside |
 | `aldis/`, `kross/`, `cyvic/` and so on | One car each: its build script, and the `.blend` and `.glb` that script writes. Hand edits to the `.blend` are lost on the next build |
 | `garage/` | The garage where drives begin. Not a car: it has its own scripts and README, and the game loads its `.glb` from here |
+| `SERVICE_VEHICLES.md` | The police, fire and army vehicles and the buses: what each is, and the scripts they share |
 | `taxi_sign/` | The roof sign every taxi wears, on whichever body it has. Copy the `.glb` to the world package's `public/models` like the cars |
 
 ```

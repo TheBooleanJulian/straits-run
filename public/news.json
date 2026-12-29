@@ -1,4 +1,8 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.46.0", "type": "release", "version": "0.46.0", "date": "2026-12-29", "title": { "en": "Police, fire, army and bus models" }, "changes": [
+    { "kind": "new", "text": { "en": "23 low-poly service-vehicle models built from scripts: police cars, vans, pick-ups and motorcycles, fire engines and an ambulance, army vehicles and four electric city buses." } },
+    { "kind": "improved", "text": { "en": "They are in the models folder with a guide, ready to be added to the game." } }
+  ] },
   { "id": "0.45.0", "type": "release", "version": "0.45.0", "date": "2026-12-29", "title": { "en": "A new driving screen and garage" }, "changes": [
     { "kind": "new", "text": { "en": "A new driving screen: one dial for speed, gear and revs, with your boost as a blue ring round it. On a phone the boost button is beside the map." } },
     { "kind": "new", "text": { "en": "Warning lamps under the dial show what is damaged, from yellow to blinking red." } },
