@@ -993,5 +993,11 @@
  "0.46.0/1229-2130-verify2-fail-phone-landscape-howto.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.0/1229-2131-verify2-fail-phone-portrait-howto.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.0/1229-2132-verify-portrait-stats-after-close.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
- "0.46.0/1229-2132-verify-portrait-stats-open.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)"
+ "0.46.0/1229-2132-verify-portrait-stats-open.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
+ "0.46.0/1230-0044-dev2-make-1280.jpg": "P2b playtest, garage by maker checked on 0.46.0 (makers grid, hero after choosing another maker or model, next arrow and touch; neither reported fault reproduced)",
+ "0.46.0/1230-0045-dev2-make-568.jpg": "P2b playtest, garage by maker checked on 0.46.0 (makers grid, hero after choosing another maker or model, next arrow and touch; neither reported fault reproduced)",
+ "0.46.0/1230-0045-dev2-make-844.jpg": "P2b playtest, garage by maker checked on 0.46.0 (makers grid, hero after choosing another maker or model, next arrow and touch; neither reported fault reproduced)",
+ "0.46.0/1230-0045-dev2-model-568.jpg": "P2b playtest, garage by maker checked on 0.46.0 (makers grid, hero after choosing another maker or model, next arrow and touch; neither reported fault reproduced)",
+ "0.46.0/1230-0045-dev2-model-844.jpg": "P2b playtest, garage by maker checked on 0.46.0 (makers grid, hero after choosing another maker or model, next arrow and touch; neither reported fault reproduced)",
+ "0.46.0/1230-0046-dev2-model-1280-bwm.jpg": "P2b playtest, garage by maker checked on 0.46.0 (makers grid, hero after choosing another maker or model, next arrow and touch; neither reported fault reproduced)"
 }
