@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.44.0", "type": "release", "version": "0.44.0", "date": "2026-12-29", "title": { "en": "Something is bouncing" }, "changes": [
+    { "kind": "new", "text": { "en": "Keep an ear out as you pass a Doyoda Vyos. The Meme traffic switch in Settings turns it off." } }
+  ] },
   { "id": "0.43.0", "type": "release", "version": "0.43.0", "date": "2026-12-29", "title": { "en": "A real garage" }, "changes": [
     { "kind": "new", "text": { "en": "Drives begin in a real garage beside Sengkang East Road, with roller doors that open for you and a neon sign." } },
     { "kind": "improved", "text": { "en": "Buses and lorries start indoors too: the doors are high enough for a double-decker." } },

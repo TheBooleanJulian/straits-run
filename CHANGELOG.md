@@ -2,6 +2,10 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.44.0
+
+- Easter egg: every Doyoda Vyos in traffic squash-and-stretches to the beat, with a soft original UK-garage loop leaking from it within 20 m. The "Meme traffic" switch in Settings turns it off; it is on by default.
+
 ## 0.43.0
 
 - The garage where drives begin is a real building now, modelled in Blender: 30 x 30 m, with three roller doors high enough for a double-decker, a sign tower, chargers and a forecourt. It stands about 30 m further along Sengkang East Road, past the footbridge.
