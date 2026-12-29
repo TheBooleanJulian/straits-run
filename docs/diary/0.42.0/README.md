@@ -276,3 +276,11 @@
 
 <a href="1229-0543-totalled-motorbike.jpg"><img src="1229-0543-totalled-motorbike.jpg" width="270" alt="Totalled: the wheels fly off, the car comes to rest and the way back glows" title="05:43"></a>
 <a href="1229-0543-totalled-phone-at-rest.jpg"><img src="1229-0543-totalled-phone-at-rest.jpg" width="270" alt="Totalled: the wheels fly off, the car comes to rest and the way back glows" title="05:43"></a>
+
+### Driving on after the graphics were lost and came back, mirror included
+
+<a href="1229-0944-ctx-back.jpg"><img src="1229-0944-ctx-back.jpg" width="270" alt="Driving on after the graphics were lost and came back, mirror included" title="09:44"></a>
+
+### The brake trail made to read red in the evening light, with an achievement told below the mirror
+
+<a href="1229-0947-trail-evening.jpg"><img src="1229-0947-trail-evening.jpg" width="270" alt="The brake trail made to read red in the evening light, with an achievement told below the mirror" title="09:47"></a>

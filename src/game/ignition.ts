@@ -11,6 +11,8 @@ export class Ignition {
   private left = 0; private crank = 0; private was = false; private asked = false;
   /** A new drive: the engine is started as soon as the world moves. */
   turn(p: Power) { this.crank = crankFor(p); this.left = this.crank ? this.crank + KEY : 0; this.asked = p !== 'none'; }
+  /** Another vehicle is taken. On the road its engine has to be started too; choosing in the garage is silent, and so is the same one being fitted again. */
+  change(p: Power, playing: boolean, same: boolean) { if (playing && !same) this.turn(p); }
   /** The engine isn't running yet. */
   get starting() { return this.left > 0; }
   /** restarting: a stalled engine is being started again. Says whether the starter turns now, whether the chime sounds, and whether the engine has just caught. */

@@ -8,6 +8,10 @@
 @media (max-width: 1000px) { #play { --map: 140px; } }
 #map-open { left: var(--edge); bottom: var(--low); width: var(--map); height: var(--map); }
 #mirror { top: var(--top); width: var(--mirror); }
+/* An achievement is told under the mirror and whatever stands right below that: the hint, the speed limit or a note. It lies outside #play, so it has no sizes of its own from there. */
+html.mirror-on:not(.touch) #ach-toast { top: calc(max(var(--space-3), env(safe-area-inset-top)) + min(360px, 28vw) / 4 + 76px); }
+@media (max-width: 1100px) { html.mirror-on:not(.touch) #ach-toast { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 28vw / 4 + 126px); } }
+.touch.mirror-on #ach-toast { top: calc(max(8 * var(--u), env(safe-area-inset-top)) + 232 * var(--u) / 4 + 34px); width: max-content; max-width: calc(232 * var(--u)); font-size: 11px; }
 #obu { right: calc(var(--edge-r) / var(--text)); bottom: calc(var(--low) / var(--text)); width: var(--unit); zoom: var(--text); }
 #dash { right: calc(var(--edge-r) + var(--unit) * var(--text) + var(--gap)); bottom: var(--low); display: grid; justify-items: center; gap: 6px; font-family: var(--font-display); }
 #limit { left: calc(50% + var(--mirror) / 2 + var(--gap)); top: var(--top); }

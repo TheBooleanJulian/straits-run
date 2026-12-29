@@ -10,7 +10,8 @@ import { Ribbons, type Knot } from './ribbon.ts';
 type V = { x: number; y: number; z: number };
 /** How long the light hangs in the air (s), the most points one lamp keeps, and the slowest speed that leaves any (m/s). */
 export const LIFE = 1.1, MOST = 44, SLOWEST = 1.5;
-const TINT = [2.2, 0.06, 0.05] as const, STRONG = 0.4, /** Farther than this in a frame, the car was put somewhere else. */ JUMP = 8;
+/** Its colour, how strong it is at the lamp, and how much it hides for that. It hides more than it lights up: red light added to a pale evening road only makes it peach. */
+const TINT = [0.85, 0, 0] as const, STRONG = 0.72, HIDE = 1.15, /** Farther than this in a frame, the car was put somewhere else. */ JUMP = 8;
 interface Point extends V { born: number; /** 0 where a band starts, so two presses of the brake are never joined up. */ on: number; wide: number }
 
 export class Trail {
@@ -28,6 +29,12 @@ export class Trail {
     while (this.points.length && t - this.points[0].born > LIFE) this.points.shift(); if (this.points.length > MOST) this.points.splice(0, this.points.length - MOST); if (this.points[0]) this.points[0].on = 0;
     return this.points;
   }
+}
+/** The colour on the screen (0 to 1) with the freshest light in front of something this bright (before tone mapping), as the renderer's film curve (ACES) shows it. For the checks. */
+export function seenOver(behind: readonly [number, number, number]): number[] {
+  const [r, g, b] = behind.map((v, i) => (v * (1 - STRONG * HIDE) + TINT[i] * STRONG) / 0.6), film = (v: number) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081);
+  const x = film(0.59719 * r + 0.35458 * g + 0.04823 * b), y = film(0.076 * r + 0.90834 * g + 0.01566 * b), z = film(0.0284 * r + 0.13383 * g + 0.83777 * b);
+  return [1.60475 * x - 0.53108 * y - 0.07367 * z, -0.10208 * x + 1.10813 * y - 0.00605 * z, -0.00327 * x - 0.07276 * y + 1.07602 * z].map(v => { const c = Math.min(1, Math.max(0, v)); return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055; });
 }
 /** How strong the light still is, by its age: full at the lamp, nothing at the end. */
 export const fade = (age: number) => Math.max(0, 1 - age / LIFE) ** 1.6;
@@ -52,7 +59,7 @@ export function lampsOn(model: { group: THREE.Object3D }, id: string, length: nu
 }
 
 export class BrakeTrail {
-  private bands = new Ribbons(2, MOST, 0.55); private trails = [new Trail(), new Trail()]; readonly mesh = this.bands.mesh; /** Points in the air, for the checks. */ live = 0;
+  private bands = new Ribbons(2, MOST, HIDE); private trails = [new Trail(), new Trail()]; readonly mesh = this.bands.mesh; /** Points in the air, for the checks. */ live = 0;
   clear() { for (const t of this.trails) t.clear(); this.bands.clear(); this.live = 0; }
   /** t: seconds. lamps: in the world, one or two. */
   update(t: number, lamps: readonly V[], braking: boolean, speed: number) {
