@@ -599,6 +599,11 @@
  "0.42.0/1229-0903-hylux-garage.jpg": "Eight everyday vehicles: the Hyace and Hylux in traffic, the Hylux and Cyvic Mk11 in the garage, and the KR-V braking",
  "0.42.0/1229-0910-cyvic-mk11.jpg": "Eight everyday vehicles: the Hyace and Hylux in traffic, the Hylux and Cyvic Mk11 in the garage, and the KR-V braking",
  "0.42.0/1229-0912-krv-road.jpg": "Eight everyday vehicles: the Hyace and Hylux in traffic, the Hylux and Cyvic Mk11 in the garage, and the KR-V braking",
+ "0.42.0/1229-0956-00-stop-by-garage-67599.jpg": "Bus stops on the dev server, placed by the dev hook: the nearest sited stop to the garage on Sengkang East Road (48 m away; not yet checked against stop code 67599), a shelter with service board and arrival display.",
+ "0.42.0/1229-0957-02-flat-stop-day.jpg": "Flat bus stop by day: the Blender shelter with its service board and bollards, beside the road",
+ "0.42.0/1229-1000-04-curved-stop-night.jpg": "Curved bus stop at night: the curved shelter and board lit by the street lamps",
+ "0.42.0/1229-1000-05-flat-stop-low-quality.jpg": "Flat bus stop on Low graphics: plainer surfaces, same stop",
+ "0.42.0/1229-1002-06-flat-stop-drive-into.jpg": "Drive-into attempt at the flat stop: the car barely moved (about 2 km/h), no damage, no collision",
  "0.43.0/1229-0923-six-angles.jpg": "The first renders of the new garage in Blender, and its first drives in the game, before the sun was kept out and it moved past the footbridge",
  "0.43.0/1229-0925-sides.jpg": "The first renders of the new garage in Blender, and its first drives in the game, before the sun was kept out and it moved past the footbridge",
  "0.43.0/1229-0926-details.jpg": "The first renders of the new garage in Blender, and its first drives in the game, before the sun was kept out and it moved past the footbridge",
@@ -655,9 +660,7 @@
  "0.43.0/1229-1017-out-bus-night-2.jpg": "The new garage: the model from the reference sheet's angles by day and night, and in the game from the road, looking in, and driving out as a car and as a double-decker",
  "0.43.0/1229-1017-out-bus-night-3.jpg": "The new garage: the model from the reference sheet's angles by day and night, and in the game from the road, looking in, and driving out as a car and as a double-decker",
  "0.43.0/1229-1017-out-bus-night-4.jpg": "The new garage: the model from the reference sheet's angles by day and night, and in the game from the road, looking in, and driving out as a car and as a double-decker",
- "0.42.0/1229-0956-00-stop-by-garage-67599.jpg": "Bus stops on the dev server, placed by the dev hook: the nearest sited stop to the garage on Sengkang East Road (48 m away; not yet checked against stop code 67599), a shelter with service board and arrival display.",
- "0.42.0/1229-0957-02-flat-stop-day.jpg": "Flat bus stop by day: the Blender shelter with its service board and bollards, beside the road",
- "0.42.0/1229-1000-04-curved-stop-night.jpg": "Curved bus stop at night: the curved shelter and board lit by the street lamps",
- "0.42.0/1229-1000-05-flat-stop-low-quality.jpg": "Flat bus stop on Low graphics: plainer surfaces, same stop",
- "0.42.0/1229-1002-06-flat-stop-drive-into.jpg": "Drive-into attempt at the flat stop: the car barely moved (about 2 km/h), no damage, no collision"
+ "0.44.1/1229-1332-marina-bay-raffles-avenue.jpg": "Raffles Avenue by Marina Bay, day",
+ "0.44.1/1229-1332-raffles-boulevard-at-spot.jpg": "Raffles Boulevard by Esplanade, day: the road is open",
+ "0.44.1/1229-1332-raffles-boulevard-driving-on.jpg": "Raffles Boulevard by Esplanade, day: driving on along the road"
 }
