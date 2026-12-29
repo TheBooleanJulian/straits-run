@@ -72,7 +72,7 @@ own horn, voiced by us and not copied from a real one.
 | Model | Kind | Power | Length (m) | Share | Horn |
 |---|---|---|---|---|---|
 | Honta Vesel | SUV | Hybrid | 4.33 | 17% | 452 + 565 |
-| Doyoda Coruller Kross | SUV | Hybrid | 4.46 | 11% | 415 + 498 |
+| Doyoda Kross | SUV | Hybrid | 4.46 | 11% | 415 + 498 |
 | Doyoda Harryer | SUV | Hybrid | 4.74 | 11% | 415 + 498 |
 | BYT Otto 3 | SUV | Electric | 4.46 | 10% | 469 + 626 |
 | Tezla Modal Y | SUV | Electric | 4.79 | 9% | 369 + 465 + 554 |

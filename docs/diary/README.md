@@ -1,12 +1,12 @@
 # Progress diary
 
-856 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
+960 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
 
 To add some: `npm run diary -- --note "What they show" picture.png …`. These pages are written by `tools/diary.mjs`, so change the notes in `notes.json`, not here.
 
 | | |
 |---|---|
-| <a href="0.45.0/README.md"><img src="0.45.0/1229-1410-smoke-road.jpg" width="240" alt="0.45.0"></a> | **[0.45.0](0.45.0/README.md)**<br>29 December, 192 pictures |
+| <a href="0.45.0/README.md"><img src="0.45.0/1229-1410-smoke-road.jpg" width="240" alt="0.45.0"></a> | **[0.45.0](0.45.0/README.md)**<br>A new driving screen and garage<br>29 December, 296 pictures |
 | <a href="0.44.1/README.md"><img src="0.44.1/1229-1332-raffles-boulevard-driving-on.jpg" width="240" alt="0.44.1"></a> | **[0.44.1](0.44.1/README.md)**<br>Back on the ground<br>29 December, 3 pictures |
 | <a href="0.43.0/README.md"><img src="0.43.0/1229-1017-out-bus-night-4.jpg" width="240" alt="0.43.0"></a> | **[0.43.0](0.43.0/README.md)**<br>A real garage<br>29 December, 56 pictures |
 | <a href="0.42.0/README.md"><img src="0.42.0/1229-1002-06-flat-stop-drive-into.jpg" width="240" alt="0.42.0"></a> | **[0.42.0](0.42.0/README.md)**<br>Eight everyday vehicles<br>29 December, 9 pictures |
