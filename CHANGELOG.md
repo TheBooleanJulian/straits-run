@@ -8,6 +8,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - The Hyace is the long van with the high roof now, so its old times are marked (Legacy).
 - The turbo Cyvic and the e:HEV-style Vesel engines moved to the newer bodies they belong to, and the older cars got their own. Times set in the old ones are marked (Legacy).
 - A pickup's tailgate drops outwards.
+- Bus stops are Blender models now: two kinds of shelter beside the road all over the map, with real stop names and services on their boards and an arrival display.
 - Fix: the rear-view mirror no longer shows a black block of a long vehicle's own tail.
 - Fix: a car on an ordinary street no longer parks inside another one standing at the end of the road.
 
