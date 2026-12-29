@@ -1,4 +1,4 @@
-# Low-poly Coruller Kross
+# Low-poly Kross
 
 Built to `vehicle-sheets/toyota/Toyota Corolla Cross Low-Poly Reference Board.png`. Part names, axes and materials are as in `../aldis/README.md`, except:
 

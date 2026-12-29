@@ -1,4 +1,4 @@
-"""Builds the low-poly Coruller Kross and writes kross.blend and kross.glb next to this file.
+"""Builds the low-poly Kross and writes kross.blend and kross.glb next to this file.
 
     blender --background --factory-startup --python models/kross/build_kross.py
 

@@ -2,6 +2,21 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.45.0
+
+- A new driving screen: one dial at the bottom right with the revs (or a motor's power) round it, and the speed and gear in the middle. The on-board unit stands beside it.
+- The boost shows as a blue ring round the dial. On a phone its button is beside the map.
+- Warning lamps under the dial show the damage, each for its own part of the vehicle: dark, yellow, red, then blinking red.
+- With every corner gone the vehicle is totalled: its wheels fly off and it slides or tumbles to rest.
+- A wreck waits for the player. A car that is flipped, on its side or totalled stays where it lands, and the "Back to the road" button glows once it lies still. Water, falling under the ground and staying off the road in a race still put it back by themselves.
+- Engines crank before they catch, after a chime from the dash. Battery vehicles only chime.
+- Braking leaves a trail of red light behind the brake lamps.
+- Boosting has a sound, with flames at the exhaust, or electric sparks on battery vehicles and bicycles.
+- The garage is sorted by maker: choose one by its emblem, then see each of its vehicles large on the turntable with its powertrains and figures. The emblems are drawn for this game.
+- Colour, lights and sound, and upgrades each have a panel of their own in the garage.
+- Only "Drive this" changes the player's vehicle. Leaving the garage any other way keeps the one they came with.
+- The Doyoda Kross, called the Coruller Kross until 0.39.0, is listed under Doyoda by its new name.
+
 ## 0.44.2
 
 - Fix: bridges and roofs no longer have supports put under them. Their blocks beneath are gone, and they stay where the map draws them.

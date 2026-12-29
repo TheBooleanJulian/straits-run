@@ -1,4 +1,14 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.45.0", "type": "release", "version": "0.45.0", "date": "2026-12-29", "title": { "en": "A new driving screen and garage" }, "changes": [
+    { "kind": "new", "text": { "en": "A new driving screen: one dial for speed, gear and revs, with your boost as a blue ring round it. On a phone the boost button is beside the map." } },
+    { "kind": "new", "text": { "en": "Warning lamps under the dial show what is damaged, from yellow to blinking red." } },
+    { "kind": "new", "text": { "en": "Engines crank before they start, and braking leaves a trail of red light." } },
+    { "kind": "new", "text": { "en": "Boosting has a sound, with flames at the exhaust, or electric sparks on battery vehicles." } },
+    { "kind": "new", "text": { "en": "Choose your vehicle by maker in the garage, each with an emblem of its own, then see it large with its figures." } },
+    { "kind": "improved", "text": { "en": "A wrecked car stays where it lands until you press Back to the road." } },
+    { "kind": "improved", "text": { "en": "Looking round the garage no longer changes your vehicle: only Drive this does." } },
+    { "kind": "improved", "text": { "en": "The Doyoda Kross, once the Coruller Kross, is under Doyoda in the garage." } }
+  ] },
   { "id": "0.44.2", "type": "release", "version": "0.44.2", "date": "2026-12-29", "title": { "en": "Bridges stand clear" }, "changes": [
     { "kind": "fixed", "text": { "en": "Bridges and roofs no longer have supports put under them." } }
   ] },

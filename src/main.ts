@@ -3,6 +3,7 @@ import './ui/drive.css';
 import './ui/pedals.css';
 import './ui/menu.css';
 import './ui/gamify.css';
+import './ui/garage.css';
 import { endDrift, GameClock, mayBoost, newGamify, openBox, scoreEvent, speedFactor, stopBoost, tick, useNitro, type Gamify } from './game/gamify.ts';
 import { renderGamify } from './ui/gamify-hud.ts';
 import { NITRO_MAX } from './game/score.ts';
@@ -90,6 +91,7 @@ import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 import { Sparks } from '@thebooleanjulian/world/vehicle/sparks.ts';
 import { cabinOf, classOf, kindOf, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
+import { Visit } from './vehicle/selector.ts';
 import { Boards, askName } from './ui/online.ts';
 import { myName, postTime, shownName, startRun } from './online/player.ts';
 import { Link as Peers, type Other } from './online/link.ts';
@@ -422,10 +424,10 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
 
   // The garage: the vehicle on a turntable in a room of its own, reached from the main menu.
   const css = getComputedStyle(document.documentElement), room = new Showroom(css.getPropertyValue('--cyan').trim() || '#00e5ff'); scene.add(room.group); let spinning = 0.6; const tableTurn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), turnOf = new THREE.Euler(), seatEye = new THREE.Vector3();
-  const showCamera = () => { const c = chase.camera, L = car.spec.body.length, H = ride.design ? car.spec.body.height : 1.45, narrow = c.aspect < 1.2, away = Math.min(room.reach, (3.4 + L * 0.95 + H * 0.5) * garage.zoom * (narrow ? 1.7 : 1)), a = 0.5 + garage.turn, aside = narrow || garage.step === 'make' ? 0 : away * 0.2; c.position.set(pos.x + Math.sin(a) * away, cruise.at.y + 1.0 + H * 0.55, pos.z + Math.cos(a) * away); c.up.set(0, 1, 0); c.lookAt(pos.x - Math.cos(a) * aside, cruise.at.y + H * 0.36 - away * (c.aspect > 2 ? 0.19 : 0.08), pos.z + Math.sin(a) * aside); if (c.fov !== 46) { c.fov = 46; c.updateProjectionMatrix(); } };
+  const showCamera = () => { const c = chase.camera, H = ride.design ? car.spec.body.height : 1.45, f = garage.frame(car.spec.body.length, H, c.aspect, room.reach), a = 0.5 + garage.turn; c.position.set(pos.x + Math.sin(a) * f.away, cruise.at.y + H * 0.5 + f.away * 0.16, pos.z + Math.cos(a) * f.away); c.up.set(0, 1, 0); c.lookAt(pos.x - Math.cos(a) * f.aside, cruise.at.y + H * 0.45 + f.below, pos.z + Math.sin(a) * f.aside); if (c.fov !== f.fov) { c.fov = f.fov; c.updateProjectionMatrix(); } };
   const garage = new GarageScreen({ show: r => { takeRide(r); room.fit(car.spec.body.length); return car.spec; }, coat: r => coatOf(r), paint: (r, c) => { delete settings.coats[coatBefore(r)]; if (c.colour < 0 && !c.finish) delete settings.coats[r.id]; else settings.coats[r.id] = c; saveSettings(settings); wear(c); }, horn: on => { startSound(); sound?.hold(on); }, rev: () => startSound(),
-    drive: r => { settings.ride = r.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); atRoad = false; void drive(); }, close: () => { const back = atRoad; atRoad = false; settings.ride = garage.at.id; saveSettings(settings); shutGarage(); putAt(driven ? last : spawn); settle(); if (back) void drive(); else shell.menu(); } });
-  const shutGarage = () => { sound?.hold(false); garage.close(); hazard = false; blinker = 0; }, openGarage = (id = ride.id) => { fleet.close = Math.max(1, fleet.close); shell.hideMenu(); spinning = 3.5; garage.open(rideOf(id)); };
+    drive: r => { shutGarage(r); putAt(driven ? last : spawn); settle(); atRoad = false; void drive(); }, close: () => { const back = atRoad; atRoad = false; shutGarage(); putAt(driven ? last : spawn); settle(); if (back) void drive(); else shell.menu(); } });
+  const stay = new Visit({ on: () => ride, take: r => takeRide(r), save: r => { settings.ride = r.id; saveSettings(settings); } }), shutGarage = (driven?: Ride) => { sound?.hold(false); garage.close(); stay.end(driven); hazard = false; blinker = 0; }, openGarage = (id?: string) => { fleet.close = Math.max(1, fleet.close); shell.hideMenu(); spinning = 3.5; stay.start(); garage.open(rideOf(id ?? ride.id), !!id); };
 
   // Online: the other players in the shared world. Driving joins it, and the game plays on alone while it can't be reached.
   const peers = new Peers(__BUILD__.release), crowd = new Crowd(peers, physics), names = new Names(), shared = new Shared(peers, traffic, town, net.strips); moved = () => crowd.unsettle(); taken = (x, z) => [...peers.others.values()].some(o => Math.hypot(o.x - x, o.z - z) < 2.7); scene.add(names.group); map.others = atlas.others = { *[Symbol.iterator]() { for (const o of peers.others.values()) yield { x: o.x, z: o.z, name: o.name, yaw: o.trail[o.trail.length - 1]?.s[3] }; } }; let online = false, crowdNow: Vehicle[] = [];
