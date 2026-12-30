@@ -122,6 +122,7 @@ settings for its beeps, the camera alerts and a night screen.
 - **Starting:** the dash chimes, then the starter turns a petrol, diesel or hybrid engine until it catches, at the start of a drive and after a stall. Battery cars only chime (`src/game/ignition.ts`, `src/audio/`).
 - **Braking** leaves a translucent red trail from each tail lamp that follows the car's path and fades in about a second (`src/vehicle/brake-trail.ts`).
 - **Boosting** (B, or the button on a phone): nitrous with flames at the exhaust, or a supercapacitor with electric arcs on battery cars, scooters and bicycles. The blue ring round the dial shows what is left (`src/vehicle/boost.ts`, `src/ui/boost-ring.ts`).
+- **Boost hits:** a boosted hit shoves traffic off its path with dents and sparks: cars and vans are thrown sideways or forwards, rolled or tumbled and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle recovers into its lane or is taken away once it lies still; ordinary hits still bump as before (`@thebooleanjulian/world/traffic/shove.ts`).
 - **Crashing:** a car that is flipped, on its side or in the air is left to tumble. Once it lies still, the Back to the road button glows; press it, or R. Water, falling under the ground, and staying off the road in a race still put the car back by themselves (`src/game/wreck.ts`).
 
 ## Horns and high beams
