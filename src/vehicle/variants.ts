@@ -77,6 +77,17 @@ export const VARIANTS: Record<string, Variant[]> = {
   sprynter: [v('20d', '2.0L Diesel', 'diesel', 'om654-van', 125, 2500, 160, 1)],
   ambul: [v('20d', '2.0L Diesel', 'diesel', 'om654-van', 125, 3200, 150, 1)],
   edelyver: [v('ev', 'Electric', 'ev', 'van', 90, 1700, 126)],
+  // Police and army vehicles: their liveries are baked into their Blender bodies.
+  'rav-police': [v('25h', '2.5L Hybrid', 'hybrid', 'a25a-fxs', 163, 1760, 180, 0.2)],
+  'kruze-police': [v('18', '1.8L Petrol', 'petrol', '2zr-fae', 103, 1320, 190)],
+  'imprezza-police': [v('20', '2.0L Petrol', 'petrol', 'm20a-fks', 125, 1420, 195)],
+  'tukson-police': [v('22d', '2.2L Diesel', 'diesel', 'smartstream-d22', 148, 1780, 190, 0.4)],
+  'pajyro-police': [v('30d', '3.0L Diesel', 'diesel', '1kd-ftv', 130, 2200, 175, 1)],
+  'kruzer-police': [v('28d', '2.8L Diesel', 'diesel', '1gd-ftv', 150, 2300, 180, 1)],
+  'hylux-police': [v('28d', '2.8L Diesel', 'diesel', '1gd-ftv', 150, 2110, 175, 0.6)],
+  'sprynter-police': [v('20d', '2.0L Diesel', 'diesel', 'om654-van', 125, 2550, 165, 1)],
+  'gurka-police': [v('30d', '3.0L Diesel', 'diesel', '1kd-ftv', 120, 3600, 150, 1)],
+  'everust-ouv': [v('20d', '2.0L Diesel', 'diesel', 'ecoblue-20', 154, 2100, 175, 0.6)],
   // Lorries. Weights are a part load, as they would be met on the road.
   elv: [v('30d', '3.0L Diesel', 'diesel', '4jj1', 110, 4500, 97, 1)],
   dutroh: [v('40d', '4.0L Diesel', 'diesel', 'n04c', 110, 4400, 97, 1)],
