@@ -2,6 +2,12 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.46.1
+
+- Fix: closing a dialog on the main menu now returns to the menu.
+- Fix: starting a drive, respawning or leaving the garage places you in the centre of a lane clear of traffic and trailers; resuming clears traffic around you.
+- Police cars, fire engines, army vehicles and buses are now in the garage.
+
 ## 0.46.0
 
 - 23 low-poly service-vehicle models built from scripts: police cars, vans, pick-ups and motorcycles, fire engines and an ambulance, army vehicles and four electric city buses. They are in `models/` with `models/SERVICE_VEHICLES.md`; they are not in the game yet.
