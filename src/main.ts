@@ -89,7 +89,7 @@ import { clearNear, clearOverlapping, spawnLat } from './game/spawn.ts';
 import { DoorMirrors, plan as mirrorPlan, RearMirror } from './ui/mirror.ts';
 import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 import { Sparks } from '@thebooleanjulian/world/vehicle/sparks.ts';
-import { cabinOf, classOf, kindOf, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
+import { cabinOf, classOf, kindOf, raceRide, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
 import { Visit } from './vehicle/selector.ts';
 import { Boards, askName } from './ui/online.ts';
@@ -112,7 +112,7 @@ import { Solids } from '@thebooleanjulian/world/game/solids.ts';
 import { Buses, type BusFile } from '@thebooleanjulian/world/traffic/services.ts';
 import { Social } from './online/chat.ts';
 import { Photo } from './ui/photo.ts';
-import type { Coat, Skies, Sky as Mark } from '../shared/online.ts';
+import { cleanRoomCode, type Coat, type Skies, type Sky as Mark } from '../shared/online.ts';
 import { Showroom } from './game/showroom.ts';
 import { fresh, knock } from '@thebooleanjulian/world/traffic/dents.ts';
 import type { Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
@@ -160,7 +160,7 @@ let tooSlow = false, slowChip = false;
 
 async function boot() {
   await RAPIER.init();
-  const settings = loadSettings(), params = new URLSearchParams(location.search);
+  const settings = loadSettings(), params = new URLSearchParams(location.search), invite = cleanRoomCode(params.get('room'));
   // The splash, menus, settings, news and pause menu come from the shell every TheBooleanJulian game shares: docs/shell.md.
   const best = () => shell.settings.quality === 'auto' ? recommended() : shell.settings.quality; settings.quality = best();
   shell.progress(0.25); const net = await loadNetwork('/roads/network.bin'); shell.progress(0.5); const island = await Island.load(net), city = new Buildings(island.ground); shell.progress(0.7);
@@ -334,7 +334,7 @@ addEventListener('keydown', e => {
   // Races. The clock and the order run inside the physics steps, so pausing pauses them too.
   let atRoad = false; $('swap').onclick = () => input.press.swap(); let race: Race | null = null, guide: Guidance | null = null, chimed = 0, gates: THREE.Group[] = []; const raceHud = new RaceHud(), pick = $<HTMLDialogElement>('pick'), result = $<HTMLDialogElement>('result');
   const trace = (r: Route) => { const p = new Path2D(); for (let d = 0; d <= r.length; d += 25) { const o = spotAt(r, d), f = frameAt(o.strip, o.s); if (d) p.lineTo(f.x, f.z); else p.moveTo(f.x, f.z); } return p; };
-  /** What to race in, and what to go back to afterwards. */ const mount = new Mount(settings.racer || settings.ride, r => { settings.racer = r.id; saveSettings(settings); }); let parkedRide: Ride | null = null;
+  /** What to race in, and what to go back to afterwards. */ let lobby: Lobby; const mount = new Mount(settings.racer || settings.ride, r => { settings.racer = r.id; saveSettings(settings); lobby.vehicleChanged(r.id); }); let parkedRide: Ride | null = null;
   const leave = (again = false) => { if (race?.versus && race.finish === null) peers.ask({ t: 'exit' }); /* the others need not wait */ race = null; guide?.dispose(); guide = null; hud.guide(null); traffic.retire(); gates.forEach(scrap); gates = []; map.route = atlas.route = null; raceHud.show(false); if (!again) fair(); if (parkedRide && !again) { const r = parkedRide; parkedRide = null; takeRide(r); putAt(last); } apply(); };
   /** The run the server opened for this race, if the player has a name there. */
   let run: Promise<string | null> | null = null, closed = false, raced: Mark | null = null;
@@ -343,7 +343,7 @@ addEventListener('keydown', e => {
   /** Set further down: the player's own time and weather back after a versus race. */ let ownSkies: Skies | null = null, fair = () => {};
   const enter = (c: Course, versus: Versus | null = null) => {
     if (!versus) fair();
-    leave(true); { const r = mount.ride, mine = parkedRide ?? ride; if (r.id !== ride.id) takeRide(r); parkedRide = r.id === mine.id ? null : mine; } repair(); const r = new Race(net, c, traffic, versus, paceFor(topSpeed(car.spec))), a = spotAt(r.route, Math.max(5, versus?.foes.length ?? 0) * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); clearNear(traffic, now.p.x, now.p.z, 140); clearNear(town, now.p.x, now.p.z, 140);
+    leave(true); { const r = raceRide(mount.ride, versus?.lock), mine = parkedRide ?? ride; if (r.id !== ride.id) takeRide(r); parkedRide = r.id === mine.id ? null : mine; } repair(); const r = new Race(net, c, traffic, versus, paceFor(topSpeed(car.spec))), a = spotAt(r.route, Math.max(5, versus?.foes.length ?? 0) * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); clearNear(traffic, now.p.x, now.p.z, 140); clearNear(town, now.p.x, now.p.z, 140);
     raced = null; run = myName() ? startRun(c.id).catch((e: Error) => { closed = e.message.includes('not open'); return null; }) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
     const ink = getComputedStyle(document.documentElement); scene.add((guide = new Guidance(net, r.route, ink.getPropertyValue('--cyan').trim() || '#00e5ff', ink.getPropertyValue('--magenta').trim() || '#ff2bd6')).group);
     for (const d of [pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
@@ -432,14 +432,14 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   // Online: the other players in the shared world. Driving joins it, and the game plays on alone while it can't be reached.
   const peers = new Peers(__BUILD__.release), crowd = new Crowd(peers, physics), names = new Names(), shared = new Shared(peers, traffic, town, net.strips); moved = () => crowd.unsettle(); taken = (x, z) => [...peers.others.values()].some(o => Math.hypot(o.x - x, o.z - z) < 2.7); scene.add(names.group); map.others = atlas.others = { *[Symbol.iterator]() { for (const o of peers.others.values()) yield { x: o.x, z: o.z, name: o.name, yaw: o.trail[o.trail.length - 1]?.s[3] }; } }; let online = false, crowdNow: Vehicle[] = [];
   peers.onChange = () => { const e = $('online'), n = peers.others.size; e.hidden = peers.state === 'off'; e.classList.toggle('off', peers.state !== 'on'); e.textContent = peers.state === 'on' ? (n ? `Online with ${n} other${n > 1 ? 's' : ''}` : 'Online. Nobody else yet') : peers.state === 'old' ? 'New version out. Tap to reload' : peers.state === 'joining' ? 'Joining…' : peers.state === 'full' ? 'Every world is full' : 'Offline. Trying again'; social.sync(); lobby.fill(); };
-  const lobby = new Lobby(peers, { stop: () => input.clear(), back: () => back2(), skies: () => ownSkies ?? [settings.time, settings.weather, settings.traffic], tell: s => sameSkies(s) ? `${[...frontTime.options].find(o => o.value === s[0])?.text ?? s[0]}, ${WEATHER[s[1] as Weather].label.toLowerCase()}, ${s[2] === 'off' ? 'no' : s[2] === 'max' ? 'the most' : s[2]} traffic: the host's settings, for everyone` : '' });
+  lobby = new Lobby(peers, { stop: () => input.clear(), back: () => back2(), skies: () => ownSkies ?? [settings.time, settings.weather, settings.traffic], tell: s => sameSkies(s) ? `${[...frontTime.options].find(o => o.value === s[0])?.text ?? s[0]}, ${WEATHER[s[1] as Weather].label.toLowerCase()}, ${s[2] === 'off' ? 'no' : s[2] === 'max' ? 'the most' : s[2]} traffic: the host's settings, for everyone` : '', vehicle: () => mount.ride.id });
   /** In a versus race the host's time of day, weather and traffic count for everyone; the player's own come back afterwards. */
   const sameSkies = ([t, w, b]: Skies) => TIMES.includes(t as Time) && !!asWeather(w) && Object.hasOwn(TRAFFIC, b), dress = ([t, w, b]: Skies) => { settings.time = t as Time; settings.weather = w as Weather; settings.traffic = b as Busy; setTime(settings.time); };
   fair = () => { if (!ownSkies) return; dress(ownSkies); ownSkies = null; frontTime.value = settings.time; frontSky.value = settings.weather; frontBusy.value = settings.traffic; saveSettings(settings); };
   peers.onRooms = () => { lobby.fill(); const mine = lobby.mine; if (!race?.versus) return; if (mine) race.hear(mine.racing ? mine.home : race.foes.flatMap((f): [number, number][] => { const l = mine.last.find(([n, ms]) => n === f.name && ms !== null); return l ? [[f.id, l[1]!]] : []; }), mine.in); if (result.open) raceHud.results(race, false); };
     peers.onGrid = g => { const c = COURSES.find(o => o.id === g.course); if (!c) return; if (garage.isOpen) shutGarage(); atRoad = false; lobby.close(); for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close(); if (photo.on) photo.stop(); if (g.skies && sameSkies(g.skies)) { ownSkies ??= [settings.time, settings.weather, settings.traffic]; dress(g.skies); }
-    enter(c, { slot: g.slot, go: performance.now() + g.wait, foes: g.field.filter(id => id !== peers.me).map(id => ({ id, name: peers.others.get(id)?.name ?? 'Someone' })) }); if (!playing) begin(); else { $('play').hidden = false; paused = false; } canvas.focus(); };
-  const goVersus = async () => { if (!playing) { if (driven) putAt(spawn); await drive(); } else goOnline(); if (!settings.racer) mount.set(ride.id); lobby.open(); };
+    enter(c, { slot: g.slot, go: performance.now() + g.wait, lock: g.lock, foes: g.field.filter(id => id !== peers.me).map(id => ({ id, name: peers.others.get(id)?.name ?? 'Someone' })) }); if (!playing) begin(); else { $('play').hidden = false; paused = false; } canvas.focus(); };
+  const goVersus = async (code?: string) => { if (!playing) { if (driven) putAt(spawn); await drive(); } else goOnline(); if (!settings.racer) mount.set(ride.id); lobby.open(); if (code) lobby.invite(code); };
   /** Lets go of the controls while the player types or reads. The world carries on, as others are in it. */
   const back2 = () => { if (playing && !paused) canvas.focus(); }, social = new Social(peers, { stop: () => input.clear(), back: back2, go: o => void visit(o), me: shownName, name: () => { input.clear(); void askName(true).then(back2); },
     where: o => { const what = rideOf(o.ride).name; if (!Number.isFinite(o.x)) return what; const far = Math.hypot(o.x - pos.x, o.z - pos.z); return `${what}, ${far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1)} km`} away`; } });
@@ -447,9 +447,9 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   /** Puts the player on the road a little behind another one. */
   const visit = async (o: Other) => { if (race) leave(); const s = o.trail[o.trail.length - 1]?.s, x = o.x, z = o.z; paused = true; await island.arrive(x, z, 700); if (!playing) return; paused = false;
     const h = island.all.at(x, z, 40).map(q => ({ q, off: Math.max(0, Math.abs(q.lateral) - q.strip.half[q.i]) + (s ? Math.abs(q.y - s[1]) * 2 : 0) })).sort((a, b) => a.off - b.off)[0]?.q; if (!h) return social.line('', `${o.name} is not near a road just now.`, 'note'); const gap = designSize(rideOf(o.ride).design) + car.spec.body.length / 2 + 12, back = !!h.strip.street && !h.strip.street.one && !!s && Math.sin(s[3]) * -h.strip.tx[h.i] + Math.cos(s[3]) * -h.strip.tz[h.i] < 0, at = Math.max(8, Math.min(h.strip.s[h.strip.n - 1] - 8, h.s + (back ? gap : -gap))); putAt({ strip: h.strip, s: at, back }); clearNear(traffic, now.p.x, now.p.z, 60); clearNear(town, now.p.x, now.p.z, 60); canvas.focus(); };
-  const goOnline = () => { if (online || (auto && !params.has('online'))) return; online = true; peers.join(shownName(), ride.id, coatOf(ride)); }, goOffline = () => { online = false; peers.leave(); shared.end(); crowd.clearAll(); };
+  const goOnline = () => { if (online || (auto && !params.has('online'))) return; online = true; peers.join(shownName(), ride.id, coatOf(ride), invite ?? undefined); }, goOffline = () => { online = false; peers.leave(); shared.end(); crowd.clearAll(); };
   document.addEventListener('named', () => { if (online) peers.call(shownName()); }); crowd.muted = shared.muted = id => social.isMuted(id);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && online && peers.state === 'lost') peers.join(shownName(), ride.id, coatOf(ride)); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && online && peers.state === 'lost') peers.join(shownName(), ride.id, coatOf(ride), invite ?? undefined); });
   const photo = new Photo(() => { if (playing) { paused = false; canvas.focus(); } }); $('photo-open').onclick = () => input.press.photo();
   const tally = new Tally(() => { if (!playing && !result.open && !pick.open) shell.menu(); });
   const boards = new Boards(() => { if (!playing && !result.open && !pick.open) shell.menu(); }); $('result-board').onclick = () => boards.open(race?.course.id);
@@ -619,6 +619,6 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   const dock = document.createElement('div'), dockName = document.createElement('h2'), notes = document.createElement('div'); dock.id = 'quick-dock'; notes.id = 'menu-notes'; dockName.textContent = 'Quick Drive'; dock.append(dockName, setup, quick); notes.append(para('For entertainment purposes only. Drive with care on real roads.'), para(...map0()));
   hooks.aside = () => [dock, notes];
   { const r = rideOf(params.get('ride') ?? settings.ride); if (r !== ride) { takeRide(r); putAt(spawn); settle(); } }
-  await shell.start(); if (params.has('garage')) openGarage(params.get('garage') || undefined); if (auto) begin();
+  await shell.start(); if (params.has('garage')) openGarage(params.get('garage') || undefined); if (auto) begin(); else if (invite) void goVersus(invite);
 }
 boot().catch(e => { console.error(e); shell.fail(); $('cover').hidden = false; $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });

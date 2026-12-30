@@ -1,12 +1,12 @@
 # Progress diary
 
-997 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
+999 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
 
 To add some: `npm run diary -- --note "What they show" picture.png …`. These pages are written by `tools/diary.mjs`, so change the notes in `notes.json`, not here.
 
 | | |
 |---|---|
-| <a href="0.46.1/README.md"><img src="0.46.1/1230-0041-fixed-spawn-clear.jpg" width="240" alt="0.46.1"></a> | **[0.46.1](0.46.1/README.md)**<br>Clear lanes and service vehicles<br>29 December to 30 December, 34 pictures |
+| <a href="0.46.1/README.md"><img src="0.46.1/1230-1122-versus-guest-joined-2026-12-30t03-22-07-448.jpg" width="240" alt="0.46.1"></a> | **[0.46.1](0.46.1/README.md)**<br>Clear lanes and service vehicles<br>29 December to 30 December, 36 pictures |
 | <a href="0.46.0/README.md"><img src="0.46.0/1229-1852-service-vehicles-panels-off.jpg" width="240" alt="0.46.0"></a> | **[0.46.0](0.46.0/README.md)**<br>Police, fire, army and bus models<br>29 December, 3 pictures |
 | <a href="0.45.0/README.md"><img src="0.45.0/1229-1410-smoke-road.jpg" width="240" alt="0.45.0"></a> | **[0.45.0](0.45.0/README.md)**<br>A new driving screen and garage<br>29 December, 296 pictures |
 | <a href="0.44.1/README.md"><img src="0.44.1/1229-1332-raffles-boulevard-driving-on.jpg" width="240" alt="0.44.1"></a> | **[0.44.1](0.44.1/README.md)**<br>Back on the ground<br>29 December, 3 pictures |

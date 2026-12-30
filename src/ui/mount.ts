@@ -1,6 +1,9 @@
 import { ratings, topSpeed } from '@thebooleanjulian/world/vehicle/ratings.ts';
 import { KIND_NAMES, rideOf, RIDES, specOf, type Ride } from '../vehicle/garage.ts';
 
+/** The figures under a vehicle's picker. */
+export const mountFacts = (r: Ride) => { const s = specOf(r), n = ratings(s); return `Top speed ${Math.round((topSpeed(s) * 3.6) / 5) * 5} km/h. Acceleration ${n.Acceleration}, handling ${n.Handling}, braking ${n.Braking} out of 10.`; };
+
 /** The choice of vehicle to race in, in the list of races and in the versus room. Both show the same one. */
 export class Mount {
   private picks = [...document.querySelectorAll<HTMLSelectElement>('.mount-pick')]; private facts = [...document.querySelectorAll('.mount-facts')];
@@ -10,5 +13,5 @@ export class Mount {
     this.set(first);
   }
   get ride() { return rideOf(this.picks[0].value); }
-  set(id: string) { const r = rideOf(id), s = specOf(r), n = ratings(s); for (const p of this.picks) p.value = r.id; for (const f of this.facts) f.textContent = `Top speed ${Math.round((topSpeed(s) * 3.6) / 5) * 5} km/h. Acceleration ${n.Acceleration}, handling ${n.Handling}, braking ${n.Braking} out of 10.`; }
+  set(id: string) { const r = rideOf(id); for (const p of this.picks) p.value = r.id; for (const f of this.facts) f.textContent = mountFacts(r); }
 }

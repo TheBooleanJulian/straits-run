@@ -1,4 +1,4 @@
-import type { Coat, Goods, Room, State, ToClient, ToServer } from '../../shared/online.ts';
+import { cleanRoomCode, type Coat, type Goods, type Room, type State, type ToClient, type ToServer } from '../../shared/online.ts';
 import { arc } from '@thebooleanjulian/world/core/arc.ts';
 /** Another player: where they have been lately, by the server's clock, so that where they are now can be worked out. */
 export interface Other { id: number; name: string; ride: string; colour: number; finish: number; trail: { t: number; s: State }[]; /** Where they are on the map. */ x: number; z: number; seen: number }
@@ -28,7 +28,7 @@ export class Clock {
 const EVERY = 95, ALONE = 1000, COMPANY = 1800, PING = 8000;
 export class Link {
   readonly others = new Map<number, Other>(); state: 'off' | 'joining' | 'on' | 'lost' | 'full' | 'old' = 'off'; onChange: () => void = () => {};
-  private ws: WebSocket | null = null; private tries = 0; private again: ReturnType<typeof setTimeout> | undefined; private sent = 0; private name = ''; private ride = ''; private coat: Coat = { colour: -1, finish: 0 }; private clock = new Clock(); private asked = 0; private asks = 0;
+  private ws: WebSocket | null = null; private tries = 0; private again: ReturnType<typeof setTimeout> | undefined; private sent = 0; private name = ''; private ride = ''; private coat: Coat = { colour: -1, finish: 0 }; private room: string | undefined; private clock = new Clock(); private asked = 0; private asks = 0;
   /** This player's number in the world, and what to do with chat. */
   me = 0; onSaid: (from: Other | null, text: string) => void = () => {}; onUnsaid: (why: 'words' | 'fast') => void = () => {};
   /** The versus rooms, as the server last told them, and what to do when a race this player is in is about to start. */
@@ -40,15 +40,16 @@ export class Link {
   /** The server's time (ms), or this page's when not connected. */
   time(now = this.moment ?? performance.now()) { return now + this.clock.off; }
   protected send(m: ToServer) { if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
-  ask(m: Extract<ToServer, { t: 'open' | 'enter' | 'exit' | 'go' | 'done' }>) { if (this.state === 'on') this.send(m); }
-  join(name: string, ride: string, coat: Coat) { this.leave(); this.name = name; this.ride = ride; this.coat = coat; this.tries = 0; this.open(); }
+  ask(m: Extract<ToServer, { t: 'open' | 'enter' | 'exit' | 'go' | 'done' | 'lock' }>) { if (this.state === 'on') this.send(m); }
+  /** room: an invite code, so the page is sent to the shared world that holds that room. */
+  join(name: string, ride: string, coat: Coat, room?: string) { this.leave(); this.name = name; this.ride = ride; this.coat = coat; this.room = cleanRoomCode(room) ?? undefined; this.tries = 0; this.open(); }
   leave() { clearTimeout(this.again); const w = this.ws; this.ws = null; w?.close(); this.others.clear(); this.noRooms(); this.set('off'); }
   private noRooms() { if (!this.rooms.length) return; this.rooms = []; this.onRooms(); }
   private set(s: Link['state']) { if (s === this.state) return; this.state = s; this.onChange(); }
   /** Tries again: quickly at first, then once a minute for as long as the game is open. */
   private retry(s: 'lost' | 'full' | 'joining') { this.set(s); this.onChange(); clearTimeout(this.again); this.again = setTimeout(() => this.open(), s === 'full' ? 60_000 : Math.min(60_000, 1000 * 2 ** this.tries++)); }
   private open() {
-    if (this.state !== 'lost' && this.state !== 'full') this.set('joining'); const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/world`);
+    if (this.state !== 'lost' && this.state !== 'full') this.set('joining'); const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/world${this.room ? `?room=${encodeURIComponent(this.room)}` : ''}`);
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: this.name, ride: this.ride, v: this.version, ...this.coat } satisfies ToServer));
     ws.onmessage = e => { if (ws === this.ws) this.hear(JSON.parse(e.data) as ToClient, performance.now()); };
     ws.onclose = e => { if (ws !== this.ws) return; this.ws = null; this.others.clear(); this.noRooms(); this.onChange(); if (this.state === 'old') return; if (this.state === 'full') return this.retry('full'); if (e.reason === 'quiet') /* the page was in the background */ return this.set('lost'); this.retry(this.tries >= 4 ? 'lost' : 'joining'); };

@@ -20,8 +20,8 @@ export class Trace {
 
 /** Another player in a versus race. */
 export interface Foe { id: number; name: string; d: number; time: number | null; trace: Trace }
-/** A versus race: the player's place on the grid, the others in it, and when it starts, on this page's clock (ms). */
-export interface Versus { slot: number; foes: { id: number; name: string }[]; go: number }
+/** A versus race: the player's place on the grid, the others in it, and when it starts, on this page's clock (ms). lock: the vehicle everyone must race in, when the host has locked one. */
+export interface Versus { slot: number; foes: { id: number; name: string }[]; go: number; lock?: string }
 /** One race from A to B: the start, the order, the clock and the finish. */
 export class Race {
   readonly course: Course; readonly route: Route; readonly rivals: { car: Vehicle; racer: Racer; time: number | null; trace: Trace }[]; private trace = new Trace();

@@ -7,7 +7,7 @@
 //   POST   /api/run     { course, name }     a race begins
 //   POST   /api/time    { run, ms, ride, class, sky }  a race ends
 import { DurableObject } from 'cloudflare:workers';
-import { cleanName, isClass, isSky, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
+import { cleanName, cleanRoomCode, isClass, isSky, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
 import game from '../package.json';
 import { withDb } from './board.ts';
 import { BEAT, MOST, World } from './world.ts';
@@ -28,6 +28,7 @@ export class WorldObject extends DurableObject<Env> {
   private world = new World((id, m) => this.say(this.sockets.get(id), m));
   private say(ws: WebSocket | undefined, m: ToClient) { try { ws?.send(JSON.stringify(m)); } catch { /* that connection is already gone */ } }
   room(): boolean { return this.world.size < MOST; }
+  hasRoom(code: string): boolean { return this.world.hasRoom(code); }
   override async fetch(): Promise<Response> {
     const { 0: client, 1: ws } = new WebSocketPair(); ws.accept(); let id: number | null = null, second = 0, count = 0;
     const late = setTimeout(() => { if (id === null) ws.close(1008, 'join first'); }, 10_000);
@@ -63,6 +64,8 @@ export default {
     const ip = request.headers.get('CF-Connecting-IP') ?? 'local', knock = (kind: string, most: number) => env.DOORS.getByName(`${kind} ${ip}`).knock(most), path = `${request.method} ${url.pathname}`, db = env.HYPERDRIVE?.connectionString;
     if (path === 'GET /api/world') {
       if (request.headers.get('Upgrade') !== 'websocket') return no(426, 'Expected a WebSocket'); if (!(await knock('world', JOINS))) return no(429, 'Too many attempts, wait a minute');
+      const invited = cleanRoomCode(url.searchParams.get('room'));
+      if (invited) for (let k = 1; k <= WORLDS; k++) { const w = env.WORLDS.getByName(`world-${k}`); if (await w.hasRoom(invited)) return w.fetch(request); }
       for (let k = 1; k <= WORLDS; k++) { const w = env.WORLDS.getByName(`world-${k}`); if (await w.room()) return w.fetch(request); } return no(503, 'Every world is full');
     }
     const key = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '', player = KEY.test(key) ? await playerId(key) : null, reading = path === 'GET /api/board';

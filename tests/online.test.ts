@@ -10,8 +10,8 @@ import { Times, withDb, type Posted } from '../server/board.ts';
 import { LATE, WAIT } from '../server/rooms.ts';
 import { MOST, World } from '../server/world.ts';
 import { easier, skyOf } from '../src/online/sky.ts';
-import { cleanChat, cleanName, isSky, LENGTHS, parseClient, quickest, RIDE, type Class, type Room, type State, type ToClient, type ToServer } from '../shared/online.ts';
-import { RIDES } from '../src/vehicle/garage.ts';
+import { cleanChat, cleanName, cleanRoomCode, isSky, LENGTHS, parseClient, quickest, RIDE, roomLink, type Class, type Room, type State, type ToClient, type ToServer } from '../shared/online.ts';
+import { raceRide, RIDES, rideOf } from '../src/vehicle/garage.ts';
 
 // The leaderboard's own tests need a Postgres: `npm run db:local` starts one and prints the address to put in TEST_DATABASE_URL.
 const url = process.env.TEST_DATABASE_URL, skip = !url && 'needs TEST_DATABASE_URL', sql = url ? postgres(url, { max: 8, fetch_types: false }) : null!, t = new Times(sql); after(() => sql?.end());
@@ -102,6 +102,38 @@ test('the host\'s time, weather and traffic go with the room and the race', () =
   const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), skies = ['night', 'storm', 'high'] as [string, string, string]; for (const id of [1, 2]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id);
   assert.deepEqual(parseClient(JSON.stringify({ t: 'open', course: C, skies })), { t: 'open', course: C, skies }); assert.deepEqual(parseClient(JSON.stringify({ t: 'open', course: C, skies: ['<b>', 'a', 'b'] })), { t: 'open', course: C });
   w.hear(1, { t: 'open', course: C, skies }, 0); const room = (box.get(2)!.pop() as { list: Room[] }).list[0]; assert.deepEqual(room.skies, skies); w.hear(2, { t: 'enter', room: room.id }, 1); w.hear(1, { t: 'go' }, 2); assert.deepEqual((box.get(2)!.find(m => m.t === 'grid') as { skies: unknown }).skies, skies);
+});
+
+test('every versus room has an invite code and a link a friend can open', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), rooms = (id: number): Room[] => { const l = (box.get(id) ?? []).filter(m => m.t === 'rooms'); return (l[l.length - 1] as { list: Room[] })?.list ?? []; };
+  for (const id of [1, 2, 3]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id);
+  assert.deepEqual(rooms(1), [], 'a newcomer is told the rooms even when there are none yet');
+  w.hear(1, { t: 'open', course: C }, 0); const room = rooms(2)[0];
+  assert.ok(cleanRoomCode(room.code)); assert.equal(room.code.length, 6); assert.equal(cleanRoomCode(` ${room.code.toLowerCase()} `), room.code);
+  for (const bad of ['', 'ABC', 'ABC12', 'ABCDE0', 'ABCDEO', 'ABCDEI', null, 42]) assert.equal(cleanRoomCode(bad), null, String(bad));
+  assert.ok(w.hasRoom(room.code)); assert.equal(w.hasRoom('ZZZZZZ'), false);
+  const link = roomLink(room.code, 'https://straits-run.example', '/'); assert.equal(new URL(link).pathname, '/'); assert.equal(new URL(link).searchParams.get('room'), room.code);
+  w.hear(3, { t: 'open', course: C }, 1); assert.equal(new Set(rooms(2).map(r => r.code)).size, 2, 'each room has a code of its own');
+  w.hear(2, { t: 'enter', room: room.id }, 2); assert.deepEqual(rooms(1)[0].in, [1, 2], 'entering by room number still works');
+});
+
+test('the host can lock a room to one vehicle, change it, and unlock it', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), rooms = (id: number): Room[] => { const l = (box.get(id) ?? []).filter(m => m.t === 'rooms'); return (l[l.length - 1] as { list: Room[] })?.list ?? []; };
+  for (const id of [1, 2, 3]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id);
+  assert.deepEqual(parseClient('{"t":"lock","ride":"kross-20"}'), { t: 'lock', ride: 'kross-20' }); assert.deepEqual(parseClient('{"t":"lock","ride":null}'), { t: 'lock', ride: null }); assert.equal(parseClient('{"t":"lock","ride":"../x"}'), null);
+  w.hear(1, { t: 'open', course: C }, 0); const room = rooms(3)[0]; assert.equal(room.lock, undefined);
+  w.hear(2, { t: 'lock', ride: 'kross-20' }, 10); assert.equal(rooms(1)[0].lock, undefined, 'only the host locks it');
+  w.hear(1, { t: 'lock', ride: 'kross-20' }, 20); assert.equal(rooms(3)[0].lock, 'kross-20', 'everyone in the room sees it');
+  w.hear(2, { t: 'enter', room: room.id }, 30); w.hear(1, { t: 'go' }, 100);
+  const grid = (id: number) => box.get(id)?.find(m => m.t === 'grid') as { lock?: string } | undefined;
+  assert.equal(grid(1)?.lock, 'kross-20'); assert.equal(grid(2)?.lock, 'kross-20');
+  w.hear(1, { t: 'lock', ride: 'cyvicfe-15t' }, 110); assert.equal(rooms(3)[0].lock, 'cyvicfe-15t', 'the host can change it');
+  w.hear(1, { t: 'lock', ride: null }, 120); assert.equal(rooms(3)[0].lock, undefined, 'and turn it off');
+});
+
+test('a locked room races everyone in the host\'s vehicle, and gives their own back afterwards', () => {
+  const own = rideOf('cyvicfe-15t'), host = rideOf('kross-20');
+  assert.equal(raceRide(own), own); assert.equal(raceRide(own, host.id), host); assert.equal(raceRide(own, 'no-such-car'), RIDES[0], 'an unknown id falls back safely');
 });
 
 test('each class of vehicle has its own board beside the one for all', { skip }, async () => {

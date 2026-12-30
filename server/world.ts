@@ -15,6 +15,8 @@ export class World {
   private players = new Map<number, Player>(); private rooms: Rooms; private beat = 0; private say: (id: number, m: ToClient) => void;
   constructor(say: (id: number, m: ToClient) => void) { this.say = say; this.rooms = new Rooms(say, () => this.players.keys(), id => this.players.get(id)?.name ?? ''); }
   get size() { return this.players.size; }
+  /** Whether a versus room with this invite code is open here, so a link can be sent to the right world. */
+  hasRoom(code: string) { return this.rooms.has(code); }
   join(m: Extract<ToServer, { t: 'join' }>, now: number, id: number): boolean {
     if (this.players.size >= MOST) return false; const p: Player = { id, name: m.name, ride: m.ride, at: null, w: 0, heard: now, news: false, colour: m.colour, finish: m.finish, lines: LINES, lineAt: now };
     this.players.set(p.id, p); this.say(p.id, { t: 'welcome', id: p.id, most: MOST, now }); const rest = [...this.players.values()].filter(q => q !== p); if (rest.length) this.say(p.id, { t: 'who', list: rest.map(card) }); this.tell(p); this.rooms.greet(p.id); return true;

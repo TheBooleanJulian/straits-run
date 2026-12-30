@@ -995,5 +995,7 @@
  "0.46.1/1229-2132-verify-portrait-stats-after-close.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.1/1229-2132-verify-portrait-stats-open.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.1/1229-2135-repro-spawn-overlap.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix",
- "0.46.1/1230-0041-fixed-spawn-clear.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix"
+ "0.46.1/1230-0041-fixed-spawn-clear.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix",
+ "0.46.1/1230-1121-versus-lobby-lock-2026-12-30t03-21-18-891.jpg": "Versus lobby: room code, invite link and Same vehicle for everyone lock (host)",
+ "0.46.1/1230-1122-versus-guest-joined-2026-12-30t03-22-07-448.jpg": "Guest joined by invite link, locked to the host's vehicle"
 }
