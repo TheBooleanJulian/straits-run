@@ -27,11 +27,25 @@
 <a href="1231-1858-before-lanes-from-above.jpg"><img src="1231-1858-before-lanes-from-above.jpg" width="270" alt="Before: dotted marks in the outer lanes, and lanes that slide sideways where one is added" title="18:58"></a>
 <a href="1231-1858-before-stray-marks.jpg"><img src="1231-1858-before-stray-marks.jpg" width="270" alt="Before: dotted marks in the outer lanes, and lanes that slide sideways where one is added" title="18:58"></a>
 
+### Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down
+
+<a href="1231-1901-boost-saloon-002.jpg"><img src="1231-1901-boost-saloon-002.jpg" width="270" alt="Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down" title="19:01"></a>
+<a href="1231-1901-boost-saloon-025.jpg"><img src="1231-1901-boost-saloon-025.jpg" width="270" alt="Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down" title="19:01"></a>
+<a href="1231-1901-boost-saloon-050.jpg"><img src="1231-1901-boost-saloon-050.jpg" width="270" alt="Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down" title="19:01"></a>
+<a href="1231-1901-boost-saloon-090.jpg"><img src="1231-1901-boost-saloon-090.jpg" width="270" alt="Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down" title="19:01"></a>
+
 ### Street furniture in the live game: a lamppost hit at 80 km/h, the car driving on, and the road after a respawn (one frame has a stray black pixel far ahead, not seen again)
 
 <a href="1231-1902-01-lamp-falling.jpg"><img src="1231-1902-01-lamp-falling.jpg" width="270" alt="Street furniture in the live game: a lamppost hit at 80 km/h, the car driving on, and the road after a respawn (one frame has a stray black pixel far ahead, not seen again)" title="19:02"></a>
 <a href="1231-1902-02-lamp-resting.jpg"><img src="1231-1902-02-lamp-resting.jpg" width="270" alt="Street furniture in the live game: a lamppost hit at 80 km/h, the car driving on, and the road after a respawn (one frame has a stray black pixel far ahead, not seen again)" title="19:02"></a>
 <a href="1231-1902-03-after-respawn.jpg"><img src="1231-1902-03-after-respawn.jpg" width="270" alt="Street furniture in the live game: a lamppost hit at 80 km/h, the car driving on, and the road after a respawn (one frame has a stray black pixel far ahead, not seen again)" title="19:02"></a>
+
+### Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down
+
+<a href="1231-1902-boost-bus-002.jpg"><img src="1231-1902-boost-bus-002.jpg" width="270" alt="Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down" title="19:02"></a>
+<a href="1231-1902-boost-bus-040.jpg"><img src="1231-1902-boost-bus-040.jpg" width="270" alt="Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down" title="19:02"></a>
+<a href="1231-1903-boost-motorcycle-006.jpg"><img src="1231-1903-boost-motorcycle-006.jpg" width="270" alt="Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down" title="19:03"></a>
+<a href="1231-1903-boost-motorcycle-045.jpg"><img src="1231-1903-boost-motorcycle-045.jpg" width="270" alt="Boosting into traffic: a saloon is flipped, a bus rocks and skids, a motorcycle goes down" title="19:03"></a>
 
 ### Checking that respawn for the stray pixel, before and after knocking a lamppost down: none
 
