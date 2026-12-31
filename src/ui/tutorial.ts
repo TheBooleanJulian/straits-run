@@ -64,7 +64,7 @@ export class TutorialCard {
       const boost = this.opts.boostName();
       return {
         title: 'Boost',
-        body: touch ? `Tap the ${boost} button beside the map for a short boost.` : `Press B for a short boost from your ${boost.toLowerCase()}. The blue ring round the dial shows its charge.`,
+        body: touch ? `Hold the ${boost} button beside the map to boost. Let go to stop.` : `Hold B to boost with your ${boost.toLowerCase()}, and let go to stop. The blue ring round the dial shows its charge.`,
         checks: [], targets: touch ? ['#nitro-touch'] : ['.dial'],
       };
     }

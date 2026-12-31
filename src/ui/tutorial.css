@@ -24,9 +24,9 @@ html.touch #tutorial h2 { font-size: 16px; }
 html.touch #tutorial p { font-size: 12.5px; line-height: 1.35; }
 html.touch #tutorial .tut-checks { font-size: 11px; }
 
-/* Upright phones and tablets: the left column is tall and narrow, so the card stands in the free space beside it. */
+/* Upright phones and tablets: the card stands in the free space under the mirror and the score. */
 @media (max-aspect-ratio: 1/1) {
-  html.touch #tutorial { top: calc(var(--top) + 64 * var(--u)); bottom: auto; left: calc(50vw - 124 * var(--u)); right: max(8px, env(safe-area-inset-right)); max-width: 420px; }
+  html.touch #tutorial { top: calc(var(--under, var(--top)) + 34 * var(--u)); bottom: auto; left: var(--edge); right: var(--edge-r); max-width: 420px; margin-inline: auto; }
   html.touch #tutorial h2 { font-size: 18px; }
   html.touch #tutorial p { font-size: 13.5px; line-height: 1.4; }
   html.touch #tutorial .tut-card { padding: 10px 14px 12px; }
