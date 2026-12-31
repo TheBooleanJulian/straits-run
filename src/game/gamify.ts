@@ -59,10 +59,10 @@ export function useNitro(g: Gamify, now: number): Gamify {
 }
 
 /** Hold-to-boost: while held and allowed, drains the nitro meter by the time elapsed and boosts; releasing stops at once. */
-export function holdNitro(g: Gamify, _now: number, dt: number, held: boolean, allowed = true): Gamify {
+export function holdNitro(g: Gamify, now: number, dt: number, held: boolean, allowed = true): Gamify {
   if (!held || !allowed) return g.hold ? { ...g, hold: false } : g;
   const level = g.score.nitro.level;
-  if (level <= 0) return g.hold ? { ...g, hold: false } : g;
+  if (level <= 0) return withNote(g.hold ? { ...g, hold: false } : g, 'No nitro yet. Drive clean to fill it.', now);
   const drain = Math.min(level, NITRO_HOLD.drainPerSecond * Math.max(0, dt));
   const spent = g.score.nitro.spend(drain);
   const left = spent.ok ? spent.meter.level : level;

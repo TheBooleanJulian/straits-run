@@ -12,7 +12,7 @@
 /* The boost, for touch screens only: on the left, beside the map. */
 #nitro-touch { display: none; }
 .touch #nitro-touch { display: grid; place-items: center; align-content: center; gap: 0; position: absolute; left: calc(var(--edge) + var(--map) + var(--gap)); bottom: var(--thumb); width: calc(56 * var(--u)); height: calc(74 * var(--u)); min-height: 0; padding: 2px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 12px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--boost); color: var(--boost); }
-.touch #nitro-touch svg { width: calc(26 * var(--u)); height: calc(42 * var(--u)); fill: currentColor; overflow: visible; } #nitro-touch .mark { fill: var(--bg); } #nitro-touch .base { opacity: .28; } #nitro-touch .level { clip-path: inset(0 0 0 0); }
+.touch #nitro-touch svg { width: calc(26 * var(--u)); height: calc(42 * var(--u)); fill: currentColor; overflow: visible; } #nitro-touch .mark { fill: var(--bg); } #nitro-touch .base path:first-child { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; } #nitro-touch .base .mark { fill: currentColor; } #nitro-touch .level { clip-path: inset(0 0 0 0); }
 .touch #nitro-touch small { max-width: 100%; overflow: hidden; font-size: max(8.5px, calc(9.5 * var(--u))); color: var(--ink); }
 .touch #nitro-touch.empty { opacity: 0.4; }
 .touch #nitro-touch.held, .touch #nitro-touch:active { transform: scale(0.96); border-color: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
