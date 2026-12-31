@@ -8,7 +8,7 @@ const el = (tag: string, text = '', cls = '') => { const e = document.createElem
 /** Versus: the public rooms, the one the player is in, and its race. The list comes from the server; this only asks. */
 export class Lobby {
   private link: Link; private dialog = $<HTMLDialogElement>('lobby'); private pick = $<HTMLSelectElement>('lobby-course');
-  private want: string | null = null; private entering = '';
+  /** The invite code to enter by once connected, whether the server has been asked, and what it said if that failed. */ private want: string | null = null; private asked = false; private refused = '';
   constructor(link: Link, on: { stop(): void; back(): void; skies(): Skies; tell(s: Skies): string; vehicle(): string }) {
     this.link = link; this.pick.append(...COURSES.map(c => new Option(c.name, c.id)));
     $('lobby-open').onclick = () => link.ask({ t: 'open', course: this.pick.value, skies: on.skies() }); $('lobby-go').onclick = () => link.ask({ t: 'go' }); $('lobby-exit').onclick = () => link.ask({ t: 'exit' }); $('lobby-close').onclick = () => this.dialog.close();
@@ -18,6 +18,7 @@ export class Lobby {
       if (navigator.clipboard?.writeText) void navigator.clipboard.writeText(text).then(done, () => {}); else if (document.execCommand('copy')) done();
     };
     this.dialog.addEventListener('close', () => on.back()); this.stop = on.stop; this.tell = on.tell;
+    link.onShut = m => { if (m.code !== this.want) return; this.want = null; this.refused = m.why === 'full' ? `Room ${m.code} is full.` : `Room ${m.code} is no longer open.`; this.fill(); };
   }
   private stop: () => void; private tell: (s: Skies) => string;
   /** The room the player is in, if any. */
@@ -25,22 +26,15 @@ export class Lobby {
   open() { if (this.link.state === 'off' || document.querySelector('dialog[open]')) return; this.stop(); this.fill(); this.dialog.showModal(); }
   close() { if (this.dialog.open) this.dialog.close(); }
   /** Joins a room from an invite link or code, as soon as the shared world has been reached. */
-  invite(code: string) { const clean = cleanRoomCode(code); if (!clean) return; this.want = clean; this.entering = ''; this.fill(); }
+  invite(code: string) { const clean = cleanRoomCode(code); if (!clean) return; this.want = clean; this.asked = false; this.refused = ''; this.fill(); }
   /** The host changed their vehicle: when the room is locked to it, everyone follows. */
-  vehicleChanged(ride: string) { const mine = this.mine; if (this.link.state === 'on' && mine && mine.host === this.link.me && $<HTMLInputElement>('lobby-lock').checked) this.link.ask({ t: 'lock', ride }); }
+  vehicleChanged(ride: string) { const mine = this.mine; if (this.link.state === 'on' && mine && mine.host === this.link.me && mine.lock) this.link.ask({ t: 'lock', ride }); }
   private who(id: number) { return id === this.link.me ? 'You' : this.link.others.get(id)?.name ?? 'Someone'; }
   /** Called whenever the rooms or the players change. */
   fill() {
     const on = this.link.state === 'on', mine = on ? this.mine : null, others = this.link.rooms.filter(r => r !== mine);
-    if (mine && this.want && mine.code === this.want) this.want = null;
-    let note = !on ? this.link.state === 'joining' ? this.want ? `Connecting to room ${this.want}…` : 'Connecting…' : this.link.state === 'old' ? 'A new version of the game is out. Reload the page to race others.' : 'Not connected just now. The game keeps trying.' : mine ? '' : others.length ? 'Join a room, or open your own.' : 'No rooms yet. Open one, and others online can join you.';
-    if (on && !mine && this.want) {
-      const target = this.link.rooms.find(r => r.code === this.want);
-      if (!target) { note = `Room ${this.want} is no longer open.`; this.entering = ''; }
-      else if (target.in.length >= ROOM_MOST) { note = `Room ${this.want} is full.`; this.entering = ''; }
-      else { if (this.entering !== target.code) { this.entering = target.code; this.link.ask({ t: 'enter', room: target.id }); } note = `Joining room ${this.want}…`; }
-    }
-    $('lobby-note').textContent = note;
+    if (mine) { this.want = null; this.refused = ''; } if (!on) this.asked = false; else if (this.want && !this.asked) { this.asked = true; this.link.ask({ t: 'enter', code: this.want }); }
+    $('lobby-note').textContent = !on ? this.link.state === 'joining' ? this.want ? `Connecting to room ${this.want}…` : 'Connecting…' : this.link.state === 'old' ? 'A new version of the game is out. Reload the page to race others.' : 'Not connected just now. The game keeps trying.' : mine ? '' : this.want ? `Joining room ${this.want}…` : this.refused ? `${this.refused} Join another, or open your own.` : others.length ? 'Join a room, or open your own.' : 'No rooms yet. Open one, and others online can join you.';
     $('lobby-mine').hidden = !mine; $('lobby-new').hidden = !on || !!mine; $('lobby-exit').hidden = !mine; const go = $<HTMLButtonElement>('lobby-go'); go.hidden = !mine || mine.host !== this.link.me || mine.racing; go.disabled = !mine || mine.in.length < 2;
     $('lobby-mount').hidden = false; $('lobby-mount-label').textContent = 'Your vehicle';
     if (mine) { $('lobby-title2').textContent = nameOf(mine.course); $('lobby-sky').textContent = mine.skies ? this.tell(mine.skies) : ''; $('lobby-state').textContent = mine.racing ? 'A race is on. You are in the next one.' : mine.in.length < 2 ? 'Waiting for someone to join.' : mine.host === this.link.me ? 'Ready when you are.' : `Waiting for ${this.who(mine.host)} to start.`;

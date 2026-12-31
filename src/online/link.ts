@@ -32,7 +32,7 @@ export class Link {
   /** This player's number in the world, and what to do with chat. */
   me = 0; onSaid: (from: Other | null, text: string) => void = () => {}; onUnsaid: (why: 'words' | 'fast') => void = () => {};
   /** The versus rooms, as the server last told them, and what to do when a race this player is in is about to start. */
-  rooms: Room[] = []; onRooms: () => void = () => {}; onGrid: (g: Extract<ToClient, { t: 'grid' }>) => void = () => {};
+  rooms: Room[] = []; onRooms: () => void = () => {}; onGrid: (g: Extract<ToClient, { t: 'grid' }>) => void = () => {}; /** An invite code that did not work. */ onShut: (m: Extract<ToClient, { t: 'shut' }>) => void = () => {};
   /** Traffic run by other players, and that this connection has begun or ended. */
   onCars: (m: Extract<ToClient, { t: 'cars' }>) => void = () => {}; onStart: () => void = () => {};
   private version: string; constructor(version = '') { this.version = version; }
@@ -60,7 +60,7 @@ export class Link {
     if (m.t === 'welcome') { this.tries = 0; this.me = m.id; this.clock.guess(m.now, now); this.asks = this.asked = 0; this.onStart(); this.set('on'); return this.onChange(); } if (m.t === 'full') return this.set('full'); if (m.t === 'old') return this.set('old');
     if (m.t === 'gone') { this.others.delete(m.id); return this.onChange(); }
     if (m.t === 'who') { for (const [id, name, ride, colour, finish] of m.list) { const o = this.others.get(id); if (o) Object.assign(o, { name, ride, colour, finish }); else this.others.set(id, { id, name, ride, colour, finish, trail: [], x: NaN, z: NaN, seen: now }); } return this.onChange(); }
-    if (m.t === 'rooms') { this.rooms = m.list; return this.onRooms(); } if (m.t === 'grid') return this.onGrid(m);
+    if (m.t === 'rooms') { this.rooms = m.list; return this.onRooms(); } if (m.t === 'grid') return this.onGrid(m); if (m.t === 'shut') return this.onShut(m);
     if (m.t === 'said') { const o = this.others.get(m.id); if (o || m.id === this.me) this.onSaid(o ?? null, m.text); return; } if (m.t === 'unsaid') return this.onUnsaid(m.why);
     if (m.t === 'far') for (const [id, x, z] of m.list) { const o = this.others.get(id); if (o) { o.x = x; o.z = z; o.seen = now; o.trail.length = 0; } }
   }
