@@ -4,8 +4,26 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## Unreleased
 
+- The faint dotted white marks down the middle of the outer lanes are gone, on streets and expressways.
+- Lanes and dividers run straight where a street gains or loses a lane: the kerb steps out instead of every line shifting sideways. Bends are rounded, not cornered.
+- Flyovers, viaducts and footbridges have the pillars they were missing, apart from a few stretches (8 of 594) where the roads below leave no room. Where a road is in the way a pillar moves along or a pair stands either side, and none stands in water or in a junction.
+- A junction's yellow box is one big cross.
+- Parks and about 350 km of park connectors from OpenStreetMap, on the ground, the round map and, for parks, the big map.
+- The round map shows the sea right along the coast, the same as the world does.
+- Auto throttle, in Settings and off by default: the car accelerates by itself. Any pedal or the handbrake takes over.
+- The boost runs only while B or its button is held. The nitro bottle hangs on the end of its bar and empties with it.
+- The road, the way it goes and the next exit are on the on-board unit, which stands above the dial. The bottles there carry the recycling mark.
+- Traffic follows the time of day: busy at the peaks, quiet at night. Its own setting is gone.
+- Reverse needs the brake held for a moment at a standstill.
+- Phones held upright have a driving display of their own, and nothing overlaps on small phones either way up.
+- "Show spots to check" is off unless you turn it on.
+
+## 0.49.0
+
 - **Tutorial** on the main menu replaces the How to play page: a short lesson you can skip at any time, driven on an empty stretch of the ECP with the real controls. It covers accelerating, steering, braking, boosting, the map and on-board unit, and pausing, with keyboard, mouse or touch, and with auto throttle.
 - The How to play cards are gone from the main menu, the pause menu and the first drive.
+- The garage has its whole inside: two car lifts, a dyno corner, a glass office up on a mezzanine, workbenches with their tools, shelves and tyres. The turntable is gone: the vehicle keeps still, and you drag to look all the way round it.
+- The garage by the road has the same inside, seen through its open doors.
 
 ## 0.48.0
 
