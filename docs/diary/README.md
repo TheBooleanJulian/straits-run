@@ -1,12 +1,12 @@
 # Progress diary
 
-1164 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
+1166 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
 
 To add some: `npm run diary -- --note "What they show" picture.png …`. These pages are written by `tools/diary.mjs`, so change the notes in `notes.json`, not here.
 
 | | |
 |---|---|
-| <a href="0.50.0/README.md"><img src="0.50.0/1231-2236-gps-up-se1.jpg" width="240" alt="0.50.0"></a> | **[0.50.0](0.50.0/README.md)**<br>30 December to 31 December, 55 pictures |
+| <a href="0.50.0/README.md"><img src="0.50.0/1231-2236-gps-up-se1.jpg" width="240" alt="0.50.0"></a> | **[0.50.0](0.50.0/README.md)**<br>30 December to 31 December, 57 pictures |
 | <a href="0.49.0/README.md"><img src="0.49.0/1231-2016-street-dyno-road.jpg" width="240" alt="0.49.0"></a> | **[0.49.0](0.49.0/README.md)**<br>The garage inside and a tutorial<br>31 December, 81 pictures |
 | <a href="0.48.0/README.md"><img src="0.48.0/1231-1815-garage-desktop-aldis-own-2026-12-31t10-15-48-719.jpg" width="240" alt="0.48.0"></a> | **[0.48.0](0.48.0/README.md)**<br>Police cars in ordinary traffic<br>31 December, 5 pictures |
 | <a href="0.47.2/README.md"><img src="0.47.2/1231-1725-wipers-before-after.jpg" width="240" alt="0.47.2"></a> | **[0.47.2](0.47.2/README.md)**<br>Wipers in the right place<br>31 December, 4 pictures |

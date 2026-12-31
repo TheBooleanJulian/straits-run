@@ -107,6 +107,14 @@
 <a href="1231-2214-phone-2drive.jpg"><img src="1231-2214-phone-2drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
 <a href="1231-2214-phone-3clear.jpg"><img src="1231-2214-phone-3clear.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
 
+### Hyace vans after a crash, before on the left and after on the right: no road shows through
+
+<a href="1231-2220-hyace-gaps.jpg"><img src="1231-2220-hyace-gaps.jpg" width="270" alt="Hyace vans after a crash, before on the left and after on the right: no road shows through" title="22:20"></a>
+
+### Hyace wipers, before on the left and after on the right
+
+<a href="1231-2220-hyace-wipers.jpg"><img src="1231-2220-hyace-wipers.jpg" width="270" alt="Hyace wipers, before on the left and after on the right" title="22:20"></a>
+
 ### GPS directions on the new driving display, on phones both ways up
 
 <a href="1231-2235-gps-se1.jpg"><img src="1231-2235-gps-se1.jpg" width="270" alt="GPS directions on the new driving display, on phones both ways up" title="22:35"></a>
