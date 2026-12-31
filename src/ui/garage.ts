@@ -1,5 +1,6 @@
 import { classOf, MAKES, rideOf, RIDES, type Ride } from '../vehicle/garage.ts';
-import { figures, frameFor, gridStep, modelsOf, nextModel, placeOf, slugOf, type Free } from '../vehicle/selector.ts';
+import { figures, gridStep, modelsOf, nextModel, placeOf, slugOf } from '../vehicle/selector.ts';
+import type { Free } from '../game/orbit.ts';
 import { UPGRADES } from '../game/upgrades.ts';
 import { bottles, bottlesText } from '../game/bottles.ts';
 import { CLASSES, FINISHES, type Coat } from '../../shared/online.ts';
@@ -25,14 +26,14 @@ function emblem(name: string, spell: boolean): HTMLElement {
   const box = make('span', '', 'emblem'), i = make('img'); box.setAttribute('aria-hidden', 'true'); i.alt = ''; i.draggable = false; i.onerror = () => { i.remove(); box.classList.add('none'); if (spell) box.textContent = name; }; i.src = `/emblems/${slugOf(name)}.svg`; box.append(i); return box;
 }
 
-/** The garage screen: a grid of makers, then one of the maker's vehicles large on the turntable, with its figures, arrows to the maker's other models, and panels for its colour, lights and upgrades. */
+/** The garage screen: a grid of makers, then one of the maker's vehicles large in the garage's room, with its figures, arrows to the maker's other models, and panels for its colour, lights and upgrades. */
 export class GarageScreen {
   readonly lights: Lights = { left: false, right: false, hazard: false, brake: false, high: false }; at: Ride = RIDES[0];
   /** The makers, or a vehicle; and what is open beside the vehicle. */
   step: 'make' | 'model' = 'make'; panel: Panel | null = null;
-  /** How far the player has turned the view round the vehicle (radians) and moved in or out. */
-  turn = 0; zoom = 1; /** True while a finger or the mouse holds the view. */ held = false; /** True while the engine is being revved. */ revving = false;
-  private free: Free = { left: 0, right: 1, top: 0, bottom: 1 }; private coat: Coat = { colour: -1, finish: 0 };
+  /** How far the player has turned the view round the vehicle (radians) and moved in or out. Only the player moves it. */
+  turn = 0; zoom = 1; /** True while the engine is being revved. */ revving = false; /** The part of the picture left over for the vehicle. */ free: Free = { left: 0, right: 1, top: 0, bottom: 1 };
+  private coat: Coat = { colour: -1, finish: 0 };
   private on: { show(r: Ride): VehicleSpec; drive(r: Ride): void; close(): void; horn(down: boolean): void; rev(): void; coat(r: Ride): Coat; paint(r: Ride, c: Coat): void };
 
   constructor(on: GarageScreen['on']) {
@@ -53,7 +54,7 @@ export class GarageScreen {
       if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); this.back(); }
       if (this.step === 'model' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !(e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement)) { e.preventDefault(); this.pick(nextModel(this.at, e.code === 'ArrowLeft' ? -1 : 1)); }
     });
-    const view = $('garage-view'); let id = -1, x = 0; view.onpointerdown = e => { id = e.pointerId; x = e.clientX; this.held = true; view.setPointerCapture(id); }; view.onpointermove = e => { if (e.pointerId === id) { this.turn -= (e.clientX - x) * 0.008; x = e.clientX; } }; view.onpointerup = view.onpointercancel = () => { id = -1; this.held = false; };
+    const view = $('garage-view'); let id = -1, x = 0; view.onpointerdown = e => { id = e.pointerId; x = e.clientX; view.setPointerCapture(id); }; view.onpointermove = e => { if (e.pointerId === id) { this.turn -= (e.clientX - x) * 0.008; x = e.clientX; $('garage-hint').hidden = true; } }; view.onpointerup = view.onpointercancel = e => { if (e.pointerId === id) id = -1; };
     view.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.max(0.65, Math.min(1.5, this.zoom * Math.exp(e.deltaY * 0.0008))); }, { passive: false });
     const seen = new ResizeObserver(() => this.measure()); for (const o of ['garage', 'garage-top', 'garage-card', 'garage-actions', 'garage-side']) seen.observe($(o));
   }
@@ -86,7 +87,7 @@ export class GarageScreen {
   }
   private arrows() { const one = this.step === 'make' || placeOf(this.at).models.length < 2; $('garage-prev').hidden = $('garage-next').hidden = one; }
 
-  /** Puts a vehicle on the turntable and says what it is. */
+  /** Shows a vehicle and says what it is. */
   pick(r: Ride) {
     const refocus = $('garage-trims').contains(document.activeElement); this.at = r; this.revving = false; this.coat = { ...this.on.coat(r) }; this.shade(); const s = this.on.show(r), { models, at } = placeOf(r), bars = $('garage-bars').children;
     if ($('garage-maker').textContent !== r.make) { $('garage-maker').textContent = r.make; $('garage-emblem').replaceChildren(emblem(r.make, false)); }
@@ -104,10 +105,8 @@ export class GarageScreen {
     if (this.step === 'model') for (const id of ['garage-card', 'garage-actions', 'garage-side']) { const b = $(id).getBoundingClientRect(); if (!b.width || !b.height) continue; if (b.width < W * 0.55 && b.left < W * 0.12 && b.top < H * 0.4) f.left = Math.max(f.left, b.right / W); else f.bottom = Math.min(f.bottom, b.top / H); }
     this.free = f; g.style.setProperty('--free-left', `${f.left * 100}%`); g.style.setProperty('--free-mid', `${(f.top + f.bottom) * 50}%`); g.style.setProperty('--low', `${(1 - f.bottom) * 100}%`);
   }
-  /** Where the camera stands to show a vehicle this big in what is left of the picture. */
-  frame(length: number, height: number, aspect: number, reach: number) { return frameFor(length, height, aspect, this.free, this.zoom, reach); }
 
-  /** Opens at the makers, or straight at a vehicle, with it on the turntable. */
+  /** Opens at the makers, or straight at a vehicle. */
   open(r: Ride, straight = false) { Object.assign(this.lights, { left: false, right: false, hazard: false, brake: false, high: false }); this.sync(); this.turn = 0; this.zoom = 1; $('garage').hidden = false; this.step = 'make'; this.pick(rideOf(r.id)); this.go(straight ? 'model' : 'make'); }
   close() { this.revving = false; $('garage').hidden = true; }
   get isOpen() { return !$('garage').hidden; }
