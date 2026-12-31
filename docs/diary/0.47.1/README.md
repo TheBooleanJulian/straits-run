@@ -32,6 +32,6 @@
 <a href="1231-1206-garage-army-buses.jpg"><img src="1231-1206-garage-army-buses.jpg" width="270" alt="Closer to their sheets, in the garage" title="12:06"></a>
 <a href="1231-1206-garage-fire-police.jpg"><img src="1231-1206-garage-fire-police.jpg" width="270" alt="Closer to their sheets, in the garage" title="12:06"></a>
 
-### Roof lamps flashing on the police cars, the ambulance and the army off-roader
+### Police cars and the ambulance with their light bars, and the army off-roader with its roof rack
 
-<a href="1231-1233-police-ambulance-army-light-bars.jpg"><img src="1231-1233-police-ambulance-army-light-bars.jpg" width="270" alt="Roof lamps flashing on the police cars, the ambulance and the army off-roader" title="12:33"></a>
+<a href="1231-1233-police-ambulance-army-light-bars.jpg"><img src="1231-1233-police-ambulance-army-light-bars.jpg" width="270" alt="Police cars and the ambulance with their light bars, and the army off-roader with its roof rack" title="12:33"></a>
