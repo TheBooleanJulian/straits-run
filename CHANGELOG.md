@@ -2,6 +2,13 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.47.2
+
+- Fix: the wipers of the police van, the ambulance and the Gurka sweep the windscreen. They were on the roof, or above the glass.
+- Fix: the feet of the Gurka's mirrors are under the mirrors. They floated beside them.
+- Fix: no gap shows behind the KR-V's rear bumper once it is knocked off.
+- The four roof lamps of the Kruzer patrol car flash with the hazard lights.
+
 ## 0.47.1
 
 - The twelve vehicles of 0.47.0 are closer to their reference sheets: steel disc wheels on the lorries and buses with no hollow far side, a top case and crash bars on the R 1250, a stronger crash bar and brake discs on the F 800, the light bar on the cab of the light fire engine, and a dark frame on the scooter.
