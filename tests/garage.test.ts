@@ -70,9 +70,9 @@ test('the electric Konna is listed with the others and has its own nose, and the
 });
 
 test('the fire, army and police vehicles and the electric buses are rides, drawn as traffic is and never by the car model', () => {
-  const ids = ['r1250-police-125', 'f800-police-08', 'redscorpyon-04', 'redrhyno-20d', 'pump-ladder-93d', 'cpl60-127d', 'fivetonner-69d', 'f55-ambulance-67d', 'b12-ev', 'c6-ev', 'lm312-ev', 'k9-ev'];
+  const ids = ['r1250-police-125', 'f800-police-08', 'redscorpyon-04', 'redrhyno-20d', 'pump-ladder-93d', 'cpl60-127d', 'fivetonner-69d', 'f55-ambulance-67d', 'b12-ev', 'c6-ev', 'lm312-ev', 'k9-ev', 'fireeng-69d'];
   assert.deepEqual(ids.map(id => rideOf(id).design!.id).sort(), Object.keys(FRAMES).sort());
-  for (const id of ids) { const r = rideOf(id), d = r.design!; assert.equal(r.id, id); assert.ok(FRAMES[d.id] && !SHELLS[d.id], id); assert.equal(!!d.service, d.group !== 'bus', id); assert.notEqual(r.make, 'Other', id); assert.equal(r.power === 'ev', d.group === 'bus', id); if (d.service) for (let i = 0; i < 200; i++) assert.notEqual(pick(d.group, (i + 0.5) / 200), d, `${id} turned up in ordinary traffic`); }
+  for (const id of ids) { const r = rideOf(id), d = r.design!; assert.equal(r.id, id); assert.ok(FRAMES[d.id] && !SHELLS[d.id], id); assert.equal(!!d.service, d.group !== 'bus' && d.id !== 'fireeng' /* the older fire engine is part of the traffic */, id); assert.notEqual(r.make, 'Other', id); assert.equal(r.power === 'ev', d.group === 'bus', id); if (d.service) for (let i = 0; i < 200; i++) assert.notEqual(pick(d.group, (i + 0.5) / 200), d, `${id} turned up in ordinary traffic`); }
   assert.equal(rideName('b12-ev'), 'BYT B12 Electric', 'a change of looks keeps its times');
 });
 
