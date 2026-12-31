@@ -106,7 +106,7 @@ import { topSpeed } from '@thebooleanjulian/world/vehicle/ratings.ts';
 import type { Cabin } from '@thebooleanjulian/world/vehicle/interior.ts';
 import { ParkedCars } from '@thebooleanjulian/world/traffic/parked.ts';
 import { Town } from '@thebooleanjulian/world/traffic/town.ts';
-import { bay as bayFor, baysFor, covers, DEPOT, Depot, PLOT, roofed } from './game/depot.ts';
+import { bay as bayFor, baysFor, clearGarageCamera, covers, DEPOT, Depot, PLOT, roofed } from './game/depot.ts';
 import { Mount } from './ui/mount.ts';
 import { Lobby } from './online/lobby.ts';
 import { easier, skyOf } from './online/sky.ts';
@@ -210,7 +210,7 @@ async function boot() {
   const repair = () => { gone = false; loose.clear(); for (const w of hidden.splice(0)) w.visible = true; lampsAt = null; debris.clear(); car.damage.clear(); car.engine.clear(); if (body) body.dents = undefined; model.repair(); smoke.clear(); sparks.clear(); car.reshape([0, 0], [0, 0]); dented = true; lamps.check(); };
   /* What this game adds to the drive: the start of the engine, the light the brakes leave, the boost, the unit on the dashboard, and when to put the car back. */ const ignition = new Ignition(), brakeTrail = new BrakeTrail(), boostLook = new BoostLook(), boostRing = new BoostRing(), wreck = new Wreck(), obu = new Obu(), obuScreen = new ObuScreen(obu, () => canvas.focus()); let lampsAt: { x: number; y: number; z: number }[] | null = null, driveTime = 0, extra: ExtraSound | null = null;
   const doors = new DoorMirrors(); let wasV = { x: 0, z: 0 }, pulls = [0, 0], springs = 0; const mirror = new RearMirror(), mirrorBox = $('mirror');
-  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net, island); island.listeners.push(map); const skids = new Skids(), smoke = new Smoke(), sparks = new Sparks(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points, sparks.lines, brakeTrail.mesh, ...boostLook.meshes); let backing = 0;
+  const chase = new ChaseCamera(), map = new Minimap($<HTMLCanvasElement>('map'), net, island); chase.guard = (from, to) => { clearGarageCamera(from, to, depot.open); }; island.listeners.push(map); const skids = new Skids(), smoke = new Smoke(), sparks = new Sparks(), bay = new THREE.Vector3(), spot = new THREE.Vector3(); let honking = false; scene.add(model.group, skids.mesh, smoke.points, sparks.lines, brakeTrail.mesh, ...boostLook.meshes); let backing = 0;
 
   const traffic = new Traffic(net.index, physics), fleet = new Fleet(MOST_CARS + MOST_TOWN + 230 /* parked cars, other players and the traffic they run */); scene.add(fleet.group); teach(fleet.group); void fleet.wearAll(); /* the traffic, taxis and other players in the bodies made in Blender, as each arrives */ const town = new Town(island.all, physics, (g, a) => lightAt(furniture.clock, g, a)); const parked = new ParkedCars(island.all, island.ground, physics); island.listeners.push(town, parked); { const f = await busFile; if (f) traffic.buses = town.buses = new Buses(f, net.strips); }
   /** Everyone else on the road: the expressways' traffic and the streets'. */ const everyone = () => town.cars.length ? [...traffic.cars, ...town.cars] : traffic.cars; let trafficAt = 0;
