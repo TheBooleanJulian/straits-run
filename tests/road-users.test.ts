@@ -30,7 +30,7 @@ test('bicycles and e-scooters only ride on town roads, at the kerb side', () => 
 
 test('a prime mover\'s trailer bends behind it and stays coupled', () => {
   let checked = 0, bent = 0; const bad: string[] = [];
-  run('PIE-W', 21500, 31, 120, t => { for (const c of t.cars) { const tr = c.trailer; if (!tr || c.loose) continue; checked++;
+  run('PIE-W', 21500, 32, 120, t => { for (const c of t.cars) { const tr = c.trailer; if (!tr || c.loose) continue; checked++;
     const T = TRAILERS[tr.box], k = FIFTH - size(c.model).length / 2, kx = c.x + Math.sin(c.yaw) * k, kz = c.z + Math.cos(c.yaw) * k, front = Math.hypot(kx - (tr.x - Math.sin(tr.yaw) * (T.L / 2 - T.kingpin)), kz - (tr.z - Math.cos(tr.yaw) * (T.L / 2 - T.kingpin)));
     if (front > 0.05) bad.push(`coupling ${front.toFixed(2)} m apart`); let a = Math.abs(c.yaw - tr.yaw); a = Math.min(a, 2 * Math.PI - a); if (a > 0.01) bent++; if (a > 1.2) bad.push(`folded ${a.toFixed(2)} rad`);
     if (!net.index.at(tr.ax, tr.az, 1.5).some(h => Math.abs(h.y - tr.y) < 3)) bad.push(`trailer axles off the road at ${c.strip.id}@${c.s.toFixed(0)}`); } }, 120);

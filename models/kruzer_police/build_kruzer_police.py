@@ -10,13 +10,20 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.dont_write_bytecode = True
-from extras import pods, several
+from extras import several
 from carve import lattice
 from liveries import police
 from service import car
 
 def rails(d, add, parts, M, Y, Z, out):
     lattice(add('Roof_Rails'), [[(.66, Y(-1.95), Z(1.70)), (.66, Y(-1.78), Z(1.80)), (.66, Y(-.30), Z(1.80)), (.66, Y(-.08), Z(1.70))]], .022, 'silver', 3)
+
+
+def lamps(d, add, parts, M, Y, Z, out):
+    """The four small lamps by the roof rails, as parts of their own so that the game can flash them. Beacon_Front holds one on each side."""
+    for name, sides, y, z in (('Beacon_Front', (1, -1), -.35, 1.835), ('Beacon_Rear_Left', (-1,), -1.85, 1.83), ('Beacon_Rear_Right', (1,), -1.85, 1.83)):
+        p = add(name)
+        for s in sides: p.box((s * .45 - .08, s * .45 + .08), (y - .045, y + .045), (z, z + .05), 'blue', (.88, .88), 'b')
 
 
 car(HERE, name='kruzer_police', size=(4.95, 1.98, 1.85), wb=2.85, tyre=(.39, .26), raw=(-1.425, 1.45, -2.60, 2.20), kz=1.051, tall=.07, base='15181D', trim='101216', rim='A8AFB7',
@@ -32,5 +39,5 @@ car(HERE, name='kruzer_police', size=(4.95, 1.98, 1.85), wb=2.85, tyre=(.39, .26
     rear_lamp=[([(.42, 1.12), (.42, .92), (1.0, .92), (1.0, 1.12)], [([(.44, 1.10), (.44, .97), (1.0, .97), (1.0, 1.10)], 'red')])],
     patches=[([(0, .905), (.90, .905), (.90, .865), (0, .865)], 'rear', 'silver')],
     seams=[[(.88, .36), (.92, .85), (.84, 1.12)], [(-.13, .30), (-.17, 1.17)], [(-1.0, .60), (-1.17, 1.19)]], handles=[(.05, 1.0), (-.98, 1.02)], handle='cover',
-    plates=(.53, .70), dark_mirrors=True, fits=(.80, .95, .78, 1.03, .56, .94), extra=several(rails, pods([(.45, -.35, 1.835), (.45, -1.85, 1.83)], (.16, .09, .05), 'blue')),
+    plates=(.53, .70), dark_mirrors=True, fits=(.80, .95, .78, 1.03, .56, .94), extra=several(rails, lamps),
     paint=police(word=(-.20, .60, .21), band=(-2.35, 1.0, .82), ink='F2F4F7', two='2E7BFF', size=.11))

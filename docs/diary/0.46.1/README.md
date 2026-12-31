@@ -1,11 +1,10 @@
 # 0.46.1: Clear lanes and service vehicles
 
-[All releases](../README.md) · [Before: 0.46.0](../0.46.0/README.md)
+[All releases](../README.md) · [Before: 0.46.0](../0.46.0/README.md) · [After: 0.47.0](../0.47.0/README.md)
 
 - Closing a dialog on the main menu now returns to the menu.
 - Starting a drive, respawning or leaving the garage places you in the centre of a lane clear of traffic and trailers, and resuming clears traffic around you.
 - Service vehicles are now in the garage: police cars, fire engines, army vehicles and buses.
-- Street furniture can be knocked down: lampposts, traffic lights, crossing beacons and overhead road signs bend, fall or are uprooted and lie on the road until you reset or repair.
 
 ### P1 playtest, main menu dialogs checked before the fix (closing Stats hid the menu and left the driving view)
 
@@ -49,13 +48,3 @@
 
 <a href="1229-2135-repro-spawn-overlap.jpg"><img src="1229-2135-repro-spawn-overlap.jpg" width="270" alt="Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix" title="21:35"></a>
 <a href="1230-0041-fixed-spawn-clear.jpg"><img src="1230-0041-fixed-spawn-clear.jpg" width="270" alt="Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix" title="00:41"></a>
-
-### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
-
-<a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
-<a href="1230-0149-02-lamp-uprooted-tumble.jpg"><img src="1230-0149-02-lamp-uprooted-tumble.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
-<a href="1230-0149-03-lamp-resting.jpg"><img src="1230-0149-03-lamp-resting.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
-<a href="1230-0149-04-lamp-reset.jpg"><img src="1230-0149-04-lamp-reset.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
-<a href="1230-0149-06-sign-falling.jpg"><img src="1230-0149-06-sign-falling.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
-<a href="1230-0149-09-signal-falling.jpg"><img src="1230-0149-09-signal-falling.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
-<a href="1230-0149-10-signal-resting.jpg"><img src="1230-0149-10-signal-resting.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>

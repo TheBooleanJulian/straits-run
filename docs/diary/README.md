@@ -1,12 +1,16 @@
 # Progress diary
 
-1004 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
+1035 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
 
 To add some: `npm run diary -- --note "What they show" picture.png …`. These pages are written by `tools/diary.mjs`, so change the notes in `notes.json`, not here.
 
 | | |
 |---|---|
-| <a href="0.46.1/README.md"><img src="0.46.1/1230-0149-10-signal-resting.jpg" width="240" alt="0.46.1"></a> | **[0.46.1](0.46.1/README.md)**<br>Clear lanes and service vehicles<br>29 December to 30 December, 41 pictures |
+| <a href="0.49.0/README.md"><img src="0.49.0/1231-1825-tutorial-desktop.jpg" width="240" alt="0.49.0"></a> | **[0.49.0](0.49.0/README.md)**<br>30 December to 31 December, 12 pictures |
+| <a href="0.47.2/README.md"><img src="0.47.2/1231-1725-wipers-before-after.jpg" width="240" alt="0.47.2"></a> | **[0.47.2](0.47.2/README.md)**<br>Wipers in the right place<br>31 December, 4 pictures |
+| <a href="0.47.1/README.md"><img src="0.47.1/1231-1659-roof-parts-close.jpg" width="240" alt="0.47.1"></a> | **[0.47.1](0.47.1/README.md)**<br>Flashing lights and better fire engines<br>31 December, 15 pictures |
+| <a href="0.47.0/README.md"><img src="0.47.0/1231-1037-buses-in-traffic.jpg" width="240" alt="0.47.0"></a> | **[0.47.0](0.47.0/README.md)**<br>Fire engines, police bikes and electric buses<br>31 December, 7 pictures |
+| <a href="0.46.1/README.md"><img src="0.46.1/1230-0041-fixed-spawn-clear.jpg" width="240" alt="0.46.1"></a> | **[0.46.1](0.46.1/README.md)**<br>Clear lanes and service vehicles<br>29 December to 30 December, 34 pictures |
 | <a href="0.46.0/README.md"><img src="0.46.0/1229-1852-service-vehicles-panels-off.jpg" width="240" alt="0.46.0"></a> | **[0.46.0](0.46.0/README.md)**<br>Police, fire, army and bus models<br>29 December, 3 pictures |
 | <a href="0.45.0/README.md"><img src="0.45.0/1229-1410-smoke-road.jpg" width="240" alt="0.45.0"></a> | **[0.45.0](0.45.0/README.md)**<br>A new driving screen and garage<br>29 December, 296 pictures |
 | <a href="0.44.1/README.md"><img src="0.44.1/1229-1332-raffles-boulevard-driving-on.jpg" width="240" alt="0.44.1"></a> | **[0.44.1](0.44.1/README.md)**<br>Back on the ground<br>29 December, 3 pictures |

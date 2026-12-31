@@ -46,7 +46,7 @@ with the expressway traffic (`@thebooleanjulian/world/traffic/traffic.ts`), but 
 
 Bus stops line the streets: two Blender shelters, a flat one and a curved one (`models/bus_stop`, loaded from `public/models/bus_stop.glb`), with a service board and, on some, an arrival display. Where each stands is in `public/map/stops.json` (`npm run world:assets` copies it in). The boards show the real stop name, code and service numbers of the stops nearest the car; the arrival minutes are made up. The world draws them (`@thebooleanjulian/world/game/busstops.ts`, `game/stopboards.ts`), and lamps and trees keep clear of them.
 
-Street furniture can be knocked down (`@thebooleanjulian/world/game/knockables.ts`): lampposts, traffic lights, crossing beacons and overhead road signs. A gentle hit bends and topples a post at its foot; a hit at 10 m/s or more uproots it to tumble and lie on the ground. While down it no longer blocks traffic, and it stands again when the car is reset or repaired or a race starts. `Solids.remove` and `restore` in `game/solids.ts` take its collider out and put it back.
+Street furniture can be knocked down (`@thebooleanjulian/world/game/knockables.ts`): lampposts, traffic lights, crossing beacons and overhead road signs. A gentle hit bends and topples a post at its foot; a hit at 10 m/s or more uproots it to tumble and lie on the ground. The player and any vehicle a crash has sent astray (`loose`) knock it down; traffic driving normally never does. While down it is out of the physics, the traffic lights keep their timing, and it stands again when the car is respawned or repaired or a race starts. Each player sees their own. `Solids.remove` and `restore` in `game/solids.ts` take its collider out and put it back.
 
 Sports cars are in `@thebooleanjulian/world/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
 Cabins are in `@thebooleanjulian/world/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
@@ -147,7 +147,11 @@ plain, cheaper surfaces (`@thebooleanjulian/world/core/surface.ts`), and phones 
 
 ## Main menu
 
-![The main menu: Drive, Race, Settings, News, How to play and Credits beside the car on the road](docs/menu.jpg)
+![The main menu: Drive, Race, Garage, Versus, Tutorial, Settings, News and Credits beside the car on the road](docs/menu.jpg)
+
+**Tutorial** on the main menu starts a short, skippable, step-by-step driving lesson in the game itself (`src/game/tutorial.ts`, `src/ui/tutorial.ts`):
+accelerate, steer left and right, brake, boost, open the map and on-board unit, then pause and resume, each with the real controls. It begins
+on an open stretch of the ECP with traffic paused and works with keyboard, mouse and touch.
 
 Behind the menu the car cruises along an endless straight expressway (`src/game/straight.ts`), built by the same code as the real roads and
 with the same traffic: slower on its left, faster on its right. **Time of day** changes the scene straight away and **Start from** sets where a

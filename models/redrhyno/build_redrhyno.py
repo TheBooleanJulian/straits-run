@@ -43,9 +43,11 @@ def build(P, M):
     lamps(P, M, [quad(.70, .92, .66, 1.02)], [(quad(.72, .90, .86, 1.0), 'red'), (quad(.72, .90, .68, .82), 'white')], rear=True, sources=('Body',))
     trim.box((-.94, .94), (-2.76, -2.62), (.40, .56), 'plastic')
     for s in (1, -1): trim.box((s * .91 - .07, s * .91 + .07), (-.86, .92), (.40, .47), 'silver')
-    beacons(lambda tag: P[tag], -1.18, 2.13, .55, ('blue', 'white', 'blue'), .16, .08)
+    body.box((-.74, .74), (.02, .36), (1.95, 2.03), M['paint'], (.92, .8), 'b')  # the light bar, on the front edge of the cab's roof
+    beacons(lambda tag: P[tag], .20, 2.03, .60, ('lampred', 'white', 'lampred'), .16, .06)
+    trim.pipe([(0, -.12, 1.96), (0, -.12, 2.12)], .07, 'plastic', 6, True)
     gun = P['Nozzle']
-    gun.pipe([(0, -1.72, 2.10), (0, -1.72, 2.30)], .06, 'silver', 5, True); gun.pipe([(0, -1.95, 2.30), (0, -1.35, 2.36)], .055, 'silver', 5, True); gun.box((-.07, .07), (-1.38, -1.18), (2.29, 2.42), 'dark')
+    gun.pipe([(0, -1.16, 2.08), (0, -1.16, 2.27)], .06, 'plastic', 5, True); gun.pipe([(0, -1.24, 2.26), (0, -.70, 2.33)], .05, 'silver', 5, True); gun.box((-.07, .07), (-.74, -.60), (2.27, 2.39), 'silver')
 
 
 def paint(at):
@@ -53,10 +55,10 @@ def paint(at):
         at.text(v, 'FIRE', -2.05, 1.30, .24, WHITE); at.text(v, 'RESCUE', -2.05, 1.08, .13, YELLOW)
         at.poly(v, [(1.25, .98), (2.55, .80), (2.55, .88), (1.25, 1.06)], YELLOW)
         at.poly(v, [(-2.7, .62), (-1.05, .62), (-1.05, .70), (-2.7, .70)], YELLOW)
-        for y, z in ((-2.45, 1.72), (-2.05, 1.72), (-1.65, 1.72), (-2.25, 1.90), (-1.85, 1.90)):  # a honeycomb of our own along the top
-            pts = [(y + .10 * a, z + .09 * b) for a, b in ((-1, 0), (-.5, 1), (.5, 1), (1, 0), (.5, -1), (-.5, -1))]
-            at.line(v, pts + pts[:1], '8E1016', 2)
+        for y, z in ((-2.50, 1.75), (-2.14, 1.75), (-1.78, 1.75), (-2.32, 1.94), (-1.96, 1.94), (-1.60, 1.94), (-2.32, .92), (-1.96, .92)):  # a honeycomb of our own, dark on the red
+            at.poly(v, [(y + .115 * a, z + .09 * b) for a, b in ((-1, 0), (-.5, 1), (.5, 1), (1, 0), (.5, -1), (-.5, -1))], '8E1016')
+        at.line(v, [(-.80, .57), (-.30, .57), (-.24, .62), (-.18, .51), (-.12, .57), (.60, .57)], WHITE, 1.6)
     at.chevrons('rear', .56, .96, .66, 2.0, YELLOW, RED, .22)
 
 
-lorry(HERE, 'redrhyno', (5.5, 1.96, 2.20), [(1.625, 'F'), (-1.625, 'R')], (.395, .26), RED, build, paint, ((2.63, .60), (-2.76, .48)), .48, arch=1.2, rim='2A2E34', mirror=(.84, .86, 1.14, (.19, .14, .16), .08), trim='1F232B')
+lorry(HERE, 'redrhyno', (5.5, 1.96, 2.20), [(1.625, 'F'), (-1.625, 'R')], (.395, .26), RED, build, paint, ((2.63, .60), (-2.76, .48)), .48, arch=1.2, rim='2A2E34', mirror=(.84, .86, 1.14, (.19, .14, .16), .08), trim='1F232B', mirror_paint='silver')

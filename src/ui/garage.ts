@@ -3,6 +3,7 @@ import { figures, frameFor, gridStep, modelsOf, nextModel, placeOf, slugOf, type
 import { UPGRADES } from '../game/upgrades.ts';
 import { bottles, bottlesText } from '../game/bottles.ts';
 import { CLASSES, FINISHES, type Coat } from '../../shared/online.ts';
+import { painted } from '@thebooleanjulian/world/vehicle/shell.ts';
 import { RATINGS } from '@thebooleanjulian/world/vehicle/ratings.ts';
 import type { VehicleSpec } from '@thebooleanjulian/world/vehicle/spec.ts';
 /** What the garage's switches have turned on. */
@@ -71,7 +72,7 @@ export class GarageScreen {
   private reach(tile: HTMLElement) { for (const b of $('garage-makes').querySelectorAll<HTMLElement>('button')) b.tabIndex = b === tile ? 0 : -1; tile.focus({ preventScroll: true }); tile.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 
   private sync() { for (const [id, key] of SWITCHES) $(id).setAttribute('aria-pressed', String(this.lights[key])); }
-  private shade() { for (const b of $('paint-colours').querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.colour) === this.coat.colour)); $<HTMLSelectElement>('paint-finish').value = String(this.coat.finish); if (this.coat.colour >= 0) $<HTMLInputElement>('paint-any').value = hex(this.coat.colour); }
+  private shade() { const own = !!this.at.design && painted(this.at.design.id); $('paint-colours').hidden = $('paint-any').parentElement!.hidden = own; $('paint-own').hidden = !own; for (const b of $('paint-colours').querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.colour) === this.coat.colour)); $<HTMLSelectElement>('paint-finish').value = String(this.coat.finish); if (this.coat.colour >= 0) $<HTMLInputElement>('paint-any').value = hex(this.coat.colour); }
 
   /** Closes the panel, then goes back to the makers, then leaves. */
   private back() { if (this.panel) { const was = this.panel; this.go('model'); $(`open-${was}`).focus(); } else if (this.step === 'model') this.go('make'); else this.on.close(); }
