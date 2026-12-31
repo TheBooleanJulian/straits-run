@@ -35,6 +35,29 @@
 <a href="1231-1907-11-respawn-after-knock-2.jpg"><img src="1231-1907-11-respawn-after-knock-2.jpg" width="270" alt="Checking that respawn for the stray pixel, before and after knocking a lamppost down: none" title="19:07"></a>
 <a href="1231-1907-11-respawn-after-knock-3.jpg"><img src="1231-1907-11-respawn-after-knock-3.jpg" width="270" alt="Checking that respawn for the stray pixel, before and after knocking a lamppost down: none" title="19:07"></a>
 
+### GPS: a route picked on the map, on desktop and phone, with the garage marked
+
+<a href="1231-1913-desktop-1atlas.jpg"><img src="1231-1913-desktop-1atlas.jpg" width="270" alt="GPS: a route picked on the map, on desktop and phone, with the garage marked" title="19:13"></a>
+<a href="1231-1913-desktop-2drive.jpg"><img src="1231-1913-desktop-2drive.jpg" width="270" alt="GPS: a route picked on the map, on desktop and phone, with the garage marked" title="19:13"></a>
+
+### GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival
+
+<a href="1231-1913-desktop-3clear.jpg"><img src="1231-1913-desktop-3clear.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:13"></a>
+<a href="1231-1913-desktop-4keys.jpg"><img src="1231-1913-desktop-4keys.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:13"></a>
+<a href="1231-1914-desktop-5moving.jpg"><img src="1231-1914-desktop-5moving.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:14"></a>
+<a href="1231-1914-desktop-6reroute.jpg"><img src="1231-1914-desktop-6reroute.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:14"></a>
+<a href="1231-1914-desktop-7zoom.jpg"><img src="1231-1914-desktop-7zoom.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:14"></a>
+
+### GPS: a route picked on the map, on desktop and phone, with the garage marked
+
+<a href="1231-1915-phone-1atlas.jpg"><img src="1231-1915-phone-1atlas.jpg" width="270" alt="GPS: a route picked on the map, on desktop and phone, with the garage marked" title="19:15"></a>
+<a href="1231-1915-phone-2drive.jpg"><img src="1231-1915-phone-2drive.jpg" width="270" alt="GPS: a route picked on the map, on desktop and phone, with the garage marked" title="19:15"></a>
+
+### GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival
+
+<a href="1231-1915-phone-3clear.jpg"><img src="1231-1915-phone-3clear.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:15"></a>
+<a href="1231-1916-desktop-8arrived.jpg"><img src="1231-1916-desktop-8arrived.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:16"></a>
+
 ### Pillars under the viaducts by the MCE
 
 <a href="1231-1918-pillars-under-viaduct.jpg"><img src="1231-1918-pillars-under-viaduct.jpg" width="270" alt="Pillars under the viaducts by the MCE" title="19:18"></a>
@@ -61,3 +84,18 @@
 ### A check after merging the map work with the GPS and garage markers
 
 <a href="1231-2158-check-after-merge.jpg"><img src="1231-2158-check-after-merge.jpg" width="270" alt="A check after merging the map work with the GPS and garage markers" title="21:58"></a>
+
+### GPS on the new map of the water and parks, after joining the two
+
+<a href="1231-2213-desktop-0drive.jpg"><img src="1231-2213-desktop-0drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-1atlas.jpg"><img src="1231-2213-desktop-1atlas.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-2drive.jpg"><img src="1231-2213-desktop-2drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-3clear.jpg"><img src="1231-2213-desktop-3clear.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-4keys.jpg"><img src="1231-2213-desktop-4keys.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-5moving.jpg"><img src="1231-2213-desktop-5moving.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2214-desktop-6reroute.jpg"><img src="1231-2214-desktop-6reroute.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-desktop-7zoom.jpg"><img src="1231-2214-desktop-7zoom.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-0drive.jpg"><img src="1231-2214-phone-0drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-1atlas.jpg"><img src="1231-2214-phone-1atlas.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-2drive.jpg"><img src="1231-2214-phone-2drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-3clear.jpg"><img src="1231-2214-phone-3clear.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>

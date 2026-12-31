@@ -73,6 +73,11 @@ release, as vehicles are described by road and model numbers: the server turns o
 
 `tests/shared.test.ts` runs two pages over a pretend internet with 40 to 110 ms each way. The plan and what it leaves out are in [docs/plans](docs/plans/2026-12-25-smooth-multiplayer.md).
 
+## Map and GPS
+
+Open the map with **M** or the round minimap, then click or tap a place: the GPS finds the fastest way there over the expressways and streets (`src/game/gps.ts`), draws it on both maps and shows the next turn at the top left. With the keyboard, the arrows move the map, + and - zoom, Enter picks the place in the middle and Delete clears it. The × on the turn card and **Clear GPS** on the map clear it too.
+It keeps to one-way streets unless there is no other way, plans again when the car leaves the route, and is off during races. The streets it needs (about 8 MB) load when the map is first opened. The garage is marked on both maps; when it is out of view it sits on the rim of the minimap.
+
 ## Chat, photos and speed cameras
 
 Online, **T** opens the chat and **O** lists who is there, with **Go to** and **Mute**. `server/world.ts` passes chat on to the same world and never stores it;
