@@ -215,3 +215,28 @@ Worked on in the pull request "feat: sixty Singapore traffic models" (branch `fe
 - [ ] Import the major Sengkang roads for Shin Sekai (step 2 of its plan).
 - [ ] Races: tune how fast the rivals are after some real play (`RIVALS` in `src/game/race.ts`); more courses in `src/game/routes.ts`.
 - [ ] The coded car model could later be replaced by a proper asset.
+
+## Follow-ups from 0.44.2 (29 Dec 2026)
+
+Straits Run 0.44.2 and the world bridge fix are live. These are not done.
+
+### Verify
+- [ ] **Gate 2, per-user data isolation:** check row-level security on the live Supabase database; run a two-account test. Released without it on Julian's instruction.
+- [ ] **Driving screen (PR 189, in 0.44.2):** play once; confirm engine start, brake light trail and boost are finished.
+- [ ] **Floating buildings pictures:** screenshots with location of the four bridge and roof pieces (OUE Link 407951337, 1283901250, 1283901256, 1205207929) and any unclear piece, for Julian to check. Skipped because of quota.
+- [ ] **Footbridge count:** earlier 11 deck points inside new blocks; the stricter check found 2. Unexplained.
+
+### Decide
+- [ ] **53 layer-tagged pieces** (overhang audit): keep as they are, or stop blocks beneath layer-tagged buildings (needs a second check if changed).
+- [ ] **Overhang-fix decision card:** may still be open in the Overview; confirm and close.
+- [ ] **Audit script** `tools/audit-overhangs.ts` on branch `feature/floating-overhangs` in thebooleanjulian-world: keep or delete.
+
+### Blocked on quota (weekly Claude limit, reset was Thu 31 Dec 10:00 am)
+- [ ] **Garage interior model:** another agent is on it. Includes the chase camera staying indoors when a bus leaves.
+- [ ] **Garage cutscenes** (drive-in and drive-out): after the interior.
+- [ ] **Usage watch:** stopped because usage access fails ("fetch failed"). Restart when usage works.
+
+### Cleanup
+- [ ] **Leftover worktrees:** C:\dev\straits-busstops-wt and C:\dev\world-floating-wt (permission denied earlier). Retry when nothing is running.
+- [ ] **Old branch** chore/sync-main-into-dev (Straits Run): predates this release; check and delete if unused.
+- [ ] **Merged branches** fix/bridges-not-filled (Straits Run) and feature/floating-overhangs (world): delete after confirming.
