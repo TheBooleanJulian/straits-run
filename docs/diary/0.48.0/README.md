@@ -1,6 +1,6 @@
 # 0.48.0: Police cars in ordinary traffic
 
-[All releases](../README.md) · [Before: 0.47.2](../0.47.2/README.md)
+[All releases](../README.md) · [Before: 0.47.2](../0.47.2/README.md) · [After: 0.49.0](../0.49.0/README.md)
 
 - Police cars, police vans and the army's armoured Gurka now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, one SUV in 22 a police or army SUV, and one van in 50 a police van or the Gurka. The police motorcycles, the fire scooter, the Red Rhyno and the fire and army lorries now turn up too, rarely.
 
