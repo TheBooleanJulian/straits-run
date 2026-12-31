@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ChaseCamera } from '@thebooleanjulian/world/core/chase.ts';
 import { RIDES, specOf } from '../src/vehicle/garage.ts';
 import { bay, baysFor, clearGarageCamera, onMap, PLAN, PLOT, within } from '../src/game/depot.ts';
+import { caster, trisOf, type V } from './glb.ts';
 
 const HALF = PLAN.wide / 2, FRONT = -HALF, WALL = PLAN.inset + PLAN.wall, INNER = HALF - WALL, DH = PLAN.door.high, DW = PLAN.door.wide / 2;
 type Box = [number, number, number, number, number, number];
@@ -88,4 +89,21 @@ test('the camera stays clear as a vehicle pulls away from every bay and across t
       }
     }
   }
+});
+
+test('nothing in the garage as it is modelled stands between a starting vehicle and its camera, nor right at the camera', () => {
+  const cast = caster(trisOf('garage.glb').tris.filter(t => !/^Shutter/.test(t.name) && t.mat !== 'Wash')), faults = new Set<string>(), seen = new Set<string>();
+  for (const r of RIDES) {
+    const s = specOf(r), size = `${s.body.length} ${s.body.height} ${s.cgHeight}`; if (seen.has(size)) continue; seen.add(size);
+    for (let k = 0; k < baysFor(s.body.length); k++) {
+      const b = bay(PLOT, s.body.length, k), open = doorsAt(b.x, b.z), yaw = Math.atan2(-b.tx, -b.tz), start = within(PLOT, b.x, b.z);
+      for (let d = 0; d <= 12; d += 2) for (const far of [false, true]) {
+        const q = onMap(PLOT, start.x, start.y - d), { cam, at } = pose(s, q.x, b.y + s.cgHeight, q.z, yaw, 16 / 9, open, far);
+        const c = within(PLOT, cam.x, cam.z), a = within(PLOT, at.x, at.z), h = cam.y - PLOT.y, eye: V = [c.x, c.y, h], gap = Math.hypot(a.x - c.x, a.y - c.y), where = `${r.id} bay ${k}, ${d} m out, ${far ? 'far' : 'near'}, camera at ${eye.map(v => v.toFixed(2))}`;
+        const line = cast(eye, [(a.x - c.x) / gap + 1e-7, (a.y - c.y) / gap + 1e-7, 1e-7]); if (line.far < gap) faults.add(`${where}: ${line.at[0].name}/${line.at[0].mat} ${line.far.toFixed(2)} m ahead of it, before the vehicle`);
+        for (let n = 0; n < 8; n++) { const w = (n / 8) * Math.PI * 2, near = cast(eye, [Math.cos(w) + 1e-7, Math.sin(w) + 1e-7, 1e-7]); if (near.far < 0.15) faults.add(`${where}: ${near.at[0].name}/${near.at[0].mat} ${near.far.toFixed(2)} m beside it`); }
+      }
+    }
+  }
+  assert.deepEqual([...faults].slice(0, 12), [], `${faults.size} faults`);
 });
