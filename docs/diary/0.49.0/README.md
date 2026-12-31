@@ -1,6 +1,6 @@
 # 0.49.0
 
-[All releases](../README.md) · [Before: 0.47.2](../0.47.2/README.md)
+[All releases](../README.md) · [Before: 0.48.0](../0.48.0/README.md)
 
 ### A check that got stuck on the steering step: the test finger started on the map, not on the steering pad
 

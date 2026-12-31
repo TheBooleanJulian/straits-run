@@ -272,7 +272,7 @@ export class GpsGraph {
     }
     if (startTemp >= 0 && goalTemp >= 0 && startSnap && goal.edge === startSnap) {
       if (goalFrac > startFrac + EPS) { const e = this.part(startSnap, startFrac, goalFrac); e.to = goalTemp; addExtra(startTemp, e); }
-      if (startSnap.rev && goalFrac < startFrac - EPS) { const e = this.part(startSnap, startFrac, goalFrac); e.to = goalTemp; addExtra(startTemp, e); }
+      if ((startSnap.rev || (lax && startSnap.kind === 'street')) && goalFrac < startFrac - EPS) { const e = this.part(startSnap, startFrac, goalFrac); e.to = goalTemp; if (!startSnap.rev) e.time = 8 * e.time; addExtra(startTemp, e); }
     }
 
     if (from.yaw !== undefined) for (const e of extra.get(startTemp) ?? []) { const d = direction(e.pts, false); if (d && -Math.sin(from.yaw) * d.x - Math.cos(from.yaw) * d.z < -0.3) e.time += TURN_ROUND; }
@@ -330,7 +330,7 @@ export class GpsGraph {
         } else steps.push({ at, turn: 0, title: 'Continue', text: `onto ${nx.name}` });
       }
     }
-    const destName = legsX.length ? legsX[legsX.length - 1].name : (goal.edge.name || 'destination');
+    const end = legsX[legsX.length - 1], destName = end?.kind === 'ramp' ? 'a slip road' : NAMELESS.has(end?.name ?? '') ? 'a side road' : end?.name || goal.edge.name || 'your destination';
     steps.push({ at: totalLen, turn: 0, title: 'Destination', text: 'You have arrived' });
     return { legs, steps, points, cum, length: totalLen, time: totalTime, destination: goalPoint, destinationName: destName };
   }

@@ -117,8 +117,9 @@
     <p class="safety">Everyone races in the same traffic, and cars can touch. Never race on real roads.</p>
     <div class="row"><button id="lobby-go" class="go">Start the race</button><button id="lobby-exit">Leave the room</button><button id="lobby-close">Close</button></div></dialog>
   <dialog id="atlas" aria-labelledby="atlas-title">
-    <div class="head"><h2 id="atlas-title">Map</h2><span id="gps-info" class="gps-info" role="status"></span><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-checks" aria-expanded="false" hidden>To check</button><button id="atlas-gps-clear" hidden>Clear GPS</button><button id="atlas-close" class="go">Keep driving</button></div>
+    <div class="head"><h2 id="atlas-title">Map</h2><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-checks" aria-expanded="false" hidden>To check</button><button id="atlas-close" class="go">Keep driving</button></div>
     <div class="stage"><canvas id="atlas-view" tabindex="0" role="application" aria-label="Map, north up, with your position. Click or tap a place to set a GPS destination. With the keyboard: arrows move the map, plus and minus zoom, Enter sets the destination in the middle, Delete clears it."></canvas>
+      <div id="gps-bar"><span id="gps-info" role="status"></span><button id="atlas-gps-clear" hidden>Clear GPS</button></div>
       <aside id="checks" aria-labelledby="checks-title" hidden><h3 id="checks-title">Spots to check</h3><p>Places to go and look at after the latest changes. Tap a pin or pick one here.</p><ol id="check-list"></ol></aside></div>
   </dialog>
 </div>

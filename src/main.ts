@@ -312,14 +312,14 @@ addEventListener('keydown', e => {
   const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net, island);
   map.pois = atlas.pois = [{ x: PLOT.x, z: PLOT.z, kind: 'garage' }];
   // GPS to a place picked on the big map: the fastest way there, turn by turn, and a new way if the car leaves it. The island's streets are 8 MB, so they load when the map is first opened.
-  let gps: GpsGraph | null = null, gpsLoading: Promise<GpsGraph> | null = null, gpsRoute: GpsRoute | null = null, gpsCursor = 0, gpsAsk = 0, gpsMsgUntil = 0, gpsTried = { t: 0, x: 0, z: 0 };
+  let gps: GpsGraph | null = null, gpsLoading: Promise<GpsGraph> | null = null, gpsRoute: GpsRoute | null = null, gpsCursor = 0, gpsDone = 0, gpsAsk = 0, gpsMsgUntil = 0, gpsTried = { t: 0, x: 0, z: 0 };
   const GPS_HINT = 'Pick a place on the map to get directions';
   const gpsReady = () => gpsLoading ??= loadGpsStreets().then(s => GpsGraph.load(net, s, island.ground)).then(g => gps = g).catch((e: Error) => { gpsLoading = null; throw e; });
-  const gpsAnchor = (): GpsAnchor => { const p = car.body.translation(), yaw = yawNow(), on = here && Math.hypot(here.strip.x[here.i] - p.x, here.strip.z[here.i] - p.z) < 30 ? here : null; return on?.strip.street ? { streetId: on.strip.street.id, s: on.s, x: p.x, z: p.z, yaw } : on ? { strip: on.strip, s: on.s, x: p.x, z: p.z, yaw } : { x: p.x, z: p.z, yaw }; };
-  const gpsSay = (text = race ? '' : gpsRoute ? `${distanceText(gpsRoute.length)}, ${timeText(gpsRoute.time)} to ${gpsRoute.destinationName}` : GPS_HINT) => { $('gps-info').textContent = text; };
+  const gpsAnchor = (): GpsAnchor => { const p = car.body.translation(), yaw = yawNow(), on = here && Math.hypot(here.strip.x[here.i] - p.x, here.strip.z[here.i] - p.z) < 30 ? here : null; return on?.strip.street ? { streetId: Number(on.strip.id.slice('street '.length)), s: on.s, x: p.x, z: p.z, yaw } : on ? { strip: on.strip, s: on.s, x: p.x, z: p.z, yaw } : { x: p.x, z: p.z, yaw }; };
+  const gpsSay = (text = race ? '' : gpsRoute ? `${distanceText(gpsRoute.length - gpsDone)}, ${timeText(gpsRoute.time * (1 - gpsDone / Math.max(1, gpsRoute.length)))} to ${gpsRoute.destinationName}` : GPS_HINT) => { $('gps-info').textContent = text; };
   const gpsToast = (text: string) => { $('gps-msg').textContent = text; $('gps-msg').hidden = false; gpsMsgUntil = performance.now() + 4000; };
   const setGps = (r: GpsRoute | null) => {
-    gpsRoute = r; gpsCursor = 0; const path = new Path2D(); r?.points.forEach((p, i) => { if (i) path.lineTo(p.x, p.z); else path.moveTo(p.x, p.z); });
+    gpsRoute = r; gpsCursor = gpsDone = 0; const path = new Path2D(); r?.points.forEach((p, i) => { if (i) path.lineTo(p.x, p.z); else path.moveTo(p.x, p.z); });
     map.gps = atlas.gps = r ? { path, x: r.destination.x, z: r.destination.z } : null; $('gps-clear').hidden = $('atlas-gps-clear').hidden = !r; if (!race) hud.guide(r && gpsCue(r, 0)); if (sheet.open) atlas.refresh();
   };
   const clearGps = () => { gpsAsk++; setGps(null); gpsSay(); (sheet.open ? $('atlas-view') : canvas).focus(); };
@@ -338,7 +338,7 @@ addEventListener('keydown', e => {
     if (at.dist > OFF_ROUTE && gps && !paused && t - gpsTried.t > 2000 && Math.hypot(x - gpsTried.x, z - gpsTried.z) > 15) {
       gpsTried = { t, x, z }; try { const r = gps.route(gpsAnchor(), gpsRoute.destination); r.destinationName = gpsRoute.destinationName; setGps(r); at = gpsProgress(r, x, z, 0, yaw); } catch { /* no road near: keep the old line */ }
     }
-    const c = gpsCue(gpsRoute, at.d); hud.guide(at.dist > OFF_ROUTE ? { turn: 0, title: 'Drive to the marked route', text: `${distanceText(gpsRoute.length - at.d)} to go`, left: at.dist, soon: false } : gpsFacing(gpsRoute, at.index, yaw) < -0.5 ? { turn: 1, title: 'Turn round when you can', text: 'You are facing away from the route', left: c.left, soon: true } : { ...c, text: [c.text, `${distanceText(gpsRoute.length - at.d)} to go`].filter(Boolean).join(' \u00b7 ') });
+    gpsDone = at.d; const c = gpsCue(gpsRoute, at.d); hud.guide(at.dist > OFF_ROUTE ? { turn: 0, title: 'Drive to the marked route', text: `${distanceText(gpsRoute.length - at.d)} to go`, left: at.dist, soon: false } : gpsFacing(gpsRoute, at.index, yaw) < -0.5 ? { turn: 1, title: 'Turn round when you can', text: 'You are facing away from the route', left: c.left, soon: true } : { ...c, text: [c.text, `${distanceText(gpsRoute.length - at.d)} to go`].filter(Boolean).join(' \u00b7 ') });
   };
   const open = (d: HTMLDialogElement) => { if (!playing) return false; if (d.open) { d.close(); return false; } if (document.querySelector('dialog[open]')) return false; paused = true; input.clear(); d.showModal(); return true; };
   const pause = () => { if (playing) shell.pause(); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); gpsSay(); $('atlas-view').focus(); if (!race) void gpsReady().catch(() => {}); };
@@ -351,7 +351,7 @@ addEventListener('keydown', e => {
     li.onclick = () => { atlas.pick(p, true); markPick(p); }; return li; }));
   const showChecks = (on: boolean) => { checkPanel.hidden = !on; checkButton.setAttribute('aria-expanded', String(on)); };
   const useChecks = () => { const on = settings.checks && spots.length > 0; atlas.checks = map.checks = on ? spots : []; checkButton.hidden = !on; checkButton.textContent = `To check (${spots.length})`; if (!on) showChecks(false); };
-  checkButton.onclick = () => showChecks(!!checkPanel.hidden); atlas.onPick = p => { if (p) showChecks(true); markPick(p); }; useChecks();
+  checkButton.onclick = () => showChecks(!!checkPanel.hidden); atlas.onPick = p => { if (p) { showChecks(true); void planGps(p.x, p.z, 0); } markPick(p); }; useChecks();
   sheet.addEventListener('keydown', e => { if (shell.codes('map').includes(e.code) && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
   atlas.onMapClick = (x, z, reach) => { void planGps(x, z, reach); }; $('map-open').onclick = showMap; $('gps-clear').onclick = $('atlas-gps-clear').onclick = clearGps;
   sheet.addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && gpsRoute) { e.preventDefault(); clearGps(); } });
