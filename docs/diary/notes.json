@@ -995,5 +995,12 @@
  "0.46.1/1229-2132-verify-portrait-stats-after-close.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.1/1229-2132-verify-portrait-stats-open.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.1/1229-2135-repro-spawn-overlap.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix",
- "0.46.1/1230-0041-fixed-spawn-clear.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix"
+ "0.46.1/1230-0041-fixed-spawn-clear.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix",
+ "0.47.0/1231-1019-garage-army-buses.jpg": "The last twelve Blender bodies in the garage",
+ "0.47.0/1231-1019-garage-fire-police.jpg": "The last twelve Blender bodies in the garage",
+ "0.47.0/1231-1019-garage-screen-k9.jpg": "The last twelve Blender bodies in the garage",
+ "0.47.0/1231-1020-driving-police-motorcycle.jpg": "Driven, crashed and totalled, one row each",
+ "0.47.0/1231-1025-crash-fire-police.jpg": "Driven, crashed and totalled, one row each",
+ "0.47.0/1231-1028-crash-army-buses.jpg": "Driven, crashed and totalled, one row each",
+ "0.47.0/1231-1037-buses-in-traffic.jpg": "The four electric buses in traffic, by day and at night"
 }

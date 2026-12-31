@@ -1,4 +1,9 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.47.0", "type": "release", "version": "0.47.0", "date": "2026-12-31", "title": { "en": "Fire engines, police bikes and electric buses" }, "changes": [
+    { "kind": "new", "text": { "en": "Drive two police motorcycles, a fire scooter, a light fire engine, a pump ladder, a platform ladder, an army 5-tonner and a field ambulance. Find them in the garage." } },
+    { "kind": "new", "text": { "en": "Three more electric buses, the BYT C6, BYT K9 and Lynkker LM-312, are in the garage and now and then in traffic." } },
+    { "kind": "improved", "text": { "en": "The BYT B12 electric bus has a new body, with its route number and destination lit." } }
+  ] },
   { "id": "0.46.1", "type": "release", "version": "0.46.1", "date": "2026-12-30", "title": { "en": "Clear lanes and service vehicles" }, "changes": [
     { "kind": "fixed", "text": { "en": "Closing a dialog on the main menu now returns to the menu." } },
     { "kind": "fixed", "text": { "en": "Starting a drive, respawning or leaving the garage places you in the centre of a lane clear of traffic and trailers, and resuming clears traffic around you." } },
