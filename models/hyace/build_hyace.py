@@ -93,6 +93,8 @@ GRILLE = 'G0 G1 P3 G2 G3'
 NOSE = 'HL HS G1 G0|HS P12 G1|P12 P3 G1'
 HEADLIGHT = 'P12 P3 PB PT|PT PB P4 P1'
 FLOOR = 'L0 L1 NB KB f7|F0 F1 F2 F3 r0'
+INNER = '''w0 t0 t1 w1|RB1 t0 SP1|SP1 t0 GT1|GT1 t0 LCt GB1|t0 w0 LCt|w0 LSt LCt|w0 h1 LSt|LSt h1 LSb|w1 w0 h1 h2
+h2 r3 h1|h1 r3 r2|h1 r2 LSb|LSb r2 DS|M1 LCb DC B1|LCb LSb DS DC|GB1 M1 LCb LCt|LCt LCb LSb LSt'''  # the skin beside the load bay, seen from within
 
 
 def bay_lining(p):
@@ -203,6 +205,18 @@ def behind_tail(p):
     p.face([(-x, face, foot), (x, face, foot), (x, face, top), (-x, face, top)], 'bay', centre=c)
     p.face([(-x, side, foot), (x, side, foot), (x, face, foot), (-x, face, foot)], 'floor', centre=c)
     p.box((-.62, .62), (-2.552, face), (.34, .45), 'steel', skip='f')
+
+
+
+def inner_skin(p, mat):
+    """The dark inside of the skin where a crash opens a gap beside the linings, which do not bend with it: the rear flanks, and an apron
+    hanging behind the foot of the windscreen. It is in the Trim, so it bends with the skin; from outside it faces away or is covered."""
+    for names in INNER.replace('\n', '|').split('|'):
+        pts = [V[k] for k in names.split()]
+        both(p, [tuple(q) for q in pts], mat, inward=True, uvs=[(.985, .985)] * len(pts))
+    rim = [V[k] for k in ('WB0', 'WBm', 'WB1')]
+    hem = [q - Vector((.025 if q.x > .6 else 0, .12, .32)) for q in rim]
+    for i in (0, 1): both(p, [tuple(q) for q in (rim[i], rim[i + 1], hem[i + 1], hem[i])], mat, centre=Vector((0, .5, .9)), uvs=[(.985, .985)] * 4)
 
 
 def draw(px, line, grid):
@@ -318,6 +332,8 @@ def main():
     pane('P12 P3 PB PT', (.08, 1), (.10, .90), white, .004); pane('PT PB P4 P1', (0, .93), (.09, .90), white, .004)
     pane('P12 P3 PB PT', (.22, 1), (.26, .56), 'alloy', .008); pane('PT PB P4 P1', (0, .52), (.26, .56), 'alloy', .008)
     pane('P12 P3 PB PT', (.20, .42), (.68, .84), 'orange', .008)
+
+    inner_skin(nose, trim)
 
     under = part('Underside')
     for a, axle in (('f', AXLE), ('r', -AXLE)):
