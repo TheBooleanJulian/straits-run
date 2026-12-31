@@ -47,7 +47,7 @@ import { Race, type Versus, paceFor } from './game/race.ts';
 import { ahead, cue } from './game/forks.ts';
 import { Guidance } from './game/guidance.ts';
 import { plan, type Route } from './game/route.ts';
-import { distanceText, gpsCue, gpsProgress, GpsGraph, loadGpsStreets, OFF_ROUTE, timeText, type GpsRoute, type Pt } from './game/gps.ts';
+import { distanceText, gpsCue, gpsFacing, gpsProgress, GpsGraph, loadGpsStreets, OFF_ROUTE, timeText, type GpsAnchor, type GpsRoute } from './game/gps.ts';
 import { islandBox, roadsPath, routeLayout } from './game/layout.ts';
 import { spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { COURSES, type Course } from './game/routes.ts';
@@ -165,7 +165,6 @@ async function boot() {
   // The splash, menus, settings, news and pause menu come from the shell every TheBooleanJulian game shares: docs/shell.md.
   const best = () => shell.settings.quality === 'auto' ? recommended() : shell.settings.quality; settings.quality = best();
   shell.progress(0.25); const net = await loadNetwork('/roads/network.bin'); shell.progress(0.5); const island = await Island.load(net), city = new Buildings(island.ground); shell.progress(0.7);
-  const gpsStreets = loadGpsStreets().catch(e => { console.warn('GPS streets did not load', e); return []; });
   const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [report(), para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/thebooleanjulian-world/tree/main/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Roadside parking contains information from URA Parking Lot, accessed on 25 December 2026 from ', link('https://data.gov.sg/datasets/d_d959102fa76d58f2de276bfbb7e8f68e/view', 'data.gov.sg'), ', made available under the terms of the ', link('https://data.gov.sg/open-data-licence', 'Open Data Licence version 1.0'), '. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser. While you drive, you are online: other players see your name or guest number, your vehicle, where you are and anything you write in the chat. None of that is saved. If you choose a name, the server keeps that name and your best time on each race. Speed camera places come from the map data and may be out of date. Leaderboards has a button that deletes it all.')];
   /** What to send when something looks wrong on a device: its graphics chip, screen and how the game is coping. Nothing leaves the page unless the player copies it. */
   const report = () => { const b = document.createElement('button'); b.className = 'tbj-button tbj-small'; b.textContent = 'Copy a report about this device'; b.onclick = () => { const mid = [...frames].sort((a, c) => a - c)[frames.length >> 1] ?? 0, text = [`Straits Run ${__BUILD__.release} (${__BUILD__.commit})`, navigator.userAgent, `Graphics: ${chip}`, `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}, drawn ${canvas.width}x${canvas.height}`, `Quality: ${settings.quality}, given up ${pace.level}/${pace.load}, land ${landIs}`, `Frame: ${mid.toFixed(1)} ms, script ${script.toFixed(1)} ms, ${counts.calls} calls, ${counts.triangles} triangles`, `Processor cores: ${navigator.hardwareConcurrency}`].join('\n'); void navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied. Paste it to whoever is helping you'; }, () => { b.replaceWith(Object.assign(document.createElement('pre'), { textContent: text })); }); }; return b; };
@@ -313,23 +312,38 @@ addEventListener('keydown', e => {
   let memeTraffic = memeOn(); const vyosMusic = new VyosMusic();
   let playing = false, paused = true, debug = params.has('debug');
   const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net, island);
-  const gps = new GpsGraph(net, await gpsStreets, island.ground);
-  const pois = [{ x: PLOT.x, z: PLOT.z, kind: 'garage' as const }]; map.pois = atlas.pois = pois;
-  // GPS to a point picked on either map: fastest route over the streets and expressways, turn guidance, and a new route if the car leaves it.
-  let gpsRoute: GpsRoute | null = null, gpsDest: Pt | null = null, gpsCursor = 0, gpsMsgUntil = 0;
-  const gpsAnchor = () => { const p = car.body.translation(); return here && here.strip.kind !== 'street' ? { strip: here.strip, s: here.s } : { x: p.x, z: p.z }; };
-  const gpsPath = (r: GpsRoute) => { const path = new Path2D(); r.points.forEach((p, i) => { if (i) path.lineTo(p.x, p.z); else path.moveTo(p.x, p.z); }); return path; };
-  const gpsInfoText = () => gpsRoute ? `${distanceText(gpsRoute.length)} · ${timeText(gpsRoute.time)} to ${gpsRoute.destinationName}` : '';
-  const setGpsInfo = () => { $('gps-info').textContent = gpsInfoText(); };
-  const drawGps = () => { map.gps = atlas.gps = gpsRoute ? { path: gpsPath(gpsRoute), x: gpsRoute.destination.x, z: gpsRoute.destination.z } : null; $('gps-clear').hidden = $('atlas-gps-clear').hidden = !gpsRoute; if (sheet.open) atlas.zoomBy(1); };
-  const clearGps = () => { gpsRoute = null; gpsDest = null; gpsCursor = 0; map.gps = atlas.gps = null; $('gps-clear').hidden = $('atlas-gps-clear').hidden = true; setGpsInfo(); if (!race) hud.guide(null); const m = $('gps-msg'); m.hidden = true; gpsMsgUntil = 0; if (sheet.open) atlas.zoomBy(1); };
-  const nudgeGps = (msg: string) => { if (sheet.open) { const e = $('gps-info'); e.textContent = msg; setTimeout(() => { if (e.textContent === msg) setGpsInfo(); }, 2600); } else { const m = $('gps-msg'); m.textContent = msg; m.hidden = false; gpsMsgUntil = performance.now() + 2600; } };
-  const plotGps = (x: number, z: number): boolean => {
-    try { const r = gps.route(gpsAnchor(), { x, z }); gpsRoute = r; gpsDest = r.destination; gpsCursor = 0; $('gps-msg').hidden = true; gpsMsgUntil = 0; drawGps(); setGpsInfo(); if (!race) hud.guide(gpsCue(r, 0)); return true; }
-    catch (e) { nudgeGps((e as Error).message === 'No road near there' ? 'No road there: pick a road' : (e as Error).message || 'No route found'); return false; }
+  map.pois = atlas.pois = [{ x: PLOT.x, z: PLOT.z, kind: 'garage' }];
+  // GPS to a place picked on the big map: the fastest way there, turn by turn, and a new way if the car leaves it. The island's streets are 8 MB, so they load when the map is first opened.
+  let gps: GpsGraph | null = null, gpsLoading: Promise<GpsGraph> | null = null, gpsRoute: GpsRoute | null = null, gpsCursor = 0, gpsAsk = 0, gpsMsgUntil = 0, gpsTried = { t: 0, x: 0, z: 0 };
+  const GPS_HINT = 'Pick a place on the map to get directions';
+  const gpsReady = () => gpsLoading ??= loadGpsStreets().then(s => GpsGraph.load(net, s, island.ground)).then(g => gps = g).catch((e: Error) => { gpsLoading = null; throw e; });
+  const gpsAnchor = (): GpsAnchor => { const p = car.body.translation(), yaw = yawNow(), on = here && Math.hypot(here.strip.x[here.i] - p.x, here.strip.z[here.i] - p.z) < 30 ? here : null; return on?.strip.street ? { streetId: on.strip.street.id, s: on.s, x: p.x, z: p.z, yaw } : on ? { strip: on.strip, s: on.s, x: p.x, z: p.z, yaw } : { x: p.x, z: p.z, yaw }; };
+  const gpsSay = (text = race ? '' : gpsRoute ? `${distanceText(gpsRoute.length)}, ${timeText(gpsRoute.time)} to ${gpsRoute.destinationName}` : GPS_HINT) => { $('gps-info').textContent = text; };
+  const gpsToast = (text: string) => { $('gps-msg').textContent = text; $('gps-msg').hidden = false; gpsMsgUntil = performance.now() + 4000; };
+  const setGps = (r: GpsRoute | null) => {
+    gpsRoute = r; gpsCursor = 0; const path = new Path2D(); r?.points.forEach((p, i) => { if (i) path.lineTo(p.x, p.z); else path.moveTo(p.x, p.z); });
+    map.gps = atlas.gps = r ? { path, x: r.destination.x, z: r.destination.z } : null; $('gps-clear').hidden = $('atlas-gps-clear').hidden = !r; if (!race) hud.guide(r && gpsCue(r, 0)); if (sheet.open) atlas.refresh();
+  };
+  const clearGps = () => { gpsAsk++; setGps(null); gpsSay(); (sheet.open ? $('atlas-view') : canvas).focus(); };
+  const planGps = async (x: number, z: number, reach: number) => {
+    if (race) { gpsSay('No GPS during a race: follow the race route'); return; }
+    const ask = ++gpsAsk, home = Math.hypot(x - PLOT.x, z - PLOT.z) < Math.max(40, reach);
+    try {
+      if (!gps) gpsSay('Loading the streets\u2026'); const g = gps ?? await gpsReady(); if (ask !== gpsAsk || race) return;
+      const r = g.route(gpsAnchor(), home ? PLOT : { x, z }, Math.max(260, reach)); if (home) r.destinationName = 'the garage'; setGps(r); gpsSay();
+    } catch (e) { if (ask !== gpsAsk) return; const m = (e as Error).message; gpsSay(m === 'No road near there' ? 'No road there: pick a place nearer a road' : m === 'No route found' ? 'No way there by road' : m === 'No road near here to start' ? 'Drive to a road first' : 'The streets did not load: try again'); }
+  };
+  /** Each frame outside a race: the next turn, the arrival, and a new route once the car has left the old one. */
+  const followGps = (x: number, z: number, t: number) => {
+    if (!gpsRoute) return; const yaw = yawNow(); let at = gpsProgress(gpsRoute, x, z, gpsCursor, yaw); gpsCursor = at.index;
+    if (at.dist < OFF_ROUTE && gpsRoute.length - at.d < 20) { const name = gpsRoute.destinationName; clearGps(); gpsToast(`You have arrived at ${name}`); return; }
+    if (at.dist > OFF_ROUTE && gps && !paused && t - gpsTried.t > 2000 && Math.hypot(x - gpsTried.x, z - gpsTried.z) > 15) {
+      gpsTried = { t, x, z }; try { const r = gps.route(gpsAnchor(), gpsRoute.destination); r.destinationName = gpsRoute.destinationName; setGps(r); at = gpsProgress(r, x, z, 0, yaw); } catch { /* no road near: keep the old line */ }
+    }
+    const c = gpsCue(gpsRoute, at.d); hud.guide(at.dist > OFF_ROUTE ? { turn: 0, title: 'Drive to the marked route', text: `${distanceText(gpsRoute.length - at.d)} to go`, left: at.dist, soon: false } : gpsFacing(gpsRoute, at.index, yaw) < -0.5 ? { turn: 1, title: 'Turn round when you can', text: 'You are facing away from the route', left: c.left, soon: true } : { ...c, text: [c.text, `${distanceText(gpsRoute.length - at.d)} to go`].filter(Boolean).join(' \u00b7 ') });
   };
   const open = (d: HTMLDialogElement) => { if (!playing) return false; if (d.open) { d.close(); return false; } if (document.querySelector('dialog[open]')) return false; paused = true; input.clear(); d.showModal(); return true; };
-  const pause = () => { if (playing) shell.pause(); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); setGpsInfo(); $('atlas-close').focus(); };
+  const pause = () => { if (playing) shell.pause(); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); gpsSay(); $('atlas-view').focus(); if (!race) void gpsReady().catch(() => {}); };
   // Spots to check: pins on both maps, a list beside the big one, and a note on the display when driving past one.
   const spots = placeChecks(net, Object.keys(CHECK_FILES).sort().flatMap(k => CHECK_FILES[k].CHECKS)), checkList = $('check-list'), checkPanel = $('checks'), checkButton = $<HTMLButtonElement>('atlas-checks');
   const markPick = (p: Spot | null) => { for (const li of checkList.children) li.classList.toggle('on', li.getAttribute('data-id') === p?.id); if (p) checkList.querySelector(`[data-id="${p.id}"]`)?.scrollIntoView({ block: 'nearest' }); };
@@ -341,15 +355,8 @@ addEventListener('keydown', e => {
   const useChecks = () => { const on = settings.checks && spots.length > 0; atlas.checks = map.checks = on ? spots : []; checkButton.hidden = !on; checkButton.textContent = `To check (${spots.length})`; if (!on) showChecks(false); };
   checkButton.onclick = () => showChecks(!!checkPanel.hidden); atlas.onPick = p => { if (p) showChecks(true); markPick(p); }; useChecks();
   sheet.addEventListener('keydown', e => { if (shell.codes('map').includes(e.code) && !e.repeat) { e.preventDefault(); e.stopPropagation(); sheet.close(); } });
-  atlas.onMapClick = (x, z) => { plotGps(x, z); };
-  $('map-open').onclick = e => {
-    if (!e.detail) { showMap(); return; }
-    const cv = $<HTMLCanvasElement>('map'), r = cv.getBoundingClientRect(), css = r.width || cv.clientWidth;
-    if (!css) return;
-    const k = css / 1300, dx = (e.clientX - r.left - r.width / 2) / k, dz = (e.clientY - r.top - r.height * 0.62) / k, yaw = yawNow(), c = Math.cos(yaw), s = Math.sin(yaw), p = car.body.translation();
-    plotGps(p.x + dx * c + dz * s, p.z - dx * s + dz * c);
-  };
-  $('map-full').onclick = showMap; $('gps-clear').onclick = clearGps; $('atlas-gps-clear').onclick = clearGps;
+  atlas.onMapClick = (x, z, reach) => { void planGps(x, z, reach); }; $('map-open').onclick = showMap; $('gps-clear').onclick = $('atlas-gps-clear').onclick = clearGps;
+  sheet.addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && gpsRoute) { e.preventDefault(); clearGps(); } });
   $('atlas-close').onclick = () => sheet.close(); $('atlas-in').onclick = () => atlas.zoomBy(1.6); $('atlas-out').onclick = () => atlas.zoomBy(1 / 1.6); $('atlas-me').onclick = () => atlas.centreOnMe(); $('atlas-all').onclick = () => atlas.whole();
   sheet.addEventListener('close', () => { if (playing) { paused = false; canvas.focus(); } }); // controls were cleared on opening; clearing again would drop a key pressed just now
   const input = new Input($('app'), { codes: a => shell.codes(a), reset: () => { if (playing && !paused) putAt(back()); }, pause, debug: () => { debug = !debug; $('debug').hidden = !debug; }, mute: () => shell.set({ muted: !shell.settings.muted }), map: showMap, camera: () => chase.next(), signal: side => { blinker = blinker === side ? 0 : side; turned = false; blinkFrom = performance.now(); }, photo: () => { if (playing && !photo.on && !paused) { paused = true; input.clear(); photo.start(car.spec.body.length, yawNow()); } }, chat: () => { if (playing && !paused) social.open(); }, who: () => { if (playing && !paused) social.list(); }, swap: () => { if (!$('swap').hidden) { atRoad = true; playing = false; paused = true; input.clear(); $('swap').hidden = true; $('play').hidden = true; startSound(); openGarage(); } }, hazard: () => { hazard = !hazard; blinkFrom = performance.now(); $('hazard').setAttribute('aria-pressed', String(hazard)); } });
@@ -610,13 +617,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
       { const st = $('stall'), say = gone ? wreck.calling ? page.classList.contains('touch') ? 'Totalled. Tap the glowing arrow for a repaired one' : `Totalled. Press ${shell.keyName('reset')} for a repaired one` : '' : !car.engine.stalled ? '' : ride.power === 'ev' ? 'Motor cut out. Restarting' : 'Engine stalled. Restarting'; if (st.textContent !== say) st.textContent = say; st.hidden = !say; }
       // Lamps past red blink, about once a second, together on the display and on the dashboard; with reduced motion they stay on.
       { const on = shell.motion() || t % 900 < 520; if (on !== redOn) { redOn = on; if (chase.view === 'driver' && Object.values(lit()).includes(3)) cluster(on); } lamps.update(t, on); } hud.tick(t); hud.signals(left, right); if (race && guide) { raceHud.update(race, ahead(race.route, guide.forks, race.d)); const c = cue(race.route, guide.forks, race.d); hud.guide(race.lost > 1 ? null : c); if (c.soon && race.d + c.left > chimed + 5) { chimed = race.d + c.left; sound?.chime(); } }
-      else if (gpsRoute) {
-        let at = gpsProgress(gpsRoute, pos.x, pos.z, gpsCursor); gpsCursor = at.index;
-        if (at.dist > OFF_ROUTE && !paused && gpsDest && tel.speed > 0.5) {
-          try { const r = gps.route(gpsAnchor(), gpsDest); gpsRoute = r; gpsCursor = 0; at = { d: 0, dist: 0, index: 0 }; drawGps(); setGpsInfo(); } catch { /* no road near: keep the old line */ }
-        }
-        hud.guide(gpsCue(gpsRoute, at.d));
-      }
+      else if (!race) followGps(pos.x, pos.z, t);
       if (gpsMsgUntil && performance.now() > gpsMsgUntil) { $('gps-msg').hidden = true; gpsMsgUntil = 0; }
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }

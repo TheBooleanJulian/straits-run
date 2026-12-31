@@ -17,17 +17,17 @@ export interface GpsRoute {
   length: number; time: number; destination: Pt; destinationName: string;
 }
 /** Where a route starts. A road and its distance along it when the car is on a road, otherwise a place to snap. */
-export interface GpsAnchor { streetId?: number; s?: number; strip?: Strip; x?: number; z?: number }
+export interface GpsAnchor { streetId?: number; s?: number; strip?: Strip; x?: number; z?: number; /** Which way the car faces. Setting off the other way costs a little, as it has to turn round first. */ yaw?: number }
 export interface RoadMatch { x: number; z: number; dist: number; kind: GpsKind; name: string }
 
 const CELL = 100, SNAP = 260, OFF_ROUTE = 28, MAX_SPEED = 28;
-const EPS = 0.0005;
+const EPS = 0.0005, TURN_ROUND = 12, STREET_FIRST = 60;
 
 interface Edge {
   to: number; len: number; time: number;
   kind: GpsKind | 'transfer' | 'connector';
   key: string; name: string; detail: string; speed: number;
-  pts: Pt[]; rev?: boolean; exit?: Turnoff; transfer?: boolean; connector?: boolean;
+  pts: Pt[]; rev?: boolean; /** Driven against the way the street was drawn. */ back?: boolean; /** Against a one-way street: only when there is no other way. */ wrong?: boolean; exit?: Turnoff; transfer?: boolean; connector?: boolean;
 }
 interface SnapEdge {
   a: number; b: number; len: number; geo: number;
@@ -86,12 +86,21 @@ export class GpsGraph {
   private streetNode = new Map<string, number>();
   private streetEnds = new Map<number, number[]>();
   /** How many real streets and expressway strips went into the graph. */
-  readonly counts: { streets: number; strips: number; nodes: number };
+  readonly counts = { streets: 0, strips: 0, nodes: 0 };
 
-  constructor(net: Network, streets: Street[], land?: { at(x: number, z: number): number }) {
-    let streetCount = 0;
+  /** Without anything to work on, `load` fills it in. */
+  constructor(net?: Network, streets: Street[] = [], land?: { at(x: number, z: number): number }) { if (net) for (const _ of this.fill(net, streets, land)); }
+  /** The same a little at a time, so the picture doesn't freeze meanwhile. */
+  static async load(net: Network, streets: Street[], land?: { at(x: number, z: number): number }): Promise<GpsGraph> {
+    const g = new GpsGraph(); let t = performance.now();
+    for (const _ of g.fill(net, streets, land)) if (performance.now() - t > 8) { await new Promise(r => setTimeout(r)); t = performance.now(); }
+    return g;
+  }
+  private *fill(net: Network, streets: Street[], land?: { at(x: number, z: number): number }): Generator<void> {
+    let streetCount = 0, turn = 0;
     // Ordinary streets: each is one line between two junctions, both ways unless one-way.
     for (const s of streets) {
+      if (++turn % 100 === 0) yield;
       if (!s.pts || s.pts.length < 2) continue;
       const pts = s.pts.map(p => ({ x: p[0], z: p[1] })), len = polyLen(pts); if (len < 0.5) continue;
       const keyA = `${Math.round(pts[0].x * 10)},${Math.round(pts[0].z * 10)}`, keyB = `${Math.round(pts[pts.length - 1].x * 10)},${Math.round(pts[pts.length - 1].z * 10)}`;
@@ -103,7 +112,7 @@ export class GpsGraph {
       const snap: SnapEdge = { a, b, len, geo: len, pts, rev: !s.one, kind: 'street', key: `street:${s.id}`, name, detail: '', speed, streetId: s.id };
       this.snaps.push(snap); this.indexSnap(snap);
       this.adj[a].push({ to: b, len, time: len / speed, kind: 'street', key: snap.key, name, detail: '', speed, pts });
-      if (!s.one) this.adj[b].push({ to: a, len, time: len / speed, kind: 'street', key: snap.key, name, detail: '', speed, pts, rev: true });
+      this.adj[b].push({ to: a, len, time: s.one ? 30 + 8 * len / speed : len / speed, kind: 'street', key: snap.key, name, detail: '', speed, pts, rev: true, back: true, wrong: s.one });
       this.streets.set(s.id, { id: s.id, name, one: s.one, a, b, len, snap });
       for (const [n, p] of [[a, pts[0]], [b, pts[pts.length - 1]]] as const) { const k = Math.floor(p.x / 50) * 10000 + Math.floor(p.z / 50); let l = this.streetEnds.get(k); if (!l) this.streetEnds.set(k, l = []); if (!l.includes(n)) l.push(n); }
     }
@@ -117,11 +126,13 @@ export class GpsGraph {
     const landing = (st: Strip, i: number, on: Strip) => net.index.at(st.x[i], st.z[i], 6).filter(h => h.strip === on && Math.abs(h.y - st.y[i]) < 2).sort((p, q) => Math.abs(p.lateral) - Math.abs(q.lateral))[0]?.s;
     for (const st of net.strips) if (included(st)) { addPos(st, 0); addPos(st, st.s[st.n - 1]); }
     for (const e of net.exits) {
+      if (++turn % 10 === 0) yield;
       if (e.closed || !included(e.strip) || !included(e.to) || e.to.junction) continue;
       const a = Math.round(clamp(landing(e.to, 0, e.strip) ?? e.s, 0, e.strip.s[e.strip.n - 1]) * 100) / 100;
       addPos(e.strip, a); addPos(e.to, 0); transitions.push({ from: e.strip, a, to: e.to, b: 0, exit: e });
     }
     for (const st of net.strips) {
+      if (++turn % 10 === 0) yield;
       if (!included(st) || !st.to || !included(st.to) || st.to.junction) continue;
       const b = Math.round(clamp(landing(st, st.n - 1, st.to) ?? 0, 0, st.to.s[st.to.n - 1]) * 100) / 100;
       addPos(st, st.s[st.n - 1]); addPos(st.to, b); transitions.push({ from: st, a: st.s[st.n - 1], to: st.to, b });
@@ -135,7 +146,7 @@ export class GpsGraph {
       return exit ? { name: exit.num ? `Exit ${exit.num}` : 'Slip road', detail: exit.lines[0] || exit.lines[1] || d.heading } : { name: d.name || 'Slip road', detail: d.heading };
     };
     for (const st of net.strips) {
-      if (!included(st)) continue; const set = posOf.get(st); if (!set) continue; stripCount++;
+      yield; if (!included(st)) continue; const set = posOf.get(st); if (!set) continue; stripCount++;
       const sorted = [...set].sort((a, b) => a - b), positions: { s: number; node: number }[] = [], chains: Chain[] = [];
       const kind = kindOf(st), speed = stripSpeed(st);
       for (const s of sorted) { const f = frameAt(st, s), n = this.addNode(f.x, f.y, f.z); positions.push({ s, node: n }); }
@@ -177,7 +188,7 @@ export class GpsGraph {
         if (sn >= 0) { const len = Math.hypot(this.nx[last.node] - this.nx[sn], this.nz[last.node] - this.nz[sn]); this.adj[last.node].push({ to: sn, len, time: len / 7 + 1.8, kind: 'connector', key: `connector:${connectorId++}`, name: '', detail: '', speed: 7, pts: [{ x: this.nx[last.node], z: this.nz[last.node] }, { x: this.nx[sn], z: this.nz[sn] }], connector: true }); }
       }
     }
-    this.counts = { streets: streetCount, strips: stripCount, nodes: this.nx.length };
+    Object.assign(this.counts, { streets: streetCount, strips: stripCount, nodes: this.nx.length });
   }
 
   private node(key: string, x: number, y: number, z: number): number { const had = this.streetNode.get(key); if (had !== undefined) return had; const n = this.addNode(x, y, z); this.streetNode.set(key, n); return n; }
@@ -194,14 +205,14 @@ export class GpsGraph {
     const snap = this.snap(x, z, reach); if (!snap) return null;
     return { x: snap.x, z: snap.z, dist: snap.dist, kind: snap.edge.kind, name: snap.edge.name };
   }
-  private snap(x: number, z: number, reach: number) {
+  private snap(x: number, z: number, reach: number, only?: GpsKind) {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), rings = Math.ceil(reach / CELL) + 1, seen = new Set<SnapEdge>();
     let best: { edge: SnapEdge; frac: number; dist: number; x: number; z: number } | null = null;
     for (let r = 0; r <= rings; r++) {
       for (let gx = cx - r; gx <= cx + r; gx++) for (let gz = cz - r; gz <= cz + r; gz++) {
         if (Math.max(Math.abs(gx - cx), Math.abs(gz - cz)) !== r) continue; const list = this.grid.get(this.cellKey(gx, gz)); if (!list) continue;
         for (const e of list) {
-          if (seen.has(e)) continue; seen.add(e);
+          if (seen.has(e) || (only && e.kind !== only)) continue; seen.add(e);
           let geoAt = 0;
           for (let i = 1; i < e.pts.length; i++) {
             const a = e.pts[i - 1], b = e.pts[i], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1, l = Math.sqrt(l2), t = clamp(((x - a.x) * dx + (z - a.z) * dz) / l2, 0, 1);
@@ -216,13 +227,15 @@ export class GpsGraph {
   }
   private part(e: SnapEdge, f0: number, f1: number): Edge {
     const pts = slicePts(e.pts, e.geo, f0, f1), len = Math.abs(f1 - f0) * e.len;
-    return { to: -1, len, time: len / e.speed, kind: e.kind, key: e.key, name: e.name, detail: e.detail, speed: e.speed, pts };
+    return { to: -1, len, time: len / e.speed, kind: e.kind, key: e.key, name: e.name, detail: e.detail, speed: e.speed, pts, back: f1 < f0 };
   }
   private aimed(e: SnapEdge, f: number): Pt { return atDist(e.pts, f * e.geo); }
 
-  /** Plans the fastest route from an anchor to a place. Throws when there is no road near the place, or no way through. */
-  route(from: GpsAnchor, to: Pt): GpsRoute {
-    const goal = this.snap(to.x, to.z, SNAP); if (!goal) throw new Error('No road near there');
+  /** Plans the fastest route from an anchor to the road nearest a place, at most `reach` metres from it. Goes against a one-way street only when there is no other way.
+   * Throws when there is no road near the place, or no way through. */
+  route(from: GpsAnchor, to: Pt, reach = SNAP): GpsRoute { return this.plan(from, to, reach, false) ?? this.plan(from, to, reach, true) ?? (() => { throw new Error('No route found'); })(); }
+  private plan(from: GpsAnchor, to: Pt, reach: number, lax: boolean): GpsRoute | null {
+    const goal = this.snap(to.x, to.z, reach); if (!goal) throw new Error('No road near there');
     const baseN = this.nx.length; const tempX: number[] = [], tempZ: number[] = [], extra = new Map<number, Edge[]>();
     const tempNode = (x: number, z: number) => { const id = baseN + tempX.length; tempX.push(x); tempZ.push(z); return id; };
     const addExtra = (from: number, e: Edge) => { let l = extra.get(from); if (!l) extra.set(from, l = []); l.push(e); };
@@ -240,13 +253,14 @@ export class GpsGraph {
       if (info) { anchored = true; const s = clamp(from.s, 0, from.strip.s[from.strip.n - 1]); const at = info.positions.find(p => Math.abs(p.s - s) < 0.12); if (at) startNode = at.node; else { const c = info.chains.find(q => s > q.a && s < q.b); if (c) { startSnap = c.snap; startFrac = (s - c.a) / (c.b - c.a); startTemp = startNode = tempStart(c.snap, startFrac); } } }
     }
     if (!anchored && from.x !== undefined && from.z !== undefined) {
-      const s = this.snap(from.x, from.z, SNAP); if (!s) throw new Error('No road near here to start');
+      // A street first: the car may be under a flyover, whose middle is nearer.
+      const s = this.snap(from.x, from.z, STREET_FIRST, 'street') ?? this.snap(from.x, from.z, SNAP); if (!s) throw new Error('No road near here to start');
       if (s.frac <= EPS) startNode = s.edge.a; else if (s.frac >= 1 - EPS) startNode = s.edge.b; else { startSnap = s.edge; startFrac = s.frac; startTemp = startNode = tempStart(s.edge, s.frac); }
     }
     if (startNode < 0) throw new Error('No road near here to start');
     if (startTemp >= 0 && startSnap) {
       if (startFrac < 1 - EPS) { const e = this.part(startSnap, startFrac, 1); e.to = startSnap.b; addExtra(startTemp, e); }
-      if (startSnap.rev && startFrac > EPS) { const e = this.part(startSnap, startFrac, 0); e.to = startSnap.a; addExtra(startTemp, e); }
+      if ((startSnap.rev || (lax && startSnap.kind === 'street')) && startFrac > EPS) { const e = this.part(startSnap, startFrac, 0); e.to = startSnap.a; if (!startSnap.rev) e.time = 30 + 8 * e.time; addExtra(startTemp, e); }
     }
 
     let goalNode = -1, goalTemp = -1, goalFrac = 0; let goalPoint: Pt = { x: goal.x, z: goal.z };
@@ -254,12 +268,14 @@ export class GpsGraph {
     else {
       goalFrac = goal.frac; goalNode = goalTemp = tempNode(goal.x, goal.z); goalPoint = { x: goal.x, z: goal.z };
       const fwd = this.part(goal.edge, 0, goalFrac); fwd.to = goalTemp; addExtra(goal.edge.a, fwd);
-      if (goal.edge.rev) { const back = this.part(goal.edge, 1, goalFrac); back.to = goalTemp; addExtra(goal.edge.b, back); }
+      if (goal.edge.rev || (lax && goal.edge.kind === 'street')) { const back = this.part(goal.edge, 1, goalFrac); if (!goal.edge.rev) back.time = 30 + 8 * back.time; back.to = goalTemp; addExtra(goal.edge.b, back); }
     }
     if (startTemp >= 0 && goalTemp >= 0 && startSnap && goal.edge === startSnap) {
       if (goalFrac > startFrac + EPS) { const e = this.part(startSnap, startFrac, goalFrac); e.to = goalTemp; addExtra(startTemp, e); }
       if (startSnap.rev && goalFrac < startFrac - EPS) { const e = this.part(startSnap, startFrac, goalFrac); e.to = goalTemp; addExtra(startTemp, e); }
     }
+
+    if (from.yaw !== undefined) for (const e of extra.get(startTemp) ?? []) { const d = direction(e.pts, false); if (d && -Math.sin(from.yaw) * d.x - Math.cos(from.yaw) * d.z < -0.3) e.time += TURN_ROUND; }
 
     const totalN = baseN + tempX.length, gScore = new Float64Array(totalN).fill(Infinity), parent = new Int32Array(totalN).fill(-1), parentEdge: (Edge | null)[] = new Array(totalN).fill(null), done = new Uint8Array(totalN);
     const h = (n: number) => { if (n === goalNode) return 0; const p = coord(n); return Math.hypot(p.x - goalPoint.x, p.z - goalPoint.z) / MAX_SPEED; };
@@ -267,13 +283,13 @@ export class GpsGraph {
     while (open.size) {
       const top = open.pop()!; const u = top[1]; if (done[u]) continue; done[u] = 1; if (u === goalNode) break;
       const relax = (e: Edge) => { const v = e.to, nd = gScore[u] + e.time; if (nd < gScore[v]) { gScore[v] = nd; parent[v] = u; parentEdge[v] = e; open.push(nd + h(v), v); } };
-      for (const e of this.adj[u] ?? []) relax(e);
+      for (const e of this.adj[u] ?? []) if (lax || !e.wrong) relax(e);
       for (const e of extra.get(u) ?? []) relax(e);
     }
-    if (!done[goalNode]) throw new Error('No route found');
+    if (!done[goalNode]) return null;
     const path: Edge[] = []; for (let n = goalNode; n !== startNode; n = parent[n]) { const e = parentEdge[n]; if (!e) throw new Error('No route found'); path.push(e); } path.reverse();
 
-    const legsX: (GpsLeg & { key: string; exit?: Turnoff })[] = []; let totalLen = 0, totalTime = 0, pendingExit: Turnoff | undefined, leadPts: Pt[] = [], leadLen = 0;
+    const legsX: (GpsLeg & { key: string; back: boolean; exit?: Turnoff })[] = []; let totalLen = 0, totalTime = 0, pendingExit: Turnoff | undefined, leadPts: Pt[] = [], leadLen = 0;
     for (const e of path) {
       totalTime += e.time;
       if (e.kind === 'transfer') { pendingExit = e.exit; continue; }
@@ -284,10 +300,10 @@ export class GpsGraph {
       }
       totalLen += e.len;
       const last = legsX[legsX.length - 1];
-      if (last && last.key === e.key && last.kind === e.kind) { appendPts(last.points, pts); last.length += e.len; }
+      if (last && last.key === e.key && last.kind === e.kind && last.back === !!e.back) { appendPts(last.points, pts); last.length += e.len; }
       else {
         const legPts: Pt[] = []; if (leadPts.length) appendPts(legPts, leadPts); appendPts(legPts, pts);
-        const leg: GpsLeg & { key: string; exit?: Turnoff } = { kind: e.kind, name: e.name, detail: e.detail, points: legPts, length: e.len + leadLen, key: e.key }; leadPts = []; leadLen = 0;
+        const leg: GpsLeg & { key: string; back: boolean; exit?: Turnoff } = { kind: e.kind, name: e.name, detail: e.detail, points: legPts, length: e.len + leadLen, key: e.key, back: !!e.back }; leadPts = []; leadLen = 0;
         if (pendingExit && e.kind === 'ramp') { leg.exit = pendingExit; } pendingExit = undefined; legsX.push(leg);
       }
     }
@@ -305,7 +321,9 @@ export class GpsGraph {
         } else if (d1 && d2) {
           const h1 = Math.atan2(d1.x, d1.z), h2 = Math.atan2(d2.x, d2.z); let delta = h2 - h1; while (delta > Math.PI) delta -= Math.PI * 2; while (delta < -Math.PI) delta += Math.PI * 2;
           const rampText = nx.kind === 'ramp' ? (nx.detail || `onto the ramp`) : `onto ${nx.name}`;
-          if (nx.kind === 'turnaround') { steps.push({ at, turn: delta >= 0 ? -1 : 1, title: 'Make a U-turn', text: '' }); }
+          // Traffic keeps left here, so a U-turn is always to the right. Following the same road, or a nameless one straight on, is not worth a word.
+          if (nx.kind === 'turnaround' || (nx.key === l.key && nx.back !== l.back)) { steps.push({ at, turn: 1, title: 'Make a U-turn', text: nx.kind === 'street' ? `on ${nx.name}` : '' }); }
+          else if (nx.kind === l.kind && nx.kind !== 'ramp' && (nx.name === l.name ? Math.abs(delta) < 0.85 : Math.abs(delta) < 0.35 && NAMELESS.has(nx.name))) continue;
           else if (Math.abs(delta) < 0.35) { steps.push({ at, turn: 0, title: nx.kind === 'ramp' ? 'Take the ramp' : 'Continue', text: nx.kind === 'ramp' ? rampText : `onto ${nx.name}` }); }
           else if (Math.abs(delta) < 0.85) { steps.push({ at, turn: delta > 0 ? -1 : 1, title: delta > 0 ? 'Keep left' : 'Keep right', text: rampText }); }
           else { steps.push({ at, turn: delta > 0 ? -1 : 1, title: delta > 0 ? 'Turn left' : 'Turn right', text: rampText }); }
@@ -317,6 +335,7 @@ export class GpsGraph {
     return { legs, steps, points, cum, length: totalLen, time: totalTime, destination: goalPoint, destinationName: destName };
   }
 }
+const NAMELESS = new Set(['Unnamed road', 'Side road']);
 function direction(pts: Pt[], incoming: boolean): Pt | null {
   if (pts.length < 2) return null;
   if (incoming) { const end = pts[pts.length - 1]; let i = pts.length - 2; while (i > 0 && dist(pts[i], end) < 6) i--; const d = { x: end.x - pts[i].x, z: end.z - pts[i].z }, l = Math.hypot(d.x, d.z) || 1; return { x: d.x / l, z: d.z / l }; }
@@ -337,15 +356,20 @@ export function gpsCue(route: GpsRoute, d: number): Cue {
   return { turn: next.turn, title: next.title, text: next.text, left, soon: left < 140 };
 }
 
-/** Where the car is along the route, looking near the last point reached so loops and passes don't jump ahead. */
-export function gpsProgress(route: GpsRoute, x: number, z: number, cursor = 0): { d: number; dist: number; index: number } {
+/** Whether the car at `index` along the route faces the way it goes: 1 is along it, -1 is the wrong way. */
+export function gpsFacing(route: GpsRoute, index: number, yaw: number): number {
+  const d = direction(route.points.slice(index, index + 12), false); return d ? -Math.sin(yaw) * d.x - Math.cos(yaw) * d.z : 1;
+}
+
+/** Where the car is along the route, looking near the last point reached so loops and passes don't jump ahead. With `yaw`, a stretch driven both ways counts as the way the car faces. */
+export function gpsProgress(route: GpsRoute, x: number, z: number, cursor = 0, yaw?: number): { d: number; dist: number; index: number } {
   const pts = route.points, cum = route.cum; if (!pts.length) return { d: 0, dist: Infinity, index: 0 };
   if (pts.length === 1) return { d: 0, dist: Math.hypot(x - pts[0].x, z - pts[0].z), index: 0 };
   const lo = clamp(cursor - 2, 0, pts.length - 2), hi = clamp(cursor + 140, 0, pts.length - 2);
-  let best = { d: 0, dist: Infinity, index: lo };
+  let best = { d: 0, dist: Infinity, index: lo }, least = Infinity; const fx = yaw === undefined ? 0 : -Math.sin(yaw), fz = yaw === undefined ? 0 : -Math.cos(yaw);
   for (let i = lo; i <= hi; i++) {
     const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / l2, 0, 1), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz);
-    if (d < best.dist) best = { d: cum[i] + (cum[i + 1] - cum[i]) * t, dist: d, index: i };
+    const score = d + (fx * dx + fz * dz < 0 ? 15 : 0); if (score < least) least = score, best = { d: cum[i] + (cum[i + 1] - cum[i]) * t, dist: d, index: i };
   }
   return best;
 }

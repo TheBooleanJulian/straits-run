@@ -44,8 +44,7 @@
       <div id="obu-page" class="obu-body"></div>
       <div id="erp" class="obu-body" role="status" hidden><span class="obu-erp">ERP</span><div><b id="erp-amount"></b><small id="erp-note"></small></div></div>
     </div></div>
-    <button id="map-open" class="hud" aria-label="Set a GPS destination on the minimap"><canvas id="map"></canvas></button>
-    <button id="map-full" class="hud" aria-label="Open the full map" title="Full map (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="map-open" class="hud" aria-label="Open the map"><canvas id="map"></canvas></button>
     <div id="gps-msg" class="hud plate" role="status" hidden></div>
     <div id="dash" class="hud"><div class="dials"><div class="dial"><svg id="tach" aria-hidden="true"></svg><svg id="boost" viewBox="0 0 200 180" role="img" aria-label=""></svg><div class="mid"><small id="rev-unit">x1000 rpm</small><span id="speed">0</span><small id="kmh">km/h</small><b id="gear">1</b></div></div><button id="sig-left" class="sig" aria-label="Left indicator">◀</button><button id="sig-right" class="sig" aria-label="Right indicator">▶</button></div>
       <div id="lamps" aria-hidden="true"></div><span id="lamp-words" class="sr" role="status"></span></div>
@@ -117,8 +116,8 @@
     <p class="safety">Everyone races in the same traffic, and cars can touch. Never race on real roads.</p>
     <div class="row"><button id="lobby-go" class="go">Start the race</button><button id="lobby-exit">Leave the room</button><button id="lobby-close">Close</button></div></dialog>
   <dialog id="atlas" aria-labelledby="atlas-title">
-    <div class="head"><h2 id="atlas-title">Map</h2><span id="gps-info" class="gps-info" role="status"></span><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">-</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-checks" aria-expanded="false" hidden>To check</button><button id="atlas-gps-clear" hidden>Clear GPS</button><button id="atlas-close" class="go">Keep driving</button></div>
-    <div class="stage"><canvas id="atlas-view" aria-label="Map of the expressways, north up, with your position"></canvas>
+    <div class="head"><h2 id="atlas-title">Map</h2><span id="gps-info" class="gps-info" role="status"></span><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-checks" aria-expanded="false" hidden>To check</button><button id="atlas-gps-clear" hidden>Clear GPS</button><button id="atlas-close" class="go">Keep driving</button></div>
+    <div class="stage"><canvas id="atlas-view" tabindex="0" role="application" aria-label="Map, north up, with your position. Click or tap a place to set a GPS destination. With the keyboard: arrows move the map, plus and minus zoom, Enter sets the destination in the middle, Delete clears it."></canvas>
       <aside id="checks" aria-labelledby="checks-title" hidden><h3 id="checks-title">Spots to check</h3><p>Places to go and look at after the latest changes. Tap a pin or pick one here.</p><ol id="check-list"></ol></aside></div>
   </dialog>
 </div>
