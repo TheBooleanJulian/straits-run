@@ -29,3 +29,7 @@
 ### Parks and park connectors, and the coast beside the round map
 
 <a href="1231-1953-coast-and-round-map.jpg"><img src="1231-1953-coast-and-round-map.jpg" width="270" alt="Parks and park connectors, and the coast beside the round map" title="19:53"></a>
+
+### A check after merging the map work with the GPS and garage markers
+
+<a href="1231-2158-check-after-merge.jpg"><img src="1231-2158-check-after-merge.jpg" width="270" alt="A check after merging the map work with the GPS and garage markers" title="21:58"></a>
