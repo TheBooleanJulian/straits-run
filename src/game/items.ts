@@ -17,6 +17,8 @@ export const SHIELD = { blocks: 1 } as const;
 
 /** A short boost paid for with nitro, not bottles. The nitro meter itself lives in score.ts. */
 export const NITRO_BOOST = { cost: 0.5, duration: 2000, factor: 1.3 } as const;
+/** Hold-to-boost: charge drained each second while held (a full 100 lasts four seconds), at the same speed factor. */
+export const NITRO_HOLD = { drainPerSecond: (NITRO_BOOST.cost * 100) / (NITRO_BOOST.duration / 1000), factor: NITRO_BOOST.factor } as const;
 
 export interface Item {
   id: ItemId;
