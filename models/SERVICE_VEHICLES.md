@@ -47,7 +47,13 @@ node models/check_heavy.mjs                                     # the other twel
 - **`cpl60`:** `Turntable`, `Boom`, `Cage` and `Outriggers` are separate, but their origins are still the vehicle's.
 - **Motorcycles:** `Fork` carries the bars, the mirrors and the front mudguard, with its origin on the steering head. `Wheel_F` is not its child.
 
-## Not in the game yet
+## In the game
 
-- The eleven cars need their `.glb` copied to the world package and a row each in `SHELLS`.
-- The game has no loader for lorries, buses or motorcycles from Blender, so those twelve need one first.
+All 23 are in the garage. After a rebuild, copy the `.glb` to `public/models` in the world package.
+
+- **The eleven cars and vans** have a row each in `SHELLS` (`src/vehicle/shell.ts` in the world package) and are driven with the full car model.
+- **The other twelve** have a row each in `FRAMES`, in the same file. The traffic fleet draws them, in the garage and on the road, as it does every lorry, bus and motorcycle. If a `.glb` does not load, the body drawn in code stays.
+- **Riders:** the motorcycles and `redscorpyon` carry the game's drawn rider. `mount` in `FRAMES` says where the hips, hands, knees and feet go; measure them again if the seat, bars or footrests move.
+- **Bus signs:** the game lays the route number and destination on the blank panel in front, behind the front door and in the rear window.
+- **Traffic:** only the buses and the ambulance van. Police, fire and army vehicles have weight 0 and are never picked.
+- **Dents:** the fleet's bodies bend at the ends and sides and lose their wheels, but have no loose bumpers or doors. The lamps on the roof do not flash, and the `cpl60` ladder does not move.
