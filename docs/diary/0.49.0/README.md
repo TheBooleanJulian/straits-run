@@ -1,6 +1,6 @@
 # 0.49.0: The garage inside and a tutorial
 
-[All releases](../README.md) · [Before: 0.48.0](../0.48.0/README.md)
+[All releases](../README.md) · [Before: 0.48.0](../0.48.0/README.md) · [After: 0.50.0](../0.50.0/README.md)
 
 - The garage has its whole inside: two car lifts, a dyno corner, a glass office up on a mezzanine, workbenches with their tools, shelves and tyres. The turntable is gone: the vehicle keeps still, and you drag to look all the way round it.
 - The building by the road has the same inside, seen through its open doors.

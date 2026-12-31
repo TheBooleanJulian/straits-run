@@ -2,6 +2,15 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## Unreleased
+
+- The faint dotted white marks down the middle of the outer lanes are gone, on streets and expressways.
+- Lanes and dividers run straight where a street gains or loses a lane: the kerb steps out instead of every line shifting sideways. Bends are rounded, not cornered.
+- Flyovers, viaducts and footbridges have the pillars they were missing, apart from a few stretches (8 of 594) where the roads below leave no room. Where a road is in the way a pillar moves along or a pair stands either side, and none stands in water or in a junction.
+- A junction's yellow box is one big cross.
+- Parks and about 350 km of park connectors from OpenStreetMap, on the ground, the round map and, for parks, the big map.
+- The round map shows the sea right along the coast, the same as the world does.
+
 ## 0.49.0
 
 - **Tutorial** on the main menu replaces the How to play page: a short lesson you can skip at any time, driven on an empty stretch of the ECP with the real controls. It covers accelerating, steering, braking, boosting, the map and on-board unit, and pausing, with keyboard, mouse or touch, and with auto throttle.
