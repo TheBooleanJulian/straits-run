@@ -254,6 +254,7 @@ def main():
         if q.y < 1.75 and q.z > .6:  # up behind the lamps, its outer corner leaning back inside the wing
             q.z = .85
             if abs(q.x) > .7: q.x, q.y, q.z = math.copysign(.775, q.x), 1.655, .83
+            else: q.x = math.copysign(.59, q.x)  # its inner corner stays behind the bay's lining
         if q.y > 1.935: q.y = 1.935 + (q.y - 1.935) * .7
     def fit_rear(q):
         q.x = max(-.80, min(.80, q.x)); q.z = max(.235, q.z)

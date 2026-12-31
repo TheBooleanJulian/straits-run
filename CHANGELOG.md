@@ -2,6 +2,16 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.47.1
+
+- The twelve vehicles of 0.47.0 are closer to their reference sheets: steel disc wheels on the lorries and buses with no hollow far side, a top case and crash bars on the R 1250, a stronger crash bar and brake discs on the F 800, the light bar on the cab of the light fire engine, and a dark frame on the scooter.
+- The older fire engine in traffic has a Blender body.
+- Police, fire, army and bus models keep their own colours and markings whatever paint is chosen. The garage says so, and still offers the finish.
+- Roof lamps flash with the hazard lights.
+- Fix: police cars, the ambulance and the army off-roader keep their light bars and roof racks when you drive them.
+- Fix: the garage no longer shows an old body while the new one loads.
+- Fix: a dark speck in the engine bay of the Sienda.
+
 ## 0.47.0
 
 - Twelve more Blender vehicles to drive from the garage: two police motorcycles, the fire service's three-wheeled scooter, light fire engine, pump ladder and platform ladder, the army's 5-tonner and field ambulance, and four electric city buses.

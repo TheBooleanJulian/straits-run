@@ -5,8 +5,8 @@ The front wheel and everything that turns with the bars are parts of their own (
 from heavy import *  # noqa: F401,F403
 
 
-def bike_wheel(name, x, y, r, wide, M, spokes=5):
-    """A tyre with a rim on both sides."""
+def bike_wheel(name, x, y, r, wide, M, spokes=5, brake=False):
+    """A tyre with a rim on both sides, and a pale brake disc if asked."""
     c = Vector((x, y, r))
     p, n, half = Part(name, c), 12, wide / 2
     turn = [2 * math.pi * (k + .5) / n for k in range(n)]
@@ -20,6 +20,7 @@ def bike_wheel(name, x, y, r, wide, M, spokes=5):
         for k in range(spokes):
             m, w = 2 * math.pi * k / spokes, math.pi / spokes
             p.face([at(r * .22, m - w * .45, s * (half + .003)), at(r * .64, m - w * .74, s * (half + .003)), at(r * .64, m + w * .74, s * (half + .003)), at(r * .22, m + w * .45, s * (half + .003))], M['rubber'], centre=c)
+        if brake: p.face([at(r * .44, 2 * math.pi * k / 8, s * (half + .008)) for k in range(8)], 'silver', centre=c); p.face([at(r * .20, 2 * math.pi * k / 6, s * (half + .012)) for k in range(6)], 'iron', centre=c)
     return p
 
 
@@ -32,7 +33,7 @@ def screen(P, M, pts):
             g.face(quads, M['glass'], centre=Vector((0, -5, 0))); g.face(quads, M['glass'], centre=Vector((0, -5, 0)), inward=True)
 
 
-def bike(here, name, size, wheels, head, base, build, paint, plate_at, trim='1F232B', rim='9EA3A8', spokes=5):
+def bike(here, name, size, wheels, head, base, build, paint, plate_at, trim='1F232B', rim='9EA3A8', spokes=5, brake=False):
     """wheels: (part, x, y, radius, width). head: where the steering turns (y, z). build(P, M) adds the bodywork."""
     L, W, H = size
     lowpoly.spine = lambda c: Vector((0, max(-L / 4, min(L / 4, c.y)), .55))
@@ -52,7 +53,7 @@ def bike(here, name, size, wheels, head, base, build, paint, plate_at, trim='1F2
     q = add('Plate_Rear')
     q.box((-.11, .11), (y - .012, y + .012), (z - .06, z + .06), 'plastic', skip='k')
     q.face([(-.11, y - .012, z - .06), (.11, y - .012, z - .06), (.11, y - .012, z + .06), (-.11, y - .012, z + .06)], M['number'], centre=Vector((0, y, z)), uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-    for w in wheels: parts.append(bike_wheel(*w, M, spokes))
+    for w in wheels: parts.append(bike_wheel(*w, M, spokes, brake))
     lowpoly.save(name, [p for p in parts if p.faces], root, M['mech'], here)
 
 

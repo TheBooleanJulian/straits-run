@@ -9,6 +9,7 @@ Built from the reference sheets in `vehicle-sheets`. Each folder has a build scr
 | `r1250_police`, `f800_police` | Touring and trail motorcycles | Police |
 | `redrhyno`, `redscorpyon` | Light fire engine, three-wheeled scooter | Fire |
 | `pump_ladder`, `cpl60` | Fire engine, folding platform ladder. The two pump ladder sheets show the same vehicle, so one model covers both | Fire |
+| `fireeng` | The older fire engine met in traffic. No sheet: the pump ladder's shape on a shorter body, with a face of its own | Fire |
 | `sprynter_ambulance` | Ambulance | Fire |
 | `everust_ouv`, `f55_ambulance`, `fivetonner` | Utility vehicle, field ambulance, troop lorry | Army |
 | `byt_bc12`, `byt_c6`, `lynkker_lm312`, `byt_k9` | Electric city buses, doors on the left | Public transport |
@@ -18,7 +19,7 @@ Built from the reference sheets in `vehicle-sheets`. Each folder has a build scr
 ```
 blender --background --factory-startup --python models/rav_police/build_rav_police.py
 node --experimental-strip-types models/check.ts rav_police      # the eleven with a fit.json: cars, vans, the pick-up
-node models/check_heavy.mjs                                     # the other twelve
+node models/check_heavy.mjs                                     # the other thirteen
 ```
 
 ## The code
@@ -42,18 +43,20 @@ node models/check_heavy.mjs                                     # the other twel
 
 ## Parts that differ from the other cars
 
-- **`Lightbar`, `Beacon_Left`, `Beacon_Right`** (and `Beacon_Rear`, `Beacon_Front` on some) are parts of their own, so the lamps can flash.
-- **The paint is in the texture**, so `Body` is white in the material. Tinting it tints the markings too.
+- **`Lightbar`, `Beacon_Left`, `Beacon_Right`** (and `Beacon_Rear`, `Beacon_Front` on some) are parts of their own. The game flashes every part whose name starts with `Beacon_`, in the colour it is painted (`src/vehicle/beacons.ts` in the world package). `Beacon_Front` holds a lamp on each side.
+- **The paint is in the texture**, so `Body` is white in the material. Tinting it would tint the markings, so the game never does: see below.
 - **`cpl60`:** `Turntable`, `Boom`, `Cage` and `Outriggers` are separate, but their origins are still the vehicle's.
 - **Motorcycles:** `Fork` carries the bars, the mirrors and the front mudguard, with its origin on the steering head. `Wheel_F` is not its child.
 
 ## In the game
 
-All 23 are in the garage. After a rebuild, copy the `.glb` to `public/models` in the world package.
+All 24 are in the garage. After a rebuild, copy the `.glb` to `public/models` in the world package.
 
 - **The eleven cars and vans** have a row each in `SHELLS` (`src/vehicle/shell.ts` in the world package) and are driven with the full car model.
-- **The other twelve** have a row each in `FRAMES`, in the same file. The traffic fleet draws them, in the garage and on the road, as it does every lorry, bus and motorcycle. If a `.glb` does not load, the body drawn in code stays.
+- **The other thirteen** have a row each in `FRAMES`, in the same file. The traffic fleet draws them, in the garage and on the road, as it does every lorry, bus and motorcycle. If a `.glb` does not load, the body drawn in code stays.
 - **Riders:** the motorcycles and `redscorpyon` carry the game's drawn rider. `mount` in `FRAMES` says where the hips, hands, knees and feet go; measure them again if the seat, bars or footrests move.
 - **Bus signs:** the game lays the route number and destination on the blank panel in front, behind the front door and in the rear window.
-- **Traffic:** only the buses and the ambulance van. Police, fire and army vehicles have weight 0 and are never picked.
-- **Dents:** the fleet's bodies bend at the ends and sides and lose their wheels, but have no loose bumpers or doors. The lamps on the roof do not flash, and the `cpl60` ladder does not move.
+- **Colour:** a vehicle that comes ready painted keeps its colours, whatever paint was chosen for it; only the finish changes. That is every row in `FRAMES`, and the rows in `SHELLS` marked `painted`.
+- **Roof lamps** flash while the hazard lights are on, left and right in turn.
+- **Traffic:** only the buses, the ambulance van and `fireeng`. Police, fire and army vehicles have weight 0 and are never picked.
+- **Dents:** the fleet's bodies bend at the ends and sides and lose their wheels, but have no loose bumpers or doors. The `cpl60` ladder does not move.
