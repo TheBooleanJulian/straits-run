@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.48.0", "type": "release", "version": "0.48.0", "date": "2026-12-31", "title": { "en": "Police cars in ordinary traffic" }, "changes": [
+    { "kind": "new", "text": { "en": "Police cars, police vans and the army's armoured Gurka now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, one SUV in 22 a police or army SUV, and one van in 50 a police van or the Gurka. The police motorcycles, the fire scooter, the Red Rhyno and the fire and army lorries now turn up too, rarely." } }
+  ] },
   { "id": "0.47.2", "type": "release", "version": "0.47.2", "date": "2026-12-31", "title": { "en": "Wipers in the right place" }, "changes": [
     { "kind": "improved", "text": { "en": "The roof lights of the Kruzer Patrol flash when you turn on the hazard lights." } },
     { "kind": "fixed", "text": { "en": "The wipers of the police van, the ambulance and the Gurka are on the windscreen, not the roof." } },
