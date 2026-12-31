@@ -1,6 +1,6 @@
 # 0.46.1: Clear lanes and service vehicles
 
-[All releases](../README.md) · [Before: 0.46.0](../0.46.0/README.md)
+[All releases](../README.md) · [Before: 0.46.0](../0.46.0/README.md) · [After: 0.47.0](../0.47.0/README.md)
 
 - Closing a dialog on the main menu now returns to the menu.
 - Starting a drive, respawning or leaving the garage places you in the centre of a lane clear of traffic and trailers, and resuming clears traffic around you.

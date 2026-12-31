@@ -1,10 +1,11 @@
 // Checks the lorries, buses and motorcycles, which check.ts (cars only) does not cover. Needs nothing installed:
 //   node models/check_heavy.mjs [name...]
-// Sizes are the reference sheets', in metres: length, width without mirrors, height, and how many wheels. The scooter's sheet gives none, so its row is an estimate.
+// Sizes are the reference sheets', in metres: length, width without mirrors, height, and how many wheels. The scooter's sheet gives none, so its row is an estimate;
+// fireeng has no sheet, and its row is the size the game gives it.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 
 const WANT = {
-  f55_ambulance: [6.5, 2.4, 3, 4], fivetonner: [7.6, 2.5, 3.25, 4], redrhyno: [5.45, 1.96, 2.3, 4], pump_ladder: [8.8, 2.5, 3.3, 4], cpl60: [8, 2.5, 3.7, 6],
+  f55_ambulance: [6.5, 2.4, 3, 4], fivetonner: [7.6, 2.5, 3.25, 4], redrhyno: [5.45, 1.96, 2.3, 4], pump_ladder: [8.8, 2.5, 3.3, 4], fireeng: [8.2, 2.49, 3.25, 4], cpl60: [8, 2.5, 3.7, 6],
   byt_bc12: [11.995, 2.55, 3.25, 4], byt_c6: [8.61, 2.55, 3.35, 4], lynkker_lm312: [10.2, 2.55, 3.35, 4], byt_k9: [12, 2.55, 3.35, 4],
   r1250_police: [2.23, 0.98, 1.43, 2], f800_police: [2.31, 0.95, 1.4, 2], redscorpyon: [2.2, 0.87, 1.44, 3],
 }

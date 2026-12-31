@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { DESIGNS, size } from '@thebooleanjulian/world/traffic/designs.ts';
+import { DESIGNS, pick, size } from '@thebooleanjulian/world/traffic/designs.ts';
+import { FRAMES, SHELLS } from '@thebooleanjulian/world/vehicle/shell.ts';
 import { RIVALS } from '@thebooleanjulian/world/traffic/rivals.ts';
 import { GROUP } from '@thebooleanjulian/world/roads/collision.ts';
 import { Car } from '@thebooleanjulian/world/vehicle/car.ts';
@@ -66,6 +67,13 @@ test('a vehicle chosen before the split still opens, and its old times are named
 test('the electric Konna is listed with the others and has its own nose, and the taxi-only models are listed only as taxis', () => {
   const ev = rideOf('konna-ev'); assert.equal(ev.name, 'Hyunday Konna Electric'); assert.equal(ev.model, 'Konna'); assert.equal(ev.design!.id, 'konna_ev'); assert.equal(rideOf('konna-16h').design!.id, 'konna'); assert.equal(rideOf('taxi-konna-ev').name, 'Hyunday Konna Taxi Electric');
   for (const id of ['pryus50', 'ioneq', 'esix', 'latytude', 'eklass', 'ng5', 'vellfyre', 'vyano']) { const l = RIDES.filter(r => r.design?.id === id); assert.equal(l.length, 1, id); assert.ok(l[0].taxi && specOf(l[0]).mass === l[0].variant!.kg); }
+});
+
+test('the fire, army and police vehicles and the electric buses are rides, drawn as traffic is and never by the car model', () => {
+  const ids = ['r1250-police-125', 'f800-police-08', 'redscorpyon-04', 'redrhyno-20d', 'pump-ladder-93d', 'cpl60-127d', 'fivetonner-69d', 'f55-ambulance-67d', 'b12-ev', 'c6-ev', 'lm312-ev', 'k9-ev', 'fireeng-69d'];
+  assert.deepEqual(ids.map(id => rideOf(id).design!.id).sort(), Object.keys(FRAMES).sort());
+  for (const id of ids) { const r = rideOf(id), d = r.design!; assert.equal(r.id, id); assert.ok(FRAMES[d.id] && !SHELLS[d.id], id); assert.equal(!!d.service, d.group !== 'bus' && d.id !== 'fireeng' /* the older fire engine is part of the traffic */, id); assert.notEqual(r.make, 'Other', id); assert.equal(r.power === 'ev', d.group === 'bus', id); if (d.service) { let hits = 0; for (let i = 0; i < 20000; i++) if (pick(d.group, (i + 0.5) / 20000) === d) hits++; assert.ok(d.weight > 0 && hits > 0, `${id} never turns up in ordinary traffic`); } }
+  assert.equal(rideName('b12-ev'), 'BYT B12 Electric', 'a change of looks keeps its times');
 });
 
 test('every vehicle is as tall to the things it hits as it is drawn, so none slides underneath them', async () => {
