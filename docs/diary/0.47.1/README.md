@@ -1,6 +1,6 @@
 # 0.47.1: Flashing lights and better fire engines
 
-[All releases](../README.md) · [Before: 0.47.0](../0.47.0/README.md)
+[All releases](../README.md) · [Before: 0.47.0](../0.47.0/README.md) · [After: 0.47.2](../0.47.2/README.md)
 
 - Turn on the hazard lights in a police car, fire engine or ambulance and its roof lights flash.
 - The fire engines, police motorcycles, army lorries and electric buses look closer to the real ones, and the older fire engine in traffic has a new body.
