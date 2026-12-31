@@ -2,6 +2,11 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.49.1
+
+- Fix: the wipers of both Hyace vans sweep the windscreen. They were on the roof.
+- Fix: no gap shows under the windscreen or beside the load bay of the Hyace vans after a hard crash.
+
 ## 0.49.0
 
 - **Tutorial** on the main menu replaces the How to play page: a short lesson you can skip at any time, driven on an empty stretch of the ECP with the real controls. It covers accelerating, steering, braking, boosting, the map and on-board unit, and pausing, with keyboard, mouse or touch, and with auto throttle.
