@@ -17,7 +17,6 @@
 
 <a href="1231-1205-own-pump-ladder-93d-b.jpg"><img src="1231-1205-own-pump-ladder-93d-b.jpg" width="270" alt="Roof lamps flashing, with the light bar in place, and a colour panel that leaves the markings alone" title="12:05"></a>
 <a href="1231-1205-own-r1250-police-125-a.jpg"><img src="1231-1205-own-r1250-police-125-a.jpg" width="270" alt="Roof lamps flashing, with the light bar in place, and a colour panel that leaves the markings alone" title="12:05"></a>
-<a href="1231-1205-own-rav-police-25h-a.jpg"><img src="1231-1205-own-rav-police-25h-a.jpg" width="270" alt="Roof lamps flashing, with the light bar in place, and a colour panel that leaves the markings alone" title="12:05"></a>
 
 ### Driven, crashed and totalled, one row each
 
@@ -32,3 +31,7 @@
 
 <a href="1231-1206-garage-army-buses.jpg"><img src="1231-1206-garage-army-buses.jpg" width="270" alt="Closer to their sheets, in the garage" title="12:06"></a>
 <a href="1231-1206-garage-fire-police.jpg"><img src="1231-1206-garage-fire-police.jpg" width="270" alt="Closer to their sheets, in the garage" title="12:06"></a>
+
+### Roof lamps flashing on the police cars, the ambulance and the army off-roader
+
+<a href="1231-1233-police-ambulance-army-light-bars.jpg"><img src="1231-1233-police-ambulance-army-light-bars.jpg" width="270" alt="Roof lamps flashing on the police cars, the ambulance and the army off-roader" title="12:33"></a>
