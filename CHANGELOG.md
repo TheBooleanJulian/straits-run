@@ -5,7 +5,17 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 ## 0.48.0
 
 - Police cars now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, about one SUV in 22 is a police or army SUV, and about one van in 50 is a police van or the armoured Gurka.
-- The police motorcycles, the fire engines and the army lorries stay in the garage.
+- The police motorcycles, the fire scooter, the Red Rhyno and the fire and army lorries now turn up in ordinary traffic too, each between about 0.4% and 1% of its group.
+
+## 0.47.1
+
+- The twelve vehicles of 0.47.0 are closer to their reference sheets: steel disc wheels on the lorries and buses with no hollow far side, a top case and crash bars on the R 1250, a stronger crash bar and brake discs on the F 800, the light bar on the cab of the light fire engine, and a dark frame on the scooter.
+- The older fire engine in traffic has a Blender body.
+- Police, fire, army and bus models keep their own colours and markings whatever paint is chosen. The garage says so, and still offers the finish.
+- Roof lamps flash with the hazard lights.
+- Fix: police cars, the ambulance and the army off-roader keep their light bars and roof racks when you drive them.
+- Fix: the garage no longer shows an old body while the new one loads.
+- Fix: a dark speck in the engine bay of the Sienda.
 
 ## 0.47.0
 

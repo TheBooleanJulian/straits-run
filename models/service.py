@@ -182,7 +182,7 @@ def car(here, **given):
         x = out((3, Y(y), Z(z)), (-1, 0, 0)).x
         for s in (1, -1): nose.box((s * (x + .008) - .012, s * (x + .008) + .012), (Y(y) - .10, Y(y) + .10), (Z(z) - .018, Z(z) + .018), d.get('handle', 'silver'), (.4, .9), skip='lfkb' if s > 0 else 'rfkb')
     if d['bar']:
-        y, half, cols = d['bar'][:3]; beacons(add, Y(y), Z(d['bar'][3]) if len(d['bar']) > 3 else H, half, cols)
+        y, half, cols = d['bar'][:3]; beacons(add, Y(y), Z(d['bar'][3]) if len(d['bar']) > 3 else H, half, cols, tall=.07)  # low, so that nothing stands 10 cm above the roof
     if d.get('extra'): d['extra'](d, add, {p.name: p for p in parts}, M, Y, Z, out)
 
     track = W / 2 - tw / 2 - .025

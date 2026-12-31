@@ -1,6 +1,13 @@
 { "schema": 1, "game": "straits-run", "entries": [
   { "id": "0.48.0", "type": "release", "version": "0.48.0", "date": "2026-12-31", "title": { "en": "Police cars in ordinary traffic" }, "changes": [
-    { "kind": "new", "text": { "en": "Police cars, police vans and the army's armoured Gurka now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, one SUV in 22 a police or army SUV, and one van in 50 a police van or the Gurka." } }
+    { "kind": "new", "text": { "en": "Police cars, police vans and the army's armoured Gurka now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, one SUV in 22 a police or army SUV, and one van in 50 a police van or the Gurka. The police motorcycles, the fire scooter, the Red Rhyno and the fire and army lorries now turn up too, rarely." } }
+  ] },
+  { "id": "0.47.1", "type": "release", "version": "0.47.1", "date": "2026-12-31", "title": { "en": "Flashing lights and better fire engines" }, "changes": [
+    { "kind": "new", "text": { "en": "Turn on the hazard lights in a police car, fire engine or ambulance and its roof lights flash." } },
+    { "kind": "improved", "text": { "en": "The fire engines, police motorcycles, army lorries and electric buses look closer to the real ones, and the older fire engine in traffic has a new body." } },
+    { "kind": "improved", "text": { "en": "Police, fire, army and bus vehicles keep their own colours and markings, whatever paint you choose." } },
+    { "kind": "fixed", "text": { "en": "Police cars and the ambulance keep their light bars when you drive them." } },
+    { "kind": "fixed", "text": { "en": "The garage no longer shows an old van for a moment before the Hyace appears." } }
   ] },
   { "id": "0.47.0", "type": "release", "version": "0.47.0", "date": "2026-12-31", "title": { "en": "Fire engines, police bikes and electric buses" }, "changes": [
     { "kind": "new", "text": { "en": "Drive two police motorcycles, a fire scooter, a light fire engine, a pump ladder, a platform ladder, an army 5-tonner and a field ambulance. Find them in the garage." } },

@@ -245,7 +245,7 @@ def main():
     cabin(part('Boot_Bay'))
     back, tail = part('Behind_Front'), part('Behind_Rear')
     back.move = tail.move = Vector((0, 0, .06))
-    lowpoly.behind(back, 1, nose=(1.80, 2.06, .50, .70)); lowpoly.behind(tail, -1, tail=(1.80, 2.17, .55, .505))
+    lowpoly.behind(back, 1, nose=(1.80, 2.06, .50, .70)); lowpoly.behind(tail, -1, tail=(1.80, 2.17, .55, .535))
     for p, top in ((back, .868), (tail, .90)):  # the closing panels go up behind the lamps, so nothing shows through under them
         for pts, _, _ in p.faces:
             for q in pts:

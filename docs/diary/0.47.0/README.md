@@ -1,6 +1,6 @@
 # 0.47.0: Fire engines, police bikes and electric buses
 
-[All releases](../README.md) · [Before: 0.46.1](../0.46.1/README.md)
+[All releases](../README.md) · [Before: 0.46.1](../0.46.1/README.md) · [After: 0.47.1](../0.47.1/README.md)
 
 - Drive two police motorcycles, a fire scooter, a light fire engine, a pump ladder, a platform ladder, an army 5-tonner and a field ambulance. Find them in the garage.
 - Three more electric buses, the BYT C6, BYT K9 and Lynkker LM-312, are in the garage and now and then in traffic.
