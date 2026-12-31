@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
-    "@thebooleanjulian/world": "git+https://github.com/TheBooleanJulian/thebooleanjulian-world.git#ea00c63c3985c05f6552ae3db6639d2b03247cf8",
+    "@thebooleanjulian/world": "git+https://github.com/TheBooleanJulian/thebooleanjulian-world.git#883b219042c3f5d0c01a7d94f3d6d860d28a073f",
     "postgres": "^3.4.11",
     "three": "^0.188.0"
   },

@@ -32,6 +32,45 @@ export const covers = (p: Plot, x: number, z: number, room = 0) => { const q = w
 export const roofed = (p: Plot, x: number, z: number) => { const q = within(p, x, z); return Math.abs(q.x) < HALF && Math.abs(q.y) < HALF; };
 /** Height of the slab over the floor: level in the building and for a few metres before the doors, then an even slope to the kerb. */
 export function rise(p: Plot, x: number, y: number): number { const k = Math.max(0, Math.min(9.999, (x - F.x0) / STEP)), i = Math.floor(k), t = Math.max(0, Math.min(1, (F.y1 - PLAN.level - y) / (F.y1 - PLAN.level - F.y0))); return (p.kerb[i] + (p.kerb[i + 1] - p.kerb[i]) * (k - i)) * t; }
+/** A solid part of the garage in its own measure: x and y ranges, then heights above the floor. */
+type Solid = readonly [x0: number, x1: number, y0: number, y1: number, low: number, high: number];
+const WALL_T = PLAN.inset + PLAN.wall, INNER = HALF - WALL_T, DOOR_HALF = PLAN.door.wide / 2, DOOR_HIGH = PLAN.door.high, RIB = 0.25;
+/** Walls, piers between the doors, their inner headers and the ribs along the side walls. A chase camera stays out of these. */
+const SOLIDS: Solid[] = (() => {
+  const out: Solid[] = [[-HALF, HALF, HALF - WALL_T, HALF, 0, PLAN.high], [-HALF, FRONT + WALL_T, -HALF, HALF, 0, PLAN.high], [HALF - WALL_T, HALF, -HALF, HALF, 0, PLAN.high], [-HALF, HALF, FRONT, FRONT + WALL_T, DOOR_HIGH, PLAN.high]], doors = [...PLAN.doors].sort((a, b) => a - b);
+  let x = FRONT; for (const d of doors) { if (d - DOOR_HALF > x) out.push([x, d - DOOR_HALF, FRONT, FRONT + WALL_T, 0, DOOR_HIGH]); x = d + DOOR_HALF; } if (x < HALF) out.push([x, HALF, FRONT, FRONT + WALL_T, 0, DOOR_HIGH]);
+  for (const d of PLAN.doors) out.push([d - DOOR_HALF - 0.25, d + DOOR_HALF + 0.25, FRONT + WALL_T, FRONT + WALL_T + 0.75, DOOR_HIGH, DOOR_HIGH + 0.8]);
+  const n = Math.max(1, Math.round((INNER * 2) / 5)); for (let k = 1; k < n; k++) { const y = -INNER + (INNER * 2 * k) / n; out.push([-INNER, -INNER + RIB, y - 0.15, y + 0.15, 0, 8], [INNER - RIB, INNER, y - 0.15, y + 0.15, 0, 8]); }
+  return out;
+})();
+/** How far the camera's near plane reaches, kept clear of a wall. */
+const CAMERA_PAD = 0.35;
+/**
+ * Pulls a chase camera's wanted spot back between the vehicle (from, at the camera's height) and where it would stand, so it is never inside a wall, pillar or shutter. Returns whether it moved. Walls and posts of the hall only matter where the vehicle or the wanted spot is near the garage.
+ */
+export function clearGarageCamera(from: THREE.Vector3, to: THREE.Vector3, open: readonly number[], plot = PLOT): boolean {
+  const a = within(plot, from.x, from.z), b = within(plot, to.x, to.z), h = to.y - plot.y;
+  if (Math.abs(a.x) > HALF + 1 && Math.abs(b.x) > HALF + 1 || Math.abs(a.y) > HALF + 1 && Math.abs(b.y) > HALF + 1) return false;
+  const dx = b.x - a.x, dy = b.y - a.y; let best = 1;
+  // Where the ray enters a box grown by pad, or -1 if it starts inside it, or Infinity if it misses. A ray already in the pad stops at the solid face instead of passing through.
+  const enter = (s: Solid, pad: number): number => {
+    const x0 = s[0] - pad, x1 = s[1] + pad, y0 = s[2] - pad, y1 = s[3] + pad; let lo = -Infinity, hi = Infinity;
+    if (Math.abs(dx) < 1e-9) { if (a.x < x0 || a.x > x1) return Infinity; } else { let t0 = (x0 - a.x) / dx, t1 = (x1 - a.x) / dx; if (t0 > t1) { const t = t0; t0 = t1; t1 = t; } lo = Math.max(lo, t0); hi = Math.min(hi, t1); }
+    if (Math.abs(dy) < 1e-9) { if (a.y < y0 || a.y > y1) return Infinity; } else { let t0 = (y0 - a.y) / dy, t1 = (y1 - a.y) / dy; if (t0 > t1) { const t = t0; t0 = t1; t1 = t; } lo = Math.max(lo, t0); hi = Math.min(hi, t1); }
+    if (lo > hi || hi <= 0) return Infinity;
+    return lo > 1e-6 ? lo : -1;
+  };
+  const test = (s: Solid) => {
+    if (h < s[4] - 0.15 || h > s[5] + 0.15) return;
+    const t = enter(s, CAMERA_PAD); const hit = t < 0 ? enter(s, 0) : t;
+    if (hit > 0 && hit < best) best = hit;
+  };
+  for (const s of SOLIDS) test(s);
+  PLAN.doors.forEach((d, k) => { const low = Math.min(1, Math.max(0, open[k])) * DOOR_HIGH; if (low < DOOR_HIGH - 0.01) test([d - DOOR_HALF, d + DOOR_HALF, FRONT + 0.3, FRONT + 0.44, low, DOOR_HIGH]); });
+  if (best >= 1) return false;
+  const t = Math.max(0, best - 0.01 / Math.max(0.001, Math.hypot(to.x - from.x, to.z - from.z)));
+  to.x = from.x + (to.x - from.x) * t; to.z = from.z + (to.z - from.z) * t; return true;
+}
 /** How many vehicles of this length can start here with a clear way out each: one behind every door, and cars in the charging places too. */
 export const baysFor = (length: number) => PLAN.doors.length + (length <= 5.6 ? PLAN.stalls.x.length : 0);
 /** A place to stand, nose towards the road. */
