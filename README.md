@@ -46,6 +46,8 @@ with the expressway traffic (`@thebooleanjulian/world/traffic/traffic.ts`), but 
 
 Bus stops line the streets: two Blender shelters, a flat one and a curved one (`models/bus_stop`, loaded from `public/models/bus_stop.glb`), with a service board and, on some, an arrival display. Where each stands is in `public/map/stops.json` (`npm run world:assets` copies it in). The boards show the real stop name, code and service numbers of the stops nearest the car; the arrival minutes are made up. The world draws them (`@thebooleanjulian/world/game/busstops.ts`, `game/stopboards.ts`), and lamps and trees keep clear of them.
 
+Street furniture can be knocked down (`@thebooleanjulian/world/game/knockables.ts`): lampposts, traffic lights, crossing beacons and overhead road signs. A gentle hit bends and topples a post at its foot; a hit at 10 m/s or more uproots it to tumble and lie on the ground. The player and any vehicle a crash has sent astray (`loose`) knock it down; traffic driving normally never does. While down it is out of the physics, the traffic lights keep their timing, and it stands again when the car is respawned or repaired or a race starts. Each player sees their own. `Solids.remove` and `restore` in `game/solids.ts` take its collider out and put it back.
+
 Sports cars are in `@thebooleanjulian/world/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
 Cabins are in `@thebooleanjulian/world/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
 
@@ -70,6 +72,11 @@ release, as vehicles are described by road and model numbers: the server turns o
 - A page sends ten messages a second near others and one a second when alone.
 
 `tests/shared.test.ts` runs two pages over a pretend internet with 40 to 110 ms each way. The plan and what it leaves out are in [docs/plans](docs/plans/2026-12-25-smooth-multiplayer.md).
+
+## Map and GPS
+
+Open the map with **M** or the round minimap, then click or tap a place: the GPS finds the fastest way there over the expressways and streets (`src/game/gps.ts`), draws it on both maps and shows the next turn at the top left. With the keyboard, the arrows move the map, + and - zoom, Enter picks the place in the middle and Delete clears it. The × on the turn card and **Clear GPS** on the map clear it too.
+It keeps to one-way streets unless there is no other way, plans again when the car leaves the route, and is off during races. The streets it needs (about 8 MB) load when the map is first opened. The garage is marked on both maps; when it is out of view it sits on the rim of the minimap.
 
 ## Chat, photos and speed cameras
 
@@ -122,6 +129,7 @@ settings for its beeps, the camera alerts and a night screen.
 - **Starting:** the dash chimes, then the starter turns a petrol, diesel or hybrid engine until it catches, at the start of a drive and after a stall. Battery cars only chime (`src/game/ignition.ts`, `src/audio/`).
 - **Braking** leaves a translucent red trail from each tail lamp that follows the car's path and fades in about a second (`src/vehicle/brake-trail.ts`).
 - **Boosting** (B, or the button on a phone): nitrous with flames at the exhaust, or a supercapacitor with electric arcs on battery cars, scooters and bicycles. The blue ring round the dial shows what is left (`src/vehicle/boost.ts`, `src/ui/boost-ring.ts`).
+- **Boost hits:** a boosted hit shoves traffic off its path with dents and sparks: cars and vans are thrown sideways or forwards, rolled or tumbled and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle recovers into its lane or is taken away once it lies still; ordinary hits still bump as before (`@thebooleanjulian/world/traffic/shove.ts`).
 - **Crashing:** a car that is flipped, on its side or in the air is left to tumble. Once it lies still, the Back to the road button glows; press it, or R. Water, falling under the ground, and staying off the road in a race still put the car back by themselves (`src/game/wreck.ts`).
 
 ## Horns and high beams
