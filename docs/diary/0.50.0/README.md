@@ -56,3 +56,18 @@
 ### A check after merging the map work with the GPS and garage markers
 
 <a href="1231-2158-check-after-merge.jpg"><img src="1231-2158-check-after-merge.jpg" width="270" alt="A check after merging the map work with the GPS and garage markers" title="21:58"></a>
+
+### GPS on the new map of the water and parks, after joining the two
+
+<a href="1231-2213-desktop-0drive.jpg"><img src="1231-2213-desktop-0drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-1atlas.jpg"><img src="1231-2213-desktop-1atlas.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-2drive.jpg"><img src="1231-2213-desktop-2drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-3clear.jpg"><img src="1231-2213-desktop-3clear.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-4keys.jpg"><img src="1231-2213-desktop-4keys.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-5moving.jpg"><img src="1231-2213-desktop-5moving.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2214-desktop-6reroute.jpg"><img src="1231-2214-desktop-6reroute.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-desktop-7zoom.jpg"><img src="1231-2214-desktop-7zoom.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-0drive.jpg"><img src="1231-2214-phone-0drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-1atlas.jpg"><img src="1231-2214-phone-1atlas.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-2drive.jpg"><img src="1231-2214-phone-2drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-3clear.jpg"><img src="1231-2214-phone-3clear.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
