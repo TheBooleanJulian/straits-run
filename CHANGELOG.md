@@ -2,6 +2,18 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## Unreleased
+
+- **Tutorial** on the main menu replaces the How to play page: a short lesson you can skip at any time, driven on an empty stretch of the ECP with the real controls. It covers accelerating, steering, braking, boosting, the map and on-board unit, and pausing, with keyboard, mouse or touch, and with auto throttle.
+- The How to play cards are gone from the main menu, the pause menu and the first drive.
+- The garage has its whole inside: two car lifts, a dyno corner, a glass office up on a mezzanine, workbenches with their tools, shelves and tyres. The turntable is gone: the vehicle keeps still, and you drag to look all the way round it.
+- The garage by the road has the same inside, seen through its open doors.
+
+## 0.48.0
+
+- Police cars now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, about one SUV in 22 is a police or army SUV, and about one van in 50 is a police van or the armoured Gurka.
+- The police motorcycles, the fire scooter, the Red Rhyno and the fire and army lorries now turn up in ordinary traffic too, each between about 0.4% and 1% of its group.
+
 ## 0.47.2
 
 - Fix: the wipers of the police van, the ambulance and the Gurka sweep the windscreen. They were on the roof, or above the glass.
