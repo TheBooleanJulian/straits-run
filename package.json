@@ -1,6 +1,6 @@
 {
   "name": "straits-run",
-  "version": "0.46.1",
+  "version": "0.48.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
-    "@thebooleanjulian/world": "git+https://github.com/TheBooleanJulian/thebooleanjulian-world.git#8e61be80cf2fa15e9e25d4ace67e986de4f0edc1",
+    "@thebooleanjulian/world": "git+https://github.com/TheBooleanJulian/thebooleanjulian-world.git#798381823628ab1a90ced102ac02f1c2676a30b8",
     "postgres": "^3.4.11",
     "three": "^0.188.0"
   },
