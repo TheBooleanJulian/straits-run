@@ -12,6 +12,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - A junction's yellow box is one big cross.
 - Parks and about 350 km of park connectors from OpenStreetMap, on the ground, the round map and, for parks, the big map.
 - The round map shows the sea right along the coast, the same as the world does.
+- Lampposts, traffic lights, crossing beacons and overhead road signs can be knocked down: a slow hit bends and topples them, a fast one uproots them to tumble and lie on the road, and it costs you some speed. Vehicles sent astray by a crash knock them down too. While down they block nothing, and they stand again when you respawn, repair or start a race.
 - Auto throttle, in Settings and off by default: the car accelerates by itself. Any pedal or the handbrake takes over.
 - The boost runs only while B or its button is held. The nitro bottle hangs on the end of its bar and empties with it.
 - The road, the way it goes and the next exit are on the on-board unit, which stands above the dial. The bottles there carry the recycling mark.
