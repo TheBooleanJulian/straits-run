@@ -4,6 +4,7 @@ import './ui/pedals.css';
 import './ui/menu.css';
 import './ui/gamify.css';
 import './ui/garage.css';
+import './ui/tutorial.css';
 import { endDrift, GameClock, mayBoost, newGamify, openBox, scoreEvent, speedFactor, stopBoost, tick, useNitro, type Gamify } from './game/gamify.ts';
 import { renderGamify } from './ui/gamify-hud.ts';
 import { NITRO_MAX } from './game/score.ts';
@@ -13,7 +14,7 @@ import { nextGantry, Obu } from './game/obu.ts';
 import { roadUnder, Wreck } from './game/wreck.ts';
 import { BoostRing } from './ui/boost-ring.ts';
 import { ObuScreen } from './ui/obu.ts';
-import { BoostLook, boostOf } from './vehicle/boost.ts';
+import { BOOST_NAME, BoostLook, boostOf } from './vehicle/boost.ts';
 import { BrakeTrail, lampsOf, lampsOn } from './vehicle/brake-trail.ts';
 
 /** The drive's score, nitro, items and loot boxes. Kept for the whole session; local to this player for now. */
@@ -91,6 +92,7 @@ import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
 import { Sparks } from '@thebooleanjulian/world/vehicle/sparks.ts';
 import { cabinOf, classOf, kindOf, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
+import { TutorialCard } from './ui/tutorial.ts';
 import { Visit } from './vehicle/selector.ts';
 import { Boards, askName } from './ui/online.ts';
 import { myName, postTime, shownName, startRun } from './online/player.ts';
@@ -148,13 +150,6 @@ const shell: TBJShellInstance<never> = TBJShell.create<never>({
   onMenu: () => hooks.onMenu?.(), play: () => hooks.play!(), continue: () => hooks.continue?.() ?? null, menu: () => (hooks.menu as () => { id: string; label: string; run(): void }[] | undefined)?.() ?? [], aside: () => hooks.aside?.() ?? [], credits: () => hooks.credits?.() ?? [],
   options: () => (hooks.options as (() => TBJOption[]) | undefined)?.() ?? [],
   pause: { can: () => hooks.pause?.can?.() ?? false, stop: () => hooks.pause?.stop?.(), go: () => hooks.pause?.go?.(), get restart() { return hooks.pause?.restart; }, extra: () => (hooks.pause?.extra as () => { label: string; run(): void }[])(), quit: () => hooks.pause!.quit() },
-  tutorial: () => [
-    { title: 'Your car', text: document.documentElement.classList.contains('touch') ? 'Steer with your left thumb. The pedals and the handbrake are on the right.' : `${shell.keyName('gas')} ${shell.keyName('left')} ${shell.keyName('brake')} ${shell.keyName('right')} or the arrows drive, ${shell.keyName('hand')} is the handbrake. All keys can be changed in Settings.`, target: '#dash' },
-    { title: 'Where you are', text: 'Your road, the way it goes and the next exit.', target: '#nav' },
-    { title: 'The on-board unit', text: 'It shows your bottles and the ERP charge as you pass a gantry. Press its menu for your charges, a trip meter and its settings. No real money is used.', target: '#obu' },
-    { title: 'The map', text: document.documentElement.classList.contains('touch') ? 'Tap it to see the whole island.' : `Click it, or press ${shell.keyName('map')}, to see the whole island.`, target: '#map-open' },
-    { title: 'Stuck, or need a break?', text: 'These buttons put you back on the road, change the camera and pause. This is a game: on real roads, keep to the speed limit.', target: '#tools' },
-  ],
 });
 let tooSlow = false, slowChip = false;
 
@@ -299,7 +294,7 @@ addEventListener('keydown', e => {
   const cabins = new Map<CarModel, Cabin>([[aldis, 'car']]);
   /** Changes what the player drives. The new one starts as good as new; put it on the road with putAt() afterwards. */
   const takeRide = (r: Ride) => {
-    ignition.change(r.power, playing, r.id === ride.id); ride = r; { const own = ownOf(r); body = own ? null : standIn(r); const next = own ?? aldis; if (next !== model) { doors.rest(model.mirrors); model.group.visible = false; model = next; model.group.visible = true; } } wear(coatOf(r)); car.swap(specOf(r)); { const c = cabinOf(r); if (cabins.get(model) !== c) { cabins.set(model, c); if (model === aldis) model.interior.dress(c, car.spec); else model.interior.dress(c, car.spec, car.spec.cgHeight); } } model.taxi = !!r.taxi; model.bare(!!body); model.hybrid = r.power === 'hybrid'; repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
+    ignition.change(r.power, playing, r.id === ride.id); ride = r; if (r.design) fleet.hurry(r.design); { const own = ownOf(r); body = own ? null : standIn(r); const next = own ?? aldis; if (next !== model) { doors.rest(model.mirrors); model.group.visible = false; model = next; model.group.visible = true; } } wear(coatOf(r)); car.swap(specOf(r)); { const c = cabinOf(r); if (cabins.get(model) !== c) { cabins.set(model, c); if (model === aldis) model.interior.dress(c, car.spec); else model.interior.dress(c, car.spec, car.spec.cgHeight); } } model.taxi = !!r.taxi; model.bare(!!body); model.hybrid = r.power === 'hybrid'; repair(); const s = car.spec, sort = r.design?.group, b = r.design?.body, seat = model.interior.group.position;
     // The Aldis's dashboard serves every cab: raised to where that vehicle's driver sits, and moved up to the front in a lorry or a bus.
     const eye = !b ? 1.17 : b.type === 'lorry' ? b.cab.H * 0.7 : sort === 'bus' ? 1.95 : twoWheeled(sort!) ? 1.5 : Math.max(1.05, s.body.height * 0.815); seat.set(0, eye - 1.17 + (body ? TUNER.cgHeight - s.cgHeight : 0) /* a model of its own already counts from its own middle */, sort === 'lorry' || sort === 'bus' ? 0.95 - s.body.length / 2 : 0); if (!r.design) seat.set(0, 0, 0);
     chase.size = { length: s.body.length, height: r.design ? s.body.height : 1.45 }; chase.snap(); hud.fit(s.redline, s.motor); boostRing.fit(boostOf(r.power)); voice(); if (online) peers.drive(r.id, coatOf(r));
@@ -312,6 +307,9 @@ addEventListener('keydown', e => {
   let sound: CarSound | null = null, hit = 0, scrape = false, grind = 0, redOn = true, joint = 0;
   let memeTraffic = memeOn(); const vyosMusic = new VyosMusic();
   let playing = false, paused = true, debug = params.has('debug');
+  /** The interactive tutorial card, while a lesson is running; null before one is made. */
+  let tutor: TutorialCard | null = null;
+  const tutoring = () => !!tutor?.active;
   const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net, island);
   const open = (d: HTMLDialogElement) => { if (!playing) return false; if (d.open) { d.close(); return false; } if (document.querySelector('dialog[open]')) return false; paused = true; input.clear(); d.showModal(); return true; };
   const pause = () => { if (playing) shell.pause(); }, showMap = () => { if (!open(sheet)) return; const f = rotate(car.body.rotation(), { x: 0, y: 0, z: -1 }); atlas.show(now.p.x, now.p.z, Math.atan2(-f.x, -f.z)); $('atlas-close').focus(); };
@@ -344,6 +342,7 @@ addEventListener('keydown', e => {
     void r.then(id => { if (!id) throw new Error('no run'); return postTime(id, time * 1000, ride.id, classOf(ride), sky); }).then(o => { if (race === mine) e.textContent = o.best ? `Your best yet. Place ${o.place} on the leaderboard.` : `Your best time still stands, in place ${o.place}.`; }).catch(() => { if (race === mine) e.textContent = closed ? 'The leaderboards are not open yet.' : 'This time could not be posted to the leaderboard.'; }); };
   /** Set further down: the player's own time and weather back after a versus race. */ let ownSkies: Skies | null = null, fair = () => {};
   const enter = (c: Course, versus: Versus | null = null) => {
+    tutor?.cancel();
     if (!versus) fair();
     leave(true); { const r = mount.ride, mine = parkedRide ?? ride; if (r.id !== ride.id) takeRide(r); parkedRide = r.id === mine.id ? null : mine; } repair(); const r = new Race(net, c, traffic, versus, paceFor(topSpeed(car.spec))), a = spotAt(r.route, Math.max(5, versus?.foes.length ?? 0) * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); clearNear(traffic, now.p.x, now.p.z, 140); clearNear(town, now.p.x, now.p.z, 140);
     raced = null; run = myName() ? startRun(c.id).catch((e: Error) => { closed = e.message.includes('not open'); return null; }) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
@@ -364,11 +363,11 @@ addEventListener('keydown', e => {
     // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
     if (q.rich && RICH.on && pace.now.finish) finish ??= new Finish(lens); else { finish?.free(); finish = null; }
     const rain = WEATHER[settings.weather]; fog.near = q.draw * 0.3 * (1 - rain.murk); fog.far = q.draw * 0.98 * (1 - rain.murk * 0.85); fleet.close = q.close; input.sensitivity = settings.steer; resize();
-    const rush = RUSH[settings.time]; const busy = TRAFFIC[settings.traffic]; traffic.pace = rush.pace * busy.pace; traffic.space = busy.space; traffic.tide(rush.tide); traffic.wet = town.wet = Math.max(rain.wet, rain.snow); /* the car's own is set as it goes in and out of tunnels */ town.pace = rush.pace;
+    const rush = RUSH[settings.time]; const busy = TRAFFIC[tutoring() ? 'off' : settings.traffic]; traffic.pace = rush.pace * busy.pace; traffic.space = busy.space; traffic.tide(rush.tide); traffic.wet = town.wet = Math.max(rain.wet, rain.snow); /* the car's own is set as it goes in and out of tunnels */ town.pace = rush.pace;
     traffic.target = Math.min(MOST_CARS, Math.round((race ? Math.min(rush.cars, 60) * 0.7 * Math.min(busy.times, 1.7) : Math.max(busy.least, rush.cars * busy.times)) * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy)); crowdedness = traffic.target; share(); traffic.populate(player(), paused); if (island.squares.size) town.populate(player(), paused); parked.most = pace.load ? 25 : settings.quality === 'low' ? 50 : settings.quality === 'medium' ? 100 : 150; parked.reach = settings.quality === 'low' ? 130 : 210; parked.populate(player());
   };
   /** Streets get their traffic when the player is on them, and the expressways then need less; the other way round on an expressway. */
-  let crowdedness = 0; const share = () => { const st = here?.strip.street ?? (inDepot() ? 1 : null), busy = TRAFFIC[settings.traffic], rush = RUSH[settings.time]; town.target = Math.round(Math.min(MOST_TOWN, (settings.traffic === 'off' ? 0 : 28 + 34 * busy.times) * (0.55 + rush.cars / 200)) * (st ? 1 : 0.4) * (race ? 0.4 : 1) * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy); traffic.target = st && !race ? Math.round(crowdedness * 0.6) : crowdedness; };
+  let crowdedness = 0; const share = () => { const st = here?.strip.street ?? (inDepot() ? 1 : null), mode = tutoring() ? 'off' : settings.traffic, busy = TRAFFIC[mode], rush = RUSH[settings.time]; town.target = Math.round(Math.min(MOST_TOWN, (mode === 'off' ? 0 : 28 + 34 * busy.times) * (0.55 + rush.cars / 200)) * (st ? 1 : 0.4) * (race ? 0.4 : 1) * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy); traffic.target = st && !race ? Math.round(crowdedness * 0.6) : crowdedness; };
   const light = { now: 1 }, setTime = (t: Time) => { const w = WEATHER[settings.weather]; sky.set(t, w); LIGHT.wet.value = w.wet; SNOW.value = w.snow; const n = Math.max(sky.look.night, w.rain >= 0.5 || w.snow ? 0.3 * w.gloom : 0); /* lights go on in heavy rain and in snow */ scenery.night(n); depot.night(n); menuTrees.night(n); cruise.traffic.night = n > 0.5; signs.night(n); dusk = n; for (const m of [aldis, ...built.values()]) m?.night(n); fleet.night(n); erp.time(CLOCK[t]); traffic.night = town.night = n > 0.5; };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(sharpness(settings.quality, devicePixelRatio, w, h) * pace.now.scale); renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
   addEventListener('resize', resize);
@@ -429,7 +428,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   const showCamera = () => { const c = chase.camera, H = ride.design ? car.spec.body.height : 1.45, f = garage.frame(car.spec.body.length, H, c.aspect, room.reach), a = 0.5 + garage.turn; c.position.set(pos.x + Math.sin(a) * f.away, cruise.at.y + H * 0.5 + f.away * 0.16, pos.z + Math.cos(a) * f.away); c.up.set(0, 1, 0); c.lookAt(pos.x - Math.cos(a) * f.aside, cruise.at.y + H * 0.45 + f.below, pos.z + Math.sin(a) * f.aside); if (c.fov !== f.fov) { c.fov = f.fov; c.updateProjectionMatrix(); } };
   const garage = new GarageScreen({ show: r => { takeRide(r); room.fit(car.spec.body.length); return car.spec; }, coat: r => coatOf(r), paint: (r, c) => { delete settings.coats[coatBefore(r)]; if (c.colour < 0 && !c.finish) delete settings.coats[r.id]; else settings.coats[r.id] = c; saveSettings(settings); wear(c); }, horn: on => { startSound(); sound?.hold(on); }, rev: () => startSound(),
     drive: r => { shutGarage(r); putAt(driven ? last : spawn); settle(); atRoad = false; void drive(); }, close: () => { const back = atRoad; atRoad = false; shutGarage(); putAt(driven ? last : spawn); settle(); if (back) void drive(); else shell.menu(); } });
-  const stay = new Visit({ on: () => ride, take: r => takeRide(r), save: r => { settings.ride = r.id; saveSettings(settings); } }), shutGarage = (driven?: Ride) => { sound?.hold(false); garage.close(); stay.end(driven); hazard = false; blinker = 0; }, openGarage = (id?: string) => { fleet.close = Math.max(1, fleet.close); shell.hideMenu(); spinning = 3.5; stay.start(); garage.open(rideOf(id ?? ride.id), !!id); };
+  const stay = new Visit({ on: () => ride, take: r => takeRide(r), save: r => { settings.ride = r.id; saveSettings(settings); } }), shutGarage = (driven?: Ride) => { sound?.hold(false); garage.close(); stay.end(driven); hazard = false; blinker = 0; }, openGarage = (id?: string) => { tutor?.cancel(); fleet.close = Math.max(1, fleet.close); shell.hideMenu(); spinning = 3.5; stay.start(); garage.open(rideOf(id ?? ride.id), !!id); };
 
   // Online: the other players in the shared world. Driving joins it, and the game plays on alone while it can't be reached.
   const peers = new Peers(__BUILD__.release), crowd = new Crowd(peers, physics), names = new Names(), shared = new Shared(peers, traffic, town, net.strips); moved = () => crowd.unsettle(); taken = (x, z) => [...peers.others.values()].some(o => Math.hypot(o.x - x, o.z - z) < 2.7); scene.add(names.group); map.others = atlas.others = { *[Symbol.iterator]() { for (const o of peers.others.values()) yield { x: o.x, z: o.z, name: o.name, yaw: o.trail[o.trail.length - 1]?.s[3] }; } }; let online = false, crowdNow: Vehicle[] = [];
@@ -441,7 +440,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   peers.onRooms = () => { lobby.fill(); const mine = lobby.mine; if (!race?.versus) return; if (mine) race.hear(mine.racing ? mine.home : race.foes.flatMap((f): [number, number][] => { const l = mine.last.find(([n, ms]) => n === f.name && ms !== null); return l ? [[f.id, l[1]!]] : []; }), mine.in); if (result.open) raceHud.results(race, false); };
     peers.onGrid = g => { const c = COURSES.find(o => o.id === g.course); if (!c) return; if (garage.isOpen) shutGarage(); atRoad = false; lobby.close(); for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close(); if (photo.on) photo.stop(); if (g.skies && sameSkies(g.skies)) { ownSkies ??= [settings.time, settings.weather, settings.traffic]; dress(g.skies); }
     enter(c, { slot: g.slot, go: performance.now() + g.wait, foes: g.field.filter(id => id !== peers.me).map(id => ({ id, name: peers.others.get(id)?.name ?? 'Someone' })) }); if (!playing) begin(); else { $('play').hidden = false; paused = false; } canvas.focus(); };
-  const goVersus = async () => { if (!playing) { if (driven) putAt(spawn); await drive(); } else goOnline(); if (!settings.racer) mount.set(ride.id); lobby.open(); };
+  const goVersus = () => { tutor?.cancel(); if (!playing) { if (driven) putAt(spawn); drive(); } else goOnline(); if (!settings.racer) mount.set(ride.id); lobby.open(); };
   /** Lets go of the controls while the player types or reads. The world carries on, as others are in it. */
   const back2 = () => { if (playing && !paused) canvas.focus(); }, social = new Social(peers, { stop: () => input.clear(), back: back2, go: o => void visit(o), me: shownName, name: () => { input.clear(); void askName(true).then(back2); },
     where: o => { const what = rideOf(o.ride).name; if (!Number.isFinite(o.x)) return what; const far = Math.hypot(o.x - pos.x, o.z - pos.z); return `${what}, ${far < 1000 ? `${Math.round(far / 10) * 10} m` : `${(far / 1000).toFixed(1)} km`} away`; } });
@@ -449,7 +448,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   /** Puts the player on the road a little behind another one. */
   const visit = async (o: Other) => { if (race) leave(); const s = o.trail[o.trail.length - 1]?.s, x = o.x, z = o.z; paused = true; await island.arrive(x, z, 700); if (!playing) return; paused = false;
     const h = island.all.at(x, z, 40).map(q => ({ q, off: Math.max(0, Math.abs(q.lateral) - q.strip.half[q.i]) + (s ? Math.abs(q.y - s[1]) * 2 : 0) })).sort((a, b) => a.off - b.off)[0]?.q; if (!h) return social.line('', `${o.name} is not near a road just now.`, 'note'); const gap = designSize(rideOf(o.ride).design) + car.spec.body.length / 2 + 12, back = !!h.strip.street && !h.strip.street.one && !!s && Math.sin(s[3]) * -h.strip.tx[h.i] + Math.cos(s[3]) * -h.strip.tz[h.i] < 0, at = Math.max(8, Math.min(h.strip.s[h.strip.n - 1] - 8, h.s + (back ? gap : -gap))); putAt({ strip: h.strip, s: at, back }); clearNear(traffic, now.p.x, now.p.z, 60); clearNear(town, now.p.x, now.p.z, 60); canvas.focus(); };
-  const goOnline = () => { if (online || (auto && !params.has('online'))) return; online = true; peers.join(shownName(), ride.id, coatOf(ride)); }, goOffline = () => { online = false; peers.leave(); shared.end(); crowd.clearAll(); };
+  const goOnline = () => { if (online || tutoring() || (auto && !params.has('online'))) return; online = true; peers.join(shownName(), ride.id, coatOf(ride)); }, goOffline = () => { online = false; peers.leave(); shared.end(); crowd.clearAll(); };
   document.addEventListener('named', () => { if (online) peers.call(shownName()); }); crowd.muted = shared.muted = id => social.isMuted(id);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && online && peers.state === 'lost') peers.join(shownName(), ride.id, coatOf(ride)); });
   const photo = new Photo(() => { if (playing) { paused = false; canvas.focus(); } }); $('photo-open').onclick = () => input.press.photo();
@@ -510,12 +509,13 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     if (onMenu) { const step = shell.motion() || document.hidden || inGarage ? 0 : dt; cruise.step(step); pos.copy(cruise.at); pos.y += car.spec.cgHeight; rot.copy(stand); if (inGarage) { if (!garage.held && !shell.motion()) spinning += dt * 0.22; rot.premultiply(tableTurn.setFromAxisAngle(UP, spinning)); } menuWorld.update(pos.x, pos.z, 0, -cruise.speed, q.draw, 3); menuTrees.update(pos.x, pos.z, q.draw, q.scenery); menuGround.update(pos.x, pos.z); }
     model.group.position.copy(pos); model.group.quaternion.copy(rot);
     const tel = car.telemetry, fwd = rotate(rot, { x: 0, y: 0, z: -1 }), yaw = Math.atan2(-fwd.x, -fwd.z);
+    if (tutor?.active) tutor.observe({ speedKmh: tel.speed * 3.6, steer: input.controls.steer, braking: input.controls.brake > 0.1 || tel.brake > 0.1, boosting: speedFactor(gamify, played.now) > 1, mapOpen: sheet.open, obuOpen: obu.page !== 'home' });
     // The body on its springs: from how the car's speed is changing along and across, smoothed so a single step doesn't shake it.
     if (!paused && dt > 0.001) { const v = car.body.linvel(), ax = (v.x - wasV.x) / dt, az = (v.z - wasV.z) / dt, k = 1 - Math.exp(-dt * 14), sum = tel.compression.reduce((a, b) => a + b, 0) / 4, cap = (n: number) => Math.max(-14, Math.min(14, n)); pulls = [pulls[0] + (cap(ax * fwd.x + az * fwd.z) - pulls[0]) * k, pulls[1] + (cap(ax * -fwd.z + az * fwd.x) - pulls[1]) * k]; model.settle(dt, pulls[0], pulls[1], Math.max(-0.1, Math.min(0.1, sum - springs))); springs = sum; wasV = { x: v.x, z: v.z }; } else model.settle(0, 0, 0, 0);
     if (blinker && tel.speed > 3 && !paused) { const pull = -tel.steer * blinker * -1; if (pull > 0.035) turned = true; else if (turned && pull < 0.008) { blinker = 0; turned = false; } }
     const flash = Math.max(0, t - blinkFrom) % 760 < 400, gl = garage.lights, both = inGarage ? gl.hazard : hazard, lean = inGarage ? (gl.left ? -1 : gl.right ? 1 : 0) : onMenu ? 0 : blinker, blinking = (both || !!lean) && flash; if ((!paused || inGarage) && relay !== blinking) { relay = blinking; sound?.tick(relay); }
     const left = blinking && (both || lean < 0), right = blinking && (both || lean > 0), braking = inGarage ? gl.brake : !onMenu && tel.brake > 0.05, beaming = inGarage ? gl.high : input.horn && !paused;
-    model.update(car.anchors, tel.compression, onMenu ? 0 : tel.steer, inGarage ? 0 : onMenu ? cruise.speed : tel.forward, braking, onMenu ? (shell.motion() || inGarage ? 0 : dt) : paused ? 0 : dt, { left, right, reverse: tel.gear < 0 });
+    model.update(car.anchors, tel.compression, onMenu ? 0 : tel.steer, inGarage ? 0 : onMenu ? cruise.speed : tel.forward, braking, onMenu ? (shell.motion() || inGarage ? 0 : dt) : paused ? 0 : dt, { left, right, reverse: tel.gear < 0, alarm: both ? flash : undefined /* roof lamps go with the hazard lights */ });
     // The horn and the high beams go together: held, they stay on; each press asks the driver just ahead to move over.
     model.highBeam(beaming); if (beaming !== honking) { $('horn').classList.toggle('lit', beaming); $('horn').setAttribute('aria-pressed', String(beaming)); } if (!paused) model.interior.bags.update(dt, tel.speed);
     if (body) { // the vehicle drawn as traffic is: on its springs, leaning, with its own lights
@@ -534,7 +534,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     const storm = WEATHER[settings.weather], indoors = inGarage || (!onMenu && inDepot() && roofed(PLOT, now.p.x, now.p.z)), open = covered || indoors ? 0 : 1; /* no weather in the workshop, nor under the roof of the garage by the road */ car.wet = storm.wet * open; car.snow = storm.snow * open; const wetFor = paused && playing ? 0 : dt, bolt = lightning.step(wetFor, storm.thunder && playing); if (bolt) sound?.thunder(bolt.delay, bolt.level); sky.flash = shell.motion() ? 0 : lightning.flash; LIGHT.rain.value = inGarage ? 0 : storm.rain; LIGHT.wet.value = inGarage ? 0 : storm.wet; SNOW.value = inGarage ? 0 : storm.snow;
     const bright = (1 - sky.look.night * 0.8) * (0.4 + 0.6 * light.now) + sky.flash * 0.5; sky.update(light.now, t / 1000); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw)); erp.update(pos.x, pos.z, Math.min(1200, q.draw));
     if (online && (!onMenu || atRoad)) { const e = turnOf.setFromQuaternion(atRoad ? now.q : rot, 'YXZ'), low = car.spec.cgHeight, p = atRoad ? now.p : pos; /* still parked there while choosing */ peers.tell([p.x, p.y - low, p.z, e.y, e.x, paused || atRoad ? 0 : tel.forward, (both || lean < 0 ? 1 : 0) | (both || lean > 0 ? 2 : 0) | (braking ? 4 : 0) | (beaming ? 8 : 0) | (paused || atRoad ? 16 : 0), e.z], t, () => shared.goods(t, { x: p.x, z: p.z, paused: paused || atRoad })); } { const shown = online && !onMenu ? crowd.shown : []; crowdNow = shown.map(o => o.v); names.update(shown, peers, chase.camera.position); names.group.visible = shown.length > 0; }
-    scenery.update(pos.x, pos.z, q.draw, q.scenery * pace.now.plants); city.update(pos.x, pos.z, q.draw); depot.bank.material = ground.mesh.material; depot.update(dt, onMenu ? [] : [pos, ...crowdNow], pos, q.draw); { const t = onMenu ? cruise.traffic : traffic, cars = onMenu ? t.cars : parked.cars.length ? [...everyone(), ...parked.cars] : everyone(); const unbounced = applyBounce(cars, performance.now() / 1000, memeTraffic && !shell.motion()); fleet.update(inGarage ? (body ? [body] : []) : body && !(playing && !photo.on && chase.view === 'driver') ? [...cars, body, ...crowdNow] : crowdNow.length ? [...cars, ...crowdNow] : cars, onMenu ? 0 : (1 - k) * STEP, chase.camera.position, t.clock); unbounced(); }
+    scenery.update(pos.x, pos.z, q.draw, q.scenery * pace.now.plants); city.update(pos.x, pos.z, q.draw); depot.bank.material = ground.mesh.material; depot.update(dt, onMenu ? [] : [pos, ...crowdNow], pos, q.draw); { const t = onMenu ? cruise.traffic : traffic, cars = onMenu ? t.cars : parked.cars.length ? [...everyone(), ...parked.cars] : everyone(); const unbounced = applyBounce(cars, performance.now() / 1000, memeTraffic && !shell.motion()); /* in the garage and the menu, a body still on its way is waited for, not shown as the plain shape it replaces */ const waiting = onMenu && !!body && fleet.coming(ride.design!); fleet.update(inGarage ? (body && !waiting ? [body] : []) : body && !waiting && !(playing && !photo.on && chase.view === 'driver') ? [...cars, body, ...crowdNow] : crowdNow.length ? [...cars, ...crowdNow] : cars, onMenu ? 0 : (1 - k) * STEP, chase.camera.position, t.clock); unbounced(); }
     // Bumpers off traffic: a plain one in the vehicle's paint, sized to it.
     for (const { car: c, end } of [...traffic.shed.splice(0), ...town.shed.splice(0), ...parked.shed.splice(0)]) { const top = bumperTops(c.model)[end < 0 ? 0 : 1], tall = top - 0.2, out = new THREE.Vector3(-Math.sin(c.yaw) * -end, 0, -Math.cos(c.yaw) * -end), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), c.yaw);
       fling(plainBumper(c.width * 0.97, tall, fleet.paintOf(c), end), { x: c.width * 0.97, y: tall, z: 0.3 }, new THREE.Vector3(c.x, c.y + 0.2 + tall / 2, c.z).addScaledVector(out, c.length / 2 + 0.1), q, { x: c.vx, z: c.vz }, out); }
@@ -606,17 +606,35 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
 
   // Browsers only allow sound after a click, tap or key press.
   const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); extra ??= new ExtraSound(sound); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
+  /** Fills the boost meter for the tutorial's boost step. */
+  const fillNitro = () => { const n = gamify.score.nitro; if (n.level < NITRO_MAX) gamify = { ...gamify, score: { ...gamify.score, nitro: n.add(NITRO_MAX - n.level) } }; };
+  tutor = new TutorialCard({
+    key: a => shell.keyName(a), touch: () => page.classList.contains('touch'), boostName: () => BOOST_NAME[boostOf(ride.power)],
+    auto: () => (settings as { autoThrottle?: boolean }).autoThrottle === true,
+    onStep: step => { if (step === 'boost') fillNitro(); }, onEnd: () => { apply(); if (playing) goOnline(); }, onSkip: () => canvas.focus(),
+  });
   let driven = false;
   const begin = () => { goOnline(); if (settings.tilt && page.classList.contains('touch')) void useTilt(); goFull(); shell.hideMenu(); driven = true; if (!gone) ignition.turn(ride.power); $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
-  const drive = async () => { begin(); startSound(); paused = true; await shell.coach(); if (playing && !document.querySelector('dialog[open]')) { paused = false; canvas.focus(); } };
+  const drive = () => { begin(); startSound(); };
+  /** The interactive lesson starts on an open stretch of the ECP, with traffic paused so a learner can try each control in peace. */
+  const startTutorial = () => {
+    if (race) leave();
+    if (garage.isOpen) shutGarage();
+    if (photo.on) photo.stop();
+    for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close();
+    tutor?.cancel();
+    const at = startAt('changi');
+    putAt(at); settle(); clearNear(traffic, now.p.x, now.p.z, 140); clearNear(town, now.p.x, now.p.z, 140);
+    tutor?.start(); apply(); begin(); startSound();
+  };
   hooks.play = () => { if (driven) putAt(spawn); void drive(); };
   hooks.continue = () => driven ? { label: here ? describe(net, here.strip, here.i).name : undefined, run: () => void drive() } : null;
-  hooks.menu = () => [{ id: 'home', label: 'Home', run: () => shell.menu() }, { id: 'race', label: 'Race', run: choose }, { id: 'garage', label: 'Garage', run: () => { startSound(); openGarage(); } }, { id: 'versus', label: 'Versus', run: () => void goVersus() }, { id: 'boards', label: 'Leaderboards', run: () => boards.open() }, { id: 'stats', label: 'Stats', run: () => tally.open() }];
-  hooks.onMenu = () => { playing = false; paused = true; $('play').hidden = true; input.clear(); goOffline(); };
-  hooks.pause = { can: () => playing, stop: () => { paused = true; input.clear(); }, go: () => { if (!playing) return; goFull(); paused = false; canvas.focus(); }, quit: () => { leave(); clearNear(traffic, now.p.x, now.p.z, 45); clearNear(town, now.p.x, now.p.z, 45); if (shell.bare) location.href = '/'; else shell.menu(); },
+  hooks.menu = () => [{ id: 'home', label: 'Home', run: () => shell.menu() }, { id: 'race', label: 'Race', run: choose }, { id: 'garage', label: 'Garage', run: () => { startSound(); openGarage(); } }, { id: 'versus', label: 'Versus', run: () => void goVersus() }, { id: 'tutorial', label: 'Tutorial', run: startTutorial }, { id: 'boards', label: 'Leaderboards', run: () => boards.open() }, { id: 'stats', label: 'Stats', run: () => tally.open() }];
+  hooks.onMenu = () => { playing = false; paused = true; tutor?.cancel(); $('play').hidden = true; input.clear(); goOffline(); };
+  hooks.pause = { can: () => playing, stop: () => { paused = true; input.clear(); tutor?.paused(); }, go: () => { if (!playing) return; goFull(); paused = false; canvas.focus(); tutor?.resumed(); }, quit: () => { leave(); clearNear(traffic, now.p.x, now.p.z, 45); clearNear(town, now.p.x, now.p.z, 45); if (shell.bare) location.href = '/'; else shell.menu(); },
     get restart() { return race && !race.versus ? () => { if (race) enter(race.course); } : undefined; },
-    extra: () => [...(race ? [{ label: 'Leave race', run: () => leave() }] : [{ label: 'Race', run: choose }, { label: 'Versus', run: () => void goVersus() }, { label: 'Garage', run: () => { paused = true; void inTown('garage').then(at => { putAt(at); clearNear(traffic, now.p.x, now.p.z, 60); clearNear(town, now.p.x, now.p.z, 60); paused = !playing; canvas.focus(); }); } }]), { label: 'Repair', run: repair }, { label: 'Photo', run: () => input.press.photo() }] };
+    extra: () => [...(race ? [{ label: 'Leave race', run: () => leave() }] : [{ label: 'Race', run: choose }, { label: 'Versus', run: () => void goVersus() }, { label: 'Garage', run: () => { tutor?.cancel(); paused = true; void inTown('garage').then(at => { putAt(at); clearNear(traffic, now.p.x, now.p.z, 60); clearNear(town, now.p.x, now.p.z, 60); paused = !playing; canvas.focus(); }); } }]), { label: 'Repair', run: repair }, { label: 'Photo', run: () => input.press.photo() }] };
   const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
   place.onchange = () => { settings.start = place.value; saveSettings(settings); const id = place.value; void inTown(id).then(at => { if (settings.start !== id || playing) return; spawn = at; putAt(at); settle(); traffic.populate(player(), true); driven = false; }); };
   const quick = document.createElement('button'); quick.id = 'quick-drive'; quick.type = 'button'; quick.textContent = 'Drive'; quick.onclick = () => hooks.play!();
