@@ -7,6 +7,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Fix: closing a dialog on the main menu now returns to the menu.
 - Fix: starting a drive, respawning or leaving the garage places you in the centre of a lane clear of traffic and trailers; resuming clears traffic around you.
 - Police cars, fire engines, army vehicles and buses are now in the garage.
+- Lampposts, traffic lights, crossing beacons and overhead road signs can be knocked down: a slow hit bends and topples them, a fast one uproots them to tumble and lie on the road. They no longer block traffic while down, and stand again when you reset, repair or start a race.
 
 ## 0.46.0
 

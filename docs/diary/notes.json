@@ -995,5 +995,12 @@
  "0.46.1/1229-2132-verify-portrait-stats-after-close.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.1/1229-2132-verify-portrait-stats-open.jpg": "P1 playtest, main menu dialogs checked after the fix (closing each returns to the menu; mouse, keyboard and touch)",
  "0.46.1/1229-2135-repro-spawn-overlap.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix",
- "0.46.1/1230-0041-fixed-spawn-clear.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix"
+ "0.46.1/1230-0041-fixed-spawn-clear.jpg": "Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix",
+ "0.46.1/1230-0149-01-lamp-before.jpg": "Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting",
+ "0.46.1/1230-0149-02-lamp-uprooted-tumble.jpg": "Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting",
+ "0.46.1/1230-0149-03-lamp-resting.jpg": "Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting",
+ "0.46.1/1230-0149-04-lamp-reset.jpg": "Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting",
+ "0.46.1/1230-0149-06-sign-falling.jpg": "Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting",
+ "0.46.1/1230-0149-09-signal-falling.jpg": "Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting",
+ "0.46.1/1230-0149-10-signal-resting.jpg": "Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting"
 }
