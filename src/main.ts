@@ -5,7 +5,7 @@ import './ui/menu.css';
 import './ui/gamify.css';
 import './ui/garage.css';
 import './ui/tutorial.css';
-import { endDrift, GameClock, mayBoost, newGamify, openBox, scoreEvent, speedFactor, stopBoost, tick, useNitro, type Gamify } from './game/gamify.ts';
+import { endDrift, GameClock, holdNitro, mayBoost, newGamify, openBox, scoreEvent, speedFactor, stopBoost, tick, type Gamify } from './game/gamify.ts';
 import { renderGamify } from './ui/gamify-hud.ts';
 import { NITRO_MAX } from './game/score.ts';
 import { ExtraSound } from './audio/extra.ts';
@@ -29,7 +29,7 @@ import { CarSound, type At } from '@thebooleanjulian/world/audio/carsound.ts';
 import { hornFor, hornVoice } from '@thebooleanjulian/world/audio/horns.ts';
 import { ENGINES } from '@thebooleanjulian/world/audio/synth.ts';
 import { ChaseCamera } from '@thebooleanjulian/world/core/chase.ts';
-import { loadSettings, oldChoices, QUALITY, recommended, MOST_CARS, MOST_TOWN, RUSH, saveSettings, TIMES, TRAFFIC, type Busy, type Time, type Rate, rateOf, sharpness } from '@thebooleanjulian/world/core/quality.ts';
+import { densityOf, loadSettings, oldChoices, QUALITY, recommended, MOST_CARS, MOST_TOWN, saveSettings, TIMES, type Time, type Rate, rateOf, sharpness } from '@thebooleanjulian/world/core/quality.ts';
 import { LIGHT } from '@thebooleanjulian/world/core/sky.ts';
 import { asWeather, Lightning, SKIES as ALL_SKIES, WEATHER, type Weather } from '@thebooleanjulian/world/core/weather.ts';
 import { Lens } from '@thebooleanjulian/world/core/drops.ts';
@@ -79,7 +79,7 @@ import { Hud } from './ui/hud.ts';
 import { Minimap } from '@thebooleanjulian/world/ui/minimap.ts';
 import { Paths } from '@thebooleanjulian/world/game/paths.ts';
 import { follow } from '@thebooleanjulian/world/vehicle/autopilot.ts';
-import { Car, rotate } from '@thebooleanjulian/world/vehicle/car.ts';
+import { autoThrottle, Car, rotate } from '@thebooleanjulian/world/vehicle/car.ts';
 import { Skids } from '@thebooleanjulian/world/vehicle/skids.ts';
 import { loadShell, SHELLS } from '@thebooleanjulian/world/vehicle/shell.ts'; import { loadSign } from '@thebooleanjulian/world/vehicle/sign.ts';
 import { Debris, plainBumper } from '@thebooleanjulian/world/vehicle/debris.ts';
@@ -260,19 +260,25 @@ function gamifyStep(t: number, dt: number): void {
   if (inSlip) gamify = scoreEvent(gamify, { kind: 'slipstream', seconds: dt });
 }
 
-// The nitro bottle on touch screens. It is shown only in touch mode.
-const askBoost = () => { if (mayBoost({ starting: ignition.starting || car.engine.stalled, upright: rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4, gone })) gamify = useNitro(gamify, played.now); };
-$('nitro-touch').onclick = () => { if (playing && !paused) askBoost(); };
+// Hold-to-boost: B on the keyboard, and the bottle button on touch screens (shown only in touch mode).
+let boostKey = false, boostTouch = false; const boostFingers = new Set<number>();
+const boostButton = $('nitro-touch');
+boostButton.addEventListener('pointerdown', e => { e.preventDefault(); boostFingers.add(e.pointerId); try { boostButton.setPointerCapture(e.pointerId); } catch { /* old browser */ } boostTouch = true; boostButton.classList.add('held'); });
+const releaseBoost = (e: PointerEvent) => { if (!boostFingers.delete(e.pointerId)) return; boostTouch = boostFingers.size > 0; boostButton.classList.toggle('held', boostTouch); };
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) boostButton.addEventListener(n, releaseBoost);
+boostButton.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('blur', () => { boostKey = false; boostTouch = false; boostFingers.clear(); boostButton.classList.remove('held'); });
 
-// Keys: B nitro, E open a loot box. Ignored while typing or paused.
+// Keys: hold B to boost, E open a loot box. Ignored while typing or paused.
 addEventListener('keydown', e => {
   if (e.repeat || !playing || paused) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
-  if (e.code === 'KeyB') askBoost();
+  if (e.code === 'KeyB') boostKey = true;
   else if (e.code === 'KeyE') gamify = openBox(gamify, played.now);
   else return;
   e.preventDefault();
 });
+addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   const read = () => { const p = car.body.translation(), q = car.body.rotation(); now.p.set(p.x, p.y, p.z); now.q.set(q.x, q.y, q.z, q.w); };
   let last: { strip: Strip; s: number; back?: boolean; /** In the garage beside it. */ depot?: boolean } = spawn, here: Hit | undefined;
   /** Told whenever the car is put somewhere: set further down. */ let moved = () => {}; /** Whether another player stands at a spot: set further down as well. */ let taken = (_x: number, _z: number) => false;
@@ -399,11 +405,11 @@ addEventListener('keydown', e => {
     // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
     if (q.rich && RICH.on && pace.now.finish) finish ??= new Finish(lens); else { finish?.free(); finish = null; }
     const rain = WEATHER[settings.weather]; fog.near = q.draw * 0.3 * (1 - rain.murk); fog.far = q.draw * 0.98 * (1 - rain.murk * 0.85); fleet.close = q.close; input.sensitivity = settings.steer; resize();
-    const rush = RUSH[settings.time]; const busy = TRAFFIC[tutoring() ? 'off' : settings.traffic]; traffic.pace = rush.pace * busy.pace; traffic.space = busy.space; traffic.tide(rush.tide); traffic.wet = town.wet = Math.max(rain.wet, rain.snow); /* the car's own is set as it goes in and out of tunnels */ town.pace = rush.pace;
-    traffic.target = Math.min(MOST_CARS, Math.round((race ? Math.min(rush.cars, 60) * 0.7 * Math.min(busy.times, 1.7) : Math.max(busy.least, rush.cars * busy.times)) * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy)); crowdedness = traffic.target; share(); traffic.populate(player(), paused); if (island.squares.size) town.populate(player(), paused); parked.most = pace.load ? 25 : settings.quality === 'low' ? 50 : settings.quality === 'medium' ? 100 : 150; parked.reach = settings.quality === 'low' ? 130 : 210; parked.populate(player());
+    const density = densityOf(settings.time); traffic.pace = density.pace; traffic.space = density.space; traffic.tide(density.tide); traffic.wet = town.wet = Math.max(rain.wet, rain.snow); /* the car's own is set as it goes in and out of tunnels */ town.pace = density.pace;
+    traffic.target = Math.min(MOST_CARS, tutoring() ? 0 : Math.round((race ? Math.min(density.cars, 60) * 0.7 : density.cars) * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy)); crowdedness = traffic.target; share(); traffic.populate(player(), paused); if (island.squares.size) town.populate(player(), paused); parked.most = pace.load ? 25 : settings.quality === 'low' ? 50 : settings.quality === 'medium' ? 100 : 150; parked.reach = settings.quality === 'low' ? 130 : 210; parked.populate(player());
   };
-  /** Streets get their traffic when the player is on them, and the expressways then need less; the other way round on an expressway. */
-  let crowdedness = 0; const share = () => { const st = here?.strip.street ?? (inDepot() ? 1 : null), mode = tutoring() ? 'off' : settings.traffic, busy = TRAFFIC[mode], rush = RUSH[settings.time]; town.target = Math.round(Math.min(MOST_TOWN, (mode === 'off' ? 0 : 28 + 34 * busy.times) * (0.55 + rush.cars / 200)) * (st ? 1 : 0.4) * (race ? 0.4 : 1) * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy); traffic.target = st && !race ? Math.round(crowdedness * 0.6) : crowdedness; };
+  /** Streets get their traffic when the player is on them, and the expressways then need less; the other way round on an expressway. Traffic density comes from the time of day; a lesson has none. */
+  let crowdedness = 0; const share = () => { const st = here?.strip.street ?? (inDepot() ? 1 : null), density = densityOf(settings.time); town.target = tutoring() ? 0 : Math.round(Math.min(MOST_TOWN, density.town) * (st ? 1 : 0.4) * (race ? 0.4 : 1) * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy); traffic.target = st && !race ? Math.round(crowdedness * 0.6) : crowdedness; };
   const light = { now: 1 }, setTime = (t: Time) => { const w = WEATHER[settings.weather]; sky.set(t, w); LIGHT.wet.value = w.wet; SNOW.value = w.snow; const n = Math.max(sky.look.night, w.rain >= 0.5 || w.snow ? 0.3 * w.gloom : 0); /* lights go on in heavy rain and in snow */ scenery.night(n); depot.night(n); menuTrees.night(n); cruise.traffic.night = n > 0.5; signs.night(n); dusk = n; for (const m of [aldis, ...built.values()]) m?.night(n); fleet.night(n); erp.time(CLOCK[t]); traffic.night = town.night = n > 0.5; };
   const resize = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(sharpness(settings.quality, devicePixelRatio, w, h) * pace.now.scale); renderer.setSize(w, h, false); chase.camera.aspect = w / h; chase.camera.updateProjectionMatrix(); };
   addEventListener('resize', resize);
@@ -412,11 +418,10 @@ addEventListener('keydown', e => {
   const asked = params.get('time') as Time; if (TIMES.includes(asked)) settings.time = asked;
   const frontTime = $<HTMLSelectElement>('front-time'); frontTime.value = settings.time;
   const pickTime = (t: Time) => { settings.time = frontTime.value = t; saveSettings(settings); setTime(t); apply(); }; frontTime.onchange = () => pickTime(frontTime.value as Time);
-  const BUSY: [Busy, string][] = [['off', 'Off'], ['light', 'Light'], ['normal', 'Normal'], ['high', 'High'], ['max', 'Max']], SKIES = ALL_SKIES.map(w => [w, WEATHER[w].label] as [Weather, string]), frontSky = $<HTMLSelectElement>('front-weather'), frontBusy = $<HTMLSelectElement>('front-traffic');
+  const SKIES = ALL_SKIES.map(w => [w, WEATHER[w].label] as [Weather, string]), frontSky = $<HTMLSelectElement>('front-weather');
   const askedSky = asWeather(params.get('weather')); if (askedSky) settings.weather = askedSky;
-  frontSky.append(...SKIES.map(([v, name]) => new Option(name, v))); frontBusy.append(...BUSY.map(([v, name]) => new Option(name, v))); frontSky.value = settings.weather; frontBusy.value = settings.traffic;
-  const pickSky = (w: Weather) => { settings.weather = frontSky.value = w; saveSettings(settings); setTime(settings.time); apply(); }, pickBusy = (b: Busy) => { settings.traffic = frontBusy.value = b; saveSettings(settings); apply(); }; frontSky.onchange = () => pickSky(frontSky.value as Weather); frontBusy.onchange = () => pickBusy(frontBusy.value as Busy);
-  const askedBusy = params.get('traffic') as Busy; if (Object.hasOwn(TRAFFIC, askedBusy ?? '')) settings.traffic = askedBusy;
+  frontSky.append(...SKIES.map(([v, name]) => new Option(name, v))); frontSky.value = settings.weather;
+  const pickSky = (w: Weather) => { settings.weather = frontSky.value = w; saveSettings(settings); setTime(settings.time); apply(); }; frontSky.onchange = () => pickSky(frontSky.value as Weather);
   // Full screen: asked for on a tap that starts or resumes driving, because browsers only allow it then. Leaving it (the back
   // gesture, or Esc) pauses the game, and it comes back with Resume. Phones turn sideways where the browser allows it.
   const page = document.documentElement, canFull = typeof page.requestFullscreen === 'function'; let ours = false;
@@ -430,8 +435,8 @@ addEventListener('keydown', e => {
 addEventListener('click', () => { if (settings.tilt) void useTilt(); }, { once: true, capture: true });
 const useTilt = async () => { const ok = settings.tilt && (await input.tilt.start()); if (!ok) input.tilt.stop(); page.classList.toggle('tilting', ok); tiltRefused = settings.tilt && !ok; return ok; };
   hooks.options = () => [
-    { type: 'choice', label: 'Time of day', value: settings.time, choices: [['morning', 'Morning peak'], ['day', 'Daytime'], ['sunset', 'Evening peak'], ['night', 'Night']], set: v => pickTime(v as Time) },
-    { type: 'choice', label: 'Traffic', value: settings.traffic, choices: BUSY, set: v => pickBusy(v as Busy), note: 'High and Max need a fast computer or phone.' },
+    { type: 'choice', label: 'Time of day', value: settings.time, choices: [['morning', 'Morning peak'], ['day', 'Daytime'], ['sunset', 'Evening peak'], ['night', 'Night']], set: v => pickTime(v as Time), note: 'Traffic follows the time: busy at morning and evening peaks, quiet at night.' },
+    { type: 'switch', label: 'Auto throttle', value: settings.autoThrottle, set: on => { settings.autoThrottle = on; saveSettings(settings); }, note: 'The car accelerates by itself. You steer and brake.' },
     { type: 'choice', label: 'Weather', value: settings.weather, choices: SKIES, set: v => pickSky(v as Weather), note: 'Rain makes the road slippery, and puddles more so the faster you hit them. Snow is the most slippery of all.' },
     { type: 'switch', label: 'Full screen', value: settings.full && canFull, disabled: !canFull, set: on => { settings.full = on; settings.fullSet = true; saveSettings(settings); if (on) goFull(); else if (document.fullscreenElement) { ours = false; void document.exitFullscreen(); } }, note: canFull ? undefined : "This browser can't go full screen from a page. On an iPhone, tap Share, then Add to Home Screen, and start the game from there." },
     { type: 'choice', label: 'Frame rate', value: settings.rate, choices: [['auto', 'Automatic'], ['60', '60'], ['30', '30']], set: v => { settings.rate = v as Rate; saveSettings(settings); }, note: '30 uses much less battery. Automatic goes down to 30 when the battery is low.' },
@@ -457,7 +462,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   let under: Hit[] = [], ticks = 0;
   let acc = 0, before = performance.now(), hudAt = 0; const frames: number[] = [];
   const auto = params.has('auto'), pos = new THREE.Vector3(), rot = new THREE.Quaternion(), hint = $('hint'); let hintFor = 9;
-  function hintText() { $('swap').querySelector('kbd')!.textContent = shell.keyName('swap'); const k = (a: KeyAction) => `<kbd>${shell.keyName(a).replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</kbd>`; $('hint').innerHTML = `${k('gas')} ${k('left')} ${k('brake')} ${k('right')} or arrows to drive, ${k('hand')} handbrake, ${k('signal-left')} ${k('signal-right')} indicators, ${k('hazard')} hazard lights, ${k('horn')} horn and high beams, ${k('photo')} photo, ${k('camera')} camera, ${k('reset')} back to the road, ${k('map')} map, ${k('mute')} sound, <kbd>Esc</kbd> pause`; } hintText();
+  function hintText() { $('swap').querySelector('kbd')!.textContent = shell.keyName('swap'); const k = (a: KeyAction) => `<kbd>${shell.keyName(a).replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`)}</kbd>`; $('hint').innerHTML = `${k('gas')} ${k('left')} ${k('brake')} ${k('right')} or arrows to drive, hold <kbd>B</kbd> boost, ${k('hand')} handbrake, ${k('signal-left')} ${k('signal-right')} indicators, ${k('hazard')} hazard lights, ${k('horn')} horn and high beams, ${k('photo')} photo, ${k('camera')} camera, ${k('reset')} back to the road, ${k('map')} map, ${k('mute')} sound, <kbd>Esc</kbd> pause`; } hintText();
 
   // The garage: the vehicle standing in a room of its own, reached from the main menu. It keeps still; the player turns the view round it.
   const room = new Showroom(renderer), turnOf = new THREE.Euler(), seatEye = new THREE.Vector3(); scene.add(room.group); let wasInGarage = false;
@@ -468,10 +473,10 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   // Online: the other players in the shared world. Driving joins it, and the game plays on alone while it can't be reached.
   const peers = new Peers(__BUILD__.release), crowd = new Crowd(peers, physics), names = new Names(), shared = new Shared(peers, traffic, town, net.strips); moved = () => crowd.unsettle(); taken = (x, z) => [...peers.others.values()].some(o => Math.hypot(o.x - x, o.z - z) < 2.7); scene.add(names.group); map.others = atlas.others = { *[Symbol.iterator]() { for (const o of peers.others.values()) yield { x: o.x, z: o.z, name: o.name, yaw: o.trail[o.trail.length - 1]?.s[3] }; } }; let online = false, crowdNow: Vehicle[] = [];
   peers.onChange = () => { const e = $('online'), n = peers.others.size; e.hidden = peers.state === 'off'; e.classList.toggle('off', peers.state !== 'on'); e.textContent = peers.state === 'on' ? (n ? `Online with ${n} other${n > 1 ? 's' : ''}` : 'Online. Nobody else yet') : peers.state === 'old' ? 'New version out. Tap to reload' : peers.state === 'joining' ? 'Joining…' : peers.state === 'full' ? 'Every world is full' : 'Offline. Trying again'; social.sync(); lobby.fill(); };
-  const lobby = new Lobby(peers, { stop: () => input.clear(), back: () => back2(), skies: () => ownSkies ?? [settings.time, settings.weather, settings.traffic], tell: s => sameSkies(s) ? `${[...frontTime.options].find(o => o.value === s[0])?.text ?? s[0]}, ${WEATHER[s[1] as Weather].label.toLowerCase()}, ${s[2] === 'off' ? 'no' : s[2] === 'max' ? 'the most' : s[2]} traffic: the host's settings, for everyone` : '' });
-  /** In a versus race the host's time of day, weather and traffic count for everyone; the player's own come back afterwards. */
-  const sameSkies = ([t, w, b]: Skies) => TIMES.includes(t as Time) && !!asWeather(w) && Object.hasOwn(TRAFFIC, b), dress = ([t, w, b]: Skies) => { settings.time = t as Time; settings.weather = w as Weather; settings.traffic = b as Busy; setTime(settings.time); };
-  fair = () => { if (!ownSkies) return; dress(ownSkies); ownSkies = null; frontTime.value = settings.time; frontSky.value = settings.weather; frontBusy.value = settings.traffic; saveSettings(settings); };
+  const lobby = new Lobby(peers, { stop: () => input.clear(), back: () => back2(), skies: () => ownSkies ?? [settings.time, settings.weather, settings.traffic], tell: s => sameSkies(s) ? `${[...frontTime.options].find(o => o.value === s[0])?.text ?? s[0]}, ${WEATHER[s[1] as Weather].label.toLowerCase()}, and its traffic: the host's settings, for everyone` : '' });
+  /** In a versus race the host's time of day and weather count for everyone; traffic density follows that time of day. The player's own come back afterwards. */
+  const sameSkies = ([t, w, b]: Skies) => TIMES.includes(t as Time) && !!asWeather(w) && typeof b === 'string', dress = ([t, w]: Skies) => { settings.time = t as Time; settings.weather = w as Weather; setTime(settings.time); apply(); };
+  fair = () => { if (!ownSkies) return; dress(ownSkies); ownSkies = null; frontTime.value = settings.time; frontSky.value = settings.weather; saveSettings(settings); };
   peers.onRooms = () => { lobby.fill(); const mine = lobby.mine; if (!race?.versus) return; if (mine) race.hear(mine.racing ? mine.home : race.foes.flatMap((f): [number, number][] => { const l = mine.last.find(([n, ms]) => n === f.name && ms !== null); return l ? [[f.id, l[1]!]] : []; }), mine.in); if (result.open) raceHud.results(race, false); };
     peers.onGrid = g => { const c = COURSES.find(o => o.id === g.course); if (!c) return; if (garage.isOpen) shutGarage(); atRoad = false; lobby.close(); for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close(); if (photo.on) photo.stop(); if (g.skies && sameSkies(g.skies)) { ownSkies ??= [settings.time, settings.weather, settings.traffic]; dress(g.skies); }
     enter(c, { slot: g.slot, go: performance.now() + g.wait, foes: g.field.filter(id => id !== peers.me).map(id => ({ id, name: peers.others.get(id)?.name ?? 'Someone' })) }); if (!playing) begin(); else { $('play').hidden = false; paused = false; } canvas.focus(); };
@@ -501,7 +506,9 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     // A picture that can't keep up gives up sharpness first, then the finishing passes (core/pace.ts).
     if (!paused && playing && !document.hidden && frames.length && pace.step(frames[frames.length - 1])) apply();
     const q = look(), began = performance.now(); let work = 0; renderer.info.autoReset = false;
-    played.step(dt, paused); if (!paused) {
+    played.step(dt, paused); if (!playing || paused) { boostKey = false; boostTouch = false; }
+    { const allowed = playing && !paused && (boostKey || boostTouch) && mayBoost({ starting: ignition.starting || car.engine.stalled, upright: rotate(car.body.rotation(), { x: 0, y: 1, z: 0 }).y > 0.4, gone }); gamify = holdNitro(gamify, played.now, paused ? 0 : dt, allowed); }
+    if (!paused) {
       if (aside) { aside = false; clearNear(traffic, now.p.x, now.p.z, 45); clearNear(town, now.p.x, now.p.z, 45); crowd.unsettle(); }
       input.update(dt); acc += dt; driveTime += dt;
       const key = ignition.step(dt, ride.power, car.engine.cranking), idle = ignition.starting; if (key.chime) extra?.chime(); if (key.caught) sound?.engineNote(true); extra?.crank(key.cranking, ride.power === 'diesel'); if (idle) turning = key.cranking ? 230 : 0; else turning = null;
@@ -510,11 +517,13 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
       if (t - trafficAt > 500) { trafficAt = t; share(); traffic.populate(player()); town.populate(player()); parked.populate(player()); town.astray = parked.astray; }
       if (online) { shared.sweep(t, { x: now.p.x, z: now.p.z, paused: false }); traffic.guests = town.guests = crowd.solid; }
       const lead = auto ? traffic.leader(120) : null;
+      const byItself = settings.autoThrottle && !document.querySelector('dialog[open]'); // never while a card or the map holds the keys: the player could not brake
       while (acc >= STEP) {
         peers.moment = t - (acc - STEP) * 1000;
         old.p.copy(now.p); old.q.copy(now.q);
-        if (gone) slide(car, STEP); else car.update(STEP, auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : idle ? { ...input.controls, throttle: 0 } : input.controls);
-        { const did = gone || ride.design?.power === 'none' ? null : car.engine.step(STEP, car.damage.total, lift ? 0 : auto || car.engine.stalled ? 1 : input.controls.throttle); lift = did === 'stall'; /* a stalled engine restarts by itself: the pedal is let go and pressed for the player */ if (did) { dented = true; sound?.engineNote(did === 'start'); } }
+        const controls = auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : idle ? { ...input.controls, throttle: 0 } : autoThrottle(input.controls, byItself);
+        if (gone) slide(car, STEP); else car.update(STEP, controls);
+        { const did = gone || ride.design?.power === 'none' ? null : car.engine.step(STEP, car.damage.total, lift ? 0 : auto || car.engine.stalled ? 1 : controls.throttle); lift = did === 'stall'; /* a stalled engine restarts by itself: the pedal is let go and pressed for the player */ if (did) { dented = true; sound?.engineNote(did === 'start'); } }
         const boostFactor = playing && !paused && !gone ? speedFactor(gamify, played.now) : 1;
         boosting = boostFactor > 1;
         skids.update(car.telemetry); traffic.step(STEP, player()); town.step(STEP, player()); parked.step(STEP, player()); if (online) crowd.step(STEP, { ...player(), yaw: yawNow() }); if (boosting) boostPush(boostFactor); const was = car.body.linvel();
@@ -651,7 +660,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   const fillNitro = () => { const n = gamify.score.nitro; if (n.level < NITRO_MAX) gamify = { ...gamify, score: { ...gamify.score, nitro: n.add(NITRO_MAX - n.level) } }; };
   tutor = new TutorialCard({
     key: a => shell.keyName(a), touch: () => page.classList.contains('touch'), boostName: () => BOOST_NAME[boostOf(ride.power)],
-    auto: () => (settings as { autoThrottle?: boolean }).autoThrottle === true,
+    auto: () => settings.autoThrottle,
     onStep: step => { if (step === 'boost') fillNitro(); }, onEnd: () => { apply(); if (playing) goOnline(); }, onSkip: () => canvas.focus(),
   });
   let driven = false;
