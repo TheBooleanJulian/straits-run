@@ -68,17 +68,17 @@ html body #tbj-shell .tbj-title nav > [data-go="home"]::after { content: ""; pos
 html body #tbj-shell .tbj-title nav .tbj-new { position: absolute; right: calc(6 * var(--u)); top: 1px; padding: 2px 5px; font-size: 8px; line-height: 1; } /* above the word, so the row keeps its width */
 
 /* The buttons: ::before is the icon, ::after the slanted plate behind the words, open on the right where it fades into the road. */
-html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"]) {
+html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="tutorial"]) {
   --s: calc(48 * var(--u)); grid-column: 1; justify-self: start; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: calc(24 * var(--u)); text-align: left;
   width: calc(400 * var(--u)); height: calc(64 * var(--u)); margin: 0 0 calc(8 * var(--u)) calc(97 * var(--u)); padding: 0 0 0 calc(40 * var(--u));
   font: italic 700 calc(30 * var(--f))/1 var(--font-display); letter-spacing: .01em; text-shadow: 0 2px 6px rgb(0 0 0 / .6);
 }
-html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"])::after {
+html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="tutorial"])::after {
   content: ""; position: absolute; z-index: -1; inset: 0; transform: skewX(var(--lean)); border: solid transparent; border-width: 1.5px 0 1.5px 2.5px;
   border-image: linear-gradient(90deg, var(--cyan), rgb(0 229 255 / .5) 45%, transparent) 1; background: linear-gradient(90deg, var(--glass) 35%, transparent 94%);
 }
-html body #tbj-shell .tbj-title nav > button:not(.tbj-main):is([data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"])::after { -webkit-mask: linear-gradient(90deg, #000 60%, transparent 96%); mask: linear-gradient(90deg, #000 60%, transparent 96%); }
-html body #tbj-shell .tbj-title nav > :is([data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"]):not(.tbj-main):is(:hover, :focus-visible)::after { background: linear-gradient(90deg, rgb(0 229 255 / .38), transparent); }
+html body #tbj-shell .tbj-title nav > button:not(.tbj-main):is([data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="tutorial"])::after { -webkit-mask: linear-gradient(90deg, #000 60%, transparent 96%); mask: linear-gradient(90deg, #000 60%, transparent 96%); }
+html body #tbj-shell .tbj-title nav > :is([data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="tutorial"]):not(.tbj-main):is(:hover, :focus-visible)::after { background: linear-gradient(90deg, rgb(0 229 255 / .38), transparent); }
 html body #tbj-shell .tbj-title nav > button:focus-visible { outline-offset: -3px; }
 html body #tbj-shell .tbj-title nav > [data-go="continue"] { grid-row: 3; }
 html body #tbj-shell .tbj-title nav > [data-go="play"] { grid-row: 4; }
@@ -86,7 +86,7 @@ html body #tbj-shell .tbj-title nav > [data-go="race"] { grid-row: 5; --ico: url
 html body #tbj-shell .tbj-title nav > [data-go="garage"] { grid-row: 6; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M12 2 1 7.500V21h4V10h14v11h4V7.500zM7 12h10v2H7zM7 15.500h10v2H7zM7 19h10v2H7z'/></svg>"); }
 html body #tbj-shell .tbj-title nav > [data-go="versus"] { grid-row: 7; --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7.500h18l-4.500-4.500M21 16.500H3l4.500 4.500'/></svg>"); }
 html body #tbj-shell .tbj-title nav::before { content: ""; grid-row: 8; grid-column: 1; width: calc(380 * var(--u)); height: 2px; margin: calc(16 * var(--u)) 0 calc(18 * var(--u)) calc(105 * var(--u)); background: linear-gradient(90deg, var(--cyan), transparent); }
-html body #tbj-shell .tbj-title nav > [data-go="howTo"] { grid-row: 9; --s: calc(36 * var(--u)); height: calc(54 * var(--u)); font-size: calc(22 * var(--f)); font-style: normal; font-weight: 600; gap: calc(28 * var(--u)); --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.800' stroke-linejoin='round' stroke-linecap='round'><path d='M12 6C10 4 6 3.500 2 4v15c4-.5 8 0 10 2 2-2 6-2.500 10-2V4c-4-.5-8 0-10 2zM12 6v15M5 8.500l4 .5M5 12l4 .5M19 8.500l-4 .5M19 12l-4 .5'/></svg>"); }
+html body #tbj-shell .tbj-title nav > [data-go="tutorial"] { grid-row: 9; --s: calc(36 * var(--u)); height: calc(54 * var(--u)); font-size: calc(22 * var(--f)); font-style: normal; font-weight: 600; gap: calc(28 * var(--u)); --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.800' stroke-linejoin='round' stroke-linecap='round'><path d='M2 9.500 12 4.500l10 5-10 5zM6 11.500V16c0 1.800 3 3 6 3s6-1.200 6-3v-4.500M22 9.500V15'/></svg>"); }
 
 /* DRIVE, or Continue when a drive is waiting: the bright one. */
 html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"]) { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'><circle cx='12' cy='12' r='10.500'/><circle cx='12' cy='12.500' r='2.200'/><path d='M2 10.500c6-2.500 14-2.500 20 0M10 13.500 3 15M14 13.500l7 1.500M11 14.500l-1 7.500M13 14.500l1 7.500'/></svg>"); }
@@ -153,12 +153,12 @@ html body #tbj-shell .tbj-title .tbj-foot { position: absolute; right: calc(40 *
   html body #tbj-shell .tbj-title nav > :is([data-go="home"], [data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"]) { padding: 0 9px; font-size: 11.5px; }
   html body #tbj-shell .tbj-title nav > [data-go="home"] { grid-column: 4; } html body #tbj-shell .tbj-title nav > [data-go="boards"] { grid-column: 5; } html body #tbj-shell .tbj-title nav > [data-go="stats"] { grid-column: 6; } html body #tbj-shell .tbj-title nav > [data-go="news"] { grid-column: 7; } html body #tbj-shell .tbj-title nav > [data-go="settings"] { grid-column: 8; } html body #tbj-shell .tbj-title nav > [data-go="credits"] { grid-column: 9; }
   html body #tbj-shell .tbj-title nav::before { display: none; }
-  html body #tbj-shell .tbj-title nav > :is([data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"]):not(.tbj-main) { --s: 22px; width: 158px; height: 44px; margin: 0 0 5px; padding-left: 20px; gap: 10px; font-size: 17px; white-space: nowrap; }
+  html body #tbj-shell .tbj-title nav > :is([data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="tutorial"]):not(.tbj-main) { --s: 22px; width: 158px; height: 44px; margin: 0 0 5px; padding-left: 20px; gap: 10px; font-size: 17px; white-space: nowrap; }
   html body #tbj-shell .tbj-title nav > .tbj-main { --s: 28px; grid-column: 1 / 3; width: 270px; height: 50px; margin: 0 0 6px calc(var(--edge) + 16px); padding-left: 22px; gap: 14px; font-size: 24px; }
   html body #tbj-shell .tbj-title nav > [data-go="continue"] { grid-row: 3; font-size: 20px; } html body #tbj-shell .tbj-title nav > .tbj-main[data-go="play"] { grid-row: 3; }
   html body #tbj-shell .tbj-title nav > [data-go="play"]:not(.tbj-main) { grid-row: 4; grid-column: 1; }
   html body #tbj-shell .tbj-title nav > [data-go="race"] { grid-row: 5; grid-column: 1; } html body #tbj-shell .tbj-title nav > [data-go="garage"] { grid-row: 5; grid-column: 2; }
-  html body #tbj-shell .tbj-title nav > [data-go="versus"] { grid-row: 6; grid-column: 1; } html body #tbj-shell .tbj-title nav > [data-go="howTo"] { grid-row: 6; grid-column: 2; }
+  html body #tbj-shell .tbj-title nav > [data-go="versus"] { grid-row: 6; grid-column: 1; } html body #tbj-shell .tbj-title nav > [data-go="tutorial"] { grid-row: 6; grid-column: 2; }
   html body #tbj-shell .tbj-title nav > :is([data-go="play"], [data-go="race"], [data-go="versus"]):not(.tbj-main) { margin-left: calc(var(--edge) + 8px); }
   html body #tbj-shell .tbj-aside { right: max(8px, env(safe-area-inset-right)); }
   html body #quick-dock { height: 66px; padding: 4px 22px 0 30px; gap: 12px; } html body #quick-dock::before, html body #quick-dock::after { inset: 0 12px; }
@@ -185,7 +185,7 @@ html body #tbj-shell .tbj-title .tbj-foot { position: absolute; right: calc(40 *
   html body #tbj-shell .tbj-title nav > :is([data-go="boards"], [data-go="stats"], [data-go="news"], [data-go="settings"], [data-go="credits"])::after { display: none; }
   html body #tbj-shell .tbj-title nav > [data-go="home"]::after { inset: auto 18% 4px; }
   html body #tbj-shell .tbj-title nav::before { display: none; }
-  html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="howTo"]):nth-child(n) { --s: 26px; order: 3; width: min(300px, 80%); height: 48px; margin: 0 0 7px 14px; padding-left: 26px; gap: 16px; font-size: 20px; }
+  html body #tbj-shell .tbj-title nav > :is(.tbj-main, [data-go="play"], [data-go="race"], [data-go="garage"], [data-go="versus"], [data-go="tutorial"]):nth-child(n) { --s: 26px; order: 3; width: min(300px, 80%); height: 48px; margin: 0 0 7px 14px; padding-left: 26px; gap: 16px; font-size: 20px; }
   html body #tbj-shell .tbj-title nav > .tbj-main:nth-child(n) { --s: 34px; order: 2; width: min(330px, 88%); height: 62px; margin: 12px 0 10px 16px; font-size: 28px; }
   html body #tbj-shell .tbj-title nav > [data-go="continue"]:nth-child(n) { font-size: 22px; }
   html body #tbj-shell .tbj-title .tbj-aside { margin: auto var(--edge) 0; padding-top: 24px; font-size: 11px; }

@@ -1025,6 +1025,11 @@
  "0.49.0/1230-1134-desktop.jpg": "First try at the new driving display: the unit slides under the buttons on a phone",
  "0.49.0/1231-1815-phone-landscape.jpg": "First try at the new driving display: the unit slides under the buttons on a phone",
  "0.49.0/1231-1815-phone-small-landscape.jpg": "First try at the new driving display: the unit slides under the buttons on a phone",
+ "0.49.0/1231-1820-portrait-stuck.jpg": "A check that got stuck on the steering step: the test finger started on the map, not on the steering pad",
+ "0.49.0/1231-1823-tutorial-landscape-auto-throttle.jpg": "The interactive tutorial that replaces How to play, with keyboard and mouse, on a phone each way up, and with auto throttle",
+ "0.49.0/1231-1823-tutorial-portrait.jpg": "The interactive tutorial that replaces How to play, with keyboard and mouse, on a phone each way up, and with auto throttle",
+ "0.49.0/1231-1824-menu-tutorial.jpg": "The interactive tutorial that replaces How to play, with keyboard and mouse, on a phone each way up, and with auto throttle",
+ "0.49.0/1231-1825-tutorial-desktop.jpg": "The interactive tutorial that replaces How to play, with keyboard and mouse, on a phone each way up, and with auto throttle",
  "0.49.0/1231-1843-phone-844x390-trip.jpg": "The driving display on phones, sideways and upright, racing and with a gantry ahead",
  "0.49.0/1231-1922-gantry-ip14.jpg": "The driving display on phones, sideways and upright, racing and with a gantry ahead",
  "0.49.0/1231-1923-desktop-zoom.jpg": "The road on the on-board unit above the dial, the nitro bottle on the end of its bar, and the recycling mark",
@@ -1034,5 +1039,9 @@
  "0.49.0/1231-1924-phone-320x568.jpg": "The driving display on phones, sideways and upright, racing and with a gantry ahead",
  "0.49.0/1231-1924-phone-390x844.jpg": "The driving display on phones, sideways and upright, racing and with a gantry ahead",
  "0.49.0/1231-1924-phone-568x320.jpg": "The driving display on phones, sideways and upright, racing and with a gantry ahead",
- "0.49.0/1231-1924-phone-844x390.jpg": "The driving display on phones, sideways and upright, racing and with a gantry ahead"
+ "0.49.0/1231-1924-phone-844x390.jpg": "The driving display on phones, sideways and upright, racing and with a gantry ahead",
+ "0.49.0/1231-1937-lesson-320x568.jpg": "The tutorial on the new driving display",
+ "0.49.0/1231-1937-lesson-390x844.jpg": "The tutorial on the new driving display",
+ "0.49.0/1231-1937-lesson-844x390.jpg": "The tutorial on the new driving display",
+ "0.49.0/1231-1938-lesson-boost.jpg": "The tutorial on the new driving display"
 }
