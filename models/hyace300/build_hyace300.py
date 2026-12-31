@@ -89,6 +89,8 @@ GLASS = 'RF0 RF1 WBm WB0|RF1 WB1 WBm|w0 wt t0a t0b t1 w1|w1 t1 t2a w2c w2a|w2b t
 NOSE = 'HL HS U1 U0|HS P12 P3 U1'
 HEADLIGHT = 'P1 P12 P4|P12 P3 T1 P4'
 FLOOR = 'Z0 Z1 Z2 Z3 f7|F0 F1 F2 r0'
+INNER = '''w0 wt t0a t0b t1 w1|RB1 t0b SP1|SP1 t0b t0a|SP1 t0a GT1|GT1 t0a wt|GT1 wt LCt KT|wt LSt LCt|wt w0 LSt|w0 h1 LSt|LSt h1 LSb|w1 w0 h1 h2
+h2 r3 h1|h1 r3 r2|h1 r2 C3|h1 C3 LSb|LSb C3 C2|LSb C2 LCb|KT GB1 LCt|GB1 KB LCb LCt|LCt LCb LSb LSt'''  # the skin beside the load bay, seen from within
 
 
 def engine_diesel(p):
@@ -175,6 +177,18 @@ def behind_tail(p):
     p.face([(-.56, -2.600, .31), (.56, -2.600, .31), (.56, -2.600, .48), (-.56, -2.600, .48)], 'bay', centre=c)
     p.face([(-.56, -2.050, .285), (.56, -2.050, .285), (.56, -2.600, .31), (-.56, -2.600, .31)], 'floor', centre=c)
     p.box((-.58, .58), (-2.690, -2.655), (.325, .42), 'steel')
+
+
+
+def inner_skin(p, mat):
+    """The dark inside of the skin where a crash opens a gap beside the linings, which do not bend with it: the rear flanks, and an apron
+    hanging behind the foot of the windscreen. It is in the Trim, so it bends with the skin; from outside it faces away or is covered."""
+    for names in INNER.replace('\n', '|').split('|'):
+        pts = [V[k] for k in names.split()]
+        both(p, [tuple(q) for q in pts], mat, inward=True, uvs=[(.985, .985)] * len(pts))
+    rim = [V[k] for k in ('WB0', 'WBm', 'WB1')]
+    hem = [q - Vector((.025 if q.x > .6 else 0, .12, .32)) for q in rim]
+    for i in (0, 1): both(p, [tuple(q) for q in (rim[i], rim[i + 1], hem[i + 1], hem[i])], mat, centre=Vector((0, .5, .9)), uvs=[(.985, .985)] * 4)
 
 
 def draw(px, line, grid):
@@ -279,6 +293,8 @@ def main():
     both(heads, on('P1 P12 P4', (.90, .05, .05), (0, .93, .07), (0, .07, .93)), white)
     both(heads, on('P12 P3 P4', (.72, .20, .08), (.38, .46, .16), (.24, .30, .46), (.52, .04, .44), lift=.007), 'alloy')
     both(heads, on('P1 P12 P4', (.24, .66, .10), (.60, .22, .18), (.36, .10, .54), (.08, .44, .48), lift=.007), 'alloy')
+
+    inner_skin(nose, trim)
 
     under = part('Underside')
     for a, axle in (('f', AXLE), ('r', -AXLE)):

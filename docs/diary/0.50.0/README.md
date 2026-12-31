@@ -33,3 +33,11 @@
 ### A check after merging the map work with the GPS and garage markers
 
 <a href="1231-2158-check-after-merge.jpg"><img src="1231-2158-check-after-merge.jpg" width="270" alt="A check after merging the map work with the GPS and garage markers" title="21:58"></a>
+
+### Hyace vans after a crash, before on the left and after on the right: no road shows through
+
+<a href="1231-2220-hyace-gaps.jpg"><img src="1231-2220-hyace-gaps.jpg" width="270" alt="Hyace vans after a crash, before on the left and after on the right: no road shows through" title="22:20"></a>
+
+### Hyace wipers, before on the left and after on the right
+
+<a href="1231-2220-hyace-wipers.jpg"><img src="1231-2220-hyace-wipers.jpg" width="270" alt="Hyace wipers, before on the left and after on the right" title="22:20"></a>
