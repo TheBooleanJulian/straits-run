@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { classOf, MAKES, NO_MAKE, RIDES, rideName, rideOf, specOf, type Ride } from '../src/vehicle/garage.ts';
-import { figures, frameFor, gridStep, modelsOf, nextModel, placeOf, slugOf, Visit } from '../src/vehicle/selector.ts';
+import { figures, gridStep, modelsOf, nextModel, placeOf, slugOf, Visit } from '../src/vehicle/selector.ts';
 import { RATINGS, ratings } from '@thebooleanjulian/world/vehicle/ratings.ts';
 
 test('every vehicle is reached through the selector: its maker, then the arrows, then its powertrain', () => {
@@ -35,14 +35,6 @@ test('arrow keys walk over the grid of makers and never leave it', () => {
   assert.equal(gridStep(0, 'ArrowRight', 3, 30), 3); assert.equal(gridStep(4, 'ArrowLeft', 3, 30), 1); assert.equal(gridStep(0, 'ArrowDown', 3, 30), 1); assert.equal(gridStep(0, 'ArrowUp', 3, 30), 0); assert.equal(gridStep(7, 'End', 3, 30), 29); assert.equal(gridStep(7, 'Home', 3, 30), 0);
   assert.equal(gridStep(26, 'ArrowRight', 4, 30), 29, 'into a last column that is short'); assert.equal(gridStep(29, 'ArrowRight', 4, 30), 29); assert.equal(gridStep(28, 'ArrowRight', 4, 30), 28);
   for (const rows of [1, 2, 3, 5]) for (let k = 0; k < 30; k++) for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) { const to = gridStep(k, key, rows, 30); assert.ok(to >= 0 && to < 30); }
-});
-
-test('a vehicle fits in the free part of the picture on a wide screen, a phone upright and a phone on its side', () => {
-  const screens = [[1704 / 923, { left: 0, right: 1, top: 0.07, bottom: 0.68 }], [390 / 844, { left: 0, right: 1, top: 0.07, bottom: 0.6 }], [844 / 390, { left: 0.36, right: 1, top: 0.14, bottom: 0.86 }]] as const;
-  for (const [aspect, free] of screens) for (const [length, height, reach] of [[4.6, 1.45, 13.4], [1.8, 1.7, 13.4], [12, 4.4, 27.4]]) {
-    const f = frameFor(length, height, aspect, free, 1, reach), t = Math.tan((f.fov * Math.PI) / 360), near = f.away - 0.01; assert.ok(f.away <= reach && f.fov <= 75);
-    assert.ok(length / 2 / (near * t * aspect) <= free.right - free.left, `${length} m is ${(length / 2 / (near * t * aspect)).toFixed(2)} wide at ${aspect.toFixed(2)}`); assert.ok(height / 2 / (near * t) <= free.bottom - free.top);
-  }
 });
 
 test('the Kross is called the Doyoda Kross, and keeps its ids and its times', () => {

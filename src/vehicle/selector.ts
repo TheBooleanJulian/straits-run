@@ -40,14 +40,3 @@ export function figures(r: Ride, s: VehicleSpec): { name: Rating; label?: string
   return [{ name: 'Power', value: q.Power, text: r.power === 'none' ? out('Power') : `${Math.round(kw)} kW` }, { name: 'Acceleration', value: q.Acceleration, ...(quick ? { label: '0-60 km/h', text: `${sprint(s).toFixed(1)} s` } : { text: out('Acceleration') }) },
     { name: 'Top speed', value: q['Top speed'], text: `${Math.round((topSpeed(s) * 3.6) / 5) * 5} km/h` }, { name: 'Handling', value: q.Handling, text: out('Handling') }, { name: 'Braking', value: q.Braking, text: out('Braking') }];
 }
-
-/** The part of the picture that nothing covers, as shares of its width and height. */
-export interface Free { left: number; right: number; top: number; bottom: number }
-/** Where the camera stands so that a vehicle fills the free part of the picture, however it is turned: how far off, how wide it looks, and how far to aim beside and below the vehicle (metres). */
-export function frameFor(length: number, height: number, aspect: number, free: Free, zoom: number, reach: number) {
-  const w = Math.max(0.2, free.right - free.left), h = Math.max(0.2, free.bottom - free.top), wide = length * 0.5 + 0.25, tall = height * 0.5 + length * 0.17 + 0.15;
-  const away = (t: number) => Math.max(wide / (t * aspect * w), tall / (t * h)) + length * 0.42; let fov = 46, t = Math.tan((fov * Math.PI) / 360), d = away(t) * zoom;
-  // No room to step back any further: look wider instead.
-  if (d > reach) { while (fov < 75 && d > reach) { fov += 1; t = Math.tan((fov * Math.PI) / 360); d = away(t) * zoom; } d = Math.min(d, reach); }
-  return { away: d, fov, aside: (free.left + free.right - 1) * d * t * aspect, below: (free.top + free.bottom - 1) * d * t };
-}

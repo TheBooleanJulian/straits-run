@@ -9,102 +9,24 @@ bends it down to the kerb. README.md lists the parts by name.
 import json
 import math
 import os
+import sys
 
 import bpy
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE); sys.dont_write_bytecode = True  # leaves no __pycache__ here
+from fittings import Inside, drum, fit_out, foot, roof, walls
+from kit import BAND, PLINTH, Part, every, grid, material, rgb, save
+
 ROOT = os.path.dirname(os.path.dirname(HERE))
 P = json.load(open(os.path.join(HERE, 'plan.json')))
 W, H, IN, T = P['wide'] / 2, P['high'], P['inset'], P['wall']
 TX, TD, TH = P['tower']['x1'], -W + P['tower']['deep'], P['tower']['high']
 BX, BD = P['block']['x1'], W - P['block']['deep']
 DOORS, DW, DH = P['doors'], P['door']['wide'] / 2, P['door']['high']
-PLINTH, BAND, LOW, LINE = 1.1, 8.6, 1.32, 8.5
+LOW, LINE = 1.32, 8.5
 
-COLOURS = dict(charcoal='1A202B', charcoal2='222935', light='D3D7DC', mid='8A94A6', plinth='5D636D', joint='8E949C', dark='11151C', slat='7E858F', frame='2B3442',
-               yellow='FFC400', black='14161A', white='E6EAF0', cable='15171B', concrete='6A6E74', seam='54585E', screen='0E2A33', unit='9AA1AA',
-               room='343C48', room2='2B3442', rib='1E2530', floor='4A4F56', floor2='41464D', cyan='00D8E8')
-
-
-def linear(c): return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
-def rgb(name, k=1.0): return tuple(min(1, linear(int(COLOURS[name][i:i + 2], 16) / 255) * k) for i in (0, 2, 4)) + (1,)
-
-
-MATS = {}
-
-
-def material(name, colour='white', glow=0.0, rough=.85, alpha=1.0, image=None):
-    """Paint-like materials take their colour from the corners of the faces, so the whole shell is one draw."""
-    m = MATS[name] = bpy.data.materials.new(name)
-    m.use_nodes = True; m.use_backface_culling = name not in ('Glass', 'Wash')
-    nt, p = m.node_tree, next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    p.inputs['Roughness'].default_value, p.inputs['Metallic'].default_value = rough, .1
-    if image:
-        n = nt.nodes.new('ShaderNodeTexImage'); n.image = image
-        nt.links.new(n.outputs['Color'], p.inputs['Base Color']); nt.links.new(n.outputs['Alpha'], p.inputs['Alpha'])
-        nt.links.new(n.outputs['Color'], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = glow
-        m.surface_render_method = 'BLENDED'
-    elif glow or alpha < 1:
-        p.inputs['Base Color'].default_value = rgb(colour); p.inputs['Alpha'].default_value = alpha
-        p.inputs['Emission Color'].default_value = rgb(colour); p.inputs['Emission Strength'].default_value = glow
-        if alpha < 1: m.surface_render_method = 'BLENDED'
-    else:
-        n = nt.nodes.new('ShaderNodeVertexColor'); n.layer_name = 'Color'
-        nt.links.new(n.outputs['Color'], p.inputs['Base Color'])
-    return m
-
-
-class Part:
-    """One object of the .glb: flat faces, each with a material and a colour."""
-    def __init__(self, name, origin=(0, 0, 0)): self.name, self.o, self.v, self.f = name, origin, [], []
-
-    def face(self, pts, colour, mat='Paint', uvs=None, shade=1.0):
-        n = len(self.v); self.v += [tuple(a - b for a, b in zip(p, self.o)) for p in pts]
-        c = colour if isinstance(colour, list) else [rgb(colour, shade)] * len(pts)
-        self.f.append((range(n, n + len(pts)), mat, c, uvs or [(0, 0)] * len(pts)))
-
-    def box(self, x, y, z, colour, mat='Paint', skip=''):
-        """x, y and z are (from, to). skip: sides nobody sees, of w e s n b t."""
-        (a, b), (c, d), (e, f) = x, y, z
-        for side, pts in dict(s=((a, c, e), (b, c, e), (b, c, f), (a, c, f)), n=((b, d, e), (a, d, e), (a, d, f), (b, d, f)), e=((b, c, e), (b, d, e), (b, d, f), (b, c, f)),
-                              w=((a, d, e), (a, c, e), (a, c, f), (a, d, f)), t=((a, c, f), (b, c, f), (b, d, f), (a, d, f)), b=((a, d, e), (b, d, e), (b, c, e), (a, c, e))).items():
-            if side not in skip: self.face(pts, colour, mat)
-
-    def drum(self, x, y, r, z0, z1, colour, n=8, mat='Paint', top=True):
-        at = [(x + r * math.cos(2 * math.pi * (k + .5) / n), y + r * math.sin(2 * math.pi * (k + .5) / n)) for k in range(n)]
-        for k in range(n): a, b = at[k], at[(k + 1) % n]; self.face([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], colour, mat)
-        if top: self.face([(*a, z1) for a in at], colour, mat)
-
-    def wall(self, side, at, u, z, paint, holes=(), cuts=(), rows=(), mat='Paint', gap=.02):
-        """A wall in one plane, cut into cells so that joints, bands and openings lie in it rather than on it: nothing to flicker from afar.
-        side: the way it faces. u and z: its extent. paint(u, z) gives a cell's colour. cuts and rows: panel joints."""
-        us = sorted({*u, *(v for h in holes for v in h[:2]), *(c + s * gap for c in cuts for s in (-1, 1))}); zs = sorted({*z, *(v for h in holes for v in h[2:]), PLINTH, BAND, *(c + s * gap for c in rows for s in (-1, 1))})
-        us, zs = [v for v in us if u[0] <= v <= u[1]], [v for v in zs if z[0] <= v <= z[1]]
-        put = {'s': lambda a, b: (a, at, b), 'n': lambda a, b: (-a, at, b), 'e': lambda a, b: (at, a, b), 'w': lambda a, b: (at, -a, b)}[side]
-        for a, b in zip(us, us[1:]):
-            for c, d in zip(zs, zs[1:]):
-                m, k = (a + b) / 2, (c + d) / 2
-                if b - a < 1e-6 or d - c < 1e-6 or any(h[0] < m < h[1] and h[2] < k < h[3] for h in holes): continue
-                colour = paint(m, k); shade = 1.0
-                if any(abs(m - q) < gap for q in cuts) or any(abs(k - q) < gap for q in rows): colour = 'joint' if colour == 'light' else 'dark'
-                elif colour == 'light': shade = 1 - .05 * ((sum(m > q for q in cuts) * 5 + sum(k > q for q in rows) * 3) % 4) / 3
-                self.face([put(a, c), put(b, c), put(b, d), put(a, d)], colour, mat, shade=shade)
-
-    def build(self):
-        me = bpy.data.meshes.new(self.name); me.from_pydata(self.v, [], [list(f[0]) for f in self.f])
-        used = list(dict.fromkeys(f[1] for f in self.f))
-        for m in used: me.materials.append(MATS[m])
-        uv, col = me.uv_layers.new(name='UVMap'), me.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER')
-        for poly, (_, m, c, uvs) in zip(me.polygons, self.f):
-            poly.material_index = used.index(m)
-            for i, u, q in zip(poly.loop_indices, uvs, c): uv.data[i].uv = u; col.data[i].color = q
-        me.update(); o = bpy.data.objects.new(self.name, me); o.location = self.o; bpy.context.collection.objects.link(o)
-        print(f'{self.name}: {sum(len(p.vertices) - 2 for p in me.polygons)} triangles in {len(used)} materials')
-        return o
-
-
-def every(a, b, step): n = max(1, round((b - a) / step)); return [a + (b - a) * k / n for k in range(1, n)]
 clad = lambda u, z: 'plinth' if z < PLINTH else 'charcoal' if z > BAND else 'light'
 dark = lambda u, z: 'charcoal2' if z > PLINTH else 'charcoal'
 
@@ -230,22 +152,13 @@ def spill(k, x):
 def props():
     p = Part('Props')
     for x, y in P['bollards']:
-        p.drum(x, y, .11, 0, .72, 'yellow', top=False); p.drum(x, y, .113, .72, .86, 'black', top=False); p.drum(x, y, .11, .86, 1.05, 'yellow')
+        p.drum(x, y, .11, 0, .72, 'yellow', top=False); p.drum(x, y, .11, .72, .86, 'black', top=False); p.drum(x, y, .11, .86, 1.05, 'yellow')
     for x, y in P['chargers']:
         p.box((x - .5, x + .5), (y - .35, y + .35), (0, .1), 'concrete', skip='b'); p.box((x - .36, x + .36), (y - .22, y + .22), (.1, 1.95), 'white', skip='b')
         p.box((x - .3, x + .3), (y - .25, y - .22), (1.05, 1.88), 'black', skip='n'); p.face([(x - .2, y - .253, 1.4), (x + .2, y - .253, 1.4), (x + .2, y - .253, 1.76), (x - .2, y - .253, 1.76)], 'cyan', 'Cyan')
         p.box((x - .06, x + .06), (y - .33, y - .25), (1.08, 1.32), 'mid'); p.box((x + .36, x + .42), (y - .1, y + .1), (1.2, 1.5), 'black')
-        for a, b in (((.03, 1.1), (.12, .5)), ((.12, .5), (.3, .32)), ((.3, .32), (.44, .6)), ((.44, .6), (.42, 1.25))): p.face([(x + a[0] - .025, y - .29, a[1]), (x + a[0] + .025, y - .29, a[1] + .02), (x + b[0] + .025, y - .29, b[1] + .02), (x + b[0] - .025, y - .29, b[1])], 'cable'); p.face([(x + b[0] - .025, y - .27, b[1]), (x + b[0] + .025, y - .27, b[1] + .02), (x + a[0] + .025, y - .27, a[1] + .02), (x + a[0] - .025, y - .27, a[1])], 'cable')
+        for a, b in (((.03, 1.1), (.12, .5)), ((.12, .5), (.3, .32)), ((.3, .32), (.44, .6)), ((.44, .6), (.42, 1.25))): p.face([(x + a[0] - .025, y - .28, a[1]), (x + a[0] + .025, y - .28, a[1] + .02), (x + b[0] + .025, y - .28, b[1] + .02), (x + b[0] - .025, y - .28, b[1])], 'cable'); p.face([(x + b[0] - .025, y - .28, b[1]), (x + b[0] + .025, y - .28, b[1] + .02), (x + a[0] + .025, y - .28, a[1] + .02), (x + a[0] - .025, y - .28, a[1])], 'cable')
     return p
-
-
-def grid(p, x, y, z, colour, mat, step=2.0, seams=None):
-    """A flat piece cut into squares small enough to bend."""
-    cut = lambda a, b: [a + (b - a) * k / max(1, math.ceil((b - a) / step - 1e-6)) for k in range(max(1, math.ceil((b - a) / step - 1e-6)) + 1)]
-    xs, ys = cut(*x), cut(*y)
-    if seams: xs, ys = (sorted({q for v in (vs[1:-1]) for q in (v - .02, v + .02)} | {vs[0], vs[-1]}) for vs in (cut(*x), cut(*y)))
-    for i, (a, b) in enumerate(zip(xs, xs[1:])):
-        for j, (c, d) in enumerate(zip(ys, ys[1:])): p.face([(a, c, z), (b, c, z), (b, d, z), (a, d, z)], 'seam' if seams and (i % 2 or j % 2) else colour, mat, shade=1 - .06 * ((i * 3 + j) % 5) / 4 if seams else 1)
 
 
 def forecourt():
@@ -276,31 +189,25 @@ def forecourt():
 
 
 def room():
-    """The inside, plain until it is fitted out: walls, ribs, roof beams, lamps and guide lines."""
-    p = Part('Room'); s = W - IN - T; f = -W + IN + T; top = 9.0
-    tone = lambda u, z: 'room2' if z < 1.1 or z > BAND else 'room'
-    p.wall('n', f, (-s, s), (0, top), tone, [(-x - DW, -x + DW, 0, DH) for x in DOORS] + [(-DOORS[-1] - DW, -DOORS[0] + DW, 6.65, 8.05)], mat='Room')
-    p.wall('s', s, (-s, s), (0, top), tone, cuts=every(-s, s, 5), mat='Room'); p.wall('w', s, (-s, -f), (0, top), tone, cuts=every(-s, -f, 5), mat='Room'); p.wall('e', -s, (f, s), (0, top), tone, cuts=every(f, s, 5), mat='Room')
-    p.face([(-s, s, top), (s, s, top), (s, f, top), (-s, f, top)], 'rib', 'Room')
-    for y in every(f, s, 5): p.box((-s, s), (y - .12, y + .12), (8.75, top), 'rib', 'Room', skip='tew'); p.box((-s, s), (y - .1, y + .1), (8.0, 8.16), 'rib', 'Room', skip='ew'); [p.face([(x, y + q * .01, 8.1), (x + .12, y + q * .01, 8.1), (x + 1.6, y + q * .01, 8.8), (x + 1.48, y + q * .01, 8.8)][::q], 'rib', 'Room') for x in np.arange(-s, s - 1.5, 1.6) for q in (-1, 1)]
-    for y in every(f, s, 5):
-        for q in (-1, 1): p.box(sorted((q * s, q * (s - .25))), (y - .15, y + .15), (0, 8.0), 'rib', 'Room', skip='tb')
-    for x in (-10, -3.35, 3.35, 10):
-        for y in (-9, -2, 5, 11): p.box((x - .08, x + .08), (y - 1.6, y + 1.6), (7.85, 7.95), 'white', 'White', skip='t')
-    for x in DOORS: p.box((x - DW - .25, x + DW + .25), (f, f + .75), (DH, DH + .8), 'frame', 'Room')
-    p.box((-s, s), (s - .06, s), (5.0, 5.09), 'cyan', 'Cyan', skip='n'); [p.box(sorted((q * s, q * (s - .06))), (f, s - .06), (5.0, 5.09), 'cyan', 'Cyan') for q in (-1, 1)]
-    grid(p, (-s, s), (f, s), 0, 'floor', 'Floor', 4.9, True)
-    for x in DOORS: p.face([(x - DW, f - T, 0), (x + DW, f - T, 0), (x + DW, f, 0), (x - DW, f, 0)], 'floor', 'Floor')
+    """The inside as seen through the doors and from the bays: what build_interior.py makes, in the same places but plainer, and between walls that have a thickness."""
+    p = Inside('Room', False); s = W - IN - T; low, top = 8.15, 9.0; I = P['inside']; M = I['mezzanine']
+    walls(p, s, -s, s, top, (DOORS, DW, DH), foot(P), (DOORS[0] - DW, DOORS[-1] + DW, 6.65, 8.05))
     for x in DOORS:
-        for q in (-1, 1): p.box((x + q * (DW + .2) - .05, x + q * (DW + .2) + .05), (f + .3, 0), (0, .012), 'cyan', 'Cyan', skip='bnsew')
-    return p
+        drum(p, x, -s, DW, DH); [p.lamp(sorted((x + q * DW, x + q * (DW + .07))), (-s, -s + .05), (0, DH), 'accent', .06, None, skip='sbt', off=(0, 1.5, 0)) for q in (-1, 1)]
+        p.lamp((x - DW, x + DW), (-s, -s + .05), (DH, DH + .07), 'accent', .06, None, skip='s', off=(0, 1.5, -.3))
+    roof(p, s, -s, s, low, top, lambda x, y: x < M['x0'] or y + 3 < M['y0'])
+    fit_out(p, P, s, -s, s, low, bpy.data.fonts.load(os.path.join(ROOT, 'public', 'fonts', 'chakra-petch-latin-600-normal.woff2')))
+    p.put(); grid(p, (-s, s), (-s, s), 0, 'floor', 'Floor', 4.9, True)
+    for x in DOORS: p.face([(x - DW, -s - T, 0), (x + DW, -s - T, 0), (x + DW, -s, 0), (x - DW, -s, 0)], 'floor', 'Floor')
+    a, b = DOORS[0] - DW, DOORS[-1] + DW  # the sides of the window, from wall to wall
+    for u, v in (((a, 6.65), (b, 6.65)), ((b, 6.65), (b, 8.05)), ((b, 8.05), (a, 8.05)), ((a, 8.05), (a, 6.65))): p.face([(u[0], -s - T, u[1]), (v[0], -s - T, v[1]), (v[0], -s, v[1]), (u[0], -s, u[1])], 'steel')
+    p.bake(only=('Room',)); return p
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 for name in ('Paint', 'Ground', 'Lines', 'Room', 'Floor', 'Wash'): material(name)
-material('Cyan', 'cyan', 1.6); material('White', 'white', 1.6); material('Glass', 'dark', rough=.2, alpha=.8)
+material('Cyan', 'cyan', 1.6); material('White', 'white', 1.6); material('Glass', 'dark', rough=.2, alpha=.8); material('Pane', 'pane', rough=.1, alpha=.12)
 body = shell(); sign(body)
 for part in (body, props(), forecourt(), room(), *(f(k, x) for k, x in enumerate(DOORS) for f in (shutter, spill))): part.build()
-bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'garage.blend'))
+save(os.path.join(HERE, 'garage.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, 'garage.glb'), export_format='GLB', export_yup=True, export_image_format='WEBP', export_image_quality=88, export_vertex_color='ACTIVE', export_all_vertex_colors=False)

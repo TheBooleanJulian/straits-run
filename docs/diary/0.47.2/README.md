@@ -1,6 +1,6 @@
 # 0.47.2: Wipers in the right place
 
-[All releases](../README.md) · [Before: 0.47.1](../0.47.1/README.md) · [After: 0.48.0](../0.48.0/README.md)
+[All releases](../README.md) · [Before: 0.47.1](../0.47.1/README.md) · [After: 0.49.0](../0.49.0/README.md)
 
 - The roof lights of the Kruzer Patrol flash when you turn on the hazard lights.
 - The wipers of the police van, the ambulance and the Gurka are on the windscreen, not the roof.
