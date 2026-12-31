@@ -1,8 +1,10 @@
 { "schema": 1, "game": "straits-run", "entries": [
-  { "id": "0.46.1", "type": "release", "version": "0.46.1", "date": "2026-12-30", "title": { "en": "Clear lanes and service vehicles" }, "changes": [
+  { "id": "0.46.1", "type": "release", "version": "0.46.1", "date": "2026-12-30", "title": { "en": "Clear lanes, service vehicles and a tutorial you drive" }, "changes": [
     { "kind": "fixed", "text": { "en": "Closing a dialog on the main menu now returns to the menu." } },
     { "kind": "fixed", "text": { "en": "Starting a drive, respawning or leaving the garage places you in the centre of a lane clear of traffic and trailers, and resuming clears traffic around you." } },
-    { "kind": "new", "text": { "en": "Service vehicles are now in the garage: police cars, fire engines, army vehicles and buses." } }
+    { "kind": "new", "text": { "en": "Service vehicles are now in the garage: police cars, fire engines, army vehicles and buses." } },
+    { "kind": "new", "text": { "en": "Tutorial on the main menu: a short, skippable driving lesson on an open stretch of the ECP." } },
+    { "kind": "improved", "text": { "en": "The How to play text page is gone. The tutorial teaches accelerating, steering, braking, boosting, the map and on-board unit, and pausing by doing each one with the real controls." } }
   ] },
   { "id": "0.46.0", "type": "release", "version": "0.46.0", "date": "2026-12-29", "title": { "en": "Police, fire, army and bus models" }, "changes": [
     { "kind": "new", "text": { "en": "23 low-poly service-vehicle models built from scripts: police cars, vans, pick-ups and motorcycles, fire engines and an ambulance, army vehicles and four electric city buses." } },

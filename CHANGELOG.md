@@ -7,6 +7,8 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Fix: closing a dialog on the main menu now returns to the menu.
 - Fix: starting a drive, respawning or leaving the garage places you in the centre of a lane clear of traffic and trailers; resuming clears traffic around you.
 - Police cars, fire engines, army vehicles and buses are now in the garage.
+- Tutorial on the main menu replaces the How to play text page: a short, skippable, step-by-step driving lesson on the ECP using the real controls (accelerate, steer, brake, boost, map and on-board unit, pause), with keyboard, mouse and touch.
+- The old How to play cards are gone from the main menu and pause menu.
 
 ## 0.46.0
 
