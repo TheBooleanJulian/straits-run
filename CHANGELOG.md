@@ -4,6 +4,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## Unreleased
 
+- **Boost hits:** boosting into traffic shoves it off its path, sideways or forwards, with sparks and dents. Cars and vans are thrown and can spin, roll and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle drives on once it lies still on its wheels with room in a lane, or is taken away. Ordinary hits bump as before.
 - **Tutorial** on the main menu replaces the How to play page: a short lesson you can skip at any time, driven on an empty stretch of the ECP with the real controls. It covers accelerating, steering, braking, boosting, the map and on-board unit, and pausing, with keyboard, mouse or touch, and with auto throttle.
 - The How to play cards are gone from the main menu, the pause menu and the first drive.
 
