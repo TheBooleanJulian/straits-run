@@ -32,7 +32,7 @@
   <div id="play" hidden>
     <div id="mirror" class="hud" aria-hidden="true"></div>
     <div id="corner" class="hud">
-      <div id="nav" class="hud plate"><div id="nav-turn" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path id="turn-arrow" d=""/></svg><div><b id="turn-left"></b><span id="turn-title"></span><small id="turn-text"></small></div></div></div>
+      <div id="nav" class="hud plate"><div id="nav-turn" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path id="turn-arrow" d=""/></svg><div><b id="turn-left"></b><span id="turn-title"></span><small id="turn-text"></small></div><button id="gps-clear" type="button" aria-label="Clear GPS destination" title="Clear GPS" hidden>&times;</button></div></div>
       <div id="race" class="hud" hidden><div class="score"><span id="race-place">1</span><small id="race-of">/6</small><time id="race-time">0:00.00</time></div><div id="race-gaps"><p id="race-ahead" hidden></p><p id="race-behind" hidden></p></div><div id="race-next"></div><ol id="race-list"></ol></div>
       <div id="gamify" class="hud plate" aria-live="polite"><div class="gf-row"><b id="gf-score">0</b><small>pts</small><span id="gf-boxes"></span><span id="gf-tier"></span></div><small id="gf-note"></small><small id="gf-keys"></small></div>
       <button id="online" class="hud plate" title="Who is online (O)" hidden></button>
@@ -47,6 +47,7 @@
     </div></div>
       <div id="dash"><div class="dials"><div class="dial"><svg id="tach" aria-hidden="true"></svg><svg id="boost" viewBox="0 0 200 180" role="img" aria-label=""></svg><div class="mid"><small id="rev-unit">x1000 rpm</small><span id="speed">0</span><small id="kmh">km/h</small><b id="gear">1</b></div></div><button id="sig-left" class="sig" aria-label="Left indicator">◀</button><button id="sig-right" class="sig" aria-label="Right indicator">▶</button></div>
       <div id="lamps" aria-hidden="true"></div><span id="lamp-words" class="sr" role="status"></span></div></div>
+    <div id="gps-msg" class="hud plate" role="status" hidden></div>
     <div id="stall" class="hud plate" role="alert" hidden></div>
     <button id="nitro-touch" class="hud"><svg viewBox="0 0 24 40" aria-hidden="true"></svg><small></small></button>
     <button id="swap" class="hud plate" hidden>Change vehicle <kbd></kbd></button>
@@ -117,7 +118,8 @@
     <div class="row"><button id="lobby-go" class="go">Start the race</button><button id="lobby-exit">Leave the room</button><button id="lobby-close">Close</button></div></dialog>
   <dialog id="atlas" aria-labelledby="atlas-title">
     <div class="head"><h2 id="atlas-title">Map</h2><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-checks" aria-expanded="false" hidden>To check</button><button id="atlas-close" class="go">Keep driving</button></div>
-    <div class="stage"><canvas id="atlas-view" aria-label="Map of the expressways, north up, with your position"></canvas>
+    <div class="stage"><canvas id="atlas-view" tabindex="0" role="application" aria-label="Map, north up, with your position. Click or tap a place to set a GPS destination. With the keyboard: arrows move the map, plus and minus zoom, Enter sets the destination in the middle, Delete clears it."></canvas>
+      <div id="gps-bar"><span id="gps-info" role="status"></span><button id="atlas-gps-clear" hidden>Clear GPS</button></div>
       <aside id="checks" aria-labelledby="checks-title" hidden><h3 id="checks-title">Spots to check</h3><p>Places to go and look at after the latest changes. Tap a pin or pick one here.</p><ol id="check-list"></ol></aside></div>
   </dialog>
 </div>

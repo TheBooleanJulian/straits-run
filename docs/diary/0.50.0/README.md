@@ -17,6 +17,29 @@
 <a href="1231-1858-before-lanes-from-above.jpg"><img src="1231-1858-before-lanes-from-above.jpg" width="270" alt="Before: dotted marks in the outer lanes, and lanes that slide sideways where one is added" title="18:58"></a>
 <a href="1231-1858-before-stray-marks.jpg"><img src="1231-1858-before-stray-marks.jpg" width="270" alt="Before: dotted marks in the outer lanes, and lanes that slide sideways where one is added" title="18:58"></a>
 
+### GPS: a route picked on the map, on desktop and phone, with the garage marked
+
+<a href="1231-1913-desktop-1atlas.jpg"><img src="1231-1913-desktop-1atlas.jpg" width="270" alt="GPS: a route picked on the map, on desktop and phone, with the garage marked" title="19:13"></a>
+<a href="1231-1913-desktop-2drive.jpg"><img src="1231-1913-desktop-2drive.jpg" width="270" alt="GPS: a route picked on the map, on desktop and phone, with the garage marked" title="19:13"></a>
+
+### GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival
+
+<a href="1231-1913-desktop-3clear.jpg"><img src="1231-1913-desktop-3clear.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:13"></a>
+<a href="1231-1913-desktop-4keys.jpg"><img src="1231-1913-desktop-4keys.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:13"></a>
+<a href="1231-1914-desktop-5moving.jpg"><img src="1231-1914-desktop-5moving.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:14"></a>
+<a href="1231-1914-desktop-6reroute.jpg"><img src="1231-1914-desktop-6reroute.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:14"></a>
+<a href="1231-1914-desktop-7zoom.jpg"><img src="1231-1914-desktop-7zoom.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:14"></a>
+
+### GPS: a route picked on the map, on desktop and phone, with the garage marked
+
+<a href="1231-1915-phone-1atlas.jpg"><img src="1231-1915-phone-1atlas.jpg" width="270" alt="GPS: a route picked on the map, on desktop and phone, with the garage marked" title="19:15"></a>
+<a href="1231-1915-phone-2drive.jpg"><img src="1231-1915-phone-2drive.jpg" width="270" alt="GPS: a route picked on the map, on desktop and phone, with the garage marked" title="19:15"></a>
+
+### GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival
+
+<a href="1231-1915-phone-3clear.jpg"><img src="1231-1915-phone-3clear.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:15"></a>
+<a href="1231-1916-desktop-8arrived.jpg"><img src="1231-1916-desktop-8arrived.jpg" width="270" alt="GPS: picked with the keyboard, a new route after leaving the old one, close up, and the arrival" title="19:16"></a>
+
 ### Pillars under the viaducts by the MCE
 
 <a href="1231-1918-pillars-under-viaduct.jpg"><img src="1231-1918-pillars-under-viaduct.jpg" width="270" alt="Pillars under the viaducts by the MCE" title="19:18"></a>
@@ -68,3 +91,25 @@
 ### A check after merging the map work with the GPS and garage markers
 
 <a href="1231-2158-check-after-merge.jpg"><img src="1231-2158-check-after-merge.jpg" width="270" alt="A check after merging the map work with the GPS and garage markers" title="21:58"></a>
+
+### GPS on the new map of the water and parks, after joining the two
+
+<a href="1231-2213-desktop-0drive.jpg"><img src="1231-2213-desktop-0drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-1atlas.jpg"><img src="1231-2213-desktop-1atlas.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-2drive.jpg"><img src="1231-2213-desktop-2drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-3clear.jpg"><img src="1231-2213-desktop-3clear.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-4keys.jpg"><img src="1231-2213-desktop-4keys.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2213-desktop-5moving.jpg"><img src="1231-2213-desktop-5moving.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:13"></a>
+<a href="1231-2214-desktop-6reroute.jpg"><img src="1231-2214-desktop-6reroute.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-desktop-7zoom.jpg"><img src="1231-2214-desktop-7zoom.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-0drive.jpg"><img src="1231-2214-phone-0drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-1atlas.jpg"><img src="1231-2214-phone-1atlas.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-2drive.jpg"><img src="1231-2214-phone-2drive.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+<a href="1231-2214-phone-3clear.jpg"><img src="1231-2214-phone-3clear.jpg" width="270" alt="GPS on the new map of the water and parks, after joining the two" title="22:14"></a>
+
+### GPS directions on the new driving display, on phones both ways up
+
+<a href="1231-2235-gps-se1.jpg"><img src="1231-2235-gps-se1.jpg" width="270" alt="GPS directions on the new driving display, on phones both ways up" title="22:35"></a>
+<a href="1231-2236-gps-ip14.jpg"><img src="1231-2236-gps-ip14.jpg" width="270" alt="GPS directions on the new driving display, on phones both ways up" title="22:36"></a>
+<a href="1231-2236-gps-up-ip14.jpg"><img src="1231-2236-gps-up-ip14.jpg" width="270" alt="GPS directions on the new driving display, on phones both ways up" title="22:36"></a>
+<a href="1231-2236-gps-up-se1.jpg"><img src="1231-2236-gps-up-se1.jpg" width="270" alt="GPS directions on the new driving display, on phones both ways up" title="22:36"></a>
