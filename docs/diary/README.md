@@ -1,12 +1,12 @@
 # Progress diary
 
-1035 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
+1047 pictures of Straits Run, taken while building it: renders, checks and mistakes included. Newest release first; a picture is filed under the release it was taken for.
 
 To add some: `npm run diary -- --note "What they show" picture.png …`. These pages are written by `tools/diary.mjs`, so change the notes in `notes.json`, not here.
 
 | | |
 |---|---|
-| <a href="0.49.0/README.md"><img src="0.49.0/1231-1825-tutorial-desktop.jpg" width="240" alt="0.49.0"></a> | **[0.49.0](0.49.0/README.md)**<br>30 December to 31 December, 12 pictures |
+| <a href="0.49.0/README.md"><img src="0.49.0/1231-1907-11-respawn-after-knock-3.jpg" width="240" alt="0.49.0"></a> | **[0.49.0](0.49.0/README.md)**<br>30 December to 31 December, 24 pictures |
 | <a href="0.47.2/README.md"><img src="0.47.2/1231-1725-wipers-before-after.jpg" width="240" alt="0.47.2"></a> | **[0.47.2](0.47.2/README.md)**<br>Wipers in the right place<br>31 December, 4 pictures |
 | <a href="0.47.1/README.md"><img src="0.47.1/1231-1659-roof-parts-close.jpg" width="240" alt="0.47.1"></a> | **[0.47.1](0.47.1/README.md)**<br>Flashing lights and better fire engines<br>31 December, 15 pictures |
 | <a href="0.47.0/README.md"><img src="0.47.0/1231-1037-buses-in-traffic.jpg" width="240" alt="0.47.0"></a> | **[0.47.0](0.47.0/README.md)**<br>Fire engines, police bikes and electric buses<br>31 December, 7 pictures |
