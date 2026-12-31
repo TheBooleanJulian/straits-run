@@ -31,7 +31,9 @@ html.mirror-on:not(.touch) #ach-toast { top: calc(max(var(--space-3), env(safe-a
 .nav-row { display: flex; align-items: center; gap: 8px; min-width: 0; } #code { padding: 0 6px; border-radius: 3px; background: var(--ink); color: var(--surface); font: 700 15px/22px var(--font-display); }
 #road { font: 700 15px/1.15 var(--font-display); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #heading { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-muted); } #next { margin-top: 3px; font-size: 13px; color: var(--warning); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#nav-turn { display: flex; align-items: center; gap: 12px; } #nav-turn[hidden], #nav:has(#nav-turn:not([hidden])) #nav-road { display: none; } #nav-turn div { display: grid; min-width: 0; }
+#nav-turn { display: flex; align-items: center; gap: 12px; } #nav-turn[hidden], #nav:has(#nav-turn:not([hidden])) #nav-road { display: none; } #nav-turn div { display: grid; min-width: 0; flex: 1; }
+#gps-clear { flex: none; align-self: flex-start; min-height: 28px; width: 28px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; pointer-events: auto; background: var(--glass); border-color: var(--rim); color: var(--ink); }
+#gps-msg { left: 50%; top: 154px; translate: -50% 0; max-width: min(480px, 70vw); padding: 6px 14px; font-size: 13px; color: var(--warning); border-color: var(--warning); text-align: center; }
 #nav-turn svg { flex: none; width: 52px; height: 52px; padding: 5px; border-radius: 6px; background: var(--ink); } #turn-arrow { fill: var(--surface); } #nav-turn.soon svg { background: var(--warning); }
 #turn-left { font: 700 22px/1.1 var(--font-display); color: var(--warning); } #turn-title { font-weight: 600; font-size: 15px; } #turn-text { font-size: 13px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -90,6 +92,8 @@ html.mirror-on:not(.touch) #ach-toast { top: calc(max(var(--space-3), env(safe-a
 .touch .hud { --edge: inherit; --edge-r: inherit; }
 .touch #tools { top: var(--top); right: var(--edge-r); gap: calc(5 * var(--u)); } .touch #tools button { width: var(--button); min-height: var(--button); } .touch #tools svg { width: 20px; height: 20px; } .touch #hazard, .touch #photo-open, html:not(.touch) #horn { display: none; } #horn { touch-action: none; user-select: none; -webkit-user-select: none; } #tools #horn.lit { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 14px var(--cyan); } #tools #horn.lit svg { stroke: var(--on-accent); }
 .touch #map-open { bottom: var(--thumb); } .touch #obu, .touch #dash { bottom: var(--pedals); }
+.touch #gps-clear { min-height: calc(26 * var(--u)); width: calc(26 * var(--u)); font-size: calc(15 * var(--u)); }
+.touch #gps-msg { top: auto; bottom: calc(var(--thumb) + 8 * var(--u)); font-size: 11px; padding: 4px 10px; }
 .touch #dash { gap: calc(2 * var(--u)); } .touch #rev-unit { display: none; }
 .touch .sig { opacity: .45; pointer-events: auto; top: calc(-20 * var(--u)); width: calc(34 * var(--u)); min-height: calc(34 * var(--u)); font-size: calc(18 * var(--u)); } .touch .sig.on { opacity: 1; }
 .touch #lamps { padding: 2px 3px; gap: 1px; }
