@@ -1,6 +1,6 @@
 # 0.50.0
 
-[All releases](../README.md) · [Before: 0.49.0](../0.49.0/README.md)
+[All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
 
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
