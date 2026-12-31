@@ -6,9 +6,6 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 - **Tutorial** on the main menu replaces the How to play page: a short lesson you can skip at any time, driven on an empty stretch of the ECP with the real controls. It covers accelerating, steering, braking, boosting, the map and on-board unit, and pausing, with keyboard, mouse or touch, and with auto throttle.
 - The How to play cards are gone from the main menu, the pause menu and the first drive.
-
-## Unreleased
-
 - Lampposts, traffic lights, crossing beacons and overhead road signs can be knocked down: a slow hit bends and topples them, a fast one uproots them to tumble and lie on the road, and it costs you some speed. Vehicles sent astray by a crash knock them down too. While down they block nothing, and they stand again when you respawn, repair or start a race.
 
 ## 0.48.0
