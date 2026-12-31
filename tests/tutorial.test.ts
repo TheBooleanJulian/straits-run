@@ -72,3 +72,18 @@ test('the main menu offers Tutorial through the game, not the shell How to play 
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /id="tutorial"/);
 });
+
+test('with auto throttle the car sets off by itself, and the brake still finishes its step', () => {
+  let p = newTutorial();
+  for (const speedKmh of [0, 10, 20, 30]) p = finish(p, { speedKmh });
+  assert.equal(tutorialStep(p), 'steer', 'no press of the accelerator is needed');
+  p = finish(finish(p, { speedKmh: 40, steer: -0.8 }), { speedKmh: 45, steer: 0.8 }); assert.equal(tutorialStep(p), 'brake');
+  p = finish(p, { speedKmh: 30, braking: true }); p = finish(p, { speedKmh: 35 }); assert.equal(tutorialStep(p), 'brake', 'letting go too early speeds the car up again');
+  p = finish(p, { speedKmh: 6, braking: true }); assert.equal(tutorialStep(p), 'boost');
+});
+
+test('the end of a lesson brings the traffic and the other players back', () => {
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /onEnd: \(\) => \{ apply\(\); if \(playing\) goOnline\(\); \}/);
+  assert.match(main, /if \(online \|\| tutoring\(\)/);
+});

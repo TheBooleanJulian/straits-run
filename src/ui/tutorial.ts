@@ -9,14 +9,16 @@ export interface TutorialCardOptions {
   key: (action: string) => string;
   /** Whether the device is being driven with touch. */
   touch: () => boolean;
+  /** Whether the car accelerates by itself, so the lesson does not ask for the accelerator. */
+  auto?: () => boolean;
   /** What this vehicle calls its boost: Nitro or Supercapacitor. */
   boostName: () => string;
   /** Called when a step opens, so the game can set up what that step needs (a full boost meter). */
   onStep?: (step: TutorialStep) => void;
+  /** Called once when a lesson ends, whether finished, skipped or left, so the game can bring the traffic back. */
+  onEnd?: () => void;
   /** Called when the player skips, to give the controls back to the car. */
   onSkip?: () => void;
-  /** Called when the lesson is over and its last card has gone. */
-  onDone?: () => void;
 }
 
 interface Check { label: string; done: boolean; }
@@ -42,15 +44,15 @@ export class TutorialCard {
   get state(): TutorialProgress { return this.progress; }
 
   private content(step: TutorialStep, seen: TutorialSeen): CardContent {
-    const touch = this.opts.touch(), k = this.opts.key;
+    const touch = this.opts.touch(), k = this.opts.key, auto = this.opts.auto?.() ?? false;
     if (step === 'accelerate') return {
       title: 'Start and accelerate',
-      body: touch ? `Hold the gas pedal on the right until you reach ${TUTORIAL.moveKmh} km/h.` : `Hold ${k('gas')} to accelerate. Keep going until you reach ${TUTORIAL.moveKmh} km/h.`,
-      checks: [], targets: touch ? ['#gas'] : ['.dial'],
+      body: auto ? `Auto throttle is on, so the car drives off by itself. Let it reach ${TUTORIAL.moveKmh} km/h.` : touch ? `Hold the gas pedal on the right until you reach ${TUTORIAL.moveKmh} km/h.` : `Hold ${k('gas')} to accelerate. Keep going until you reach ${TUTORIAL.moveKmh} km/h.`,
+      checks: [], targets: touch && !auto ? ['#gas'] : ['.dial'],
     };
     if (step === 'steer') return {
       title: 'Steer left and right',
-      body: touch ? 'While moving, drag the steering pad on the left left, then right.' : `While moving, hold ${k('left')} to steer left and ${k('right')} to steer right.`,
+      body: touch ? 'While moving, drag your left thumb to the left, then to the right.' : `While moving, hold ${k('left')} to steer left and ${k('right')} to steer right.`,
       checks: [{ label: 'Left', done: seen.left }, { label: 'Right', done: seen.right }], targets: touch ? ['#steer i'] : ['.dial'],
     };
     if (step === 'brake') return {
@@ -152,7 +154,7 @@ export class TutorialCard {
 
   /** Ends the lesson without finishing it, as when leaving for the menu, a race or the garage. */
   cancel() {
-    this.clearTimer(); this.active = false; this.hide();
+    this.stop();
   }
 
   private hide() {
@@ -161,13 +163,15 @@ export class TutorialCard {
   }
 
   private complete() {
-    this.active = false; this.clearMarks(); this.shown = '';
+    this.clearMarks(); this.shown = '';
     const card = document.createElement('div'); card.className = 'tut-card tut-done';
     card.append(say('h2', 'Tutorial complete'), say('p', 'Drive safely, and have fun out there.'));
     this.host.replaceChildren(card); this.host.hidden = false;
     this.clearTimer();
-    this.timer = setTimeout(() => { this.clearTimer(); this.hide(); this.opts.onDone?.(); }, 2600);
+    this.timer = setTimeout(() => { this.clearTimer(); this.hide(); }, 2600);
+    this.end();
   }
 
-  private stop() { this.clearTimer(); this.active = false; this.hide(); }
+  private stop() { this.clearTimer(); this.hide(); this.end(); }
+  private end() { if (!this.active) return; this.active = false; this.opts.onEnd?.(); }
 }

@@ -446,7 +446,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   /** Puts the player on the road a little behind another one. */
   const visit = async (o: Other) => { if (race) leave(); const s = o.trail[o.trail.length - 1]?.s, x = o.x, z = o.z; paused = true; await island.arrive(x, z, 700); if (!playing) return; paused = false;
     const h = island.all.at(x, z, 40).map(q => ({ q, off: Math.max(0, Math.abs(q.lateral) - q.strip.half[q.i]) + (s ? Math.abs(q.y - s[1]) * 2 : 0) })).sort((a, b) => a.off - b.off)[0]?.q; if (!h) return social.line('', `${o.name} is not near a road just now.`, 'note'); const gap = designSize(rideOf(o.ride).design) + car.spec.body.length / 2 + 12, back = !!h.strip.street && !h.strip.street.one && !!s && Math.sin(s[3]) * -h.strip.tx[h.i] + Math.cos(s[3]) * -h.strip.tz[h.i] < 0, at = Math.max(8, Math.min(h.strip.s[h.strip.n - 1] - 8, h.s + (back ? gap : -gap))); putAt({ strip: h.strip, s: at, back }); clearNear(traffic, now.p.x, now.p.z, 60); clearNear(town, now.p.x, now.p.z, 60); canvas.focus(); };
-  const goOnline = () => { if (online || (auto && !params.has('online'))) return; online = true; peers.join(shownName(), ride.id, coatOf(ride)); }, goOffline = () => { online = false; peers.leave(); shared.end(); crowd.clearAll(); };
+  const goOnline = () => { if (online || tutoring() || (auto && !params.has('online'))) return; online = true; peers.join(shownName(), ride.id, coatOf(ride)); }, goOffline = () => { online = false; peers.leave(); shared.end(); crowd.clearAll(); };
   document.addEventListener('named', () => { if (online) peers.call(shownName()); }); crowd.muted = shared.muted = id => social.isMuted(id);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && online && peers.state === 'lost') peers.join(shownName(), ride.id, coatOf(ride)); });
   const photo = new Photo(() => { if (playing) { paused = false; canvas.focus(); } }); $('photo-open').onclick = () => input.press.photo();
@@ -606,7 +606,8 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
   const fillNitro = () => { const n = gamify.score.nitro; if (n.level < NITRO_MAX) gamify = { ...gamify, score: { ...gamify.score, nitro: n.add(NITRO_MAX - n.level) } }; };
   tutor = new TutorialCard({
     key: a => shell.keyName(a), touch: () => page.classList.contains('touch'), boostName: () => BOOST_NAME[boostOf(ride.power)],
-    onStep: step => { if (step === 'boost') fillNitro(); }, onSkip: () => canvas.focus(),
+    auto: () => (settings as { autoThrottle?: boolean }).autoThrottle === true,
+    onStep: step => { if (step === 'boost') fillNitro(); }, onEnd: () => { apply(); if (playing) goOnline(); }, onSkip: () => canvas.focus(),
   });
   let driven = false;
   const begin = () => { goOnline(); if (settings.tilt && page.classList.contains('touch')) void useTilt(); goFull(); shell.hideMenu(); driven = true; if (!gone) ignition.turn(ride.power); $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
@@ -621,13 +622,13 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     tutor?.cancel();
     const at = startAt('changi');
     putAt(at); settle(); clearNear(traffic, now.p.x, now.p.z, 140); clearNear(town, now.p.x, now.p.z, 140);
-    begin(); startSound(); tutor?.start(); apply();
+    tutor?.start(); apply(); begin(); startSound();
   };
   hooks.play = () => { if (driven) putAt(spawn); void drive(); };
   hooks.continue = () => driven ? { label: here ? describe(net, here.strip, here.i).name : undefined, run: () => void drive() } : null;
   hooks.menu = () => [{ id: 'home', label: 'Home', run: () => shell.menu() }, { id: 'race', label: 'Race', run: choose }, { id: 'garage', label: 'Garage', run: () => { startSound(); openGarage(); } }, { id: 'versus', label: 'Versus', run: () => void goVersus() }, { id: 'tutorial', label: 'Tutorial', run: startTutorial }, { id: 'boards', label: 'Leaderboards', run: () => boards.open() }, { id: 'stats', label: 'Stats', run: () => tally.open() }];
-  hooks.onMenu = () => { tutor?.cancel(); playing = false; paused = true; $('play').hidden = true; input.clear(); goOffline(); };
-  hooks.pause = { can: () => playing, stop: () => { paused = true; input.clear(); tutor?.paused(); }, go: () => { if (!playing) return; goFull(); paused = false; canvas.focus(); tutor?.resumed(); }, quit: () => { tutor?.cancel(); leave(); clearNear(traffic, now.p.x, now.p.z, 45); clearNear(town, now.p.x, now.p.z, 45); if (shell.bare) location.href = '/'; else shell.menu(); },
+  hooks.onMenu = () => { playing = false; paused = true; tutor?.cancel(); $('play').hidden = true; input.clear(); goOffline(); };
+  hooks.pause = { can: () => playing, stop: () => { paused = true; input.clear(); tutor?.paused(); }, go: () => { if (!playing) return; goFull(); paused = false; canvas.focus(); tutor?.resumed(); }, quit: () => { leave(); clearNear(traffic, now.p.x, now.p.z, 45); clearNear(town, now.p.x, now.p.z, 45); if (shell.bare) location.href = '/'; else shell.menu(); },
     get restart() { return race && !race.versus ? () => { if (race) enter(race.course); } : undefined; },
     extra: () => [...(race ? [{ label: 'Leave race', run: () => leave() }] : [{ label: 'Race', run: choose }, { label: 'Versus', run: () => void goVersus() }, { label: 'Garage', run: () => { tutor?.cancel(); paused = true; void inTown('garage').then(at => { putAt(at); clearNear(traffic, now.p.x, now.p.z, 60); clearNear(town, now.p.x, now.p.z, 60); paused = !playing; canvas.focus(); }); } }]), { label: 'Repair', run: repair }, { label: 'Photo', run: () => input.press.photo() }] };
   const place = $<HTMLSelectElement>('place'), setup = $('front-setup'); setup.hidden = false; place.append(...PLACES.map(p => new Option(p.name, p.id))); place.value = params.has('road') ? '' : placeOf(settings.start).id;
