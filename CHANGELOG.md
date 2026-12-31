@@ -5,6 +5,8 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 ## Unreleased
 
 - **Boost hits:** boosting into traffic shoves it off its path, sideways or forwards, with sparks and dents. Cars and vans are thrown and can spin, roll and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle drives on once it lies still on its wheels with room in a lane, or is taken away. Ordinary hits bump as before.
+- Fix: the wipers of both Hyace vans sweep the windscreen. They were on the roof.
+- Fix: no gap shows under the windscreen or beside the load bay of the Hyace vans after a hard crash.
 - The faint dotted white marks down the middle of the outer lanes are gone, on streets and expressways.
 - Lanes and dividers run straight where a street gains or loses a lane: the kerb steps out instead of every line shifting sideways. Bends are rounded, not cornered.
 - Flyovers, viaducts and footbridges have the pillars they were missing, apart from a few stretches (8 of 594) where the roads below leave no room. Where a road is in the way a pillar moves along or a pair stands either side, and none stands in water or in a junction.
