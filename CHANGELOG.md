@@ -4,6 +4,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## 0.46.1
 
+- Boosting into traffic now shoves it off its path: cars and vans are thrown and can roll, tumble and skid to rest; lorries and buses rock and skid; two-wheelers fall over. Shoved vehicles leave dents and sparks, then recover into a lane or are cleared away; ordinary hits bump as before.
 - Fix: closing a dialog on the main menu now returns to the menu.
 - Fix: starting a drive, respawning or leaving the garage places you in the centre of a lane clear of traffic and trailers; resuming clears traffic around you.
 - Police cars, fire engines, army vehicles and buses are now in the garage.
