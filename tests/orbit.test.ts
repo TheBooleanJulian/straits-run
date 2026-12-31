@@ -1,24 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import PLAN from '../models/garage/plan.json' with { type: 'json' };
 import { NOSE, reachAt, shoot, type Free, type Shot, type Size } from '../src/game/orbit.ts';
 import { RIDES, specOf, type Ride } from '../src/vehicle/garage.ts';
+import { cross, dot, sub, trisOf, type V } from './glb.ts';
 
-type V = [number, number, number];
-/** The triangles of the garage screen's room, by material, in the measure of models/garage. */
-const { tris, bytes, images } = (() => {
-  const f = readFileSync(new URL('../models/garage/interior.glb', import.meta.url)), n = f.readUInt32LE(12), j = JSON.parse(f.subarray(20, 20 + n).toString()), bin = f.subarray(28 + n), tris: { mat: string; p: V[] }[] = [];
-  const read = (k: number) => { const a = j.accessors[k], b = j.bufferViews[a.bufferView], at = (b.byteOffset ?? 0) + (a.byteOffset ?? 0), wide = a.type === 'VEC3' ? 3 : 1, size = a.componentType === 5123 ? 2 : 4; return Array.from({ length: a.count * wide }, (_, i) => { const o = at + i * size; return a.componentType === 5126 ? bin.readFloatLE(o) : a.componentType === 5125 ? bin.readUInt32LE(o) : bin.readUInt16LE(o); }); };
-  for (const o of j.nodes) for (const p of j.meshes[o.mesh].primitives) { const q = read(p.attributes.POSITION), i = read(p.indices); for (let k = 0; k < i.length; k += 3) tris.push({ mat: j.materials[p.material].name, p: [0, 1, 2].map(e => { const v = i[k + e] * 3; return [q[v], -q[v + 2], q[v + 1]] as V; }) }); }
-  return { tris, bytes: f.length, images: (j.images ?? []).length };
-})();
+/** The garage screen's room. */
+const { tris, bytes, images } = trisOf('interior.glb');
 const solid = tris.filter(t => t.mat !== 'Floor' && t.mat !== 'Wash');
 /** As big as the garage takes it to be: see room.aim in main.ts. */
 const sizeOf = (r: Ride): Size => { const { length, width, height } = specOf(r).body; return { length, width, height: r.design ? height : 1.45 }; };
 const SIZES = [...new Map(RIDES.map(r => { const { length, width, height } = sizeOf(r); return [[length, width, height].join(), { id: r.id, size: { length, width, height } }] as const; })).values()];
 const SCREENS: { name: string; aspect: number; free: Free }[] = [{ name: 'wide', aspect: 1704 / 923, free: { left: 0, right: 1, top: 0.07, bottom: 0.68 } }, { name: 'phone upright', aspect: 390 / 844, free: { left: 0, right: 1, top: 0.07, bottom: 0.56 } }, { name: 'phone on its side', aspect: 844 / 390, free: { left: 0.36, right: 1, top: 0.14, bottom: 0.86 } }];
-const TURN = Math.PI * 2, sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const TURN = Math.PI * 2;
 /** The corners of a vehicle where it stands. */
 const corners = (s: Size): V[] => { const nx = Math.sin(NOSE), ny = -Math.cos(NOSE), out: V[] = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const z of [0.05, s.height]) out.push([(nx * a * s.length + ny * b * s.width) / 2, (ny * a * s.length - nx * b * s.width) / 2, z]); return out; };
 /** Where a point lies in the picture, as shares of its width and height from the top left. */

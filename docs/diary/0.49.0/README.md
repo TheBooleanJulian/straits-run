@@ -143,3 +143,38 @@
 ### The finished garage screen
 
 <a href="1231-1929-kross-18h-high-1704-0.jpg"><img src="1231-1929-kross-18h-high-1704-0.jpg" width="270" alt="The finished garage screen" title="19:29"></a>
+
+### The checker's views of the new inside from every side, close up, and the faults it found before the fix
+
+<a href="1231-1953-check-room-1.jpg"><img src="1231-1953-check-room-1.jpg" width="270" alt="The checker's views of the new inside from every side, close up, and the faults it found before the fix" title="19:53"></a>
+<a href="1231-1953-check-room-2.jpg"><img src="1231-1953-check-room-2.jpg" width="270" alt="The checker's views of the new inside from every side, close up, and the faults it found before the fix" title="19:53"></a>
+<a href="1231-1955-check-shutter-gap.jpg"><img src="1231-1955-check-shutter-gap.jpg" width="270" alt="The checker's views of the new inside from every side, close up, and the faults it found before the fix" title="19:55"></a>
+<a href="1231-1956-check-near-views.jpg"><img src="1231-1956-check-near-views.jpg" width="270" alt="The checker's views of the new inside from every side, close up, and the faults it found before the fix" title="19:56"></a>
+
+### The checker's comparison of the building by the road, inside through its doors by day and night, and the new vehicle bays on the garage screen
+
+<a href="1231-1958-check-street-1.jpg"><img src="1231-1958-check-street-1.jpg" width="270" alt="The checker's comparison of the building by the road, inside through its doors by day and night, and the new vehicle bays on the garage screen" title="19:58"></a>
+<a href="1231-1958-check-street-2.jpg"><img src="1231-1958-check-street-2.jpg" width="270" alt="The checker's comparison of the building by the road, inside through its doors by day and night, and the new vehicle bays on the garage screen" title="19:58"></a>
+<a href="1231-2000-check-garage-bays.jpg"><img src="1231-2000-check-garage-bays.jpg" width="270" alt="The checker's comparison of the building by the road, inside through its doors by day and night, and the new vehicle bays on the garage screen" title="20:00"></a>
+
+### The fixed dyno rollers and fan after the rebuild, close up and behind the vehicle on the garage screen
+
+<a href="1231-2016-close-dyno.jpg"><img src="1231-2016-close-dyno.jpg" width="270" alt="The fixed dyno rollers and fan after the rebuild, close up and behind the vehicle on the garage screen" title="20:16"></a>
+<a href="1231-2016-close-fan.jpg"><img src="1231-2016-close-fan.jpg" width="270" alt="The fixed dyno rollers and fan after the rebuild, close up and behind the vehicle on the garage screen" title="20:16"></a>
+<a href="1231-2016-close-rollers.jpg"><img src="1231-2016-close-rollers.jpg" width="270" alt="The fixed dyno rollers and fan after the rebuild, close up and behind the vehicle on the garage screen" title="20:16"></a>
+
+### The floor now runs under the shutters, with no sky showing, and the dyno seen through the street door
+
+<a href="1231-2016-close-shutter-foot.jpg"><img src="1231-2016-close-shutter-foot.jpg" width="270" alt="The floor now runs under the shutters, with no sky showing, and the dyno seen through the street door" title="20:16"></a>
+
+### The fixed dyno rollers and fan after the rebuild, close up and behind the vehicle on the garage screen
+
+<a href="1231-2016-garage-dyno-escooter.jpg"><img src="1231-2016-garage-dyno-escooter.jpg" width="270" alt="The fixed dyno rollers and fan after the rebuild, close up and behind the vehicle on the garage screen" title="20:16"></a>
+<a href="1231-2016-garage-dyno-kross.jpg"><img src="1231-2016-garage-dyno-kross.jpg" width="270" alt="The fixed dyno rollers and fan after the rebuild, close up and behind the vehicle on the garage screen" title="20:16"></a>
+
+### The floor now runs under the shutters, with no sky showing, and the dyno seen through the street door
+
+<a href="1231-2016-garage-shutters-police.jpg"><img src="1231-2016-garage-shutters-police.jpg" width="270" alt="The floor now runs under the shutters, with no sky showing, and the dyno seen through the street door" title="20:16"></a>
+<a href="1231-2016-street-dyno-door.jpg"><img src="1231-2016-street-dyno-door.jpg" width="270" alt="The floor now runs under the shutters, with no sky showing, and the dyno seen through the street door" title="20:16"></a>
+<a href="1231-2016-street-dyno-inside.jpg"><img src="1231-2016-street-dyno-inside.jpg" width="270" alt="The floor now runs under the shutters, with no sky showing, and the dyno seen through the street door" title="20:16"></a>
+<a href="1231-2016-street-dyno-road.jpg"><img src="1231-2016-street-dyno-road.jpg" width="270" alt="The floor now runs under the shutters, with no sky showing, and the dyno seen through the street door" title="20:16"></a>

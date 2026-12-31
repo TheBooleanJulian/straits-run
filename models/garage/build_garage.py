@@ -17,7 +17,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.dont_write_bytecode = True  # leaves no __pycache__ here
 from fittings import Inside, drum, fit_out, foot, roof, walls
-from kit import BAND, PLINTH, Part, every, grid, material, rgb
+from kit import BAND, PLINTH, Part, every, grid, material, rgb, save
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 P = json.load(open(os.path.join(HERE, 'plan.json')))
@@ -152,12 +152,12 @@ def spill(k, x):
 def props():
     p = Part('Props')
     for x, y in P['bollards']:
-        p.drum(x, y, .11, 0, .72, 'yellow', top=False); p.drum(x, y, .113, .72, .86, 'black', top=False); p.drum(x, y, .11, .86, 1.05, 'yellow')
+        p.drum(x, y, .11, 0, .72, 'yellow', top=False); p.drum(x, y, .11, .72, .86, 'black', top=False); p.drum(x, y, .11, .86, 1.05, 'yellow')
     for x, y in P['chargers']:
         p.box((x - .5, x + .5), (y - .35, y + .35), (0, .1), 'concrete', skip='b'); p.box((x - .36, x + .36), (y - .22, y + .22), (.1, 1.95), 'white', skip='b')
         p.box((x - .3, x + .3), (y - .25, y - .22), (1.05, 1.88), 'black', skip='n'); p.face([(x - .2, y - .253, 1.4), (x + .2, y - .253, 1.4), (x + .2, y - .253, 1.76), (x - .2, y - .253, 1.76)], 'cyan', 'Cyan')
         p.box((x - .06, x + .06), (y - .33, y - .25), (1.08, 1.32), 'mid'); p.box((x + .36, x + .42), (y - .1, y + .1), (1.2, 1.5), 'black')
-        for a, b in (((.03, 1.1), (.12, .5)), ((.12, .5), (.3, .32)), ((.3, .32), (.44, .6)), ((.44, .6), (.42, 1.25))): p.face([(x + a[0] - .025, y - .29, a[1]), (x + a[0] + .025, y - .29, a[1] + .02), (x + b[0] + .025, y - .29, b[1] + .02), (x + b[0] - .025, y - .29, b[1])], 'cable'); p.face([(x + b[0] - .025, y - .27, b[1]), (x + b[0] + .025, y - .27, b[1] + .02), (x + a[0] + .025, y - .27, a[1] + .02), (x + a[0] - .025, y - .27, a[1])], 'cable')
+        for a, b in (((.03, 1.1), (.12, .5)), ((.12, .5), (.3, .32)), ((.3, .32), (.44, .6)), ((.44, .6), (.42, 1.25))): p.face([(x + a[0] - .025, y - .28, a[1]), (x + a[0] + .025, y - .28, a[1] + .02), (x + b[0] + .025, y - .28, b[1] + .02), (x + b[0] - .025, y - .28, b[1])], 'cable'); p.face([(x + b[0] - .025, y - .28, b[1]), (x + b[0] + .025, y - .28, b[1] + .02), (x + a[0] + .025, y - .28, a[1] + .02), (x + a[0] - .025, y - .28, a[1])], 'cable')
     return p
 
 
@@ -199,6 +199,8 @@ def room():
     fit_out(p, P, s, -s, s, low, bpy.data.fonts.load(os.path.join(ROOT, 'public', 'fonts', 'chakra-petch-latin-600-normal.woff2')))
     p.put(); grid(p, (-s, s), (-s, s), 0, 'floor', 'Floor', 4.9, True)
     for x in DOORS: p.face([(x - DW, -s - T, 0), (x + DW, -s - T, 0), (x + DW, -s, 0), (x - DW, -s, 0)], 'floor', 'Floor')
+    a, b = DOORS[0] - DW, DOORS[-1] + DW  # the sides of the window, from wall to wall
+    for u, v in (((a, 6.65), (b, 6.65)), ((b, 6.65), (b, 8.05)), ((b, 8.05), (a, 8.05)), ((a, 8.05), (a, 6.65))): p.face([(u[0], -s - T, u[1]), (v[0], -s - T, v[1]), (v[0], -s, v[1]), (u[0], -s, u[1])], 'steel')
     p.bake(only=('Room',)); return p
 
 
@@ -207,6 +209,5 @@ for name in ('Paint', 'Ground', 'Lines', 'Room', 'Floor', 'Wash'): material(name
 material('Cyan', 'cyan', 1.6); material('White', 'white', 1.6); material('Glass', 'dark', rough=.2, alpha=.8); material('Pane', 'pane', rough=.1, alpha=.12)
 body = shell(); sign(body)
 for part in (body, props(), forecourt(), room(), *(f(k, x) for k, x in enumerate(DOORS) for f in (shutter, spill))): part.build()
-bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'garage.blend'))
+save(os.path.join(HERE, 'garage.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, 'garage.glb'), export_format='GLB', export_yup=True, export_image_format='WEBP', export_image_quality=88, export_vertex_color='ACTIVE', export_all_vertex_colors=False)

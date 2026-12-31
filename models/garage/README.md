@@ -48,6 +48,6 @@ Budget for `garage.glb`: under 9,000 triangles and 1 MB, about what one close-up
 
 The lamps' light is worked out while building (`Inside.bake` in `fittings.py`) and kept in the colours of the faces, so the room costs the game five draws and no lamps. `interior.glb` has no pictures. Its materials: `Room`, `Glow` (what shines), `Floor` (also takes the vehicle's shadow and reflections), `Wash` (light on the floor before the doors) and `Pane`.
 
-The camera's way round (`src/game/orbit.ts`) comes from the boxes in `inside.keep`: whatever stands on the floor must lie in one of them, apart from the dyno's low bed, which the camera passes over. `tests/orbit.test.ts` holds the camera against the real triangles, for every vehicle and from all sides.
+The camera's way round (`src/game/orbit.ts`) comes from the boxes in `inside.keep`: whatever stands on the floor must lie in one of them, apart from the dyno's low bed, which the camera passes over. `tests/orbit.test.ts` holds the camera against the real triangles, for every vehicle and from all sides. `tests/faces.test.ts` looks out from places in both rooms along lines of sight and fails if the first face met is seen from behind, or if any line of sight meets nothing. The game draws a face only from its front, so a face built the wrong way round is missing and what lies behind it shows.
 
 Budget for `interior.glb`: under 15,000 triangles and 700 KB. It is only fetched when a player opens the garage; until it arrives, the vehicle stands in a plain dark room.

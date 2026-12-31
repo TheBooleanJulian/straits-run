@@ -14,7 +14,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.dont_write_bytecode = True  # leaves no __pycache__ here
 from fittings import Inside, fit_out, foot, roof, shutters, walls
-from kit import grid, material
+from kit import grid, material, save
 
 P = json.load(open(os.path.join(HERE, 'plan.json')))
 I = P['inside']
@@ -32,8 +32,8 @@ shutters(p, -S, DOORS, DW, DH)
 roof(p, S, -S, S, LOW, TOP, lambda x, y: x < M['x0'] or y + 2 < M['y0'])
 fit_out(p, P, S, -S, S, LOW, font)
 p.put(); grid(p, (-S, S), (-S, S), 0, 'floor', 'Floor', 3.0, True)
+for x in DOORS: p.face([(x - DW, -S - .2, 0), (x + DW, -S - .2, 0), (x + DW, -S, 0), (x - DW, -S, 0)], 'floor', 'Floor')  # on under the shutters
 p.bake()
 p.build()
-bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, 'interior.blend'))
+save(os.path.join(HERE, 'interior.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, 'interior.glb'), export_format='GLB', export_yup=True, export_normals=False, export_texcoords=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False)

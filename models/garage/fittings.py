@@ -132,6 +132,7 @@ def shutters(p, f, xs, dw, dh):
         for q in (-1, 1): p.face([(x + q * dw, f, 0), (x + q * dw, f - .2, 0), (x + q * dw, f - .2, dh), (x + q * dw, f, dh)][::q], 'steel'); p.box(sorted((x + q * dw, x + q * (dw + .22))), (f, f + .1), (0, dh + .1), 'steel', skip='sb')
         for q in (-1, 1): p.lamp(sorted((x + q * (dw - .07), x + q * dw)), (f - .06, f + .04), (0, dh - .07), 'accent', .06, None, skip='sbt', off=(0, 1.5, 0))
         p.lamp((x - dw, x + dw), (f - .06, f + .04), (dh - .07, dh), 'accent', .06, None, skip='st', off=(0, 1.5, -.3))
+        p.face([(x - dw, f, dh), (x + dw, f, dh), (x + dw, f - .2, dh), (x - dw, f - .2, dh)], 'steel')
         # The lock bar across the middle, with its handle.
         for a, c in ((-dw + .07, -.4), (.4, dw - .07)): p.lamp((x + a, x + c), (y + .05, y + .1), (1.75, 1.81), 'accent', 0, None, skip='s')
         p.box((x - .36, x + .36), (y + .04, y + .12), (1.7, 1.86), 'steel2', skip='s'); p.box((x - dw - .22, x + dw + .22), (f, f + .1), (dh, dh + .12), 'steel', skip='s')
@@ -161,7 +162,7 @@ def roof(p, s, f, b, low, top, keep):
     if p.fine:
         for x in (-12.5, -7.5, -2.5, 2.5, 7.5, 12.5): p.box((x - .05, x + .05), (f, b), (hi, hi + .12), 'steel', skip='snt')
         for a, c, r, z in (((-6.1, f), (-6.1, b), .5, low + .5), ((6.4, f), (6.4, 4.6), .36, low + .45)): p.beam((*a, z), (*c, z), r, 'duct', n=8)
-        for y in (-12, -7.2, -2.4, 2.4, 7.2, 12): p.beam((-6.1, y - .06, low + .5), (-6.1, y + .06, low + .5), .56, 'steel', n=8)
+        for y in (-12, -7.2, -2.4, 2.4, 7.2, 12): p.beam((-6.1, y - .06, low + .5), (-6.1, y + .06, low + .5), .56, 'steel', n=8, caps=True)
         p.box((.2, .7), (f, b), (low + .2, low + .28), 'steel', skip='sn'); [p.beam((x, f, low + .33), (x, b, low + .33), .05, 'black') for x in (.32, .45, .58)]
         for x, c in ((-13.9, 'duct'), (-13.65, 'strap'), (13.9, 'duct')): p.beam((x, f, low + .25), (x, b, low + .25), .09, c, n=5)
     long = 4.0 if p.fine else 5.6; rows = (-10.2, -3.4, 3.4, 10.2)
@@ -171,7 +172,7 @@ def roof(p, s, f, b, low, top, keep):
             if not keep(x, y): continue
             z = low - .3; p.lamp((x - .07, x + .07), (y - long / 2, y + long / 2), (z, z + .05), 'panel', .62 if p.fine else .55, skip='t')
             if p.fine:
-                p.box((x - .11, x + .11), (y - long / 2 - .04, y + long / 2 + .04), (z + .05, z + .13), 'steel', skip='b')
+                p.box((x - .11, x + .11), (y - long / 2 - .04, y + long / 2 + .04), (z + .05, z + .13), 'steel')
                 for q in (-1.5, 1.5): p.sheet([(x - .01, y + q, z + .13), (x + .01, y + q, z + .13), (x + .01, y + q, low + .1), (x - .01, y + q, low + .1)], 'steel')
 
 
@@ -233,7 +234,7 @@ def shelving(p, w=4.0, seed=1):
 
 def chest(p, w=.95, h=1.35):
     """A tool chest on castors, with a handle on every drawer."""
-    p.box((-w / 2, w / 2), (-.55, 0), (.12, h), 'case', skip='nb'); p.box((-w / 2 - .02, w / 2 + .02), (-.57, 0), (h, h + .04), 'steel2', skip='nb')
+    p.box((-w / 2, w / 2), (-.55, 0), (.12, h), 'case', skip='nb'); p.box((-w / 2 - .02, w / 2 + .02), (-.57, 0), (h, h + .04), 'steel2', skip='n')
     n = 7 if p.fine else 0
     for k in range(n): z = .2 + k * (h - .25) / n; p.face([(-w / 2 + .05, -.556, z), (w / 2 - .05, -.556, z), (w / 2 - .05, -.556, z + .11), (-w / 2 + .05, -.556, z + .11)], 'steel'); p.face([(-w / 2 + .1, -.565, z + .08), (w / 2 - .1, -.565, z + .08), (w / 2 - .1, -.565, z + .1), (-w / 2 + .1, -.565, z + .1)], 'accent2', p.shine('accent'))
     for x in (-w / 2 + .08, w / 2 - .08) if p.fine else (): p.box((x - .05, x + .05), (-.5, -.05), (0, .12), 'black', skip='tbn')
@@ -249,7 +250,7 @@ def lift(p, x, y, up=.0):
         c = sorted((q * 1.42, q * 1.2)); p.box(c, (-.24, .24), (up + .1, up + .62), 'accent3', skip='b' if not up else '')
         for e in (-1, 1):
             # An arm in two stages, narrower towards the pad at its end.
-            m, n = Vector((q * 1.24, e * .16, up + .2)), Vector((q * .62, e * 1.18, up + .16)); mid = m.lerp(n, .55); p.beam(m, mid, .17, 'amber'); p.beam(mid, n, .11, 'amber', caps=p.fine)
+            m, n = Vector((q * 1.24, e * .16, up + .2)), Vector((q * .62, e * 1.18, up + .16)); mid = m.lerp(n, .55); p.beam(m, mid, .17, 'amber', caps=p.fine); p.beam(mid, n, .11, 'amber', caps=p.fine)
             if p.fine: p.beam(n + Vector((0, 0, -.05)), n + Vector((0, 0, .13)), .2, 'accent3', n=6, caps=True)
         if p.fine: p.box(sorted((q * 1.7, q * 1.78)), (-.12, .12), (1.25, 1.75), 'accent3' if q > 0 else 'steel2', skip='')
     p.box((-1.7, 1.7), (-.12, .12), (5.36, 5.6), 'steel'); p.box((-1.36, 1.36), (-.16, .16), (0, .05), 'steel2', skip='bew')
@@ -263,9 +264,9 @@ def coupe(p, x, y, z, turn=0):
     line = lambda r: [(-r[3], r[0], r[1]), (-r[4], r[0], r[2] * .62 + r[1] * .38), (-r[4] * .97, r[0], r[2]), (-(r[5] or (0, r[4] * .8))[1], r[0], (r[5] or (r[2] + .03, 0))[0]), ((r[5] or (0, r[4] * .8))[1], r[0], (r[5] or (r[2] + .03, 0))[0]), (r[4] * .97, r[0], r[2]), (r[4], r[0], r[2] * .62 + r[1] * .38), (r[3], r[0], r[1])]
     for i, (a, b) in enumerate(zip(rows, rows[1:])):
         q, r = line(a), line(b)
-        for k in range(7): glass = 2 <= i <= 4 and k in (2, 4) or i in (2, 4) and k == 3; p.face([q[k], q[k + 1], r[k + 1], r[k]][::-1], 'black' if glass else 'body', shade=1 if glass else .9 + .12 * (k % 2))
-        p.face([q[0], q[7], r[7], r[0]], 'black')
-    p.face(line(rows[0]), 'body'); p.face(line(rows[-1])[::-1], 'body'); p.face([(.62, 2.252, .66), (-.62, 2.252, .66), (-.62, 2.252, .72), (.62, 2.252, .72)], 'accent2', p.shine('accent'))
+        for k in range(7): glass = 2 <= i <= 4 and k in (2, 4) or i in (2, 4) and k == 3; p.face([q[k], q[k + 1], r[k + 1], r[k]], 'black' if glass else 'body', shade=1 if glass else .9 + .12 * (k % 2))
+        p.face([q[0], r[0], r[7], q[7]], 'black')
+    p.face(line(rows[0])[::-1], 'body'); p.face(line(rows[-1]), 'body'); p.face([(.62, 2.252, .66), (-.62, 2.252, .66), (-.62, 2.252, .72), (.62, 2.252, .72)], 'accent2', p.shine('accent'))
     for a in (-1.42, 1.4):
         for q in (-1, 1):
             c = q * .84; p.beam((c - .12, a, .2), (c + .12, a, .2), .68, 'rubber', n=10, caps=True)
@@ -289,21 +290,24 @@ def dyno(p, x0, x1, y, wall, f, font):
     """The rolling road, 7.0 x 3.0 m with its ramps, nose to the wall under its sign; the desk with its screens; a console; a fan and an extractor."""
     p.put(); hi, ramp, half = .42, 1.45, 1.5; e = x1 - ramp; tracks = ((y - 1.32, y - .42), (y + .42, y + 1.32)); front, rear = x0 + 1.15, e - .95; pit = .36
     # The bed: a skirt all round, the middle, and each track cut where its rollers lie.
-    p.box((x0, e), (y - half, y + half), (0, hi - .06), 'case', skip='tb')
+    p.box((x0, e), (y - half, y + half), (0, hi), 'case', skip='tb')
     p.box((x0 - .03, e + .03), (y - half - .03, y - half + .18), (hi - .06, hi), 'steel2', skip='b'); p.box((x0 - .03, e + .03), (y + half - .18, y + half + .03), (hi - .06, hi), 'steel2', skip='b')
     p.face([(x0, y - .42, hi), (e, y - .42, hi), (e, y + .42, hi), (x0, y + .42, hi)], 'steel')
     for a, b in tracks:
         for u, v in ((x0, front - pit), (front + pit, rear - pit), (rear + pit, e)): p.face([(u, a, hi), (v, a, hi), (v, b, hi), (u, b, hi)], 'deck')
         for c in (front, rear):
             p.face([(c - pit, a, hi - .2), (c + pit, a, hi - .2), (c + pit, b, hi - .2), (c - pit, b, hi - .2)], 'black')
+            if p.fine:
+                for (u, v), (s, t) in (((c - pit, b), (c - pit, a)), ((c + pit, a), (c + pit, b)), ((c - pit, a), (c + pit, a)), ((c + pit, b), (c - pit, b))): p.face([(u, v, hi - .2), (s, t, hi - .2), (s, t, hi), (u, v, hi)][::-1], 'black')
             n = 12 if p.fine else 6; r = .3; q = lambda k: (c + math.cos(math.pi * k / (n // 2)) * r, hi - .14 + math.sin(math.pi * k / (n // 2)) * r)
             for k in range(n // 2):
                 (xa, za), (xb, zb) = q(k), q(k + 1); m = .13
-                for u, v, col, mat in ((a + .03, a + m, 'duct', 'Room'), (a + m, b - m, 'accent2', p.shine('accent')), (b - m, b - .03, 'duct', 'Room')): p.face([(xa, u, za), (xa, v, za), (xb, v, zb), (xb, u, zb)][::-1], col, mat, shade=1 if mat == 'Room' else .45 + .5 * math.sin(math.pi * (k + .5) / (n // 2)))
+                for u, v, col, mat in ((a + .03, a + m, 'duct', 'Room'), (a + m, b - m, 'accent2', p.shine('accent')), (b - m, b - .03, 'duct', 'Room')): p.face([(xa, u, za), (xa, v, za), (xb, v, zb), (xb, u, zb)], col, mat, shade=1 if mat == 'Room' else .45 + .5 * math.sin(math.pi * (k + .5) / (n // 2)))
+            end = [q(k) for k in range(n // 2 + 1)]; p.face([(x, a + .03, z) for x, z in end], 'steel2'); p.face([(x, b - .03, z) for x, z in end[::-1]], 'steel2')
             p.light((c, (a + b) / 2, hi + .4), 'accent', .05)
         # The ramp up to this track, ribbed.
         n = 7 if p.fine else 1
-        for k in range(n): u, v = e + ramp * k / n, e + ramp * (k + 1) / n; g = lambda x: hi * (x1 - x) / ramp + .01; p.face([(u, a, g(u)), (v, a, g(v)), (v, b, g(v)), (u, b, g(u))], 'deck', shade=1.0 if k % 2 else 1.3)
+        for k in range(n): u, v = e + ramp * k / n, e + ramp * (k + 1) / n; g = lambda x: hi * (x1 - x) / ramp; p.face([(u, a, g(u)), (v, a, g(v)), (v, b, g(v)), (u, b, g(u))], 'deck', shade=1.0 if k % 2 else 1.3)
         for w, s in ((a, 1), (b, -1)): p.face([(e, w, 0), (x1, w, 0), (e, w, hi)][::s], 'steel')
     if p.fine:
         for q in (-.2, .2): p.beam((front + .3, y + q, hi + .015), (rear - .3, y + q * 1.6, hi + .015), .05, 'strap')
@@ -316,7 +320,7 @@ def dyno(p, x0, x1, y, wall, f, font):
     for k, x in enumerate((-1.2, 0, 1.2)): screen(p, x, -.22, 1.18, 1.1, .66, k + 1); p.light((x, -.7, 1.5), 'accent', .1); screen(p, x, -.5, .9, .42, .24, k + 4) if p.fine else None
     p.face([(-1.9, -.04, .9), (1.9, -.04, .9), (1.9, -.04, 2.05), (-1.9, -.04, 2.05)], 'case')
     # The console beside the bed, its screen towards the driver.
-    p.put(x0 + .75, y + half + .75, 180); p.box((-.38, .38), (-.35, .35), (0, 1.0), 'case', skip='b'); p.box((-.38, .38), (.0, .35), (1.0, 1.95), 'case', skip='b'); p.face([(-.38, -.35, 1.0), (.38, -.35, 1.0), (.38, 0, 1.18), (-.38, 0, 1.18)], 'steel2'); screen(p, 0, -.012, 1.3, .62, .45, 3, stand=False)
+    p.put(x0 + .75, y + half + .75, 180); p.box((-.38, .38), (-.35, .35), (0, 1.0), 'case', skip='b'); p.box((-.38, .38), (.0, .35), (1.0, 1.95), 'case', skip='b'); p.face([(-.38, -.35, 1.0), (.38, -.35, 1.0), (.38, 0, 1.18), (-.38, 0, 1.18)], 'steel2'); [p.face([(x, -.35, 1.0), (x, 0, 1.0), (x, 0, 1.18)][::q], 'case') for x, q in ((.38, 1), (-.38, -1))]; screen(p, 0, -.012, 1.3, .62, .45, 3, stand=False)
     p.put(wall, y + half + 2.0, 90)
     if p.fine:
         for k in range(3): p.tyre(-.45 + k * .3, -.45, .36, .36, .26, 'x')
@@ -325,11 +329,11 @@ def dyno(p, x0, x1, y, wall, f, font):
     p.put(wall + .42, y, 90); r = .62; p.box((-.7, .7), (-.3, .3), (0, .16), 'steel', skip='b')
     if p.fine:
         n = 12; at = lambda k, q, d: (math.cos(2 * math.pi * k / n) * q, d, 1.0 + math.sin(2 * math.pi * k / n) * q)
-        for k in range(n): p.face([at(k, r, .15), at(k + 1, r, .15), at(k + 1, r, -.2), at(k, r, -.2)], 'steel2'); p.face([at(k, r, -.2), at(k + 1, r, -.2), at(k + 1, r * .88, -.2), at(k, r * .88, -.2)], 'steel2'); p.face([at(k + 1, r * .88, .0), at(k, r * .88, .0), at(k, r * .88, -.2), at(k + 1, r * .88, -.2)][::-1], 'steel')
+        for k in range(n): p.face([at(k, r, .15), at(k + 1, r, .15), at(k + 1, r, -.2), at(k, r, -.2)], 'steel2'); p.face([at(k, r, -.2), at(k + 1, r, -.2), at(k + 1, r * .88, -.2), at(k, r * .88, -.2)], 'steel2'); p.face([at(k + 1, r * .88, .1), at(k, r * .88, .1), at(k, r * .88, -.2), at(k + 1, r * .88, -.2)], 'steel')
         p.face([at(k, r * .88, .1) for k in range(n)], 'black')
-        for k in range(5): t = 2 * math.pi * k / 5; p.face([(math.cos(t + a) * q, d, 1 + math.sin(t + a) * q) for a, q, d in ((0, .1, -.06), (-.1, .5, -.1), (.45, .5, .0), (.6, .1, .02))], 'duct')
+        for k in range(5): t = 2 * math.pi * k / 5; u = [(math.cos(t + a) * q, d, 1 + math.sin(t + a) * q) for a, q, d in ((0, .1, -.06), (-.1, .5, -.1), (.45, .5, .0), (.6, .1, .02))]; p.sheet(u[:3], 'duct'); p.sheet([u[0], *u[2:]], 'duct')
     p.put(); c = (wall + .55, f + .55); path = [(*c, .9), (*c, 3.1), (c[0] + .7, c[1] + .35, 4.0), (c[0] + .7, c[1] + .35, 5.3), (*c, 6.2), (*c, 8.6)]
-    for a, b in zip(path, path[1:]): p.beam(a, b, .5, 'duct', n=8 if p.fine else 5)
+    for a, b in zip(path, path[1:]): p.beam(a, b, .5, 'duct', n=8 if p.fine else 5, caps=p.fine)
     p.box((wall + .15, wall + .95), (f + .15, f + .95), (0, .95), 'steel', skip='b')
     if p.fine:
         for (a, b, z) in path[1:-1]: p.beam((a, b, z - .07), (a, b, z + .07), .6, 'steel2', n=8, caps=True)
@@ -353,17 +357,17 @@ def chair(p, x, y, turn, z):
 
 
 def plant(p, x, y, z, high=1.5):
-    p.put(x, y, 0, z); p.beam((0, 0, 0), (0, 0, .42), .4, 'case', n=6); n = 11 if p.fine else 5
+    p.put(x, y, 0, z); p.beam((0, 0, 0), (0, 0, .42), .4, 'case', n=6); n = 11 if p.fine else 4
     if p.fine: p.face([(math.cos(t) * .2, math.sin(t) * .2, .38) for t in (math.pi / 3 * k for k in range(6))], 'black')
     for k in range(n):
         t = 2.4 * k; u, v = math.cos(t), math.sin(t); r = .3 + .25 * ((k * 3) % 5) / 4; h = high * (1 - .42 * (k % 4) / 3); a = Vector((u * .05, v * .05, .38)); m = Vector((u * r * .65, v * r * .65, h * .85)); e = Vector((u * r * 1.35, v * r * 1.35, h * .8)); s = Vector((-v, u, 0)) * .085
-        p.sheet([a, m + s, e, m - s], 'leaf', shade=.75 + .1 * (k % 4))
+        [p.sheet(q, 'leaf', shade=.75 + .1 * (k % 4)) for q in ([a, m + s, e], [a, e, m - s])]
 
 
 def sofa(p, w=2.3):
     p.box((-w / 2, w / 2), (-.92, 0), (.1, .42), 'leather', skip='nb'); p.box((-w / 2, w / 2), (-.26, 0), (.42, .86), 'leather', skip='nb'); [p.box((x - .11, x + .11), (-.92, 0), (.42, .62), 'leather', skip='nb') for x in (-w / 2 + .11, w / 2 - .11)]
     if p.fine:
-        for k in range(3): a = -w / 2 + .24 + k * (w - .48) / 3; p.box((a + .01, a + (w - .48) / 3 - .01), (-.95, -.24), (.42, .53), 'leather2', skip='bn'); p.box((a + .01, a + (w - .48) / 3 - .01), (-.38, -.24), (.53, .92), 'leather2', skip='bn')
+        for k in range(3): a = -w / 2 + .24 + k * (w - .48) / 3; p.box((a + .01, a + (w - .48) / 3 - .01), (-.95, -.24), (.42, .53), 'leather2', skip='n'); p.box((a + .01, a + (w - .48) / 3 - .01), (-.38, -.24), (.53, .92), 'leather2', skip='b')
 
 
 def table(p, w, d, h, top='wood'):
@@ -384,7 +388,7 @@ def mezzanine(p, M, s, b, st, roof_lights=True):
     n = 4 if p.fine else 1; X, Y = [x0 + (s - x0) * k / n for k in range(n + 1)], [y0 + (b - y0) * k / n for k in range(n + 1)]
     for i in range(n):
         for j in range(n): p.face([(X[i], Y[j + 1], low), (X[i + 1], Y[j + 1], low), (X[i + 1], Y[j], low), (X[i], Y[j], low)], 'steel2'); p.face([(X[i], Y[j], F), (X[i + 1], Y[j], F), (X[i + 1], Y[j + 1], F), (X[i], Y[j + 1], F)], 'deck', shade=1.4)
-    p.box((x0 - .06, s), (y0 - .06, y0 + .02), (low - .08, F + .03), 'steel', skip='ne'); p.box((x0 - .06, x0 + .02), (y0 - .06, b), (low - .08, F + .03), 'steel', skip='ne' if p.fine else 'nes')
+    p.box((x0 - .06, s), (y0 - .06, y0 + .02), (low - .08, F + .03), 'steel', skip='e'); p.box((x0 - .06, x0 + .02), (y0 - .06, b), (low - .08, F + .03), 'steel', skip='n' if p.fine else 'nes')
     p.lamp((x0 - .1, s), (y0 - .1, y0 - .06), (low - .06, low + .02), 'accent', .12, None, skip='ne', off=(0, -.4, -.3)); p.lamp((x0 - .1, x0 - .06), (y0 - .06, st['y0'] if p.fine else b), (low - .06, low + .02), 'accent', .12, None, skip='ne', off=(-.4, 0, -.3))
     if p.fine: [p.box((x0, s), (y - .06, y + .06), (low - .14, low), 'steel', skip='tew') for y in every(y0, b, 2.5)]
     for x in (x0 + 2.3, x0 + 6, x0 + 9.7):
@@ -419,11 +423,12 @@ def mezzanine(p, M, s, b, st, roof_lights=True):
 def stairs(p, x0, x1, y0, y1, high):
     """Open treads between two strings, up to the walkway, with a rail on the open side."""
     p.put(); n = 24 if p.fine else 12; run, rise = (x1 - x0) / n, high / n
-    for k in range(n - 1): x, z = x0 + k * run, (k + 1) * rise; p.box((x, x + run + .03), (y0 + .05, y1 - .05), (z - .05, z), 'deck', skip='ewn') if p.fine else p.face([(x, y0, z), (x + run + .1, y0, z), (x + run + .1, y1, z), (x, y1, z)], 'deck'); p.face([(x, y0 + .05, z - .05), (x, y0 + .05, z), (x, y1 - .05, z), (x, y1 - .05, z - .05)][::-1], 'steel2')
+    for k in range(n - 1): x, z = x0 + k * run, (k + 1) * rise; p.box((x, x + run + .03), (y0 + .05, y1 - .05), (z - .05, z), 'deck', skip='wn') if p.fine else p.face([(x, y0, z), (x + run + .1, y0, z), (x + run + .1, y1, z), (x, y1, z)], 'deck'); p.face([(x, y0 + .05, z - .05), (x, y0 + .05, z), (x, y1 - .05, z), (x, y1 - .05, z - .05)], 'steel2')
     for y in (y0, y1 - .05):
         a, b = (x0 - .1, 0), (x1, high); q = [(x0 - .12, 0), (x0 + .3, 0), (x1, high - .32), (x1, high)]
         for d, t in ((0, 1), (.05, -1)): p.face([(x, y + d, z) for x, z in q][::t], 'steel')
         p.face([(q[0][0], y, 0), (q[3][0], y, high), (q[3][0], y + .05, high), (q[0][0], y + .05, 0)], 'steel')
+        if p.fine: p.face([(q[1][0], y + .05, 0), (q[2][0], y + .05, q[2][1]), (q[2][0], y, q[2][1]), (q[1][0], y, 0)], 'steel')
     for h, w in ((1.0, .06), (.55, .03)) if p.fine else ((1.0, .07),): p.beam((x0, y0, h), (x1, y0, high + h), w, 'steel')
     for k in range(0, n + 1, 4 if p.fine else 6): x = x0 + k * run; p.box((x - .02, x + .02), (y0 - .02, y0 + .02), (k * rise, k * rise + 1.0), 'steel', skip='tb')
     if p.fine: p.lamp((x0 - .1, x0 + .2), (y0 - .03, y0), (.02, .06), 'accent', 0, None)

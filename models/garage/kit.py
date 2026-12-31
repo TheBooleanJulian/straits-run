@@ -92,6 +92,14 @@ class Part:
         return o
 
 
+def save(path):
+    """Saves the .blend without the folder of whoever built it, which Blender keeps in its file browsers."""
+    for s in bpy.data.screens:
+        for space in (space for a in s.areas for space in a.spaces if space.type == 'FILE_BROWSER' and space.params):
+            for text in (b'/' * 1000, b'//'): space.params.directory = text  # the long one wipes what the short one would leave behind it
+    bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=path)
+
+
 def every(a, b, step): n = max(1, round((b - a) / step)); return [a + (b - a) * k / n for k in range(1, n)]
 
 
