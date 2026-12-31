@@ -1,6 +1,11 @@
-# 0.49.0
+# 0.49.0: The garage inside and a tutorial
 
 [All releases](../README.md) · [Before: 0.47.2](../0.47.2/README.md)
+
+- The garage has its whole inside: two car lifts, a dyno corner, a glass office up on a mezzanine, workbenches with their tools, shelves and tyres. The turntable is gone: the vehicle keeps still, and you drag to look all the way round it.
+- The building by the road has the same inside, seen through its open doors.
+- A short interactive tutorial on the main menu replaces How to play: a lesson on an empty stretch of the ECP, skip at any time, with keyboard, mouse or touch.
+- The garage's dyno rollers and fan and the floor under its shutters now look right from every side.
 
 ### Renders of the new inside from six sides, first to last try: light, colours and columns put right on the way
 
