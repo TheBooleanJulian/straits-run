@@ -1,4 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.48.0", "type": "release", "version": "0.48.0", "date": "2026-12-31", "title": { "en": "Police cars in ordinary traffic" }, "changes": [
+    { "kind": "new", "text": { "en": "Police cars, police vans and the army's armoured Gurka now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, one SUV in 22 a police or army SUV, and one van in 50 a police van or the Gurka." } }
+  ] },
   { "id": "0.47.0", "type": "release", "version": "0.47.0", "date": "2026-12-31", "title": { "en": "Fire engines, police bikes and electric buses" }, "changes": [
     { "kind": "new", "text": { "en": "Drive two police motorcycles, a fire scooter, a light fire engine, a pump ladder, a platform ladder, an army 5-tonner and a field ambulance. Find them in the garage." } },
     { "kind": "new", "text": { "en": "Three more electric buses, the BYT C6, BYT K9 and Lynkker LM-312, are in the garage and now and then in traffic." } },

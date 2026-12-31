@@ -2,6 +2,11 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## 0.48.0
+
+- Police cars now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, about one SUV in 22 is a police or army SUV, and about one van in 50 is a police van or the armoured Gurka.
+- The police motorcycles, the fire engines and the army lorries stay in the garage.
+
 ## 0.47.0
 
 - Twelve more Blender vehicles to drive from the garage: two police motorcycles, the fire service's three-wheeled scooter, light fire engine, pump ladder and platform ladder, the army's 5-tonner and field ambulance, and four electric city buses.
