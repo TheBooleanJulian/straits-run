@@ -42,6 +42,26 @@ The bodies come from the reference sheets, which for some cars show another gene
 
 Engines of `aldis170`, `cyvicfe`, `cyvicfc`, `vesel2`, `krv`, `hyace` and `hyace300` follow the workbook, which marks most of them "(verify)". The workbook has no row for the 2014 `cyvic` (1.6 petrol) and none for the first `vesel`'s hybrid. Power, weight and top speed of all of them are estimates from memory: none was checked against a source.
 
+### Service vehicles and electric buses added in 0.47.0
+
+The reference sheets in `vehicle-sheets` give some figures; the workbook has rows for the two motorcycles, the four buses and the fire service vehicles, but no power, weight or top speed. **Everything not named in the middle column is an estimate from memory**, and none of it was checked against a source.
+
+| Vehicle id | From the workbook or the sheet | Estimated |
+|---|---|---|
+| `r1250-police-125` | 1,254 cc boxer twin "(verify)", 100 kW | 400 kg with rider and police kit; 200 km/h |
+| `f800-police-08` | 798 cc parallel twin "(verify)", 63 kW | 320 kg with rider and police kit; 190 km/h |
+| `redscorpyon-04` | Piaggio MP3 400 | 399 cc, 25 kW, 370 kg with rider and kit, 140 km/h; it has the voice of a 300 cc scooter |
+| `redrhyno-20d` | Built on a Ford Ranger (sheet only; the workbook says "Not published") | The Ranger's 2.0 diesel, 154 kW; 3,200 kg; 160 km/h |
+| `pump-ladder-93d` | Scania pump ladder (sheet only; the workbook says "Not published") | 9.3-litre five-cylinder, 235 kW; 15,000 kg; 100 km/h |
+| `cpl60-127d` | Scania chassis (sheet only; the workbook says "Not published") | 12.7-litre engine, 302 kW; 24,000 kg; 90 km/h |
+| `fivetonner-69d` | MAN TGM 6.9-litre, 240 to 290 hp, four driven wheels | 206 kW; 11,000 kg part loaded; 90 km/h |
+| `f55-ambulance-67d` | Ford F-550 6.7-litre V8 diesel, 8,845 to 9,979 kg at most | 246 kW; 7,500 kg; 100 km/h; it has the voice of a 6.9-litre six |
+| `k9-ev` | Electric, with a permanent-magnet motor and an LFP battery | 180 kW; 15,000 kg; 90 km/h |
+| `lm312-ev` | Electric "(verify)" | 180 kW; 12,000 kg; 80 km/h |
+| `c6-ev` | Electric "(verify)" | 150 kW; 10,000 kg; 80 km/h |
+
+`b12-ev` keeps its figures, id and times: only its looks changed. The spawn weights of `c6` (0.004), `lm312` and `k9` (0.02 each) are the workbook's units acquired (4, 20 and 20) divided by a thousand, as for the other public buses.
+
 ## Not checked
 
 - Every other engine code, power figure and top speed.
