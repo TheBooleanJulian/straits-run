@@ -8,7 +8,7 @@ from heavy import *  # noqa: F401,F403
 LIME_PAINT = '7EDC3A'
 
 
-def bus(here, name, length, wb, rear, height, doors, boxes, head, tail_lamps, roof=2.92, tall=False, tyre_size=(.48, .30)):
+def bus(here, name, length, wb, rear, height, doors, boxes, head, tail_lamps, roof=2.92, tall=False, tyre_size=(.48, .30), vents=False):
     """rear: the overhang behind the back axle. doors: (from the nose, width). boxes: on the roof (middle from the nose, half length, half width, height).
     head: 'row' for lamps in a dark band across the front, 'stack' for a column at each corner. tail_lamps: 'bars', 'dots' or 'hook'."""
     W, half = 2.55, 1.275
@@ -58,7 +58,7 @@ def bus(here, name, length, wb, rear, height, doors, boxes, head, tail_lamps, ro
         if tail_lamps == 'bars': lamps(P, M, [[(x - .30, .76), (x - .08, .76), (x, 1.44), (x - .22, 1.44)]], [([(x - .27 + k * .026, z), (x - .08 + k * .026, z), (x - .06 + k * .026, z + .16), (x - .25 + k * .026, z + .16)], 'red') for k, z in enumerate((.80, 1.02, 1.24))], rear=True, sources=('Body',))
         elif tail_lamps == 'dots': lamps(P, M, [quad(x - .24, x - .02, .78, 1.42)], [(quad(x - .20, x - .06, z, z + .15), c) for z, c in ((1.23, 'red'), (1.03, 'amber'), (.83, 'white'))], rear=True, sources=('Body',))
         else: lamps(P, M, [[(x - .26, .62), (x - .02, .74), (x, 1.46), (x - .16, 1.46)]], [([(x - .12, .84), (x - .04, .86), (x - .03, 1.42), (x - .12, 1.42)], 'red'), ([(x - .22, .68), (x - .06, .76), (x - .05, .86), (x - .22, .78)], 'red')], rear=True, sources=('Body',))
-        carve(body, 'side', quad(tail + .75, tail + 1.35, .62, .92), mat='dark', where=lambda n, m: n.x > .25)  # the air grille
+        carve(body, 'side', quad(tail + .75, tail + 1.35, .62, .92), mat='dark', where=lambda n, m: n.x > .25 or vents and n.x < -.25)  # the air grille, on both sides with `vents`
         pods = P['Roof_Boxes']
         for d, l, w, h in boxes: pods.box((-w, w), (at(d) - l, at(d) + l), (roof - .02, roof - .02 + h), M['paint'], (.90, .93), 'b')
         # Mirrors on arms that reach forward over the windscreen.

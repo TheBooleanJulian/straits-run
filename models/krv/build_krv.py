@@ -245,13 +245,20 @@ def main():
     cabin(part('Boot_Bay'))
     back, tail = part('Behind_Front'), part('Behind_Rear')
     back.move = tail.move = Vector((0, 0, .06))
-    lowpoly.behind(back, 1, nose=(1.80, 2.06, .50, .70)); lowpoly.behind(tail, -1, tail=(1.80, 2.17, .55, .505))
+    lowpoly.behind(back, 1, nose=(1.80, 2.06, .50, .70)); lowpoly.behind(tail, -1, tail=(1.80, 2.17, .55, .535))
     for p, top in ((back, .868), (tail, .90)):  # the closing panels go up behind the lamps, so nothing shows through under them
         for pts, _, _ in p.faces:
             for q in pts:
                 if abs(abs(q.y) - 1.80) < 1e-5:
                     q.x = max(-.815, min(.815, q.x))
                     if q.z > .6 and (p is back or abs(q.x) > .7): q.z = top  # at the back the inner corner stays under the load floor
+
+    # The outside of the load bay's walls, seen past the edge of the body once the bumper has gone: without it one looks through the lining from behind.
+    bar, sill, waist = Vector((.55, -1.13, .66)), Vector((.55, -2.18, .605)), Vector((.62, -1.95, 1.12))
+    for a, b in ((V['A3'], V['A6']), (V['A6'], V['M1']), (V['M1'], V['D1']), (V['D1'], sill), (sill, bar)):
+        for s in (1, -1): tail.faces.append(([Vector((q.x * s, q.y, q.z)) for q in ((a, b, waist) if s > 0 else (b, a, waist))], 'plastic', None))
+    for pts in ([V['T'], (.905, -1.705, .78), (.55, -1.79, .52), waist], [V['A6'], V['T'], waist]):  # and from there out to the flank, under the lamp
+        for s in (1, -1): tail.faces.append(([Vector((q[0] * s, q[1], q[2])) for q in (pts if s < 0 else pts[::-1])], 'plastic', None))
 
     for tag, s in (('R', 1), ('L', -1)):  # the game puts its own mirrors, with a picture in them, where these are
         up = Vector((s * .020, -.075, .195))

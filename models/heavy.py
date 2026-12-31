@@ -39,9 +39,9 @@ def grid(y0, y1, z0, z1, n, gap=.05):
 def quad(a0, a1, b0, b1): return [(a0, b0), (a1, b0), (a1, b1), (a0, b1)]
 
 
-def lorry(here, name, size, axles, tyre_size, base, build, paint, plates, foot, seams=(), trim='22262C', rim='9EA3A8', spokes=8, bar=None, arch=1.14, mirror=None, x_in=None, spread=None, glass='1A1F27'):
+def lorry(here, name, size, axles, tyre_size, base, build, paint, plates, foot, seams=(), trim='22262C', rim='9EA3A8', spokes=8, bar=None, arch=1.14, mirror=None, x_in=None, spread=None, glass='1A1F27', mirror_paint=None, discs=True):
     """build(P, M) puts the body together: P[tag] is the part of that name, M the materials. axles: (y, Wheel_ letter), front first. foot: how high the floor is.
-    plates: (y, z) of the front one and the rear one. mirror: (x, y, z, size, arm). bar: arguments for carve.beacons."""
+    plates: (y, z) of the front one and the rear one. mirror: (x, y, z, size, arm). bar: arguments for carve.beacons. discs: plain steel wheels; otherwise spokes says how many dark windows a rim has."""
     L, W, H = size
     tr, tw = tyre_size
     lowpoly.TYRE_R, lowpoly.TYRE_W = tr, tw
@@ -72,11 +72,23 @@ def lorry(here, name, size, axles, tyre_size, base, build, paint, plates, foot, 
     simplify([p for p in parts if p.name in ('Body', 'Trim', 'Glass', 'Lights_Front', 'Lights_Rear', 'Underside')], slack=.012)
     (yf, zf), (yr, zr) = plates
     plate(add, 'Front', P['Body'], yf, zf, M, 1); plate(add, 'Rear', P['Body'], yr, zr, M, -1)
-    if mirror: mirrors(add, *mirror[:3], M['trim'], M['trim'], M['glass'], *mirror[3:])
+    if mirror: mirrors(add, *mirror[:3], mirror_paint or M['trim'], M['trim'], M['glass'], *mirror[3:])
     if bar: beacons(add, *bar)
     for y, tag in axles:
-        for side, s in (('L', -1), ('R', 1)): parts.append(tyre(f'Wheel_{tag}{side}', s * (W / 2 - tw / 2 - .03 - (spread or 0)), y, M, spokes))
+        for side, s in (('L', -1), ('R', 1)): parts.append((disc if discs else lambda *a: lowpoly.wheel(*a[:3], (M['rubber'], M['rim']), spokes))(f'Wheel_{tag}{side}', s * (W / 2 - tw / 2 - .03 - (spread or 0)), y, M))
     lowpoly.save(name, [p for p in parts if p.faces], root, M['mech'], here)
+
+
+def disc(name, x, y, M, slots=6):
+    """A lorry's or a bus's wheel: a steel disc with small slots round a hub. Its back is closed, because these stand high enough to be seen under."""
+    w = lowpoly.wheel(name, x, y, (M['rubber'], M['rim']), 0)
+    s, c, r, out = (1 if x > 0 else -1), Vector((x, y, lowpoly.TYRE_R)), lowpoly.TYRE_R, lowpoly.TYRE_W / 2
+    at = lambda rad, a, d: c + Vector((s * (out + d), rad * math.cos(a), rad * math.sin(a)))
+    for k in range(slots):
+        m = 2 * math.pi * (k + .5) / slots
+        w.face([at(r * .47, m - .17, .003), at(r * .60, m - .17, .003), at(r * .60, m + .17, .003), at(r * .47, m + .17, .003)], 'rubber', centre=c)
+    w.face([at(r * .27, 2 * math.pi * k / 6, .012) for k in range(6)], 'iron', centre=c)
+    return w
 
 
 def lamps(P, M, quads, bright, rear=False, sources=('Body', 'Trim')):
