@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { around, isBusy, trafficOf } from '../src/game/density.ts';
+import { densityOf, MOST_CARS, TIMES } from '@thebooleanjulian/world/core/quality.ts';
 import { plan } from '../src/game/route.ts';
 import { progress, spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { clockText, Race } from '../src/game/race.ts';
@@ -30,3 +32,11 @@ for (const [k, c] of COURSES.entries()) test(`rivals finish: ${c.name}`, () => {
   if (process.env.SAY) console.log(c.id, times.map(x => clockText(x!)).join(' '), 'average km/h', pace.map(p => p.toFixed(0)).join(' '));
 });
 test('the clock reads well', () => { assert.equal(clockText(83.456), '1:23.46'); assert.equal(clockText(59.999), '1:00.00'); });
+
+test('a versus race has the traffic of driving alone, and as much more or less as its host asks for', () => {
+  for (const t of TIMES) {
+    const alone = densityOf(t), cars = (b: Parameters<typeof trafficOf>[1]) => around(trafficOf(t, b), { versus: {} }); assert.deepEqual(trafficOf(t), alone); assert.deepEqual(cars('normal'), around(alone, null), `${t}: as when driving alone`);
+    const all = (['off', 'light', 'normal', 'high', 'max'] as const).map(b => cars(b).cars); assert.equal(all[0], 0); assert.equal(trafficOf(t, 'off').town, 0); for (let k = 1; k < all.length; k++) assert.ok(all[k] > all[k - 1], `${t}: ${all}`); assert.ok(all[4] >= 300 && all[4] <= MOST_CARS); assert.ok(trafficOf(t, 'max').space < alone.space, 'closer together, or they would not fit');
+  }
+  assert.ok(around(densityOf('sunset'), { versus: null }).cars <= 42, 'against the game the roads stay clearer'); assert.ok(isBusy('max') && !isBusy('toString') && !isBusy(3));
+});
