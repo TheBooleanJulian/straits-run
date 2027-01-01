@@ -2,6 +2,10 @@
 
 [All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
 
+### Gas, steering and boost held by three fingers at once
+
+<a href="0101-2316-multitouch.jpg"><img src="0101-2316-multitouch.jpg" width="270" alt="Gas, steering and boost held by three fingers at once" title="23:16"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
