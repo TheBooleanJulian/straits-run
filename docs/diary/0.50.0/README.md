@@ -107,6 +107,10 @@
 
 <a href="0101-2318-sort-land-type.jpg"><img src="0101-2318-sort-land-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:18"></a>
 
+### The main menu in full screen after the first tap
+
+<a href="0101-2319-menu-full.jpg"><img src="0101-2319-menu-full.jpg" width="270" alt="The main menu in full screen after the first tap" title="23:19"></a>
+
 ### The pause menu with your name
 
 <a href="0101-2324-built-desktop-pause.jpg"><img src="0101-2324-built-desktop-pause.jpg" width="270" alt="The pause menu with your name" title="23:24"></a>

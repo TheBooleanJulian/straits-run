@@ -429,10 +429,10 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   const pickSky = (w: Weather) => { settings.weather = frontSky.value = w; saveSettings(settings); setTime(settings.time); apply(); }; frontSky.onchange = () => pickSky(frontSky.value as Weather);
   // Full screen: asked for on a tap that starts or resumes driving, because browsers only allow it then. Leaving it (the back
   // gesture, or Esc) pauses the game, and it comes back with Resume. Phones turn sideways where the browser allows it.
-  const page = document.documentElement, canFull = typeof page.requestFullscreen === 'function'; let ours = false;
+  const page = document.documentElement, canFull = typeof page.requestFullscreen === 'function'; let ours = !!document.fullscreenElement; /* the first tap may have gone full screen already: see index.html */
   const goFull = () => { if (!settings.full || !canFull || document.fullscreenElement) return; ours = true;
     page.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => {}); };
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ours) { ours = false; if (playing && !paused) pause(); } });
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) ours = true; else if (ours) { ours = false; if (playing && !paused) pause(); } });
   // Tilt steering: asked for on a tap, as iPhones only grant it then. The setting is kept, and asked for again when the next drive starts.
   let tiltRefused = false;
 /* iPhones only grant the tilt permission inside a tap, and the splash and intro run first, so the drive's own request came too late.
