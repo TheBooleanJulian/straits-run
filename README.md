@@ -164,6 +164,16 @@ public, so only pictures of the game itself belong there: no browser windows, te
 bookmarks off a screenshot of a browser window, and stops if it can't find where they end. Look at the result before committing: it can't see a
 pop-up lying over the game, or the Windows taskbar (`--bottom 48` cuts that).
 
+## Silhouette check
+
+`tools/silhouette.ts` compares a vehicle render with a reference picture. It prints the overlap of the two silhouettes (IoU) as JSON and, with a third path, writes a diff picture: grey where both are solid, red only in the reference, blue only in the render.
+
+```
+node --experimental-strip-types tools/silhouette.ts reference.png render.png diff.png
+```
+
+It reads 8-bit PNGs (not interlaced, no palette) on a plain background, and both pictures must be the same size. It uses only Node's built-in modules.
+
 ## Weather and traffic
 
 ![Heavy rain on the East Coast Parkway at speed](docs/rain.jpg)
