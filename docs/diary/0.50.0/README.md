@@ -2,10 +2,207 @@
 
 [All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
 
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
+<a href="0101-2307-sort-desk-emergency.jpg"><img src="0101-2307-sort-desk-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:07"></a>
+<a href="0101-2307-sort-desk-make.jpg"><img src="0101-2307-sort-desk-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:07"></a>
+<a href="0101-2307-sort-desk-type-130.jpg"><img src="0101-2307-sort-desk-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:07"></a>
+<a href="0101-2308-sort-tablet-emergency.jpg"><img src="0101-2308-sort-tablet-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+<a href="0101-2308-sort-tablet-make.jpg"><img src="0101-2308-sort-tablet-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+<a href="0101-2308-sort-tablet-type-130.jpg"><img src="0101-2308-sort-tablet-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+<a href="0101-2308-sort-tablet-type.jpg"><img src="0101-2308-sort-tablet-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+
+### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
+
+<a href="0101-2309-badges-sheet-before.jpg"><img src="0101-2309-badges-sheet-before.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:09"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
+<a href="0101-2310-sort-land-emergency.jpg"><img src="0101-2310-sort-land-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
+<a href="0101-2310-sort-land-make.jpg"><img src="0101-2310-sort-land-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
+<a href="0101-2310-sort-land-type-130.jpg"><img src="0101-2310-sort-land-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
+<a href="0101-2310-sort-small-make.jpg"><img src="0101-2310-sort-small-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
+<a href="0101-2311-sort-small-emergency.jpg"><img src="0101-2311-sort-small-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:11"></a>
+<a href="0101-2311-sort-small-type-130.jpg"><img src="0101-2311-sort-small-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:11"></a>
+<a href="0101-2311-sort-small-type.jpg"><img src="0101-2311-sort-small-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:11"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2313-small-feedback-closed.jpg"><img src="0101-2313-small-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
+<a href="0101-2313-small-feedback-sent.jpg"><img src="0101-2313-small-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
+<a href="0101-2313-small-feedback.jpg"><img src="0101-2313-small-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2313-small-menu-guest.jpg"><img src="0101-2313-small-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:13"></a>
+<a href="0101-2313-small-menu-named.jpg"><img src="0101-2313-small-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:13"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2313-small-name.jpg"><img src="0101-2313-small-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:13"></a>
+
+### The pause menu with your name
+
+<a href="0101-2313-small-pause.jpg"><img src="0101-2313-small-pause.jpg" width="270" alt="The pause menu with your name" title="23:13"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2313-small-versus-room.jpg"><img src="0101-2313-small-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:13"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
+<a href="0101-2314-sort-port-emergency.jpg"><img src="0101-2314-sort-port-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
+<a href="0101-2314-sort-port-make.jpg"><img src="0101-2314-sort-port-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
+<a href="0101-2314-sort-port-type-130.jpg"><img src="0101-2314-sort-port-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
+
+### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
+
+<a href="0101-2315-badges-close.jpg"><img src="0101-2315-badges-close.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:15"></a>
+<a href="0101-2315-badges-sheet-first-try.jpg"><img src="0101-2315-badges-sheet-first-try.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:15"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
+<a href="0101-2315-sort-narrow-emergency.jpg"><img src="0101-2315-sort-narrow-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+<a href="0101-2315-sort-narrow-make.jpg"><img src="0101-2315-sort-narrow-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+<a href="0101-2315-sort-narrow-type-130.jpg"><img src="0101-2315-sort-narrow-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+<a href="0101-2315-sort-narrow-type.jpg"><img src="0101-2315-sort-narrow-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+
+### Gas, steering and boost held by three fingers at once
+
+<a href="0101-2316-multitouch.jpg"><img src="0101-2316-multitouch.jpg" width="270" alt="Gas, steering and boost held by three fingers at once" title="23:16"></a>
+
+### A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed
+
+<a href="0101-2317-mission-auto-stuck.jpg"><img src="0101-2317-mission-auto-stuck.jpg" width="270" alt="A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed" title="23:17"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
+<a href="0101-2317-sort-desk-type.jpg"><img src="0101-2317-sort-desk-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:17"></a>
+<a href="0101-2317-sort-port-type.jpg"><img src="0101-2317-sort-port-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:17"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2317-tiny-feedback-closed.jpg"><img src="0101-2317-tiny-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
+<a href="0101-2317-tiny-feedback-sent.jpg"><img src="0101-2317-tiny-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
+<a href="0101-2317-tiny-feedback.jpg"><img src="0101-2317-tiny-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2317-tiny-menu-guest.jpg"><img src="0101-2317-tiny-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:17"></a>
+<a href="0101-2317-tiny-menu-named.jpg"><img src="0101-2317-tiny-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:17"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2317-tiny-name.jpg"><img src="0101-2317-tiny-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:17"></a>
+
+### The pause menu with your name
+
+<a href="0101-2317-tiny-pause.jpg"><img src="0101-2317-tiny-pause.jpg" width="270" alt="The pause menu with your name" title="23:17"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2317-tiny-versus-room.jpg"><img src="0101-2317-tiny-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:17"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
+<a href="0101-2318-sort-land-type.jpg"><img src="0101-2318-sort-land-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:18"></a>
+
+### The main menu in full screen after the first tap
+
+<a href="0101-2319-menu-full.jpg"><img src="0101-2319-menu-full.jpg" width="270" alt="The main menu in full screen after the first tap" title="23:19"></a>
+
+### The pause menu with your name
+
+<a href="0101-2324-built-desktop-pause.jpg"><img src="0101-2324-built-desktop-pause.jpg" width="270" alt="The pause menu with your name" title="23:24"></a>
+<a href="0101-2324-built-upright-pause.jpg"><img src="0101-2324-built-upright-pause.jpg" width="270" alt="The pause menu with your name" title="23:24"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2328-desktop-feedback-closed.jpg"><img src="0101-2328-desktop-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:28"></a>
+<a href="0101-2328-desktop-feedback-sent.jpg"><img src="0101-2328-desktop-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:28"></a>
+<a href="0101-2328-desktop-feedback.jpg"><img src="0101-2328-desktop-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:28"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2328-desktop-menu-guest.jpg"><img src="0101-2328-desktop-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:28"></a>
+<a href="0101-2328-desktop-menu-named.jpg"><img src="0101-2328-desktop-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:28"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2328-desktop-name.jpg"><img src="0101-2328-desktop-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:28"></a>
+
+### The pause menu with your name
+
+<a href="0101-2328-desktop-pause.jpg"><img src="0101-2328-desktop-pause.jpg" width="270" alt="The pause menu with your name" title="23:28"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2330-desktop-versus-race.jpg"><img src="0101-2330-desktop-versus-race.jpg" width="270" alt="Names in versus: the room and the race" title="23:30"></a>
+<a href="0101-2330-desktop-versus-room.jpg"><img src="0101-2330-desktop-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:30"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2330-upright-feedback-closed.jpg"><img src="0101-2330-upright-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:30"></a>
+<a href="0101-2330-upright-feedback-sent.jpg"><img src="0101-2330-upright-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:30"></a>
+<a href="0101-2330-upright-feedback.jpg"><img src="0101-2330-upright-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:30"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2330-upright-menu-guest.jpg"><img src="0101-2330-upright-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:30"></a>
+<a href="0101-2330-upright-menu-named.jpg"><img src="0101-2330-upright-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:30"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2330-upright-name.jpg"><img src="0101-2330-upright-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:30"></a>
+
+### The pause menu with your name
+
+<a href="0101-2330-upright-pause.jpg"><img src="0101-2330-upright-pause.jpg" width="270" alt="The pause menu with your name" title="23:30"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2331-upright-versus-room.jpg"><img src="0101-2331-upright-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:31"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2332-sideways-feedback-closed.jpg"><img src="0101-2332-sideways-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:32"></a>
+<a href="0101-2332-sideways-feedback-sent.jpg"><img src="0101-2332-sideways-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:32"></a>
+<a href="0101-2332-sideways-feedback.jpg"><img src="0101-2332-sideways-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:32"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2332-sideways-menu-guest.jpg"><img src="0101-2332-sideways-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:32"></a>
+<a href="0101-2332-sideways-menu-named.jpg"><img src="0101-2332-sideways-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:32"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2332-sideways-name.jpg"><img src="0101-2332-sideways-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:32"></a>
+
+### The pause menu with your name
+
+<a href="0101-2332-sideways-pause.jpg"><img src="0101-2332-sideways-pause.jpg" width="270" alt="The pause menu with your name" title="23:32"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2332-upright-versus-race.jpg"><img src="0101-2332-upright-versus-race.jpg" width="270" alt="Names in versus: the room and the race" title="23:32"></a>
+<a href="0101-2333-sideways-versus-room.jpg"><img src="0101-2333-sideways-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:33"></a>
+
+### The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle
+
+<a href="0101-2334-mission-desktop.jpg"><img src="0101-2334-mission-desktop.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-landscape-auto.jpg"><img src="0101-2334-mission-landscape-auto.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-portrait.jpg"><img src="0101-2334-mission-portrait.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+
 ### Off the route on the other side of the ECP, and back on it 3 km further along
 
 <a href="0101-2335-rejoin-off.jpg"><img src="0101-2335-rejoin-off.jpg" width="270" alt="Off the route on the other side of the ECP, and back on it 3 km further along" title="23:35"></a>
 <a href="0101-2335-rejoin-on.jpg"><img src="0101-2335-rejoin-on.jpg" width="270" alt="Off the route on the other side of the ECP, and back on it 3 km further along" title="23:35"></a>
+
+### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
+
+<a href="0101-2336-badges-large-1.jpg"><img src="0101-2336-badges-large-1.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
+<a href="0101-2336-badges-large-2.jpg"><img src="0101-2336-badges-large-2.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
+<a href="0101-2336-badges-phone-sizes.jpg"><img src="0101-2336-badges-phone-sizes.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
 
 ### The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel
 
@@ -13,6 +210,20 @@
 <a href="0101-2339-wall-tpe-exit-11.jpg"><img src="0101-2339-wall-tpe-exit-11.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:39"></a>
 <a href="0101-2340-wall-hit-kpe-exit-1.jpg"><img src="0101-2340-wall-hit-kpe-exit-1.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:40"></a>
 <a href="0101-2340-wall-kpe-exit-1.jpg"><img src="0101-2340-wall-kpe-exit-1.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:40"></a>
+
+### The metal badges in the garage, on a desktop and a phone both ways up, dark and light
+
+<a href="0101-2350-badges-desk-grid-end.jpg"><img src="0101-2350-badges-desk-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:50"></a>
+<a href="0101-2350-badges-desk-grid.jpg"><img src="0101-2350-badges-desk-grid.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:50"></a>
+<a href="0101-2351-badges-desk-card.jpg"><img src="0101-2351-badges-desk-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:51"></a>
+<a href="0101-2351-badges-phone-grid-end.jpg"><img src="0101-2351-badges-phone-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:51"></a>
+<a href="0101-2351-badges-phone-grid.jpg"><img src="0101-2351-badges-phone-grid.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:51"></a>
+<a href="0101-2352-badges-phone-card.jpg"><img src="0101-2352-badges-phone-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:52"></a>
+<a href="0101-2352-badges-phone-side-grid-end.jpg"><img src="0101-2352-badges-phone-side-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:52"></a>
+<a href="0101-2352-badges-phone-side-grid.jpg"><img src="0101-2352-badges-phone-side-grid.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:52"></a>
+<a href="0101-2353-badges-desk-light.jpg"><img src="0101-2353-badges-desk-light.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
+<a href="0101-2353-badges-phone-light.jpg"><img src="0101-2353-badges-phone-light.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
+<a href="0101-2353-badges-phone-side-card.jpg"><img src="0101-2353-badges-phone-side-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
 
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
