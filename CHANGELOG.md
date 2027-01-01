@@ -5,6 +5,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 ## Unreleased
 
 - The garage can be sorted by make or by type: saloons, SUVs, emergency and army, buses, taxis, MPVs, sports cars, race cars, vans and pickups, lorries, motorcycles, bicycles and e-scooters. The arrows then go through the vehicles of that type, whoever made them, and the garage remembers the choice.
+- **Your name:** choose or change it on the main menu, in the pause menu and in versus. Versus shows it in the room, in the order during the race and in the results, instead of "You".
 - **Boost hits:** boosting into traffic shoves it off its path, sideways or forwards, with sparks and dents. Cars and vans are thrown and can spin, roll and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle drives on once it lies still on its wheels with room in a lane; otherwise it stays where it stopped. Ordinary hits bump as before.
 - The faint dotted white marks down the middle of the outer lanes are gone, on streets and expressways.
 - Lanes and dividers run straight where a street gains or loses a lane: the kerb steps out instead of every line shifting sideways. Bends are rounded, not cornered.

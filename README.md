@@ -24,6 +24,10 @@ Their tests need a local Postgres and are skipped without one: `npm run db:local
 key in the browser and a chosen name; the server keeps a hash of the key, the name and one best time per race. Driving happens in the browser, so times are checked for
 being possible, not proven. The plan and its limits are in [docs/plans](docs/plans/2026-12-24-multiplayer-and-leaderboards.md).
 
+Players choose their name on the main menu, in the pause menu, in versus, under Leaderboards or from the list of who is online (`askName` in `src/ui/online.ts`). Until then they are a guest with a number.
+
+**Feedback.** The form for a bug report or a suggestion (`src/ui/feedback.ts`) opens from the main menu and the pause menu. It sends to `POST /api/feedback`, which checks the text (`shared/feedback.ts`), allows three a minute from one address and hands it to the channel in `server/feedback.ts`. It goes without the player's name or key; a bug report adds the release, vehicle, place and device, which the player can read first and leave out. No channel has been chosen yet, so nothing is kept or sent on, and only the development page shows the form. To open it, set `channel` and `FEEDBACK_OPEN` together.
+
 The start screen and the pause menu show the release number (`version` in `package.json`), the commit and when it was built, so you can tell whether the newest version is live.
 
 **Versioning.** Semantic versions. Each promotion from `dev` to `main` raises `version` (patch for fixes, minor for new features), adds its entry to [CHANGELOG.md](CHANGELOG.md) in the same PR, and is tagged `vX.Y.Z` on `main` once merged. `tests/version.test.ts` fails if the changelog and the version disagree. `public/_headers` tells browsers to check for a newer page and road data on every load.
