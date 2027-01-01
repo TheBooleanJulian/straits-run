@@ -315,6 +315,18 @@
 <a href="0102-0341-race-card-solo.jpg"><img src="0102-0341-race-card-solo.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:41"></a>
 <a href="0102-0342-race-card-phone.jpg"><img src="0102-0342-race-card-phone.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:42"></a>
 
+### Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site.
+
+<a href="0102-0409-menu.jpg"><img src="0102-0409-menu.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:09"></a>
+<a href="0102-0409-sign-in.jpg"><img src="0102-0409-sign-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:09"></a>
+<a href="0102-0409-signed-in.jpg"><img src="0102-0409-signed-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:09"></a>
+<a href="0102-0410-phone-menu.jpg"><img src="0102-0410-phone-menu.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:10"></a>
+<a href="0102-0410-phone-sign-in.jpg"><img src="0102-0410-phone-sign-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:10"></a>
+<a href="0102-0410-phone-signed-in.jpg"><img src="0102-0410-phone-signed-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:10"></a>
+<a href="0102-0412-delete.jpg"><img src="0102-0412-delete.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:12"></a>
+<a href="0102-0414-phone-side-menu.jpg"><img src="0102-0414-phone-side-menu.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
+<a href="0102-0414-phone-side-sign-in.jpg"><img src="0102-0414-phone-side-sign-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
