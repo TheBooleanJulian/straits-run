@@ -1,3 +1,5 @@
+import type { RaceLog } from '../game/race-card.ts';
+import { Polaroid } from './race-card.ts';
 import { clockText, type Race, type Standing } from '../game/race.ts';
 import type { Layout } from '../game/layout.ts';
 import type { Course } from '../game/routes.ts';
@@ -35,7 +37,7 @@ export const between = (m: number, s: number | null) => `${Math.abs(m) >= 950 ? 
 const away = (m: number) => m > 950 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(m / 10) * 10)} m`;
 /** The race panel, the countdown and the overtaking banner. */
 export class RaceHud {
-  private shown = ''; private big = '';
+  private shown = ''; private big = ''; private polaroid = new Polaroid(); /** The time just driven is the player's best. */ private fresh = false;
   show(on: boolean) { $('race').hidden = !on; if (!on) this.banner(''); this.shown = ''; }
   private banner(text: string, cls = '') { const k = text + cls; if (k === this.big) return; this.big = k; const b = $('banner'); b.textContent = text; b.className = `hud ${cls}`; b.hidden = !text; }
   update(r: Race, n: { text: string; left: number } = r.next) {
@@ -48,8 +50,10 @@ export class RaceHud {
     $('race-list').replaceChildren(...all.map((s, i) => { const li = el('li', '', s.you ? 'you' : ''); li.append(el('b', String(i + 1)), el('span', s.name), el('small', s.you ? '' : this.gap(s, r))); return li; }));
   }
   private gap(s: Standing, r: Race) { return s.time !== null ? 'finished' : `${s.d >= r.d ? '+' : '−'}${between(s.d - r.d, s.gap)}`; }
-  results(r: Race, fresh: boolean) {
-    const place = r.position; $('result-title').textContent = place === 1 ? 'You won' : `You finished ${place}${['', 'st', 'nd', 'rd'][place] ?? 'th'}`; $('result-note').textContent = `${r.course.name}: ${clockText(r.official ?? r.finish!)}${fresh ? '. New best time.' : ''}`;
-    $('result-list').replaceChildren(...r.standings.map((s, i) => { const li = el('li', '', s.you ? 'you' : ''); li.append(el('b', String(i + 1)), el('span', s.name), el('small', s.time !== null ? clockText(s.time) : `${away(r.route.length - s.d)} to go`)); return li; }));
+  /** The card at the end. fresh: a new best time; left out when only the others have moved on. */
+  results(r: Race, log: RaceLog, points: number, vehicle: string, fresh = this.fresh) {
+    this.fresh = fresh; const place = r.position, first = r.standings[0].time, far = (m: number) => m >= 950 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`; $('result-title').textContent = place === 1 ? 'You won' : `You finished ${place}${['', 'st', 'nd', 'rd'][place] ?? 'th'}`; $('result-time').textContent = clockText(r.official ?? r.finish!); $('result-note').textContent = `${r.course.name}, ${vehicle}${fresh ? '. New best time.' : ''}`;
+    $('result-points').textContent = log.scored(points).toLocaleString('en-SG'); $('result-top').textContent = `${Math.round(log.top * 3.6)} km/h`; $('result-clean').textContent = far(log.clean); $('result-marks').textContent = `${log.hits ? `${log.hits} ${log.hits === 1 ? 'hit' : 'hits'}` : 'No hits'}, ${log.off >= 1 ? `${far(log.off)} off the road` : 'never off the road'}`; this.polaroid.show(log.shots);
+    $('result-list').replaceChildren(...r.standings.map((s, i) => { const li = el('li', '', s.you ? 'you' : ''); li.append(el('b', String(i + 1)), el('span', s.name), el('small', s.time !== null ? `${i && first !== null ? `+${(s.time - first).toFixed(2)}  ` : ''}${clockText(s.time)}` : `${away(r.route.length - s.d)} to go`)); return li; }));
   }
 }

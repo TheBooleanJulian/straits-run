@@ -79,10 +79,10 @@ Also: sign-in is limited to 10 tries a minute for one address; the token and the
 
 Nothing shows until both values below are set, so the code can go live first. In this order:
 
-1. Apply `db/20270102010000_accounts.sql` to the shared project. It only adds.
+1. Apply `db/20270102030000_accounts.sql` to the shared project. It only adds.
 2. Google Cloud console, the shared web client: add `https://straits-run.thebooleanjulian.dev` to the authorised JavaScript origins. The consent screen has to be published, or only its test users can sign in.
 3. Release the Worker.
-4. Apply `db/20270102020000_player_rls.sql`. **Only after step 3:** the Worker from before it does not say who is asking, so its leaderboard writes would be refused. The file has the way back at the end.
+4. Apply `db/20270102040000_player_rls.sql`. **Only after step 3:** the Worker from before it does not say who is asking, so its leaderboard writes would be refused. The file has the way back at the end.
 5. `npx wrangler secret put SESSION_SECRET` (32 random bytes or more, for this game only) and `npx wrangler secret put GOOGLE_CLIENT_ID`. The client id is not a secret; kept this way it stays out of the public repository.
 6. Sign in with two accounts on the live site and go through the two-account check.
 

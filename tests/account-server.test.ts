@@ -105,9 +105,9 @@ test('the database itself keeps players apart: as the game\'s role, with no wher
   assert.equal((await role`select current_setting('app.player', true) as left_over`)[0].left_over || '', '', 'the next to use the connection is nobody'); assert.ok((await role`select 1 from straits_run.times where player in (${A}, ${B})`).length === 2, 'the leaderboard stays public');
 });
 
-test('row-level security is switched on and forced on every table, and no policy lets everyone write', { skip }, async () => {
-  const tables = await sql`select relname, relrowsecurity as is_on, relforcerowsecurity as forced from pg_class where relnamespace = 'straits_run'::regnamespace and relkind = 'r' order by 1`; assert.deepEqual(tables.map(t => [t.relname, t.is_on, t.forced]), ['accounts', 'players', 'runs', 'times'].map(t => [t, true, true]));
-  const open = await sql`select tablename, cmd from pg_policies where schemaname = 'straits_run' and (coalesce(qual, '') !~ 'app.player' and coalesce(with_check, '') !~ 'app.player') order by 1`; assert.deepEqual(open.map(p => [p.tablename, p.cmd]), [['players', 'SELECT'], ['times', 'SELECT']]);
+test('row-level security is switched on and forced on every table, and nobody but the player writes, except feedback, which nobody can read back', { skip }, async () => {
+  const tables = await sql`select relname, relrowsecurity as is_on, relforcerowsecurity as forced from pg_class where relnamespace = 'straits_run'::regnamespace and relkind = 'r' order by 1`; assert.deepEqual(tables.map(t => [t.relname, t.is_on, t.forced]), ['accounts', 'feedback', 'players', 'runs', 'times'].map(t => [t, true, t !== 'feedback']));
+  const open = await sql`select tablename, cmd from pg_policies where schemaname = 'straits_run' and (coalesce(qual, '') !~ 'app.player' and coalesce(with_check, '') !~ 'app.player') order by 1`; assert.deepEqual(open.map(p => [p.tablename, p.cmd]), [['feedback', 'INSERT'], ['players', 'SELECT'], ['times', 'SELECT']]);
 });
 
 test('without the client id or a long enough secret, signing in is closed and the rest works', { skip }, async () => {
