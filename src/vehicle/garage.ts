@@ -46,6 +46,8 @@ const BEFORE = new Map<string, { name: string; now: string }>([...DESIGNS.filter
 /** A vehicle's name on the leaderboards. A time set in a vehicle that drives differently now is marked (Legacy): see AGENTS.md. */
 export const rideName = (id: string) => id === LEGACY ? `${TUNER.name} (Legacy)` : BEFORE.has(id) ? `${BEFORE.get(id)!.name} (Legacy)` : rideOf(id).name;
 export const rideOf = (id: string) => RIDES.find(r => r.id === (BEFORE.get(id)?.now ?? id)) ?? RIDES[0];
+/** What a race is driven in: the host's locked vehicle in a versus room, or the player's own choice. */
+export const raceRide = (chosen: Ride, lock?: string) => lock ? rideOf(lock) : chosen;
 /** The same vehicle as the traffic draws it: for the player's own car, which other players see from outside. */
 export const asSeen = (r: Ride): Ride => r.design ? r : { ...r, design: design('aldis'), paint: 0xeeeeee };
 /** Where the paint for it was kept while a model came one way: a colour chosen then still shows. */
