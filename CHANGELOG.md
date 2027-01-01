@@ -30,6 +30,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Fix: steering by tilting works on phones without a gyroscope, the permission question comes back on the next tap if the first one was missed, and the thumb pad stays until the phone really sends its tilt. If it sends nothing, the game says so.
 - On a phone the first tap, on the start screen or the menu, goes full screen and hides the browser's bars, where the browser allows it. An iPhone does not; there, add the game to the Home Screen.
 - Fix: on a phone, the pause button, the map, the camera, the indicators and every other button work while a thumb holds the accelerator.
+- Fix: the green railings on street dividers stop a car from both sides. So do the walls of bridges, cuttings and tunnels on streets.
 
 ## 0.49.1
 
