@@ -11,6 +11,13 @@
 <a href="0101-2308-sort-tablet-make.jpg"><img src="0101-2308-sort-tablet-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
 <a href="0101-2308-sort-tablet-type-130.jpg"><img src="0101-2308-sort-tablet-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
 <a href="0101-2308-sort-tablet-type.jpg"><img src="0101-2308-sort-tablet-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+
+### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
+
+<a href="0101-2309-badges-sheet-before.jpg"><img src="0101-2309-badges-sheet-before.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:09"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
 <a href="0101-2310-sort-land-emergency.jpg"><img src="0101-2310-sort-land-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
 <a href="0101-2310-sort-land-make.jpg"><img src="0101-2310-sort-land-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
 <a href="0101-2310-sort-land-type-130.jpg"><img src="0101-2310-sort-land-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
@@ -47,6 +54,14 @@
 <a href="0101-2314-sort-port-emergency.jpg"><img src="0101-2314-sort-port-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
 <a href="0101-2314-sort-port-make.jpg"><img src="0101-2314-sort-port-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
 <a href="0101-2314-sort-port-type-130.jpg"><img src="0101-2314-sort-port-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
+
+### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
+
+<a href="0101-2315-badges-close.jpg"><img src="0101-2315-badges-close.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:15"></a>
+<a href="0101-2315-badges-sheet-first-try.jpg"><img src="0101-2315-badges-sheet-first-try.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:15"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
 <a href="0101-2315-sort-narrow-emergency.jpg"><img src="0101-2315-sort-narrow-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 <a href="0101-2315-sort-narrow-make.jpg"><img src="0101-2315-sort-narrow-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 <a href="0101-2315-sort-narrow-type-130.jpg"><img src="0101-2315-sort-narrow-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
@@ -55,6 +70,10 @@
 ### Gas, steering and boost held by three fingers at once
 
 <a href="0101-2316-multitouch.jpg"><img src="0101-2316-multitouch.jpg" width="270" alt="Gas, steering and boost held by three fingers at once" title="23:16"></a>
+
+### A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed
+
+<a href="0101-2317-mission-auto-stuck.jpg"><img src="0101-2317-mission-auto-stuck.jpg" width="270" alt="A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed" title="23:17"></a>
 
 ### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
 
@@ -163,6 +182,32 @@
 
 <a href="0101-2332-upright-versus-race.jpg"><img src="0101-2332-upright-versus-race.jpg" width="270" alt="Names in versus: the room and the race" title="23:32"></a>
 <a href="0101-2333-sideways-versus-room.jpg"><img src="0101-2333-sideways-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:33"></a>
+
+### The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle
+
+<a href="0101-2334-mission-desktop.jpg"><img src="0101-2334-mission-desktop.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-landscape-auto.jpg"><img src="0101-2334-mission-landscape-auto.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-portrait.jpg"><img src="0101-2334-mission-portrait.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+
+### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
+
+<a href="0101-2336-badges-large-1.jpg"><img src="0101-2336-badges-large-1.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
+<a href="0101-2336-badges-large-2.jpg"><img src="0101-2336-badges-large-2.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
+<a href="0101-2336-badges-phone-sizes.jpg"><img src="0101-2336-badges-phone-sizes.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
+
+### The metal badges in the garage, on a desktop and a phone both ways up, dark and light
+
+<a href="0101-2350-badges-desk-grid-end.jpg"><img src="0101-2350-badges-desk-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:50"></a>
+<a href="0101-2350-badges-desk-grid.jpg"><img src="0101-2350-badges-desk-grid.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:50"></a>
+<a href="0101-2351-badges-desk-card.jpg"><img src="0101-2351-badges-desk-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:51"></a>
+<a href="0101-2351-badges-phone-grid-end.jpg"><img src="0101-2351-badges-phone-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:51"></a>
+<a href="0101-2351-badges-phone-grid.jpg"><img src="0101-2351-badges-phone-grid.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:51"></a>
+<a href="0101-2352-badges-phone-card.jpg"><img src="0101-2352-badges-phone-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:52"></a>
+<a href="0101-2352-badges-phone-side-grid-end.jpg"><img src="0101-2352-badges-phone-side-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:52"></a>
+<a href="0101-2352-badges-phone-side-grid.jpg"><img src="0101-2352-badges-phone-side-grid.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:52"></a>
+<a href="0101-2353-badges-desk-light.jpg"><img src="0101-2353-badges-desk-light.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
+<a href="0101-2353-badges-phone-light.jpg"><img src="0101-2353-badges-phone-light.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
+<a href="0101-2353-badges-phone-side-card.jpg"><img src="0101-2353-badges-phone-side-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
 
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
