@@ -42,7 +42,7 @@ export class Link {
   /** The server's time (ms), or this page's when not connected. */
   time(now = this.moment ?? performance.now()) { return now + this.clock.off; }
   protected send(m: ToServer) { if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
-  ask(m: Extract<ToServer, { t: 'open' | 'enter' | 'exit' | 'go' | 'done' | 'lock' | 'set' | 'kick' }>) { if (this.state === 'on') this.send(m); }
+  ask(m: Extract<ToServer, { t: 'open' | 'enter' | 'exit' | 'go' | 'done' | 'lock' | 'set' | 'kick' | 'yard' }>) { if (this.state === 'on') this.send(m); }
   /** room: an invite code, so the page is sent to the shared world that holds that room. */
   join(name: string, ride: string, coat: Coat, room?: string) { this.leave(); this.name = name; this.ride = ride; this.coat = coat; this.room = cleanRoomCode(room) ?? undefined; this.tries = 0; this.open(); }
   leave() { clearTimeout(this.again); const w = this.ws; this.ws = null; w?.close(); this.others.clear(); this.noRooms(); this.set('off'); }
@@ -61,6 +61,7 @@ export class Link {
     if (m.t === 'cars') return this.onCars(m); if (m.t === 'pong') return this.clock.heard(m.c, m.now, now);
     if (m.t === 'welcome') { this.tries = 0; this.me = m.id; this.clock.guess(m.now, now); this.asks = this.asked = 0; this.onStart(); this.set('on'); this.stay(); return this.onChange(); } if (m.t === 'full') return this.set('full'); if (m.t === 'old') return this.set('old');
     if (m.t === 'gone') { this.others.delete(m.id); return this.onChange(); }
+    if (m.t === 'hid') { for (const id of m.list) { const o = this.others.get(id); if (o) { o.x = o.z = NaN; o.trail.length = 0; } } return; }
     if (m.t === 'who') { for (const [id, name, ride, colour, finish] of m.list) { const o = this.others.get(id); if (o) Object.assign(o, { name, ride, colour, finish }); else this.others.set(id, { id, name, ride, colour, finish, trail: [], x: NaN, z: NaN, seen: now }); } return this.onChange(); }
     if (m.t === 'rooms') { this.rooms = m.list; return this.onRooms(); } if (m.t === 'grid') return this.onGrid(m); if (m.t === 'shut') return this.onShut(m); if (m.t === 'out') return this.onOut();
     if (m.t === 'said') { const o = this.others.get(m.id); if (o || m.id === this.me) this.onSaid(o ?? null, m.text); return; } if (m.t === 'unsaid') return this.onUnsaid(m.why);

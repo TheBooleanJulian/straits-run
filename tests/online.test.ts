@@ -10,7 +10,7 @@ import { Times, withDb, type Posted } from '../server/board.ts';
 import { LATE, WAIT } from '../server/rooms.ts';
 import { MOST, World } from '../server/world.ts';
 import { easier, skyOf } from '../src/online/sky.ts';
-import { cleanChat, cleanName, cleanRoomCode, isSky, LENGTHS, parseClient, quickest, RIDE, roomLink, type Class, type Room, type State, type ToClient, type ToServer } from '../shared/online.ts';
+import { atYard, cleanChat, cleanName, cleanRoomCode, isSky, LENGTHS, parseClient, quickest, RIDE, roomLink, type Class, type Room, type State, type ToClient, type ToServer, YARD } from '../shared/online.ts';
 import { RIDE_IDS } from '../shared/rides.ts';
 import { raceRide, RIDES, rideOf } from '../src/vehicle/garage.ts';
 
@@ -190,6 +190,30 @@ test('a page that loses its connection and comes back is one player, not a secon
   join(4, undefined, 6000); join(5, undefined, 6000); assert.equal(w.size, 4, 'pages that say nothing are left alone');
   assert.ok(!JSON.stringify([...sent.values()]).includes(b), 'nobody is told the number, or they could throw others out');
   const said = (page: unknown) => parseClient(JSON.stringify({ t: 'join', name: 'Mei', ride: 'cyvic', v: '', page })); assert.equal((said(b) as { page?: string }).page, b); for (const odd of [7, '', 'b'.repeat(31), 'B'.repeat(32), null]) assert.ok(said(odd) && !('page' in said(odd)!), `${odd}`);
+});
+
+test('those waiting in a private room can share its yard, and nobody outside sees them there', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), rooms = (id: number) => (box.get(id)!.filter(m => m.t === 'rooms').pop() as { list: Room[] }).list; let now = 0;
+  const tell = (id: number, m: object) => { const p = parseClient(JSON.stringify(m)); assert.ok(p, JSON.stringify(m)); w.hear(id, p, now); }, place = (id: number, x: number, z: number, more = {}) => tell(id, { t: 'at', w: now, s: [x, 0, z, 0, 0, 5, 0], ...more });
+  /** Everyone this player is told the place of over the next 21 beats, near or as a dot. */ const sees = (id: number, go: () => void) => { box.set(id, box.get(id)!.filter(m => m.t === 'rooms')); for (let k = 0; k < 21; k++) { now += 66; go(); w.tick(now); } return [...new Set(box.get(id)!.flatMap(m => (m.t === 'near' || m.t === 'far' ? m.list.map(l => l[0]) : [])))].sort(); };
+  for (const id of [1, 2, 3, 4, 5]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id); tell(1, { t: 'open', course: C, private: true }); tell(2, { t: 'enter', code: rooms(1)[0].code }); tell(3, { t: 'open', course: C, private: true }); tell(4, { t: 'open', course: C });
+  const road = () => { for (const id of [1, 2, 3, 4, 5]) place(id, id * 10, 0); }; assert.deepEqual(sees(1, road), [2, 3, 4, 5], 'on the road, as ever');
+  // Both of one room, and one of another, in their yards: the very same spot.
+  for (const id of [1, 2, 3, 4, 5]) tell(id, { t: 'yard', on: true }); assert.deepEqual(box.get(5)!.filter(m => m.t === 'hid').flatMap(m => m.list), [1, 2, 3], 'gone from the map of those on the road at once');
+  const parted = () => { for (const id of [1, 2, 3]) place(id, YARD.x + id * 5, YARD.z); for (const id of [4, 5]) place(id, id * 10, 0); }; assert.deepEqual([1, 2, 3, 4, 5].map(id => sees(id, parted)), [[2], [1], [], [5], [4]], 'a public room has no yard, nor has someone in no room');
+  box.set(2, []); box.set(3, []); place(1, YARD.x, YARD.z, { x: [7] }); assert.ok(box.get(2)!.some(m => m.t === 'cars')); assert.ok(!box.get(3)!.some(m => m.t === 'cars'), 'nor what their pages say of traffic');
+  // Claims to be in the yard from outside it, and the other way round, are not passed on.
+  assert.ok(!atYard(50, 0)); assert.deepEqual(sees(4, () => { place(5, YARD.x, YARD.z); place(4, 40, 0); }), [], 'nothing new is heard of someone who makes it up'); place(1, 0, 0); assert.ok(!sees(5, () => place(5, 50, 0)).includes(1));
+  // The start takes them out, and in again only once they have finished.
+  const at = now; tell(1, { t: 'go' }); const grid = () => { for (const id of [1, 2, 5]) place(id, id * 10, 0); place(3, YARD.x, YARD.z); }; assert.deepEqual(sees(5, grid), [1, 2], 'back on the road; the other room is still in its yard'); tell(1, { t: 'yard', on: true }); assert.ok(sees(5, grid).includes(1), 'not in the middle of the race');
+  now = at + WAIT + quickest(C) + 1000; for (const id of [1, 2, 3, 4, 5]) tell(id, { t: 'ping', c: 1 }); tell(1, { t: 'done' }); tell(1, { t: 'yard', on: true }); assert.ok(!sees(5, () => { place(1, YARD.x, YARD.z); place(2, 20, 0); place(5, 50, 0); }).includes(1));
+  // Out of the room, or the room opened to all: out of the yard.
+  tell(1, { t: 'exit' }); assert.ok(sees(5, () => { place(1, 10, 0); place(5, 50, 0); }).includes(1)); tell(3, { t: 'set', private: false }); assert.ok(sees(5, () => { place(3, 30, 0); place(5, 50, 0); }).includes(3)); assert.equal(parseClient(JSON.stringify({ t: 'yard', on: 1 })), null);
+});
+
+test('a page forgets where a player was once they are out of sight, and keeps their name', () => {
+  const l = new Link(); l.hear({ t: 'welcome', id: 1, most: 40, now: 0 }, 0); l.hear({ t: 'who', list: [[2, 'Mei', 'cyvic', -1, 0]] }, 0); l.hear({ t: 'near', list: [[2, 10, 5, 0, 5, 0, 0, 0, 0]] }, 10); assert.equal(l.others.get(2)!.x, 5);
+  l.hear({ t: 'hid', list: [2, 99] }, 20); const o = l.others.get(2)!; assert.equal(o.name, 'Mei'); assert.ok(Number.isNaN(o.x)); assert.equal(placeAt(o.trail, 20), null); l.hear({ t: 'near', list: [[2, 30, 7, 0, 5, 0, 0, 0, 0]] }, 30); assert.equal(o.x, 7);
 });
 
 test('the server knows every vehicle in the garage', () => { assert.deepEqual([...RIDE_IDS].sort(), RIDES.map(r => r.id).sort(), `shared/rides.ts should list: ${RIDES.map(r => r.id).join(' ')}`); });
