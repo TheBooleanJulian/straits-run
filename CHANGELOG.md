@@ -4,6 +4,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## Unreleased
 
+- Wrecks and traffic stuck in a jam stay while any player could see them, and are cleared once they are beyond the draw distance: 700 m on Low, 1100 m on Medium, 1800 m on High and 2800 m on Ultra, less when the game has cut its draw distance to keep up.
 - **The tutorial is a mini mission** on the ECP: set off through a gate, change lanes through two arches, stop in a box, open the map and the on-board unit, and boost to the finish. It starts when a new player first presses Drive, can be skipped at any time, and can be driven again from the main menu and now the pause menu too. A missed target appears again further on, and leaving the road puts you back on it.
 - The garage can be sorted by make or by type: saloons, SUVs, emergency and army, buses, taxis, MPVs, sports cars, race cars, vans and pickups, lorries, motorcycles, bicycles and e-scooters. The arrows then go through the vehicles of that type, whoever made them, and the garage remembers the choice.
 - **Your name:** choose or change it on the main menu, in the pause menu and in versus. Versus shows it in the room, in the order during the race and in the results, instead of "You".
