@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { behind } from '../src/ui/behind.ts';
-import { around, isBusy, trafficOf } from '../src/game/density.ts';
+import { around, fills, isBusy, trafficOf } from '../src/game/density.ts';
 import { densityOf, MOST_CARS, TIMES } from '@thebooleanjulian/world/core/quality.ts';
 import { plan } from '../src/game/route.ts';
 import { progress, spotAt } from '@thebooleanjulian/world/roads/route.ts';
@@ -52,3 +52,5 @@ test('an arrow shows players coming up from behind, on the side they are on', ()
   }
   assert.deepEqual(behind({ x: 0, z: 0, vx: 0, vz: 0, yaw: 0 }, [{ id: 1, name: 'P', x: NaN, z: NaN, vx: 0, vz: 0 }]), [], 'nobody knows where they are yet');
 });
+
+test('at the start of a versus race one page, and only one, fills the road for everyone', () => { for (const paused of [true, false]) { assert.deepEqual([0, 1, 2, 3].filter(slot => fills({ slot }, paused)), [0]); assert.equal(fills(null, paused), paused); } });
