@@ -28,6 +28,7 @@ export class Race {
   /** Counts up from minus the countdown; the race starts at 0. */
   clock = -COUNTDOWN; d: number; lost = 0; finish: number | null = null; overtook = 0; readonly versus: Versus | null; readonly foes: Foe[]; private place: number;
   readonly grid: { strip: Strip; s: number; lane: number };
+  /** What the player is called in the order: their name in versus. */ me = 'You';
   /** pace: how quick the rivals are, so that a race is a race in any vehicle: 1 for a race car (paceFor). */
   constructor(net: Network, course: Course, traffic: Traffic, versus: Versus | null = null, pace = 1) {
     this.course = course; this.versus = versus; const field = versus ? versus.foes.length : RIVALS.length; this.route = plan(net, course.from, course.to); traffic.retire(); const first = this.route.legs[0], lanes = lanesAt(first.strip, first.a);
@@ -52,7 +53,7 @@ export class Race {
   hear(home: [number, number][], still: number[]) { for (const f of this.foes) { const got = home.find(([id]) => id === f.id); if (got) f.time = got[1] / 1000; } for (let k = this.foes.length - 1; k >= 0; k--) if (this.foes[k].time === null && !still.includes(this.foes[k].id)) this.foes.splice(k, 1); }
   get standings(): Standing[] {
     const gap = (d: number, time: number | null, trace: Trace) => { if (time !== null && this.finish !== null) return Math.abs(time - this.finish); const was = d > this.d ? trace.at(this.d) : this.trace.at(d); return was === null ? null : Math.max(0, this.clock - was); };
-    const all: Standing[] = [{ name: 'You', you: true, d: this.d, time: this.finish, gap: null }, ...this.rivals.map(r => { const d = this.along(r.car, r.racer); return { name: r.racer.name, you: false, d, time: r.time, gap: gap(d, r.time, r.trace) }; }), ...this.foes.map(f => ({ name: f.name, you: false, d: f.d, time: f.time, gap: gap(f.d, f.time, f.trace) }))];
+    const all: Standing[] = [{ name: this.me, you: true, d: this.d, time: this.finish, gap: null }, ...this.rivals.map(r => { const d = this.along(r.car, r.racer); return { name: r.racer.name, you: false, d, time: r.time, gap: gap(d, r.time, r.trace) }; }), ...this.foes.map(f => ({ name: f.name, you: false, d: f.d, time: f.time, gap: gap(f.d, f.time, f.trace) }))];
     return all.sort((a, b) => a.time !== null || b.time !== null ? (a.time ?? Infinity) - (b.time ?? Infinity) : b.d - a.d);
   }
   get position() { return this.standings.findIndex(s => s.you) + 1; }
