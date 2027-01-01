@@ -153,6 +153,20 @@ test('when the host goes, an old invite no longer opens the room, so a stranger 
   w.hear(3, { t: 'exit' }, 7); w.hear(4, { t: 'exit' }, 8); assert.equal(w.hasRoom(fresh), false);
 });
 
+test('a private room is known only to those in it, opens only to its code, and its host can remove people and close it', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), rooms = (id: number) => (box.get(id)!.filter(m => m.t === 'rooms').pop() as { list: Room[] } | undefined)?.list ?? [], last = (id: number) => box.get(id)![box.get(id)!.length - 1];
+  assert.deepEqual(parseClient(JSON.stringify({ t: 'open', course: C, private: true })), { t: 'open', course: C, private: true }); assert.deepEqual(parseClient(JSON.stringify({ t: 'open', course: C, private: 'x' })), { t: 'open', course: C }); assert.deepEqual(parseClient('{"t":"set","private":true,"closed":false}'), { t: 'set', private: true, closed: false }); assert.deepEqual(parseClient('{"t":"kick","id":4}'), { t: 'kick', id: 4 }); for (const bad of ['{"t":"set"}', '{"t":"set","private":1}', '{"t":"set","host":4}', '{"t":"kick"}', '{"t":"kick","id":"4"}']) assert.equal(parseClient(bad), null, bad);
+  for (let id = 1; id <= 5; id++) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id);
+  w.hear(1, { t: 'open', course: C }, 0); const { id: room } = rooms(1)[0]; assert.equal(rooms(5)[0].private, undefined, 'public unless asked'); w.hear(2, { t: 'enter', room }, 1); w.hear(2, { t: 'set', private: true }, 2); assert.equal(rooms(5).length, 1, 'only the host decides'); w.hear(1, { t: 'kick', id: 2 }, 3); assert.deepEqual(rooms(5)[0].in, [1, 2], 'nobody is removed from a public room');
+  w.hear(1, { t: 'set', private: true }, 4); assert.deepEqual(rooms(5), [], 'the others no longer hear of it'); assert.deepEqual([rooms(2)[0].private, rooms(2)[0].in], [true, [1, 2]]); w.hear(3, { t: 'enter', room }, 5); assert.deepEqual(rooms(1)[0].in, [1, 2], 'its number does not open it');
+  const code = rooms(1)[0].code!; w.hear(3, { t: 'enter', code }, 6); assert.deepEqual(rooms(1)[0].in, [1, 2, 3]); w.hear(2, { t: 'kick', id: 3 }, 7); w.hear(1, { t: 'kick', id: 1 }, 7); assert.deepEqual(rooms(1)[0].in, [1, 2, 3], 'only the host removes, and not themself');
+  box.set(3, []); w.hear(1, { t: 'kick', id: 3 }, 8); assert.ok(box.get(3)!.some(m => m.t === 'out')); assert.deepEqual(rooms(3), [], 'and it is gone from their list'); assert.deepEqual(rooms(1)[0].in, [1, 2]); const renewed = rooms(1)[0].code!; assert.notEqual(renewed, code); w.hear(3, { t: 'enter', code: renewed }, 9); assert.deepEqual(last(3), { t: 'shut', code: renewed, why: 'closed' }, 'not even with the new code');
+  w.leave(3); w.join({ t: 'join', name: 'P3', ride: 'cyvic', v: '', colour: -1, finish: 0 }, 10, 6); w.hear(6, { t: 'enter', code }, 11); assert.deepEqual(last(6), { t: 'shut', code, why: 'gone' }, 'nor on a new connection with the old one');
+  w.hear(1, { t: 'set', closed: true }, 12); w.hear(4, { t: 'enter', code: renewed }, 13); assert.deepEqual(last(4), { t: 'shut', code: renewed, why: 'closed' }); w.hear(1, { t: 'set', closed: false }, 14); w.hear(4, { t: 'enter', code: renewed }, 15); assert.deepEqual(rooms(1)[0].in, [1, 2, 4]);
+  w.hear(1, { t: 'set', private: false, closed: true }, 16); assert.equal(rooms(5)[0].closed, undefined, 'a public room cannot be closed'); w.hear(5, { t: 'enter', room }, 17); assert.deepEqual(rooms(1)[0].in, [1, 2, 4, 5]);
+  w.leave(1); w.hear(3, { t: 'open', course: C, private: true }, 18); assert.equal(rooms(5).length, 1);
+});
+
 test('the server knows every vehicle in the garage', () => { assert.deepEqual([...RIDE_IDS].sort(), RIDES.map(r => r.id).sort(), `shared/rides.ts should list: ${RIDES.map(r => r.id).join(' ')}`); });
 
 test('the server itself holds a locked race to its vehicle', () => {
