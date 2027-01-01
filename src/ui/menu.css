@@ -132,6 +132,16 @@ html body #quick-drive::before {
 html body #quick-drive::after { content: ""; position: absolute; right: calc(100% + 6 * var(--u)); top: 0; bottom: 0; width: calc(30 * var(--u)); transform: skewX(-22deg); background: linear-gradient(90deg, var(--cyan) 0 14%, transparent 0 40%, var(--cyan) 0 100%); }
 html body #tbj-shell #quick-drive:hover::before { filter: brightness(1.12); }
 
+/* Above the dock, on the right: who is driving, and a word to the maker. */
+html body #menu-me { position: absolute; right: calc(22 * var(--u)); bottom: calc(100% + 16 * var(--u)); display: flex; gap: calc(12 * var(--u)); }
+html body #tbj-shell #menu-me button {
+  display: flex; align-items: center; gap: calc(10 * var(--u)); min-height: 0; height: calc(46 * var(--u)); padding: 0 calc(18 * var(--u)); color: var(--ink); background: var(--glass); border: 1.5px solid rgb(150 200 230 / .55); border-radius: calc(9 * var(--u)); cursor: pointer; white-space: nowrap;
+  font: 600 max(12px, calc(17 * var(--f)))/1 var(--font-display);
+}
+html body #tbj-shell #menu-me button:hover { border-color: var(--cyan); }
+html body #menu-me svg { flex: none; width: calc(22 * var(--u)); height: calc(22 * var(--u)); fill: none; stroke: var(--cyan); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html body #menu-me b { font-weight: 700; } html body #menu-rename-word { color: var(--cyan); }
+
 /* The small print under the dock, and the version and maker beside it. */
 html body #menu-notes { display: flex; gap: calc(18 * var(--u)); align-items: center; height: var(--notes); padding-left: calc(20 * var(--u)); color: rgb(232 236 255 / .72); white-space: nowrap; }
 html body #tbj-shell .tbj-title .tbj-foot { position: absolute; right: calc(40 * var(--u)); bottom: 0; height: var(--notes); align-items: center; font-size: max(10px, calc(12 * var(--f))); color: rgb(232 236 255 / .72); }
@@ -166,6 +176,7 @@ html body #tbj-shell .tbj-title .tbj-foot { position: absolute; right: calc(40 *
   html body #tbj-shell #front-setup select { height: 36px; padding: 0 20px 0 8px; background-position: right 6px center; background-size: 10px; border-radius: 6px; }
   html body #tbj-shell #quick-drive { width: 116px; height: 46px; margin: 0 0 4px 14px; padding-right: 24px; font-size: 19px; } html body #quick-drive::before { background-position: right 14px center; background-size: 19px; }
   html body #menu-notes { padding-left: 14px; gap: 10px; }
+  html body #menu-me { right: 0; bottom: calc(100% + 8px); flex-direction: column; align-items: flex-end; gap: 6px; } html body #tbj-shell #menu-me button { height: 40px; padding: 0 12px; gap: 8px; font-size: 13px; border-radius: 8px; } html body #menu-me svg { width: 16px; height: 16px; }
   html body #tbj-shell #front-setup { grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr)); }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) and (max-width: 800px) { /* the smallest phones */
@@ -189,6 +200,7 @@ html body #tbj-shell .tbj-title .tbj-foot { position: absolute; right: calc(40 *
   html body #tbj-shell .tbj-title nav > .tbj-main:nth-child(n) { --s: 34px; order: 2; width: min(330px, 88%); height: 62px; margin: 12px 0 10px 16px; font-size: 28px; }
   html body #tbj-shell .tbj-title nav > [data-go="continue"]:nth-child(n) { font-size: 22px; }
   html body #tbj-shell .tbj-title .tbj-aside { margin: auto var(--edge) 0; padding-top: 24px; font-size: 11px; }
+  html body #menu-me { position: static; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; } html body #tbj-shell #menu-me button { height: 44px; padding: 0 12px; gap: 8px; font-size: 14px; border-radius: 9px; } html body #menu-me svg { width: 18px; height: 18px; }
   html body #quick-dock { height: auto; padding: 24px 14px 14px; } html body #quick-dock::before, html body #quick-dock::after { inset: 0; transform: none; border-radius: 12px; }
   html body #quick-dock h2 { left: 22px; top: -13px; height: 28px; padding: 0 40px 0 14px; font-size: 18px; }
   html body #front-setup { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } html body #front-setup label { font-size: 13px; gap: 4px 7px; } html body #front-setup label::before { width: 16px; height: 15px; margin-left: 2px; }

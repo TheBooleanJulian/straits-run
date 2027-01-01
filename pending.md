@@ -1,5 +1,9 @@
 # Pending
 
+## Feedback from players, 2027-01-01
+
+- [ ] Run `db/20270102010000_feedback.sql` on the production database before the release that has the Feedback buttons. It has only been run on a scratch database. Then send one report from the live game and read it ([how](docs/feedback.md)).
+
 ## Needs Julian
 
 - [ ] **Service-vehicle models are built and verified but not in the game yet.** 23 low-poly models (police, fire, army and buses) with their shared scripts are in `models/` and described in `models/SERVICE_VEHICLES.md`. The 11 cars need their `.glb` copied to the world package and a `SHELLS` row each; the 12 lorries, buses and motorcycles need a game loader from Blender first.

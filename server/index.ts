@@ -1,21 +1,23 @@
 // Cloudflare side of Straits Run. Everything outside /api/ is the game's own files.
 //   GET    /api/board?course=ID  the best times (with a key: your own as well)
 //   GET    /api/world            the shared world (WebSocket)
+//   POST   /api/feedback { kind, text, about }  a bug report or a suggestion, from nobody in particular
 // These need "Authorization: Bearer <player key>", a random key the browser makes and keeps:
 //   PUT    /api/me      { name }             choose or change your name
 //   DELETE /api/me                           delete your name and every time
 //   POST   /api/run     { course, name }     a race begins
 //   POST   /api/time    { run, ms, ride, class, sky }  a race ends
 import { DurableObject } from 'cloudflare:workers';
-import { cleanName, isClass, isSky, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
+import { cleanName, cleanRoomCode, isClass, isSky, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
 import game from '../package.json';
 import { withDb } from './board.ts';
+import { takeFeedback } from './feedback.ts';
 import { BEAT, MOST, World } from './world.ts';
 
 /** HYPERDRIVE is the way to the database. Without it the leaderboards are closed and the rest works. */
 interface Env { HYPERDRIVE?: Hyperdrive; WORLDS: DurableObjectNamespace<WorldObject>; DOORS: DurableObjectNamespace<DoorObject>; ASSETS: Fetcher }
 /** Per visitor address and minute. */
-const READS = 60, WRITES = 20, JOINS = 15;
+const READS = 60, WRITES = 20, JOINS = 15, FEEDBACKS = 3;
 /** Messages a second from one player before they are cut off. The game sends ten, and a few more now and then. */
 const CHATTY = 30, WORLDS = 5;
 const hex = (b: Uint8Array) => [...b].map(n => n.toString(16).padStart(2, '0')).join('');
@@ -28,10 +30,11 @@ export class WorldObject extends DurableObject<Env> {
   private world = new World((id, m) => this.say(this.sockets.get(id), m));
   private say(ws: WebSocket | undefined, m: ToClient) { try { ws?.send(JSON.stringify(m)); } catch { /* that connection is already gone */ } }
   room(): boolean { return this.world.size < MOST; }
+  hasRoom(code: string): boolean { return this.world.hasRoom(code); }
   override async fetch(): Promise<Response> {
     const { 0: client, 1: ws } = new WebSocketPair(); ws.accept(); let id: number | null = null, second = 0, count = 0;
     const late = setTimeout(() => { if (id === null) ws.close(1008, 'join first'); }, 10_000);
-    const gone = () => { clearTimeout(late); if (id === null) return; const was = id; id = null; this.sockets.delete(was); this.world.leave(was); if (!this.sockets.size && this.beating) { clearInterval(this.beating); this.beating = null; } };
+    const gone = () => { clearTimeout(late); if (id === null) return; const was = id; id = null; this.sockets.delete(was); this.world.leave(was); this.rest(); };
     ws.addEventListener('message', e => {
       const now = Date.now(), s = Math.floor(now / 1000); if (s !== second) [second, count] = [s, 0]; if (++count > CHATTY) { ws.close(1008, 'too many messages'); return gone(); }
       const m = parseClient(e.data); if (!m || (m.t === 'join') !== (id === null)) { ws.close(1008, 'not understood'); return gone(); }
@@ -39,11 +42,13 @@ export class WorldObject extends DurableObject<Env> {
       if (m.v !== game.version) { this.say(ws, { t: 'old' }); ws.close(1000, 'old'); return; }
       if (!this.room()) { this.say(ws, { t: 'full' }); ws.close(1000, 'full'); return; }
       // The socket has to be known before join() greets it; ids count up from 1 and are never used twice.
-      id = this.next++; this.sockets.set(id, ws); this.world.join(m, now, id); this.beating ??= setInterval(() => { for (const q of this.world.tick(Date.now())) this.sockets.get(q)?.close(1000, 'quiet'); }, BEAT);
+      id = this.next++; this.sockets.set(id, ws); this.world.join(m, now, id); this.beating ??= setInterval(() => { for (const q of this.world.tick(Date.now())) { /* A connection that died never says it has closed, so it is forgotten here. */ const s = this.sockets.get(q); this.sockets.delete(q); try { s?.close(1000, 'quiet'); } catch { /* already gone */ } } this.rest(); }, BEAT);
     });
     ws.addEventListener('close', gone); ws.addEventListener('error', gone); return new Response(null, { status: 101, webSocket: client });
   }
   private next = 1;
+  /** Nobody left: the world stops. */
+  private rest() { if (!this.sockets.size && this.beating) { clearInterval(this.beating); this.beating = null; } }
 }
 
 /** Counts one visitor address's requests this minute. In memory only: nothing about an address is stored. */
@@ -53,7 +58,7 @@ export class DoorObject extends DurableObject<Env> {
 }
 
 const no = (status: number, why: string) => Response.json({ error: why }, { status, headers: { 'Cache-Control': 'no-store' } }), yes = (body: unknown) => Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
-async function body(r: Request): Promise<Record<string, unknown> | null> { const text = await r.text(); if (text.length > 1000) return null; try { const b = JSON.parse(text); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } }
+async function body(r: Request, most = 1000): Promise<Record<string, unknown> | null> { const text = await r.text(); if (text.length > most) return null; try { const b = JSON.parse(text); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } }
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -63,8 +68,11 @@ export default {
     const ip = request.headers.get('CF-Connecting-IP') ?? 'local', knock = (kind: string, most: number) => env.DOORS.getByName(`${kind} ${ip}`).knock(most), path = `${request.method} ${url.pathname}`, db = env.HYPERDRIVE?.connectionString;
     if (path === 'GET /api/world') {
       if (request.headers.get('Upgrade') !== 'websocket') return no(426, 'Expected a WebSocket'); if (!(await knock('world', JOINS))) return no(429, 'Too many attempts, wait a minute');
+      const invited = cleanRoomCode(url.searchParams.get('room'));
+      if (invited) for (let k = 1; k <= WORLDS; k++) { const w = env.WORLDS.getByName(`world-${k}`); if (await w.hasRoom(invited)) return w.fetch(request); }
       for (let k = 1; k <= WORLDS; k++) { const w = env.WORLDS.getByName(`world-${k}`); if (await w.room()) return w.fetch(request); } return no(503, 'Every world is full');
     }
+    if (path === 'POST /api/feedback') { if (!(await knock('feedback', FEEDBACKS))) return no(429, 'You have sent a few already. Wait a minute, then try again.'); const bad = await takeFeedback(await body(request, 6000), db ? f => withDb(db, p => ctx.waitUntil(p), null, q => q.feedback(f)) : null); return bad ? no(bad.status, bad.why) : yes({ ok: true }); }
     const key = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '', player = KEY.test(key) ? await playerId(key) : null, reading = path === 'GET /api/board';
     if (!reading && !['PUT /api/me', 'DELETE /api/me', 'POST /api/run', 'POST /api/time'].includes(path)) return no(404, 'Nothing here');
     if (!reading && !player) return no(401, 'No player key'); if (!(await knock(reading ? 'read' : 'write', reading ? READS : WRITES))) return no(429, 'Too many requests, wait a minute');
@@ -72,7 +80,7 @@ export default {
     if (path === 'PUT /api/me' && !name) return no(400, 'That name cannot be used');
     if (!db) return path === 'PUT /api/me' ? yes({ name }) : path === 'DELETE /api/me' ? yes({ ok: true }) : no(503, 'The leaderboards are not open yet');
     try {
-      return await withDb(db, p => ctx.waitUntil(p), async times => {
+      return await withDb(db, p => ctx.waitUntil(p), player, async times => {
         if (reading) { const found = await times.board(url.searchParams.get('course') ?? '', player, isClass(url.searchParams.get('class')) ? url.searchParams.get('class') as Class : null); return found ? yes(found) : no(404, 'No such race'); }
         if (path === 'DELETE /api/me') { await times.forget(player!); return yes({ ok: true }); }
         if (path === 'PUT /api/me') { await times.name(player!, name!); return yes({ name }); }

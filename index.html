@@ -25,28 +25,42 @@
 <link rel="stylesheet" href="/shell/tbj-shell.css">
 </head>
 <body>
+<script id="first-tap">
+/* On a phone the first tap, on the splash or the menu, goes full screen and hides the browser's bars. It is here because that tap can come before the game has loaded.
+   It stops once it has worked, so leaving full screen on the menu is respected; Drive asks again (goFull in main.ts). iPhones have no full screen for pages. */
+(() => {
+  const page = document.documentElement, first = e => {
+    let s = {}; try { s = JSON.parse(localStorage.getItem('straits-run.settings.v1')) || {}; } catch {}
+    if (!e.isTrusted || document.fullscreenElement || (s.fullSet && s.full === false)) return;
+    page.requestFullscreen({ navigationUI: 'hide' }).then(() => { removeEventListener('click', first, true); return screen.orientation.lock('landscape'); }).catch(() => {});
+  };
+  if (page.requestFullscreen && matchMedia('(pointer: coarse)').matches && !/[?&](auto|garage)\b/.test(location.search)) addEventListener('click', first, true);
+})();
+</script>
 <script src="/shell/tbj-splash.js"></script>
 <script src="/shell/tbj-shell.js" data-game="straits-run" data-version="%VERSION%" data-skip="auto garage"></script>
 <div id="app">
   <canvas id="view" tabindex="-1" aria-label="Driving view"></canvas>
-  <div id="play" hidden>
+  <div id="play" hidden><div id="behind" aria-hidden="true"></div>
     <div id="mirror" class="hud" aria-hidden="true"></div>
     <div id="corner" class="hud">
-      <div id="nav" class="hud plate"><div id="nav-road"><div class="nav-row"><b id="code"></b><span id="road"></span></div><small id="heading"></small><div id="next"></div></div>
-        <div id="nav-turn" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path id="turn-arrow" d=""/></svg><div><b id="turn-left"></b><span id="turn-title"></span><small id="turn-text"></small></div></div></div>
+      <div id="nav" class="hud plate"><div id="nav-turn" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path id="turn-arrow" d=""/></svg><div><b id="turn-left"></b><span id="turn-title"></span><small id="turn-text"></small></div><button id="gps-clear" type="button" aria-label="Clear GPS destination" title="Clear GPS" hidden>&times;</button></div></div>
+      <section id="yard" class="hud plate" aria-label="Waiting yard" hidden><p><b id="yard-code"></b><span id="yard-state" role="status"></span></p><ul id="yard-in"></ul><div><button id="yard-go" type="button" class="go">Start</button><button id="yard-room" type="button">Room</button><button id="yard-garage" type="button">Garage</button></div></section>
       <div id="race" class="hud" hidden><div class="score"><span id="race-place">1</span><small id="race-of">/6</small><time id="race-time">0:00.00</time></div><div id="race-gaps"><p id="race-ahead" hidden></p><p id="race-behind" hidden></p></div><div id="race-next"></div><ol id="race-list"></ol></div>
       <div id="gamify" class="hud plate" aria-live="polite"><div class="gf-row"><b id="gf-score">0</b><small>pts</small><span id="gf-boxes"></span><span id="gf-tier"></span></div><small id="gf-note"></small><small id="gf-keys"></small></div>
       <button id="online" class="hud plate" title="Who is online (O)" hidden></button>
       <div id="chat" class="hud" hidden><ol id="chat-log" role="log" aria-label="Chat"></ol><form id="chat-form" hidden><input id="chat-field" aria-label="Say something to everyone online" placeholder="Say something, then Enter" autocomplete="off"></form><button id="chat-open" title="Chat (T)">Chat</button></div>
     </div>
-    <div id="obu" class="hud" role="group" aria-label="On-board unit"><div class="obu-screen">
-      <div class="obu-bar"><svg viewBox="0 0 12 24" aria-hidden="true"><path d="M4 0h4v5c2 1.500 3 3 3 5.500V22a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V10.500C1 8 2 6.500 4 5z"/></svg><span class="obu-sum"><b id="obu-bal"></b> <span id="obu-word"></span></span><time id="obu-time"></time><button id="obu-menu" aria-label="Open the OBU menu" aria-expanded="false" aria-controls="obu-page"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 6h16M4 12h16M4 18h16"/><path class="cross" d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <button id="map-open" class="hud" aria-label="Open the map"><canvas id="map"></canvas></button>
+    <div id="binnacle" class="hud"><div id="obu" role="group" aria-label="On-board unit"><div class="obu-screen">
+      <div class="obu-bar"><svg viewBox="0 0 24 32" aria-hidden="true"><path class="bottle" d="M9 1h6v3h2.5v3H20c2.2 1.8 3.2 4 3.2 6.6V26a4 4 0 0 1-4 4H4.8a4 4 0 0 1-4-4V13.6C.8 11 1.8 8.8 4 7h2.5V4H9z"/><path class="recycle" d="M10.9 12.4 12 10.500l2.800 5M18 21.100 19 23h-5.600M7.100 23H5l2.800-5"/><path class="heads" d="M16.900 14.300 17 19.500 12.700 16.700zM13.400 25.400 8.900 23l4.500-2.400zM9.900 19.200 10 14l-4.300 2.800z"/></svg><span class="obu-sum"><b id="obu-bal"></b> <span id="obu-word"></span></span><time id="obu-time"></time><button id="obu-menu" aria-label="Open the OBU menu" aria-expanded="false" aria-controls="obu-page"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 6h16M4 12h16M4 18h16"/><path class="cross" d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div id="nav-road"><div class="nav-row"><b id="code"></b><span id="road"></span></div><small id="heading"></small><div id="next"></div></div>
       <div id="obu-page" class="obu-body"></div>
       <div id="erp" class="obu-body" role="status" hidden><span class="obu-erp">ERP</span><div><b id="erp-amount"></b><small id="erp-note"></small></div></div>
     </div></div>
-    <button id="map-open" class="hud" aria-label="Open the map"><canvas id="map"></canvas></button>
-    <div id="dash" class="hud"><div class="dials"><div class="dial"><svg id="tach" aria-hidden="true"></svg><svg id="boost" viewBox="0 0 200 180" role="img" aria-label=""></svg><div class="mid"><small id="rev-unit">x1000 rpm</small><span id="speed">0</span><small id="kmh">km/h</small><b id="gear">1</b></div></div><button id="sig-left" class="sig" aria-label="Left indicator">◀</button><button id="sig-right" class="sig" aria-label="Right indicator">▶</button></div>
-      <div id="lamps" aria-hidden="true"></div><span id="lamp-words" class="sr" role="status"></span></div>
+      <div id="dash"><div class="dials"><div class="dial"><svg id="tach" aria-hidden="true"></svg><svg id="boost" viewBox="0 0 200 180" role="img" aria-label=""></svg><div class="mid"><small id="rev-unit">x1000 rpm</small><span id="speed">0</span><small id="kmh">km/h</small><b id="gear">1</b></div></div><button id="sig-left" class="sig" aria-label="Left indicator">◀</button><button id="sig-right" class="sig" aria-label="Right indicator">▶</button></div>
+      <div id="lamps" aria-hidden="true"></div><span id="lamp-words" class="sr" role="status"></span></div></div>
+    <div id="gps-msg" class="hud plate" role="status" hidden></div>
     <div id="stall" class="hud plate" role="alert" hidden></div>
     <button id="nitro-touch" class="hud"><svg viewBox="0 0 24 40" aria-hidden="true"></svg><small></small></button>
     <button id="swap" class="hud plate" hidden>Change vehicle <kbd></kbd></button>
@@ -60,7 +74,7 @@
     <div id="tools"><button id="horn" aria-label="Horn and high beams" aria-pressed="false" title="Horn and high beams (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h3l6-4v12l-6-4H3zM16 7.500 21 6M16 12h5M16 16.500 21 18"/></svg></button><button id="hazard" aria-label="Hazard lights" aria-pressed="false" title="Hazard lights (X)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19H3zM12 9.5 16.2 16.5H7.8z"/></svg></button><button id="photo-open" aria-label="Photo mode" title="Photo mode (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l1.5-2.5h5L16 7h4v12H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="reset" aria-label="Back to the road" title="Back to the road (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg></button><button id="camera" aria-label="Change camera" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 11l6-3.5v9L14 13"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
   </div>
   <section id="garage" hidden tabindex="-1" aria-labelledby="garage-title"><div id="garage-view"></div><small id="garage-hint">Drag to look around</small>
-    <header id="garage-top"><button id="garage-close">Leave garage</button><h2 id="garage-title" aria-live="polite">Select maker</h2><small>Every vehicle is unlocked for now, during alpha testing.</small></header>
+    <header id="garage-top"><button id="garage-close">Leave garage</button><h2 id="garage-title" aria-live="polite">Select maker</h2><div id="garage-order" role="group" aria-label="Sort by"><span aria-hidden="true">Sort by</span><button id="sort-make" aria-pressed="true">Make</button><button id="sort-type" aria-pressed="false">Type</button></div><small>Every vehicle is unlocked for now, during alpha testing.</small></header>
     <div id="pane-make"><div id="garage-makes" role="group" aria-label="Makers"></div></div>
     <button id="garage-prev" class="garage-arrow" aria-label="Previous model">&lsaquo;</button><button id="garage-next" class="garage-arrow" aria-label="Next model">&rsaquo;</button>
     <div id="garage-side" hidden>
@@ -78,7 +92,8 @@
     <div id="photo-done" hidden><img id="photo-picture" alt="Your photo"><div class="row"><button id="photo-share" class="go">Share</button><button id="photo-save">Save</button><button id="photo-again">Take another</button></div></div>
   </section>
   <div id="cover" hidden><h1>Straits Run</h1><p id="status" role="alert"></p></div>
-  <div id="front-setup" hidden><label>Start From <select id="place"></select></label><label>Time of Day <select id="front-time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label><label>Weather <select id="front-weather"></select></label><label>Traffic <select id="front-traffic"></select></label></div>
+  <div id="front-setup" hidden><label>Start From <select id="place"></select></label><label>Time of Day <select id="front-time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label><label>Weather <select id="front-weather"></select></label></div>
+  <div id="menu-me" hidden><button id="menu-rename" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.500 21a8.500 8.500 0 0 1 17 0"/></svg><span class="sr">Your name: </span><b id="menu-name"></b><span id="menu-rename-word"></span></button><button id="menu-feedback" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H11l-5 5v-5H3zM12 7v4M12 13v.01"/></svg>Feedback</button></div>
   <dialog id="pick" aria-labelledby="pick-title">
     <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic. The rivals suit the vehicle you pick.</p><p class="safety">For entertainment purposes only. Never race or speed on real roads.</p>
     <div class="mount"><label>Your vehicle <select class="mount-pick"></select></label><small class="mount-facts"></small></div>
@@ -86,13 +101,24 @@
     <div class="row"><button id="pick-close">Close</button></div>
   </dialog>
   <dialog id="result" aria-labelledby="result-title">
-    <h2 id="result-title"></h2><p id="result-note"></p><p id="result-bottles"></p><p id="result-online" role="status"></p><ol id="result-list"></ol>
+    <div id="result-card"><div><h2 id="result-title"></h2><time id="result-time"></time><p id="result-note"></p>
+      <dl id="result-stats"><div><dt>Points</dt><dd id="result-points"></dd></div><div><dt>Top speed</dt><dd id="result-top"></dd></div><div><dt>Longest clean run</dt><dd id="result-clean"></dd></div></dl><p id="result-marks"></p>
+      <p id="result-bottles"></p><p id="result-online" role="status"></p><h3>Finishing order</h3><ol id="result-list"></ol></div>
+      <figure id="shots" hidden><p><b>Speed camera photo</b><span id="shot-count"></span></p><img id="shot" alt="" width="720" height="480"><figcaption id="shot-note" role="status"></figcaption><div><button id="shot-back" type="button" aria-label="Previous photo">&lsaquo;</button><button id="shot-save" type="button">Save photo</button><button id="shot-on" type="button" aria-label="Next photo">&rsaquo;</button></div></figure></div>
     <div class="row"><button id="result-again" class="go">Race again</button><button id="result-pick">Another race</button><button id="result-board">Leaderboard</button><button id="result-drive">Keep driving</button></div>
   </dialog>
   <dialog id="name" aria-labelledby="name-title"><form id="name-form">
-    <h2 id="name-title">Choose a name</h2><p>Other players see this name beside your times and over your vehicle. Don't use your full real name.</p>
+    <h2 id="name-title">Choose a name</h2><p>Other players see this name in versus and the chat, beside your times and over your vehicle. Use 2 to 16 letters or numbers, and not your full real name.</p>
     <label for="name-field">Name</label><input id="name-field" autocomplete="off" spellcheck="false" required minlength="2"><p id="name-note" role="alert"></p>
     <div class="row"><button id="name-save" class="go">Save</button><button id="name-cancel" type="button">Cancel</button></div></form></dialog>
+  <dialog id="feedback" aria-labelledby="feedback-title"><form id="feedback-form" novalidate>
+    <h2 id="feedback-title">Send feedback</h2>
+    <div id="feedback-fields"><div id="feedback-kind" role="radiogroup" aria-label="Kind of feedback"><label><input type="radio" name="feedback-kind" value="bug" checked><span>Bug report</span></label><label><input type="radio" name="feedback-kind" value="idea"><span>Suggestion</span></label></div>
+      <label id="feedback-ask" for="feedback-text"></label><textarea id="feedback-text" rows="5" aria-describedby="feedback-count"></textarea><small id="feedback-count"></small>
+      <div id="feedback-device"><label><input type="checkbox" id="feedback-add" checked><span>Add details about the game and this device</span></label><details><summary>See what is added</summary><pre id="feedback-about"></pre></details></div>
+      <p>Your name is not sent, so nobody can write back. Leave out personal details.</p></div>
+    <p id="feedback-note" role="status"></p>
+    <div class="row"><button id="feedback-send" class="go">Send</button><button id="feedback-close" type="button">Cancel</button></div></form></dialog>
   <dialog id="boards" aria-labelledby="boards-title">
     <h2 id="boards-title">Leaderboards</h2><label>Race <select id="boards-course"></select></label> <label>Vehicles <select id="boards-class"></select></label>
     <p id="boards-sky"><span><abbr class="sky-D">D</abbr> dry</span> <span><abbr class="sky-W">W</abbr> light rain or thunderstorm</span> <span><abbr class="sky-S">S</abbr> snow</span></p><ol id="boards-list"></ol><p id="boards-note" role="status"></p>
@@ -109,15 +135,22 @@
   <div id="ach-toast" class="hud" role="status" aria-live="polite" hidden></div>
   <dialog id="who" aria-labelledby="who-title"><h2 id="who-title">Who's online</h2><p id="who-note"></p><ul id="who-list"></ul><p>Everyone here can read the chat. It is not saved. Don't share personal details.</p>
     <div class="row"><button id="who-close" class="go">Close</button><button id="who-name">Choose a name</button><button id="who-chat">Hide chat</button></div></dialog>
-  <dialog id="lobby" aria-labelledby="lobby-title"><h2 id="lobby-title">Versus</h2><p id="lobby-note" role="status"></p>
-    <section id="lobby-mine" hidden><h3 id="lobby-title2"></h3><p id="lobby-sky"></p><p id="lobby-state" role="status"></p><ul id="lobby-in"></ul><div id="lobby-last"></div></section>
-    <div class="mount"><label>Your vehicle <select class="mount-pick"></select></label><small class="mount-facts"></small></div>
-    <ul id="lobby-list"></ul><div id="lobby-new" class="row"><label>Race <select id="lobby-course"></select></label><button id="lobby-open" class="go">Open a room</button></div>
+  <dialog id="lobby" aria-labelledby="lobby-title"><h2 id="lobby-title">Versus</h2><p id="lobby-me">You race as <b id="lobby-name"></b> <button id="lobby-rename" type="button"></button></p><p id="lobby-note" role="status"></p>
+    <section id="lobby-mine" hidden><h3 id="lobby-title2"></h3><p id="lobby-sky"></p><p id="lobby-state" role="status"></p>
+      <div id="lobby-invite"><p><span>Room code</span> <b id="lobby-code"></b></p><div class="invite-line"><input id="lobby-link" readonly aria-label="Invite link"><button id="lobby-copy" type="button">Copy link</button></div></div>
+      <div id="lobby-setup"><label>Route <select id="lobby-set-course"></select></label><label>Time of day <select id="lobby-set-time"></select></label><label>Weather <select id="lobby-set-weather"></select></label><label>Traffic <select id="lobby-set-traffic"></select></label></div>
+      <div id="lobby-door"><label><input type="checkbox" id="lobby-private"><span>Private: only with the code or link</span></label><label id="lobby-closed-row"><input type="checkbox" id="lobby-closed"><span>Closed: nobody else can join</span></label></div>
+      <label id="lobby-lock-row"><input type="checkbox" id="lobby-lock"><span>Same vehicle for everyone</span></label><p id="lobby-lock-note" hidden></p>
+      <ul id="lobby-in"></ul><div id="lobby-last"></div></section>
+    <div class="mount" id="lobby-mount"><div class="mount-line"><span><span id="lobby-mount-label">Your vehicle</span> <b class="mount-name"></b></span><button id="lobby-garage" type="button">Choose in the garage</button></div><small class="mount-facts"></small></div>
+    <ul id="lobby-list"></ul><div id="lobby-new" class="row"><label>Race <select id="lobby-course"></select></label><label class="tick"><input type="checkbox" id="lobby-private-new"><span>Private</span></label><button id="lobby-open" class="go">Open a room</button></div>
+    <div id="lobby-by-code" class="row"><label>Room code <input id="lobby-typed" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="lobby-enter" type="button">Join by code</button></div>
     <p class="safety">Everyone races in the same traffic, and cars can touch. Never race on real roads.</p>
     <div class="row"><button id="lobby-go" class="go">Start the race</button><button id="lobby-exit">Leave the room</button><button id="lobby-close">Close</button></div></dialog>
   <dialog id="atlas" aria-labelledby="atlas-title">
     <div class="head"><h2 id="atlas-title">Map</h2><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-checks" aria-expanded="false" hidden>To check</button><button id="atlas-close" class="go">Keep driving</button></div>
-    <div class="stage"><canvas id="atlas-view" aria-label="Map of the expressways, north up, with your position"></canvas>
+    <div class="stage"><canvas id="atlas-view" tabindex="0" role="application" aria-label="Map, north up, with your position. Click or tap a place to set a GPS destination. With the keyboard: arrows move the map, plus and minus zoom, Enter sets the destination in the middle, Delete clears it."></canvas>
+      <div id="gps-bar"><span id="gps-info" role="status"></span><button id="atlas-gps-clear" hidden>Clear GPS</button></div>
       <aside id="checks" aria-labelledby="checks-title" hidden><h3 id="checks-title">Spots to check</h3><p>Places to go and look at after the latest changes. Tap a pin or pick one here.</p><ol id="check-list"></ol></aside></div>
   </dialog>
 </div>

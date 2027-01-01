@@ -69,6 +69,18 @@ test('another player is drawn where they are now, without going back and forth',
   off.sort((x, y) => x - y); console.log(`others at 100 km/h: ${off[off.length >> 1].toFixed(2)} m off in the middle, ${worst.toFixed(2)} at worst, ${rough} rough steps of ${looks}`); assert.ok(looks > 1000); assert.equal(back, 0); assert.ok(rough < looks * 0.02); assert.ok(off[off.length >> 1] < 1.2 && worst < 3);
 });
 
+test('another player close by, who can be touched, speeds up and brakes without swinging to and fro', () => {
+  // Side by side and then apart, one page with the physics on: full throttle, hard braking and steady driving in turn.
+  const n = new Net(), a = new Wire(n, 1, 12345), b = new Wire(n, 2, 24690), world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); world.timestep = DT; a.enter(); b.enter(); const crowd = new Crowd(a, world), step = DT; let z = 0, v = 20, was = NaN, wasV = NaN, swings = 0, way = 0, looks = 0, turnAt = 0; const off: number[] = [], jolts: number[] = [];
+  for (let i = 0; i * step < 40; i++) {
+    const t = i * step, phase = t % 8, pull = phase < 3 ? 6 : phase < 4 ? 0 : phase < 6 ? -9 : 0; v = Math.max(5, Math.min(40, v + pull * step)); z -= v * step; n.run(step * 1000); a.moment = a.here(); b.moment = b.here();
+    b.tell([3, 0, z, 0, 0, v, 0], b.here()); a.tell([0, 0, z, 0, 0, v, 0], a.here()); crowd.step(step, { x: 0, y: 0, z, vx: 0, vz: -v, length: 4.6, width: 1.8, yaw: 0 }); world.step(); crowd.after(); const c = crowd.vehicle(2); if (!c || t < 5) { was = NaN; continue; } assert.ok(crowd.touchable(2), 'solid all along');
+    const gap = c.z - z; off.push(Math.abs(gap)); if (Number.isFinite(was)) { const dv = (gap - was) / step; if (Number.isFinite(wasV)) jolts.push(Math.abs(dv - wasV)); wasV = dv; looks++; } /* a swing: back again by more than 15 cm */ if (!way) { way = 1; turnAt = gap; } else if ((gap - turnAt) * way > 0) turnAt = gap; else if (Math.abs(gap - turnAt) > 0.15) { swings++; way = -way; turnAt = gap; } was = gap;
+  }
+  const mid = (l: number[], q: number) => l.sort((x, y) => x - y)[Math.floor(l.length * q)]; console.log(`solid beside you: ${mid(off, 0.5).toFixed(2)} m off in the middle, ${mid(off, 0.95).toFixed(2)} for 95%, ${(swings / (looks * step)).toFixed(2)} swings a second, jolts of ${mid(jolts, 0.95).toFixed(2)} m/s`);
+  assert.ok(swings / (looks * step) < 1.2, `${swings} swings`); assert.ok(mid(jolts, 0.95) < 0.4); assert.ok(mid(off, 0.95) < 0.6);
+});
+
 test('the server\'s clock is worked out from the quickest answer, and curves are carried on', () => {
   const c = new Clock(); c.guess(5000, 100); assert.equal(c.off, 4900); c.heard(1000, 6400, 1200); c.heard(2000, 7010, 2020); c.heard(3000, 8500, 3400); assert.equal(c.off, 5000);
   const [x, z, yaw] = arc(0, 0, 0, 10, 1, Math.PI / 2); assert.ok(Math.abs(x + 10) < 0.01 && Math.abs(z + 10) < 0.01 && Math.abs(yaw - Math.PI / 2) < 1e-9, 'a quarter turn to the left');

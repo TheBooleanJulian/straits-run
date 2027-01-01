@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { behind } from '../src/ui/behind.ts';
+import { around, fills, isBusy, trafficOf } from '../src/game/density.ts';
+import { densityOf, MOST_CARS, TIMES } from '@thebooleanjulian/world/core/quality.ts';
 import { plan } from '../src/game/route.ts';
 import { progress, spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { clockText, Race } from '../src/game/race.ts';
@@ -30,3 +33,24 @@ for (const [k, c] of COURSES.entries()) test(`rivals finish: ${c.name}`, () => {
   if (process.env.SAY) console.log(c.id, times.map(x => clockText(x!)).join(' '), 'average km/h', pace.map(p => p.toFixed(0)).join(' '));
 });
 test('the clock reads well', () => { assert.equal(clockText(83.456), '1:23.46'); assert.equal(clockText(59.999), '1:00.00'); });
+
+test('a versus race has the traffic of driving alone, and as much more or less as its host asks for', () => {
+  for (const t of TIMES) {
+    const alone = densityOf(t), cars = (b: Parameters<typeof trafficOf>[1]) => around(trafficOf(t, b), { versus: {} }); assert.deepEqual(trafficOf(t), alone); assert.deepEqual(cars('normal'), around(alone, null), `${t}: as when driving alone`);
+    const all = (['off', 'light', 'normal', 'high', 'max'] as const).map(b => cars(b).cars); assert.equal(all[0], 0); assert.equal(trafficOf(t, 'off').town, 0); for (let k = 1; k < all.length; k++) assert.ok(all[k] > all[k - 1], `${t}: ${all}`); assert.ok(all[4] >= 300 && all[4] <= MOST_CARS); assert.ok(trafficOf(t, 'max').space < alone.space, 'closer together, or they would not fit');
+  }
+  assert.ok(around(densityOf('sunset'), { versus: null }).cars <= 42, 'against the game the roads stay clearer'); assert.ok(isBusy('max') && !isBusy('toString') && !isBusy(3));
+});
+
+test('an arrow shows players coming up from behind, on the side they are on', () => {
+  // Turned to face each of eight ways, with everyone else placed by how far back and how far to the right they are.
+  for (let k = 0; k < 8; k++) {
+    const yaw = (k * Math.PI) / 4, fx = -Math.sin(yaw), fz = -Math.cos(yaw), me = { x: 500, z: -200, vx: fx * 30, vz: fz * 30, yaw }, one = (back: number, right: number, v: number, id = 1) => ({ id, name: `P${id}`, x: me.x - fx * back - fz * right, z: me.z - fz * back + fx * right, vx: fx * v, vz: fz * v });
+    const [left] = behind(me, [one(60, -12, 35)]), [right] = behind(me, [one(60, 12, 35)]), [mid] = behind(me, [one(60, 0, 35)]); assert.ok(left.side < -0.1 && right.side > 0.1 && Math.abs(mid.side) < 1e-9, `${k}: ${left.side} ${right.side}`); assert.ok(Math.abs(mid.off - 60) < 1e-6);
+    assert.deepEqual(behind(me, [one(60, 0, 25), one(-40, 3, 20, 2), one(1, 3, 35, 3), one(400, 0, 60, 4)]), [], 'falling back, ahead, alongside, or too far'); assert.equal(behind(me, [one(15, 0, 29)]).length, 1, 'right behind counts without gaining');
+    assert.equal(behind(me, [one(60, 0, 29.5)]).length, 0); assert.equal(behind(me, [one(60, 0, 29.5)], new Set([1])).length, 1, 'one already shown stays while level'); assert.deepEqual(behind(me, [one(90, 0, 40), one(20, 2, 40, 2)]).map(a => a.id), [2, 1], 'nearest first');
+  }
+  assert.deepEqual(behind({ x: 0, z: 0, vx: 0, vz: 0, yaw: 0 }, [{ id: 1, name: 'P', x: NaN, z: NaN, vx: 0, vz: 0 }]), [], 'nobody knows where they are yet');
+});
+
+test('at the start of a versus race one page, and only one, fills the road for everyone', () => { for (const paused of [true, false]) { assert.deepEqual([0, 1, 2, 3].filter(slot => fills({ slot }, paused)), [0]); assert.equal(fills(null, paused), paused); } });

@@ -6,14 +6,19 @@ export const LENGTHS: Record<string, number> = { sengkang: 5650, coast: 10900, w
 export const CLASSES = { car: 'Cars', electric: 'Electric', heavy: 'Lorries and buses', two: 'Two wheels', race: 'Race and sports cars' } as const;
 export type Class = keyof typeof CLASSES;
 export const isClass = (c: unknown): c is Class => typeof c === 'string' && Object.hasOwn(CLASSES, c);
-/** A versus room as everyone sees it. home: who has finished the race under way, and in how long (ms). last: how the race before ended. */
-export interface Room { id: number; course: string; host: number; in: number[]; racing: boolean; home: [id: number, ms: number][]; skies?: Skies; last: [name: string, ms: number | null][] }
+/** A versus room as everyone sees it. code: the invite code, told only to those in the room. home: who has finished the race under way, and in how long (ms). lock: the vehicle everyone races in, when the host has locked one. private: only those with the code can enter, and only those in it are told of it. closed: nobody else can enter a private room, code or not. last: how the race before ended. */
+export interface Room { id: number; code?: string; course: string; host: number; in: number[]; racing: boolean; home: [id: number, ms: number][]; skies?: Skies; lock?: string; private?: true; closed?: true; last: [name: string, ms: number | null][] }
 export const ROOM_MOST = 8;
+/** A room's invite code: six letters and digits, without the ones that look alike. */
+export const CODE_LENGTH = 6, CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const cleanRoomCode = (raw: unknown): string | null => { if (typeof raw !== 'string') return null; const code = raw.trim().toUpperCase(); return code.length === CODE_LENGTH && [...code].every(c => CODE_CHARS.includes(c)) ? code : null; };
+/** The link a friend opens to join a room: a URL with ?room=CODE. */
+export const roomLink = (code: string, origin: string, path = '/') => `${origin}${path}?room=${encodeURIComponent(code)}`;
 /** Faster than any vehicle in the game can go, in m/s. */
 export const FASTEST = 105;
 export const quickest = (course: string) => (LENGTHS[course] / FASTEST) * 1000;
 
-export const KEY = /^[0-9a-f]{48}$/, RIDE = /^[a-z0-9-]{1,32}$/;
+export const KEY = /^[0-9a-f]{48}$/, RIDE = /^[a-z0-9-]{1,32}$/, PAGE = /^[0-9a-f]{32}$/;
 export const NAME_MAX = 16;
 const RUDE = ['fuck', 'shit', 'cunt', 'nigg', 'fagg', 'rape', 'hitler', 'nazi', 'bitch', 'knn', 'cheebye', 'chibai', 'lanjiao', 'puki'];
 /** A name fit to show to others, or null. Letters and digits of any script, spaces, and . _ - inside. */
@@ -54,16 +59,32 @@ export interface Goods { c?: Report[]; k?: Look[]; /** Handed to another player.
 /** The host's time of day, weather and traffic, which count for everyone in the race. */
 export type Skies = [time: string, weather: string, traffic: string];
 /** v: the release, as everyone in a world must have the same roads and vehicles. w: when this was true, by the server's clock (ms). */
-export type ToServer = ({ t: 'join'; name: string; ride: string; v: string } & Coat) | ({ t: 'at'; w: number; s: State; r?: number } & Goods) | ({ t: 'ride'; ride: string; name?: string } & Coat) | { t: 'say'; text: string } | { t: 'ping'; c: number }
-  /** Versus: opens a room, enters or leaves one, starts its race (the host), and says the finish has been crossed. */
-  | { t: 'open'; course: string; skies?: Skies } | { t: 'enter'; room: number } | { t: 'exit' } | { t: 'go' } | { t: 'done' };
+/** page: a random number this page made up when it loaded and tells nobody else, so that when its connection drops and it comes back, the old one goes at once. */
+export type ToServer = ({ t: 'join'; name: string; ride: string; v: string; page?: string } & Coat) | ({ t: 'at'; w: number; s: State; r?: number } & Goods) | ({ t: 'ride'; ride: string; name?: string } & Coat) | { t: 'say'; text: string } | { t: 'ping'; c: number }
+  /** Versus: opens a room, enters one (from the list, or by its invite code) or leaves it, starts its race (the host), locks the vehicle (the host), and says the finish has been crossed. */
+  | { t: 'open'; course: string; skies?: Skies; private?: true } | { t: 'enter'; room: number } | { t: 'enter'; code: string } | { t: 'exit' } | { t: 'go' } | { t: 'done' } | { t: 'lock'; ride: string | null }
+  /** The host's: who may enter, and putting someone out of a private room. */
+  | ({ t: 'set' } & Setting) | { t: 'kick'; id: number }
+  /** Into the yard of the private room this player is in, or back out of it. */
+  | { t: 'yard'; on: boolean };
+/** The waiting-room yard: a place far out at sea, south of the map, where those in a private room drive while they wait. It is the same spot for every room; the server keeps the rooms apart. reach: nobody is further from its middle than this (m). */
+export const YARD = { x: 0, z: 20_000, reach: 400 };
+export const atYard = (x: number, z: number) => Math.hypot(x - YARD.x, z - YARD.z) < YARD.reach;
+/** What the host may change about a room. course and skies: not while its race is on. */
+export interface Setting { private?: boolean; closed?: boolean; course?: string; skies?: Skies }
 export type ToClient = { t: 'welcome'; id: number; most: number; now: number } | { t: 'pong'; c: number; now: number } | { t: 'old' } | ({ t: 'cars'; from: number; w: number } & Goods) | { t: 'who'; list: [id: number, name: string, ride: string, colour: number, finish: number][] } | { t: 'gone'; id: number }
   /** near: vehicles close by, several times a second. far: everyone else's spot on the map, now and then. */
   | { t: 'near'; list: [id: number, w: number, ...State][] } | { t: 'far'; list: [id: number, x: number, z: number][] } | { t: 'full' }
+  /** Players who are no longer where this one can see them: in a room's yard, or back from it. */
+  | { t: 'hid'; list: number[] }
   /** A chat line, and to its writer alone when one was not passed on and why. */
   | { t: 'said'; id: number; text: string } | { t: 'unsaid'; why: 'words' | 'fast' }
   /** Every room, whenever one changes; and, to those in a race, their place on the grid and how long until it starts (ms). */
-  | { t: 'rooms'; list: Room[] } | { t: 'grid'; course: string; slot: number; field: number[]; wait: number; skies?: Skies };
+  | { t: 'rooms'; list: Room[] } | { t: 'grid'; course: string; slot: number; field: number[]; wait: number; skies?: Skies; lock?: string }
+  /** To someone who asked to enter by an invite code, and could not. */
+  | { t: 'shut'; code: string; why: 'gone' | 'full' | 'closed' }
+  /** To someone the host has put out of the room. */
+  | { t: 'out' };
 
 const fine = (n: unknown, most: number): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= most;
 export function parseState(s: unknown): State | null {
@@ -80,11 +101,12 @@ export function parseGoods(m: Record<string, unknown>): Goods | null {
   const x = m.x === undefined ? undefined : Array.isArray(m.x) && m.x.length <= GOODS_MOST && m.x.every(n => whole(n, 1, NET)) ? m.x as number[] : null; if (c === null || k === null || g === null || x === null) return null; return { ...(c?.length && { c }), ...(k?.length && { k }), ...(g?.length && { g }), ...(x?.length && { x }) };
 }
 const skiesOf = (s: unknown): Skies | undefined => Array.isArray(s) && s.length === 3 && s.every(w => typeof w === 'string' && /^[a-z0-9-]{1,16}$/i.test(w)) ? s as Skies : undefined;
+const settingOf = (m: Record<string, unknown>): ToServer | null => { const out: Setting = {}; for (const k of ['private', 'closed'] as const) if (m[k] !== undefined) { if (typeof m[k] !== 'boolean') return null; out[k] = m[k] as boolean; } if (m.course !== undefined) { if (typeof m.course !== 'string' || !Object.hasOwn(LENGTHS, m.course)) return null; out.course = m.course; } if (m.skies !== undefined) { const s = skiesOf(m.skies); if (!s) return null; out.skies = s; } return Object.keys(out).length ? { t: 'set', ...out } : null; };
 export function parseClient(raw: unknown): ToServer | null {
   if (typeof raw !== 'string' || raw.length > LONGEST) return null; let m: Record<string, unknown>; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object' || (m.t !== 'at' && raw.length > 1000)) return null;
   if (m.t === 'at') { const s = parseState(m.s), goods = parseGoods(m); return s && goods && fine(m.w, 1e15) && (m.r === undefined || fine(m.r, 4)) ? { t: 'at', w: m.w, s, ...(m.r !== undefined && { r: m.r as number }), ...goods } : null; } if (m.t === 'ping') return fine(m.c, 1e15) ? { t: 'ping', c: m.c } : null;
   if (m.t === 'say') return typeof m.text === 'string' ? { t: 'say', text: m.text.slice(0, 600) } : null;
-  if (m.t === 'open') return typeof m.course === 'string' && Object.hasOwn(LENGTHS, m.course) ? { t: 'open', course: m.course, ...(skiesOf(m.skies) && { skies: skiesOf(m.skies) }) } : null; if (m.t === 'enter') return Number.isSafeInteger(m.room) ? { t: 'enter', room: m.room as number } : null; if (m.t === 'exit' || m.t === 'go' || m.t === 'done') return { t: m.t };
+  if (m.t === 'open') return typeof m.course === 'string' && Object.hasOwn(LENGTHS, m.course) ? { t: 'open', course: m.course, ...(skiesOf(m.skies) && { skies: skiesOf(m.skies) }), ...(m.private === true && { private: true as const }) } : null; if (m.t === 'kick') return Number.isSafeInteger(m.id) ? { t: 'kick', id: m.id as number } : null; if (m.t === 'set') return settingOf(m); if (m.t === 'yard') return typeof m.on === 'boolean' ? { t: 'yard', on: m.on } : null; if (m.t === 'enter') { const code = cleanRoomCode(m.code); return m.code !== undefined ? code ? { t: 'enter', code } : null : Number.isSafeInteger(m.room) ? { t: 'enter', room: m.room as number } : null; } if (m.t === 'lock') return m.ride === null ? { t: 'lock', ride: null } : typeof m.ride === 'string' && RIDE.test(m.ride) ? { t: 'lock', ride: m.ride } : null; if (m.t === 'exit' || m.t === 'go' || m.t === 'done') return { t: m.t };
   const ride = typeof m.ride === 'string' && RIDE.test(m.ride) ? m.ride : null; if (!ride) return null;
-  const name = cleanName(m.name); if (m.t === 'ride') return { t: 'ride', ride, ...(name && { name }), ...coatOf(m) }; if (m.t === 'join') return name ? { t: 'join', name, ride, v: typeof m.v === 'string' ? m.v.slice(0, 20) : '', ...coatOf(m) } : null; return null;
+  const name = cleanName(m.name); if (m.t === 'ride') return { t: 'ride', ride, ...(name && { name }), ...coatOf(m) }; if (m.t === 'join') return name ? { t: 'join', name, ride, v: typeof m.v === 'string' ? m.v.slice(0, 20) : '', ...(typeof m.page === 'string' && PAGE.test(m.page) && { page: m.page }), ...coatOf(m) } : null; return null;
 }

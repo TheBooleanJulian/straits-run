@@ -1,14 +1,19 @@
 import { CLASSES, NAME_MAX, SKY_NAMES, type Entry } from '../../shared/online.ts';
 import { clockText } from '../game/race.ts';
 import { COURSES } from '../game/routes.ts';
-import { board, forgetMe, myName, setName } from '../online/player.ts';
+import { board, forgetMe, myName, setName, shownName } from '../online/player.ts';
 import { rideName } from '../vehicle/garage.ts';
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T, why = (e: unknown) => e instanceof Error && !(e instanceof TypeError) && e.name !== 'TimeoutError' ? e.message : 'The server could not be reached. Try again in a moment.';
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+/** What to tell the player when a call to the server failed. */
+export const why = (e: unknown) => e instanceof Error && !(e instanceof TypeError) && e.name !== 'TimeoutError' ? e.message : 'The server could not be reached. Try again in a moment.';
+
+/** Puts the player's name, or guest number, on the main menu and in versus. Called at the start and whenever it changes. */
+export function showName() { const has = !!myName(); for (const id of ['menu-name', 'lobby-name']) $(id).textContent = shownName(); $('menu-rename-word').textContent = has ? 'Change' : 'Choose a name'; $('lobby-rename').textContent = has ? 'Change name' : 'Choose a name'; }
 
 /** Asks for a name if there is none yet. Resolves with the name, or null if the player would rather not. change: ask even if there is one. */
 export function askName(change = false): Promise<string | null> {
-  const had = myName(); if (had && !change) return Promise.resolve(had); const d = $<HTMLDialogElement>('name'), field = $<HTMLInputElement>('name-field'), note = $('name-note'), go = $<HTMLButtonElement>('name-save'); field.maxLength = NAME_MAX; field.value = had ?? ''; note.textContent = '';
+  const had = myName(); if (had && !change) return Promise.resolve(had); const d = $<HTMLDialogElement>('name'), field = $<HTMLInputElement>('name-field'), note = $('name-note'), go = $<HTMLButtonElement>('name-save'); field.maxLength = NAME_MAX; field.value = had ?? ''; note.textContent = ''; $('name-title').textContent = had ? 'Change your name' : 'Choose a name';
   return new Promise(done => { let got: string | null = had; $('name-form').onsubmit = e => { e.preventDefault(); go.disabled = true; note.textContent = ''; void setName(field.value).then(() => { got = myName(); d.close(); }, err => { note.textContent = why(err); field.focus(); }).finally(() => { go.disabled = false; }); }; $('name-cancel').onclick = () => d.close(); d.addEventListener('close', () => done(got), { once: true }); d.showModal(); field.focus(); });
 }
 

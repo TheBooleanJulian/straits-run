@@ -19,6 +19,16 @@ test('the gap is how long after one racer the other passes the same spot', () =>
   const mei = race.standings.find(s => s.name === 'Mei')!; assert.equal(race.position, 2); assert.ok(Math.abs(mei.d - race.d - 90) < 8, `${mei.d - race.d} m`); assert.ok(mei.gap !== null && Math.abs(mei.gap - 3) < 0.4, `${mei.gap} s`);
   assert.equal(between(42.4, 1.34), '42 m, 1.3 s'); assert.equal(between(-1530, null), '1.5 km'); assert.equal(between(333, 12), '335 m, 12.0 s');
 });
+test('two players in a versus race agree on who is ahead: on the grid, after a page was paused, and in a close finish', () => {
+  const t = new Traffic(net.index, null), go = performance.now(), a = new Race(net, COURSES[0], t, { slot: 0, foes: [{ id: 2, name: 'Ben' }], go }), b = new Race(net, COURSES[0], t, { slot: 1, foes: [{ id: 1, name: 'Ann' }], go }), over = (d: number) => { const p = spotAt(a.route, d), f = frameAt(p.strip, p.s); return net.index.at(f.x, f.z, 0.5).filter(h => Math.abs(h.y - f.y) < 1.5); };
+  assert.deepEqual([a.position, b.position], [1, 2], 'on the grid, before either has seen the other');
+  const real = performance.now.bind(performance); let at = 0; performance.now = () => go + at * 1000; try {
+    for (at = 0; at < 10; at += 1 / 15) { b.step(1 / 15, over(30 * at)); b.see(1, over(20 + 30 * at)); a.step(1 / 15, over(20 + 30 * at)); a.see(2, over(30 * at)); } assert.deepEqual([a.position, b.position], [1, 2]);
+    // Ann's page is paused while Ben goes by and far on.
+    for (; at < 50; at += 1 / 15) { b.step(1 / 15, over(30 * at)); b.see(1, over(320)); } assert.equal(b.position, 1); a.step(1 / 15, over(320)); a.see(2, over(30 * at)); assert.equal(a.position, 2, 'found again, 1.2 km on');
+    a.finish = 200.1; b.finish = 200.05; a.hear([[2, 200_210]], [1, 2], 200_190); b.hear([[1, 200_190]], [1, 2], 200_210); assert.deepEqual([a.position, b.position], [1, 2], 'by the one clock that timed them both'); assert.equal(a.standings[0].time, 200.19);
+  } finally { performance.now = real; }
+});
 test('the starter car is an ordinary saloon: slower than any race or sports car', () => {
   assert.ok(sprint(TUNER) > 3.5 && topSpeed(TUNER) * 3.6 < 225, `${sprint(TUNER)} s, ${topSpeed(TUNER) * 3.6} km/h`); for (const r of RIDES.filter(o => (o.group === 'race' || o.group === 'sport') && o.design!.power !== 'hybrid')) { const s = specOf(r); assert.ok(sprint(s) < sprint(TUNER), r.name); assert.ok(topSpeed(s) > topSpeed(TUNER) * 0.97, `${r.name} ${topSpeed(s) * 3.6}`); }
 });
