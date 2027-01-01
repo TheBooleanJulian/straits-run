@@ -144,15 +144,25 @@ test('an invite code opens its own room and no other, and the server says so whe
   for (let id = 2; id <= 9; id++) w.hear(id, { t: 'exit' }, 6); w.hear(10, { t: 'enter', code }, 7); assert.deepEqual(last(10), { t: 'shut', code, why: 'gone' }, 'a closed room\'s code is dead'); assert.equal(w.hasRoom(code), false);
 });
 
+test('when the host goes, an old invite no longer opens the room, so a stranger cannot inherit it', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), rooms = (id: number) => (box.get(id)!.filter(m => m.t === 'rooms').pop() as { list: Room[] }).list, last = (id: number) => box.get(id)![box.get(id)!.length - 1];
+  for (let id = 1; id <= 5; id++) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id);
+  w.hear(1, { t: 'open', course: C }, 0); const old = rooms(1)[0].code!; w.hear(3, { t: 'enter', code: old }, 1); w.hear(2, { t: 'enter', code: old }, 2); w.hear(3, { t: 'go' }, 3); assert.equal(rooms(4)[0].racing, false);
+  w.leave(1); assert.equal(rooms(4)[0].host, 3, 'the guest here longest takes over'); const fresh = rooms(3)[0].code!; assert.notEqual(fresh, old); assert.equal(w.hasRoom(old), false); w.hear(4, { t: 'enter', code: old }, 4); assert.deepEqual(last(4), { t: 'shut', code: old, why: 'gone' }); assert.deepEqual(rooms(5)[0].in, [3, 2]);
+  w.hear(2, { t: 'exit' }, 5); assert.equal(rooms(3)[0].code, fresh, 'a guest leaving changes nothing'); w.hear(4, { t: 'enter', code: fresh }, 6); assert.deepEqual(rooms(5)[0].in, [3, 4], 'the new host can invite with the new code');
+  w.hear(3, { t: 'exit' }, 7); w.hear(4, { t: 'exit' }, 8); assert.equal(w.hasRoom(fresh), false);
+});
+
 test('the server knows every vehicle in the garage', () => { assert.deepEqual([...RIDE_IDS].sort(), RIDES.map(r => r.id).sort(), `shared/rides.ts should list: ${RIDES.map(r => r.id).join(' ')}`); });
 
 test('the server itself holds a locked race to its vehicle', () => {
   const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), rooms = (id: number) => (box.get(id)!.filter(m => m.t === 'rooms').pop() as { list: Room[] }).list, drive = (id: number, ride: string, now: number) => w.hear(id, { t: 'ride', ride, colour: -1, finish: 0 }, now), seen = (id: number) => (box.get(4)!.filter(m => m.t === 'who' && m.list.some(p => p[0] === id)).pop() as { list: [number, string, string][] }).list.find(p => p[0] === id)![2];
   for (const id of [1, 2, 3, 4]) w.join({ t: 'join', name: `P${id}`, ride: 'aldis-own', v: '', colour: -1, finish: 0 }, 0, id); drive(1, 'aldis-18h', 0); drive(2, 'aldis-18h', 0); drive(3, 'aldis-18h', 0);
   w.hear(1, { t: 'open', course: C }, 0); const room = rooms(4)[0].id; for (const id of [2, 3]) w.hear(id, { t: 'enter', room }, 1); w.hear(1, { t: 'lock', ride: 'no-such-car' }, 2); assert.equal(rooms(4)[0].lock, undefined, 'only a vehicle there is');
-  w.hear(1, { t: 'lock', ride: 'kross-20' }, 3); drive(2, 'cyvicfe-15t', 4); assert.equal(seen(2), 'cyvicfe-15t', 'free to drive anything until the race'); w.hear(1, { t: 'go' }, 1000); const ms = Math.ceil(quickest(C)) + 5000, end = 1000 + WAIT + ms;
+  w.hear(1, { t: 'lock', ride: 'kross-20' }, 3); assert.deepEqual([1, 2, 3].map(seen), ['kross-20', 'kross-20', 'kross-20'], 'everyone in the room is put in it at once, without their page saying so'); drive(2, 'cyvicfe-15t', 4); assert.equal(seen(2), 'kross-20', 'and cannot switch while they wait');
+  w.hear(4, { t: 'enter', room }, 5); drive(4, 'aldis-18h', 6); assert.equal((box.get(1)!.filter(m => m.t === 'who' && m.list[0][0] === 4).pop() as { list: [number, string, string][] }).list[0][2], 'kross-20', 'nor can someone who joins later'); w.hear(4, { t: 'exit' }, 7); drive(4, 'aldis-18h', 8); assert.equal((box.get(1)!.filter(m => m.t === 'who' && m.list[0][0] === 4).pop() as { list: [number, string, string][] }).list[0][2], 'aldis-18h', 'free again once out'); w.hear(1, { t: 'go' }, 1000); const ms = Math.ceil(quickest(C)) + 5000, end = 1000 + WAIT + ms;
   w.hear(1, { t: 'lock', ride: null }, 1001); drive(1, 'kross-20', 1002); drive(2, 'kross-20', 1002); drive(2, 'aldis-18h', 1003); assert.equal(seen(2), 'kross-20', 'no changing on the way, even once the host unlocks the next race');
-  w.hear(3, { t: 'done' }, end); assert.deepEqual(rooms(4)[0].home, [], 'a finish in another vehicle does not count'); w.hear(2, { t: 'done' }, end); assert.deepEqual(rooms(4)[0].home, [[2, ms]]); drive(2, 'aldis-18h', end + 1); assert.equal(seen(2), 'aldis-18h', 'their own again once home');
+  drive(3, 'aldis-18h', 1004); assert.equal(seen(3), 'kross-20'); w.hear(2, { t: 'done' }, end); assert.deepEqual(rooms(4)[0].home, [[2, ms]]); drive(2, 'aldis-18h', end + 1); assert.equal(seen(2), 'aldis-18h', 'their own again once home');
   w.hear(1, { t: 'lock', ride: 'kross-20' }, end + 2); w.leave(1); assert.equal(rooms(4)[0].host, 2); assert.equal(rooms(4)[0].lock, undefined, 'the next host starts without the old one\'s vehicle');
 });
 
