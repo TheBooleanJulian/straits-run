@@ -80,7 +80,7 @@ export default {
     if (path === 'PUT /api/me' && !name) return no(400, 'That name cannot be used');
     if (!db) return path === 'PUT /api/me' ? yes({ name }) : path === 'DELETE /api/me' ? yes({ ok: true }) : no(503, 'The leaderboards are not open yet');
     try {
-      return await withDb(db, p => ctx.waitUntil(p), async times => {
+      return await withDb(db, p => ctx.waitUntil(p), player, async times => {
         if (reading) { const found = await times.board(url.searchParams.get('course') ?? '', player, isClass(url.searchParams.get('class')) ? url.searchParams.get('class') as Class : null); return found ? yes(found) : no(404, 'No such race'); }
         if (path === 'DELETE /api/me') { await times.forget(player!); return yes({ ok: true }); }
         if (path === 'PUT /api/me') { await times.name(player!, name!); return yes({ name }); }

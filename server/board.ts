@@ -3,20 +3,27 @@ import postgres from 'postgres';
 import { isSky, LENGTHS, quickest, type Class, type Board, type Entry, type Sky } from '../shared/online.ts';
 
 export type Sql = postgres.Sql;
+/** A transaction, so no query can be written outside one. */
+type Tx = postgres.TransactionSql;
 export type Posted = { ok: true; best: boolean; place: number } | { ok: false; why: 'no-run' | 'too-fast' | 'clock' };
 const TOP = 20, /** Slack for the network, in ms. */ SLACK = 1500, PATIENCE = 6000;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
+/** Does the work in one transaction, as one player. The database's policies (db/) let a player write only their own rows, and go by app.player.
+ *  `true` keeps the setting to this transaction, so the next to use the connection never has it. With no player nothing is set, and only the public boards can be read. */
+export async function asPlayer<V>(sql: Sql, player: string | null, work: (t: Times) => Promise<V>): Promise<V> {
+  return await sql.begin(async tx => { if (player) await tx`select set_config('app.player', ${player}, true)`; return work(new Times(tx)); }) as V;
+}
 /** Opens a connection for one piece of work. Hyperdrive keeps the real ones open, so this is quick. */
-export async function withDb<V>(url: string, later: (p: Promise<unknown>) => void, work: (t: Times) => Promise<V>): Promise<V> {
+export async function withDb<V>(url: string, later: (p: Promise<unknown>) => void, player: string | null, work: (t: Times) => Promise<V>): Promise<V> {
   const sql = postgres(url, { max: 1, fetch_types: false, connect_timeout: 5, onnotice: () => {} }); let timer: ReturnType<typeof setTimeout> | null = null;
-  try { return await Promise.race([work(new Times(sql)), new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('The database took too long')), PATIENCE); })]); } finally { if (timer !== null) clearTimeout(timer); later(sql.end({ timeout: 1 }).catch(() => {})); }
+  try { return await Promise.race([asPlayer(sql, player, work), new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error('The database took too long')), PATIENCE); })]); } finally { if (timer !== null) clearTimeout(timer); later(sql.end({ timeout: 1 }).catch(() => {})); }
 }
 
 interface Row { player: string; name: string; ms: number; ride: string; place: number; total: number }
 export class Times {
-  private sql: Sql;
-  constructor(sql: Sql) { this.sql = sql; }
+  private sql: Tx;
+  constructor(sql: Tx) { this.sql = sql; }
   async name(player: string, name: string) { await this.sql`insert into straits_run.players (id, name) values (${player}, ${name}) on conflict (id) do update set name = excluded.name`; }
   /** Everything kept about a player goes: their times and any run go with the name. */
   async forget(player: string) { await this.sql`delete from straits_run.players where id = ${player}`; }
