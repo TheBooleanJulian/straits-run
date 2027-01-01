@@ -18,6 +18,32 @@
 <a href="0101-2311-sort-small-emergency.jpg"><img src="0101-2311-sort-small-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:11"></a>
 <a href="0101-2311-sort-small-type-130.jpg"><img src="0101-2311-sort-small-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:11"></a>
 <a href="0101-2311-sort-small-type.jpg"><img src="0101-2311-sort-small-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:11"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2313-small-feedback-closed.jpg"><img src="0101-2313-small-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
+<a href="0101-2313-small-feedback-sent.jpg"><img src="0101-2313-small-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
+<a href="0101-2313-small-feedback.jpg"><img src="0101-2313-small-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2313-small-menu-guest.jpg"><img src="0101-2313-small-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:13"></a>
+<a href="0101-2313-small-menu-named.jpg"><img src="0101-2313-small-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:13"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2313-small-name.jpg"><img src="0101-2313-small-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:13"></a>
+
+### The pause menu with your name
+
+<a href="0101-2313-small-pause.jpg"><img src="0101-2313-small-pause.jpg" width="270" alt="The pause menu with your name" title="23:13"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2313-small-versus-room.jpg"><img src="0101-2313-small-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:13"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
 <a href="0101-2314-sort-port-emergency.jpg"><img src="0101-2314-sort-port-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
 <a href="0101-2314-sort-port-make.jpg"><img src="0101-2314-sort-port-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
 <a href="0101-2314-sort-port-type-130.jpg"><img src="0101-2314-sort-port-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
@@ -25,9 +51,124 @@
 <a href="0101-2315-sort-narrow-make.jpg"><img src="0101-2315-sort-narrow-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 <a href="0101-2315-sort-narrow-type-130.jpg"><img src="0101-2315-sort-narrow-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 <a href="0101-2315-sort-narrow-type.jpg"><img src="0101-2315-sort-narrow-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+
+### A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed
+
+<a href="0101-2317-mission-auto-stuck.jpg"><img src="0101-2317-mission-auto-stuck.jpg" width="270" alt="A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed" title="23:17"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
 <a href="0101-2317-sort-desk-type.jpg"><img src="0101-2317-sort-desk-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:17"></a>
 <a href="0101-2317-sort-port-type.jpg"><img src="0101-2317-sort-port-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:17"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2317-tiny-feedback-closed.jpg"><img src="0101-2317-tiny-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
+<a href="0101-2317-tiny-feedback-sent.jpg"><img src="0101-2317-tiny-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
+<a href="0101-2317-tiny-feedback.jpg"><img src="0101-2317-tiny-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2317-tiny-menu-guest.jpg"><img src="0101-2317-tiny-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:17"></a>
+<a href="0101-2317-tiny-menu-named.jpg"><img src="0101-2317-tiny-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:17"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2317-tiny-name.jpg"><img src="0101-2317-tiny-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:17"></a>
+
+### The pause menu with your name
+
+<a href="0101-2317-tiny-pause.jpg"><img src="0101-2317-tiny-pause.jpg" width="270" alt="The pause menu with your name" title="23:17"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2317-tiny-versus-room.jpg"><img src="0101-2317-tiny-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:17"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
 <a href="0101-2318-sort-land-type.jpg"><img src="0101-2318-sort-land-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:18"></a>
+
+### The pause menu with your name
+
+<a href="0101-2324-built-desktop-pause.jpg"><img src="0101-2324-built-desktop-pause.jpg" width="270" alt="The pause menu with your name" title="23:24"></a>
+<a href="0101-2324-built-upright-pause.jpg"><img src="0101-2324-built-upright-pause.jpg" width="270" alt="The pause menu with your name" title="23:24"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2328-desktop-feedback-closed.jpg"><img src="0101-2328-desktop-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:28"></a>
+<a href="0101-2328-desktop-feedback-sent.jpg"><img src="0101-2328-desktop-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:28"></a>
+<a href="0101-2328-desktop-feedback.jpg"><img src="0101-2328-desktop-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:28"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2328-desktop-menu-guest.jpg"><img src="0101-2328-desktop-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:28"></a>
+<a href="0101-2328-desktop-menu-named.jpg"><img src="0101-2328-desktop-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:28"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2328-desktop-name.jpg"><img src="0101-2328-desktop-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:28"></a>
+
+### The pause menu with your name
+
+<a href="0101-2328-desktop-pause.jpg"><img src="0101-2328-desktop-pause.jpg" width="270" alt="The pause menu with your name" title="23:28"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2330-desktop-versus-race.jpg"><img src="0101-2330-desktop-versus-race.jpg" width="270" alt="Names in versus: the room and the race" title="23:30"></a>
+<a href="0101-2330-desktop-versus-room.jpg"><img src="0101-2330-desktop-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:30"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2330-upright-feedback-closed.jpg"><img src="0101-2330-upright-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:30"></a>
+<a href="0101-2330-upright-feedback-sent.jpg"><img src="0101-2330-upright-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:30"></a>
+<a href="0101-2330-upright-feedback.jpg"><img src="0101-2330-upright-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:30"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2330-upright-menu-guest.jpg"><img src="0101-2330-upright-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:30"></a>
+<a href="0101-2330-upright-menu-named.jpg"><img src="0101-2330-upright-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:30"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2330-upright-name.jpg"><img src="0101-2330-upright-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:30"></a>
+
+### The pause menu with your name
+
+<a href="0101-2330-upright-pause.jpg"><img src="0101-2330-upright-pause.jpg" width="270" alt="The pause menu with your name" title="23:30"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2331-upright-versus-room.jpg"><img src="0101-2331-upright-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:31"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2332-sideways-feedback-closed.jpg"><img src="0101-2332-sideways-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:32"></a>
+<a href="0101-2332-sideways-feedback-sent.jpg"><img src="0101-2332-sideways-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:32"></a>
+<a href="0101-2332-sideways-feedback.jpg"><img src="0101-2332-sideways-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:32"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2332-sideways-menu-guest.jpg"><img src="0101-2332-sideways-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:32"></a>
+<a href="0101-2332-sideways-menu-named.jpg"><img src="0101-2332-sideways-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:32"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2332-sideways-name.jpg"><img src="0101-2332-sideways-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:32"></a>
+
+### The pause menu with your name
+
+<a href="0101-2332-sideways-pause.jpg"><img src="0101-2332-sideways-pause.jpg" width="270" alt="The pause menu with your name" title="23:32"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2332-upright-versus-race.jpg"><img src="0101-2332-upright-versus-race.jpg" width="270" alt="Names in versus: the room and the race" title="23:32"></a>
+<a href="0101-2333-sideways-versus-room.jpg"><img src="0101-2333-sideways-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:33"></a>
+
+### The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle
+
+<a href="0101-2334-mission-desktop.jpg"><img src="0101-2334-mission-desktop.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-landscape-auto.jpg"><img src="0101-2334-mission-landscape-auto.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-portrait.jpg"><img src="0101-2334-mission-portrait.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
 
 ### Steering by tilting the phone: the thumb pad makes way
 
@@ -36,6 +177,10 @@
 ### A phone that sends no tilt: the thumb pad stays and the game says so
 
 <a href="0101-2348-tilt-none.jpg"><img src="0101-2348-tilt-none.jpg" width="270" alt="A phone that sends no tilt: the thumb pad stays and the game says so" title="23:48"></a>
+
+### The tutorial's lane step when you steer by tilting the phone
+
+<a href="0102-0011-tilt-lesson.jpg"><img src="0102-0011-tilt-lesson.jpg" width="270" alt="The tutorial's lane step when you steer by tilting the phone" title="00:11"></a>
 
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 

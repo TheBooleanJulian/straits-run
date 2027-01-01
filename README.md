@@ -24,6 +24,10 @@ Their tests need a local Postgres and are skipped without one: `npm run db:local
 key in the browser and a chosen name; the server keeps a hash of the key, the name and one best time per race. Driving happens in the browser, so times are checked for
 being possible, not proven. The plan and its limits are in [docs/plans](docs/plans/2026-12-24-multiplayer-and-leaderboards.md).
 
+Players choose their name on the main menu, in the pause menu, in versus, under Leaderboards or from the list of who is online (`askName` in `src/ui/online.ts`). Until then they are a guest with a number.
+
+**Feedback.** The form for a bug report or a suggestion (`src/ui/feedback.ts`) opens from the main menu and the pause menu. It sends to `POST /api/feedback`, which checks the text (`shared/feedback.ts`), allows three a minute from one address and hands it to the channel in `server/feedback.ts`. It goes without the player's name or key; a bug report adds the release, vehicle, place and device, which the player can read first and leave out. No channel has been chosen yet, so nothing is kept or sent on, and only the development page shows the form. To open it, set `channel` and `FEEDBACK_OPEN` together.
+
 The start screen and the pause menu show the release number (`version` in `package.json`), the commit and when it was built, so you can tell whether the newest version is live.
 
 **Versioning.** Semantic versions. Each promotion from `dev` to `main` raises `version` (patch for fixes, minor for new features), adds its entry to [CHANGELOG.md](CHANGELOG.md) in the same PR, and is tagged `vX.Y.Z` on `main` once merged. `tests/version.test.ts` fails if the changelog and the version disagree. `public/_headers` tells browsers to check for a newer page and road data on every load.
@@ -155,9 +159,10 @@ plain, cheaper surfaces (`@thebooleanjulian/world/core/surface.ts`), and phones 
 
 ![The main menu: Drive, Race, Garage, Versus, Tutorial, Settings, News and Credits beside the car on the road](docs/menu.jpg)
 
-**Tutorial** on the main menu starts a short, skippable, step-by-step driving lesson in the game itself (`src/game/tutorial.ts`, `src/ui/tutorial.ts`):
-accelerate, steer left and right, brake, boost, open the map and on-board unit, then pause and resume, each with the real controls. It begins
-on an open stretch of the ECP with traffic paused and works with keyboard, mouse and touch.
+**Tutorial** is a mini mission of about a minute on a quiet, straight stretch of the ECP (`src/game/tutorial.ts`, `src/game/tutorial-marks.ts`, `src/ui/tutorial.ts`):
+set off through a gate, take an arch in the left lane and one in the right, stop in a box, open the map and the on-board unit, then boost to the finish. It starts on a fresh
+player's first Drive, can be skipped at any time, and can be driven again from the main menu and the pause menu. A missed target appears again further on. It works with
+keyboard, mouse and touch, and with auto throttle. The plan: [docs/plans/2027-01-01-tutorial-mission.md](docs/plans/2027-01-01-tutorial-mission.md).
 
 Behind the menu the car cruises along an endless straight expressway (`src/game/straight.ts`), built by the same code as the real roads and
 with the same traffic: slower on its left, faster on its right. **Time of day** changes the scene straight away and **Start from** sets where a
