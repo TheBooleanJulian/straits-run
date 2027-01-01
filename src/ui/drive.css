@@ -99,7 +99,7 @@ html.mirror-on:not(.touch) #ach-toast { top: calc(max(var(--space-3), env(safe-a
 @media (orientation: portrait) { .touch #play { --dial: calc(96 * var(--u)); --stand: calc(162 * var(--u)); --row: calc(var(--top) + var(--button) + var(--gap)); --under: var(--row); } .touch.mirror-on #play { --under: calc(var(--row) + var(--mirror) / 4 + var(--gap)); } }
 .touch .hud { --edge: inherit; --edge-r: inherit; }
 .touch #tools { top: var(--top); right: var(--edge-r); gap: calc(5 * var(--u)); } .touch #tools button { width: var(--button); min-height: var(--button); } .touch #tools svg { width: 20px; height: 20px; } .touch #hazard, .touch #photo-open, html:not(.touch) #horn { display: none; } #horn { touch-action: none; user-select: none; -webkit-user-select: none; } #tools #horn.lit { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 14px var(--cyan); } #tools #horn.lit svg { stroke: var(--on-accent); }
-.touch #map-open { bottom: var(--thumb); } .touch #binnacle { bottom: var(--stand); gap: calc(4 * var(--u)); }
+.touch #play button { touch-action: none; } /* or the browser takes two thumbs for a pinch and lets go of both */ .touch #map-open { bottom: var(--thumb); } .touch #binnacle { bottom: var(--stand); gap: calc(4 * var(--u)); }
 .touch #gps-clear { min-height: calc(26 * var(--u)); width: calc(26 * var(--u)); font-size: calc(15 * var(--u)); }
 .touch #gps-msg { top: auto; bottom: calc(var(--thumb) + 8 * var(--u)); max-width: calc(390 * var(--u)); font-size: 11px; padding: 4px 10px; }
 .touch #dash { gap: calc(2 * var(--u)); } .touch #rev-unit { display: none; }
