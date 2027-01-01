@@ -2,6 +2,16 @@
 
 [All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
 
+### A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed
+
+<a href="0101-2317-mission-auto-stuck.jpg"><img src="0101-2317-mission-auto-stuck.jpg" width="270" alt="A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed" title="23:17"></a>
+
+### The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle
+
+<a href="0101-2334-mission-desktop.jpg"><img src="0101-2334-mission-desktop.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-landscape-auto.jpg"><img src="0101-2334-mission-landscape-auto.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-portrait.jpg"><img src="0101-2334-mission-portrait.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
