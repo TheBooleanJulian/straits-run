@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOX_REFILL, endDrift, newGamify, openBox, scoreEvent, speedFactor, tick, useNitro } from '../src/game/gamify.ts';
-import { NITRO_BOOST } from '../src/game/items.ts';
+import { BOX_REFILL, endDrift, holdNitro, newGamify, openBox, scoreEvent, speedFactor, tick, useNitro } from '../src/game/gamify.ts';
+import { NITRO_BOOST, NITRO_HOLD } from '../src/game/items.ts';
 
 /** A clean finish scores enough to earn at least one loot box. */
 const withBox = () => scoreEvent(newGamify(), { kind: 'race-finish', clean: true });
@@ -51,4 +51,18 @@ test('a crash loses an open drift combo, a clean end banks it', () => {
   const g = scoreEvent(newGamify(), { kind: 'drift', points: 300 });
   assert.equal(endDrift(g, 'crash').score.score, 0);
   assert.ok(endDrift(g, 'clean').score.score > 0);
+});
+
+test('the boost runs only while it is held, and uses nitro only then', () => {
+  let g = { ...newGamify() }; g = { ...g, score: { ...g.score, nitro: g.score.nitro.add(100) } };
+  g = holdNitro(g, 0, 0.1, false); assert.equal(speedFactor(g, 0), 1); assert.equal(g.score.nitro.level, 100, 'not held');
+  for (let i = 0; i < 10; i++) g = tick(holdNitro(g, i * 100, 0.1, true), i * 100);
+  assert.equal(speedFactor(g, 1000), NITRO_HOLD.factor); assert.ok(Math.abs(g.score.nitro.level - (100 - NITRO_HOLD.drainPerSecond)) < 1e-6, 'a second of it');
+  const left = g.score.nitro.level; g = holdNitro(g, 1100, 0.1, false); assert.equal(speedFactor(g, 1100), 1, 'letting go stops it at once'); assert.equal(g.score.nitro.level, left);
+  assert.equal(speedFactor(holdNitro(g, 1200, 0.1, true, false), 1200), 1, 'not on the roof or before the engine runs');
+});
+test('holding the boost until it is empty stops it and says why', () => {
+  let g = newGamify(); g = { ...g, score: { ...g.score, nitro: g.score.nitro.add(100) } };
+  for (let i = 0; i < 100; i++) g = tick(holdNitro(g, i * 100, 0.1, true), i * 100);
+  assert.equal(g.score.nitro.level, 0); assert.equal(speedFactor(g, 10000), 1); assert.match(g.note, /No nitro yet/);
 });

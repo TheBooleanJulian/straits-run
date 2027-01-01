@@ -17,5 +17,5 @@ export function renderGamify(g: Gamify, now: number, boost: BoostKind): void {
   say('gf-tier', g.score.tier ? `Tier ${g.score.tier}` : '');
   say('gf-boxes', g.boxesHeld ? `Boxes: ${g.boxesHeld}` : '');
   say('gf-note', note);
-  say('gf-keys', `B ${BOOST_NAME[boost].toLowerCase()}, E open box`);
+  say('gf-keys', `Hold B for ${BOOST_NAME[boost].toLowerCase()}, E open box`);
 }

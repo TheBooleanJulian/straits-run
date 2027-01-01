@@ -1,4 +1,14 @@
 { "schema": 1, "game": "straits-run", "entries": [
+  { "id": "0.49.1", "type": "release", "version": "0.49.1", "date": "2027-01-01", "title": { "en": "Hyace wipers in the right place" }, "changes": [
+    { "kind": "fixed", "text": { "en": "The wipers of both Hyace vans are on the windscreen, not the roof." } },
+    { "kind": "fixed", "text": { "en": "You can no longer see through the Hyace vans after a hard crash." } }
+  ] },
+  { "id": "0.49.0", "type": "release", "version": "0.49.0", "date": "2026-12-31", "title": { "en": "The garage inside and a tutorial" }, "changes": [
+    { "kind": "new", "text": { "en": "The garage has its whole inside: two car lifts, a dyno corner, a glass office up on a mezzanine, workbenches with their tools, shelves and tyres. The turntable is gone: the vehicle keeps still, and you drag to look all the way round it." } },
+    { "kind": "new", "text": { "en": "The building by the road has the same inside, seen through its open doors." } },
+    { "kind": "new", "text": { "en": "A short interactive tutorial on the main menu replaces How to play: a lesson on an empty stretch of the ECP, skip at any time, with keyboard, mouse or touch." } },
+    { "kind": "improved", "text": { "en": "The garage's dyno rollers and fan and the floor under its shutters now look right from every side." } }
+  ] },
   { "id": "0.48.0", "type": "release", "version": "0.48.0", "date": "2026-12-31", "title": { "en": "Police cars in ordinary traffic" }, "changes": [
     { "kind": "new", "text": { "en": "Police cars, police vans and the army's armoured Gurka now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, one SUV in 22 a police or army SUV, and one van in 50 a police van or the Gurka. The police motorcycles, the fire scooter, the Red Rhyno and the fire and army lorries now turn up too, rarely." } }
   ] },

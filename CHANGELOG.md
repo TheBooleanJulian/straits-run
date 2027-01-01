@@ -2,6 +2,36 @@
 
 Straits Run follows [semantic versioning](https://semver.org/). Each promotion from `dev` to `main` raises the version in `package.json` (patch for fixes, minor for new features), adds an entry here in the same PR, and is tagged `vX.Y.Z` on `main` once merged. The start screen and pause menu show the same number.
 
+## Unreleased
+
+- **Boost hits:** boosting into traffic shoves it off its path, sideways or forwards, with sparks and dents. Cars and vans are thrown and can spin, roll and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle drives on once it lies still on its wheels with room in a lane; otherwise it stays where it stopped. Ordinary hits bump as before.
+- The faint dotted white marks down the middle of the outer lanes are gone, on streets and expressways.
+- Lanes and dividers run straight where a street gains or loses a lane: the kerb steps out instead of every line shifting sideways. Bends are rounded, not cornered.
+- Flyovers, viaducts and footbridges have the pillars they were missing, apart from a few stretches (8 of 594) where the roads below leave no room. Where a road is in the way a pillar moves along or a pair stands either side, and none stands in water or in a junction.
+- A junction's yellow box is one big cross.
+- Parks and about 350 km of park connectors from OpenStreetMap, on the ground, the round map and, for parks, the big map.
+- The round map shows the sea right along the coast, the same as the world does.
+- Lampposts, traffic lights, crossing beacons and overhead road signs can be knocked down: a slow hit bends and topples them, a fast one uproots them to tumble and lie on the road, and it costs you some speed. Vehicles sent astray by a crash knock them down too. While down they block nothing, and they stand again when you respawn, repair or start a race.
+- Auto throttle, in Settings and off by default: the car accelerates by itself. Any pedal or the handbrake takes over.
+- The boost runs only while B or its button is held. The nitro bottle hangs on the end of its bar and empties with it.
+- The road, the way it goes and the next exit are on the on-board unit, which stands above the dial. The bottles there carry the recycling mark.
+- Traffic follows the time of day: busy at the peaks, quiet at night. Its own setting is gone.
+- Reverse needs the brake held for a moment at a standstill.
+- Phones held upright have a driving display of their own, and nothing overlaps on small phones either way up.
+- "Show spots to check" is off unless you turn it on.
+
+## 0.49.1
+
+- Fix: the wipers of both Hyace vans sweep the windscreen. They were on the roof.
+- Fix: no gap shows under the windscreen or beside the load bay of the Hyace vans after a hard crash.
+
+## 0.49.0
+
+- **Tutorial** on the main menu replaces the How to play page: a short lesson you can skip at any time, driven on an empty stretch of the ECP with the real controls. It covers accelerating, steering, braking, boosting, the map and on-board unit, and pausing, with keyboard, mouse or touch, and with auto throttle.
+- The How to play cards are gone from the main menu, the pause menu and the first drive.
+- The garage has its whole inside: two car lifts, a dyno corner, a glass office up on a mezzanine, workbenches with their tools, shelves and tyres. The turntable is gone: the vehicle keeps still, and you drag to look all the way round it.
+- The garage by the road has the same inside, seen through its open doors.
+
 ## 0.48.0
 
 - Police cars now turn up in ordinary traffic, rarely: about one saloon in 50 is a patrol car, about one SUV in 22 is a police or army SUV, and about one van in 50 is a police van or the armoured Gurka.

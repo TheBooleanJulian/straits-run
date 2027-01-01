@@ -35,7 +35,7 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 
 The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `@thebooleanjulian/world/traffic/designs.ts`, the taxis and the race cars. The player's own
 Aldis, the Kross and ten more cars have models built in Blender (`models/`, loaded from the world package, with a bonnet and boot that spring open and come off), and the Aldis has an interior of its own; every other vehicle is drawn by the traffic's fleet, which uses the same Blender bodies for the models that have one. A model sold with several powertrains is several vehicles, each with its own power,
-weight, top speed, driven wheels and engine sound (`src/vehicle/variants.ts`; where the figures come from is in [docs/reference/drivetrain-figures.md](docs/reference/drivetrain-figures.md)). Players pick a maker from a grid, then see one of its vehicles large on the turntable of a workshop (`src/game/showroom.ts`), with its figures, class and powertrains, arrows to the next model, and panels for colour, lights and sound, and upgrades. `src/vehicle/selector.ts` holds the order, the figures shown and where the camera stands; every figure comes from what the vehicle is driven with. Each vehicle also has
+weight, top speed, driven wheels and engine sound (`src/vehicle/variants.ts`; where the figures come from is in [docs/reference/drivetrain-figures.md](docs/reference/drivetrain-figures.md)). Players pick a maker from a grid, then see one of its vehicles large in the middle of the garage (`src/game/showroom.ts`, a [Blender model](models/garage/README.md)). The vehicle keeps still; dragging turns the view all the way round it, on a path clear of everything in the room (`src/game/orbit.ts`). Beside it are its figures, class and powertrains, arrows to the next model, and panels for colour, lights and sound, and upgrades. `src/vehicle/selector.ts` holds the order and the figures shown; every figure comes from what the vehicle is driven with. Each vehicle also has
 a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`@thebooleanjulian/world/vehicle/breakdown.ts`): the car coasts
 for a few seconds, then it restarts by itself. A knock above about 20 km/h sets off the airbags (`@thebooleanjulian/world/vehicle/airbag.ts`), seen from the driver's seat.
 
@@ -46,12 +46,14 @@ with the expressway traffic (`@thebooleanjulian/world/traffic/traffic.ts`), but 
 
 Bus stops line the streets: two Blender shelters, a flat one and a curved one (`models/bus_stop`, loaded from `public/models/bus_stop.glb`), with a service board and, on some, an arrival display. Where each stands is in `public/map/stops.json` (`npm run world:assets` copies it in). The boards show the real stop name, code and service numbers of the stops nearest the car; the arrival minutes are made up. The world draws them (`@thebooleanjulian/world/game/busstops.ts`, `game/stopboards.ts`), and lamps and trees keep clear of them.
 
+Street furniture can be knocked down (`@thebooleanjulian/world/game/knockables.ts`): lampposts, traffic lights, crossing beacons and overhead road signs. A gentle hit bends and topples a post at its foot; a hit at 10 m/s or more uproots it to tumble and lie on the ground. The player and any vehicle a crash has sent astray (`loose`) knock it down; traffic driving normally never does. While down it is out of the physics, the traffic lights keep their timing, and it stands again when the car is respawned or repaired or a race starts. Each player sees their own. `Solids.remove` and `restore` in `game/solids.ts` take its collider out and put it back.
+
 Sports cars are in `@thebooleanjulian/world/traffic/sports.ts`: sizes, engine places, power and pace like the kind of car they stand for, with bodies of our own. Which ten is our pick, as LTA counts cars by maker and not by model.
 Cabins are in `@thebooleanjulian/world/vehicle/interior.ts` (`LOOKS`), chosen by `cabinOf` in `src/vehicle/garage.ts`.
 
 ## The garage by the road, and versus
 
-Drives begin in a garage on the grass beside northbound Sengkang East Road, past the footbridge and before the TPE (`src/game/depot.ts`, invented). The building is a Blender model ([models/garage](models/garage/README.md)). Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map. It also drives a car, a lorry and both double-deckers out of every starting place.
+Drives begin in a garage on the grass beside northbound Sengkang East Road, past the footbridge and before the TPE (`src/game/depot.ts`, invented). The building is a Blender model ([models/garage](models/garage/README.md)), with a plainer version of the garage screen's room inside. Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map. It also drives a car, a lorry and both double-deckers out of every starting place.
 Stop inside and press **G** to change vehicle.
 
 Versus rooms are in `server/rooms.ts`, in memory only: open one, enter one, and its host starts the race. Each room has a six-character code shown in its lobby; its invite link (`?room=CODE`) opens the game and joins that room directly. Rooms stay public: anyone online can join one from the list, and the code is a short way to a particular room, told only to those in it. The host may lock everyone to the same vehicle (their own, which they can change while locked), and the room list names that vehicle next to a locked room. The server checks each entry and the locked vehicle itself, against the list in `shared/rides.ts`: add a new vehicle's id there. Everyone starts at the same moment and the server's own clock times the finish. The race ends two minutes after the first is home.
@@ -70,6 +72,11 @@ release, as vehicles are described by road and model numbers: the server turns o
 - A page sends ten messages a second near others and one a second when alone.
 
 `tests/shared.test.ts` runs two pages over a pretend internet with 40 to 110 ms each way. The plan and what it leaves out are in [docs/plans](docs/plans/2026-12-25-smooth-multiplayer.md).
+
+## Map and GPS
+
+Open the map with **M** or the round minimap, then click or tap a place: the GPS finds the fastest way there over the expressways and streets (`src/game/gps.ts`), draws it on both maps and shows the next turn at the top left. With the keyboard, the arrows move the map, + and - zoom, Enter picks the place in the middle and Delete clears it. The × on the turn card and **Clear GPS** on the map clear it too.
+It keeps to one-way streets unless there is no other way, plans again when the car leaves the route, and is off during races. The streets it needs (about 8 MB) load when the map is first opened. The garage is marked on both maps; when it is out of view it sits on the rim of the minimap.
 
 ## Chat, photos and speed cameras
 
@@ -122,6 +129,7 @@ settings for its beeps, the camera alerts and a night screen.
 - **Starting:** the dash chimes, then the starter turns a petrol, diesel or hybrid engine until it catches, at the start of a drive and after a stall. Battery cars only chime (`src/game/ignition.ts`, `src/audio/`).
 - **Braking** leaves a translucent red trail from each tail lamp that follows the car's path and fades in about a second (`src/vehicle/brake-trail.ts`).
 - **Boosting** (B, or the button on a phone): nitrous with flames at the exhaust, or a supercapacitor with electric arcs on battery cars, scooters and bicycles. The blue ring round the dial shows what is left (`src/vehicle/boost.ts`, `src/ui/boost-ring.ts`).
+- **Boost hits:** a boosted hit shoves traffic off its path with dents and sparks: cars and vans are thrown sideways or forwards, rolled or tumbled and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle recovers into its lane if it can, and otherwise stays where it stopped; ordinary hits still bump as before (`@thebooleanjulian/world/traffic/shove.ts`).
 - **Crashing:** a car that is flipped, on its side or in the air is left to tumble. Once it lies still, the Back to the road button glows; press it, or R. Water, falling under the ground, and staying off the road in a race still put the car back by themselves (`src/game/wreck.ts`).
 
 ## Horns and high beams
@@ -145,7 +153,11 @@ plain, cheaper surfaces (`@thebooleanjulian/world/core/surface.ts`), and phones 
 
 ## Main menu
 
-![The main menu: Drive, Race, Settings, News, How to play and Credits beside the car on the road](docs/menu.jpg)
+![The main menu: Drive, Race, Garage, Versus, Tutorial, Settings, News and Credits beside the car on the road](docs/menu.jpg)
+
+**Tutorial** on the main menu starts a short, skippable, step-by-step driving lesson in the game itself (`src/game/tutorial.ts`, `src/ui/tutorial.ts`):
+accelerate, steer left and right, brake, boost, open the map and on-board unit, then pause and resume, each with the real controls. It begins
+on an open stretch of the ECP with traffic paused and works with keyboard, mouse and touch.
 
 Behind the menu the car cruises along an endless straight expressway (`src/game/straight.ts`), built by the same code as the real roads and
 with the same traffic: slower on its left, faster on its right. **Time of day** changes the scene straight away and **Start from** sets where a
@@ -228,7 +240,7 @@ what to look at); delete the line once the spot is fine.
 
 ![A race on the ECP: position, time and the gap to each rival](docs/screenshots/race.jpg)
 
-![The garage: the Doyoda Kross on a turntable, with its powertrains, class and figures, and buttons for colour, lights and driving it](docs/screenshots/garage.jpg)
+![The garage: the Doyoda Kross in the middle of the workshop, under the glass office, with its powertrains, class and figures, and buttons for colour, lights and driving it](docs/screenshots/garage.jpg)
 
 ![The garage's makers, each with its emblem and how many models it has](docs/screenshots/garage-makers.jpg)
 

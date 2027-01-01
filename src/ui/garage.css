@@ -1,8 +1,9 @@
-/* The garage: a grid of makers, then the vehicle large on the turntable with its card and buttons below it.
+/* The garage: a grid of makers, then the vehicle large in the room with its card and buttons below it.
    --t is the player's text size. garage.ts measures what nothing covers and sets --free-left, --free-mid and --low (how much of the bottom is taken). */
 #garage { --t: var(--tbj-text, 1); --l: max(var(--space-4), env(safe-area-inset-left)); --r: max(var(--space-4), env(safe-area-inset-right)); --b: max(var(--space-3), env(safe-area-inset-bottom)); --bar: calc(max(var(--space-2), env(safe-area-inset-top)) + max(44px, 34px * var(--t)) + var(--space-2)); --panel: color-mix(in srgb, var(--surface) 92%, transparent); position: absolute; inset: 0; z-index: 20; color: var(--ink); outline: none; }
 #garage [hidden] { display: none; }
 #garage-view { position: absolute; inset: 0; touch-action: none; cursor: grab; } #garage-view:active { cursor: grabbing; }
+#garage #garage-hint { position: absolute; top: calc(var(--bar) + var(--space-2)); left: calc(50% + var(--free-left, 0%) / 2); translate: -50% 0; padding: 4px var(--space-3); background: var(--panel); border-radius: var(--radius-sm); white-space: nowrap; pointer-events: none; } #garage[data-step=make] #garage-hint { display: none; } /* gone after the first drag */
 #garage button { min-height: 44px; font-size: calc(15px * var(--t)); } #garage button[aria-pressed=true] { border-color: var(--cyan-ink); background: var(--cyan-tint); color: var(--ink); }
 #garage small, #garage p { font-size: calc(13px * var(--t)); line-height: 1.4; margin: 0; color: var(--ink-muted); }
 

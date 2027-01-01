@@ -32,33 +32,35 @@
   <div id="play" hidden>
     <div id="mirror" class="hud" aria-hidden="true"></div>
     <div id="corner" class="hud">
-      <div id="nav" class="hud plate"><div id="nav-road"><div class="nav-row"><b id="code"></b><span id="road"></span></div><small id="heading"></small><div id="next"></div></div>
-        <div id="nav-turn" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path id="turn-arrow" d=""/></svg><div><b id="turn-left"></b><span id="turn-title"></span><small id="turn-text"></small></div></div></div>
+      <div id="nav" class="hud plate"><div id="nav-turn" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path id="turn-arrow" d=""/></svg><div><b id="turn-left"></b><span id="turn-title"></span><small id="turn-text"></small></div><button id="gps-clear" type="button" aria-label="Clear GPS destination" title="Clear GPS" hidden>&times;</button></div></div>
       <div id="race" class="hud" hidden><div class="score"><span id="race-place">1</span><small id="race-of">/6</small><time id="race-time">0:00.00</time></div><div id="race-gaps"><p id="race-ahead" hidden></p><p id="race-behind" hidden></p></div><div id="race-next"></div><ol id="race-list"></ol></div>
       <div id="gamify" class="hud plate" aria-live="polite"><div class="gf-row"><b id="gf-score">0</b><small>pts</small><span id="gf-boxes"></span><span id="gf-tier"></span></div><small id="gf-note"></small><small id="gf-keys"></small></div>
       <button id="online" class="hud plate" title="Who is online (O)" hidden></button>
       <div id="chat" class="hud" hidden><ol id="chat-log" role="log" aria-label="Chat"></ol><form id="chat-form" hidden><input id="chat-field" aria-label="Say something to everyone online" placeholder="Say something, then Enter" autocomplete="off"></form><button id="chat-open" title="Chat (T)">Chat</button></div>
     </div>
-    <div id="obu" class="hud" role="group" aria-label="On-board unit"><div class="obu-screen">
-      <div class="obu-bar"><svg viewBox="0 0 12 24" aria-hidden="true"><path d="M4 0h4v5c2 1.500 3 3 3 5.500V22a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V10.500C1 8 2 6.500 4 5z"/></svg><span class="obu-sum"><b id="obu-bal"></b> <span id="obu-word"></span></span><time id="obu-time"></time><button id="obu-menu" aria-label="Open the OBU menu" aria-expanded="false" aria-controls="obu-page"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 6h16M4 12h16M4 18h16"/><path class="cross" d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <button id="map-open" class="hud" aria-label="Open the map"><canvas id="map"></canvas></button>
+    <div id="binnacle" class="hud"><div id="obu" role="group" aria-label="On-board unit"><div class="obu-screen">
+      <div class="obu-bar"><svg viewBox="0 0 24 32" aria-hidden="true"><path class="bottle" d="M9 1h6v3h2.5v3H20c2.2 1.8 3.2 4 3.2 6.6V26a4 4 0 0 1-4 4H4.8a4 4 0 0 1-4-4V13.6C.8 11 1.8 8.8 4 7h2.5V4H9z"/><path class="recycle" d="M10.9 12.4 12 10.500l2.800 5M18 21.100 19 23h-5.600M7.100 23H5l2.800-5"/><path class="heads" d="M16.900 14.300 17 19.500 12.700 16.700zM13.400 25.400 8.900 23l4.500-2.400zM9.900 19.200 10 14l-4.300 2.800z"/></svg><span class="obu-sum"><b id="obu-bal"></b> <span id="obu-word"></span></span><time id="obu-time"></time><button id="obu-menu" aria-label="Open the OBU menu" aria-expanded="false" aria-controls="obu-page"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 6h16M4 12h16M4 18h16"/><path class="cross" d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div id="nav-road"><div class="nav-row"><b id="code"></b><span id="road"></span></div><small id="heading"></small><div id="next"></div></div>
       <div id="obu-page" class="obu-body"></div>
       <div id="erp" class="obu-body" role="status" hidden><span class="obu-erp">ERP</span><div><b id="erp-amount"></b><small id="erp-note"></small></div></div>
     </div></div>
-    <button id="map-open" class="hud" aria-label="Open the map"><canvas id="map"></canvas></button>
-    <div id="dash" class="hud"><div class="dials"><div class="dial"><svg id="tach" aria-hidden="true"></svg><svg id="boost" viewBox="0 0 200 180" role="img" aria-label=""></svg><div class="mid"><small id="rev-unit">x1000 rpm</small><span id="speed">0</span><small id="kmh">km/h</small><b id="gear">1</b></div></div><button id="sig-left" class="sig" aria-label="Left indicator">◀</button><button id="sig-right" class="sig" aria-label="Right indicator">▶</button></div>
-      <div id="lamps" aria-hidden="true"></div><span id="lamp-words" class="sr" role="status"></span></div>
+      <div id="dash"><div class="dials"><div class="dial"><svg id="tach" aria-hidden="true"></svg><svg id="boost" viewBox="0 0 200 180" role="img" aria-label=""></svg><div class="mid"><small id="rev-unit">x1000 rpm</small><span id="speed">0</span><small id="kmh">km/h</small><b id="gear">1</b></div></div><button id="sig-left" class="sig" aria-label="Left indicator">◀</button><button id="sig-right" class="sig" aria-label="Right indicator">▶</button></div>
+      <div id="lamps" aria-hidden="true"></div><span id="lamp-words" class="sr" role="status"></span></div></div>
+    <div id="gps-msg" class="hud plate" role="status" hidden></div>
     <div id="stall" class="hud plate" role="alert" hidden></div>
     <button id="nitro-touch" class="hud"><svg viewBox="0 0 24 40" aria-hidden="true"></svg><small></small></button>
     <button id="swap" class="hud plate" hidden>Change vehicle <kbd></kbd></button>
     <div id="limit" class="hud" role="status" hidden><b></b><small></small></div><div id="flash" aria-hidden="true"></div>
     <div id="banner" class="hud" role="status" hidden></div>
+    <aside id="tutorial" class="hud" role="status" aria-live="polite" hidden></aside>
     <div id="hint" class="hud plate"></div>
     <pre id="debug" class="hud plate" hidden></pre>
     <div id="check" class="hud plate" role="status" hidden></div>
     <div id="touch"><div id="steer"><i></i></div><button id="gas" aria-label="Accelerator"><svg viewBox="0 0 88 124" aria-hidden="true"><rect class="rim" x="8" y="3" width="72" height="118" rx="13"/><rect class="pad" x="15" y="10" width="58" height="104" rx="9"/><path class="ribs" d="M26 24h36M26 34h36M26 44h36M26 54h36M26 64h36M26 74h36M26 84h36M26 94h36"/><rect class="hinge" x="30" y="114" width="28" height="7" rx="3"/></svg></button><button id="stop" aria-label="Brake"><svg viewBox="0 0 88 88" aria-hidden="true"><rect class="rim" x="4" y="8" width="80" height="72" rx="15"/><rect class="pad" x="11" y="15" width="66" height="58" rx="10"/><path class="ribs" d="M22 28h44M22 37h44M22 46h44M22 55h44M22 64h44"/><rect class="hinge" x="36" y="2" width="16" height="9" rx="3"/></svg></button><button id="hand" aria-label="Handbrake"><svg viewBox="0 0 88 48" aria-hidden="true"><g class="lever"><path class="arm" d="M14 38 70 16"/><path class="grip" d="M48 25 72 15"/><circle class="knob" cx="74" cy="14" r="6"/></g><circle class="pivot" cx="14" cy="38" r="7"/></svg></button></div>
     <div id="tools"><button id="horn" aria-label="Horn and high beams" aria-pressed="false" title="Horn and high beams (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h3l6-4v12l-6-4H3zM16 7.500 21 6M16 12h5M16 16.500 21 18"/></svg></button><button id="hazard" aria-label="Hazard lights" aria-pressed="false" title="Hazard lights (X)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19H3zM12 9.5 16.2 16.5H7.8z"/></svg></button><button id="photo-open" aria-label="Photo mode" title="Photo mode (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l1.5-2.5h5L16 7h4v12H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="reset" aria-label="Back to the road" title="Back to the road (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg></button><button id="camera" aria-label="Change camera" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 11l6-3.5v9L14 13"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
   </div>
-  <section id="garage" hidden tabindex="-1" aria-labelledby="garage-title"><div id="garage-view"></div>
+  <section id="garage" hidden tabindex="-1" aria-labelledby="garage-title"><div id="garage-view"></div><small id="garage-hint">Drag to look around</small>
     <header id="garage-top"><button id="garage-close">Leave garage</button><h2 id="garage-title" aria-live="polite">Select maker</h2><small>Every vehicle is unlocked for now, during alpha testing.</small></header>
     <div id="pane-make"><div id="garage-makes" role="group" aria-label="Makers"></div></div>
     <button id="garage-prev" class="garage-arrow" aria-label="Previous model">&lsaquo;</button><button id="garage-next" class="garage-arrow" aria-label="Next model">&rsaquo;</button>
@@ -77,7 +79,7 @@
     <div id="photo-done" hidden><img id="photo-picture" alt="Your photo"><div class="row"><button id="photo-share" class="go">Share</button><button id="photo-save">Save</button><button id="photo-again">Take another</button></div></div>
   </section>
   <div id="cover" hidden><h1>Straits Run</h1><p id="status" role="alert"></p></div>
-  <div id="front-setup" hidden><label>Start From <select id="place"></select></label><label>Time of Day <select id="front-time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label><label>Weather <select id="front-weather"></select></label><label>Traffic <select id="front-traffic"></select></label></div>
+  <div id="front-setup" hidden><label>Start From <select id="place"></select></label><label>Time of Day <select id="front-time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label><label>Weather <select id="front-weather"></select></label></div>
   <dialog id="pick" aria-labelledby="pick-title">
     <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic. The rivals suit the vehicle you pick.</p><p class="safety">For entertainment purposes only. Never race or speed on real roads.</p>
     <div class="mount"><label>Your vehicle <select class="mount-pick"></select></label><small class="mount-facts"></small></div>
@@ -119,7 +121,8 @@
     <div class="row"><button id="lobby-go" class="go">Start the race</button><button id="lobby-exit">Leave the room</button><button id="lobby-close">Close</button></div></dialog>
   <dialog id="atlas" aria-labelledby="atlas-title">
     <div class="head"><h2 id="atlas-title">Map</h2><button id="atlas-in" aria-label="Zoom in">+</button><button id="atlas-out" aria-label="Zoom out">−</button><button id="atlas-me">Find me</button><button id="atlas-all">Whole map</button><button id="atlas-checks" aria-expanded="false" hidden>To check</button><button id="atlas-close" class="go">Keep driving</button></div>
-    <div class="stage"><canvas id="atlas-view" aria-label="Map of the expressways, north up, with your position"></canvas>
+    <div class="stage"><canvas id="atlas-view" tabindex="0" role="application" aria-label="Map, north up, with your position. Click or tap a place to set a GPS destination. With the keyboard: arrows move the map, plus and minus zoom, Enter sets the destination in the middle, Delete clears it."></canvas>
+      <div id="gps-bar"><span id="gps-info" role="status"></span><button id="atlas-gps-clear" hidden>Clear GPS</button></div>
       <aside id="checks" aria-labelledby="checks-title" hidden><h3 id="checks-title">Spots to check</h3><p>Places to go and look at after the latest changes. Tap a pin or pick one here.</p><ol id="check-list"></ol></aside></div>
   </dialog>
 </div>

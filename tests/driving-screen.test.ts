@@ -94,3 +94,8 @@ test('the display has one gauge for the boost, and shows bottles where the prete
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'); assert.doesNotMatch(html, /gf-nitro|obu-card/); assert.match(html, /id="boost"/); assert.doesNotMatch(main, /const CARD/);
   const corner = html.slice(html.indexOf('id="corner"'), html.indexOf('id="obu"')); for (const id of ['nav', 'race', 'gamify', 'online', 'chat']) assert.ok(corner.includes(`id="${id}"`), `${id} is in the column at the top left`);
 });
+test('the road is on the on-board unit, which stands above the dial, and traffic has no setting of its own', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8'), at = (id: string) => { const i = html.indexOf(`id="${id}"`); assert.ok(i > 0, id); return i; };
+  const order = ['binnacle', 'obu', 'nav-road', 'road', 'next', 'obu-page', 'dash', 'tach'].map(at); assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.match(html, /class="recycle"/, 'the bottles carry the recycling mark'); assert.doesNotMatch(html, /front-traffic/); assert.doesNotMatch(main, /label: 'Traffic'/); assert.match(main, /label: 'Auto throttle'/);
+});
