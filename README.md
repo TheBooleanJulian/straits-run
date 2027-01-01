@@ -166,13 +166,15 @@ pop-up lying over the game, or the Windows taskbar (`--bottom 48` cuts that).
 
 ## Silhouette check
 
-`tools/silhouette.ts` compares a vehicle render with a reference picture. It prints the overlap of the two silhouettes (IoU) as JSON and, with a third path, writes a diff picture: grey where both are solid, red only in the reference, blue only in the render.
+`tools/silhouette_check.py` compares a Blender render with a reference picture using OpenCV. It scales and moves the render's silhouette to fit the reference's bounding box, prints the overlap (IoU) as JSON, and with `--diff` writes a picture: grey where both are solid, red only in the reference, blue only in the render. Crops select one view from a picture: `--ref-crop x,y,w,h` and `--render-crop x,y,w,h`.
 
 ```
-node --experimental-strip-types tools/silhouette.ts reference.png render.png diff.png
+pip install -r tools/requirements-silhouette.txt
+python tools/silhouette_check.py reference.png render.png --ref-crop 660,290,390,165 --diff diff.png
+python -m unittest discover -s tests -p "test_silhouette_check.py"
 ```
 
-It reads 8-bit PNGs (not interlaced, no palette) on a plain background, and both pictures must be the same size. It uses only Node's built-in modules.
+Dev-only: the game and `npm test` don't need Python or OpenCV. Both pictures must be on a plain background, and the reference sheets in `vehicle-sheets/` are not committed.
 
 ## Weather and traffic
 

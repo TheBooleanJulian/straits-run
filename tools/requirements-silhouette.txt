@@ -1,0 +1,3 @@
+﻿# Dev-only: tools/silhouette_check.py. Not needed to play or build the game.
+opencv-python>=4.10,<5
+numpy>=1.26

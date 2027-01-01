@@ -15,3 +15,6 @@ public/map/
 public/roads/
 public/models/
 *.blend1
+
+# Python dev tools (tools/silhouette_check.py)
+__pycache__/
