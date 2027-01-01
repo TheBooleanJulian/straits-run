@@ -1,7 +1,5 @@
 // Feedback from players: what the game sends, and the check both sides make.
 
-/** Whether the built game offers the form. Turn it on together with a channel in server/feedback.ts: tests/feedback.test.ts keeps the two in step. */
-export const FEEDBACK_OPEN: boolean = false;
 export const FEEDBACK_KINDS = { bug: 'Bug report', idea: 'Suggestion' } as const;
 export type FeedbackKind = keyof typeof FEEDBACK_KINDS;
 /** about: the release, the vehicle, the place and the device. Only with a bug report, and only if the player leaves it ticked. */
