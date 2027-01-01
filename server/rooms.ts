@@ -16,6 +16,8 @@ export class Rooms {
   has(code: string) { for (const r of this.live.values()) if (r.code === code) return true; return false; }
   /** The vehicle this player must stay in: that of the race they are still driving, or else the one their room is locked to. */
   held(id: number) { const r = this.of(id); return (r && (r.racing.get(id) === null ? r.held : r.lock)) ?? null; }
+  /** The room whose yard this player may be in: a private one, and not while they still have its race to drive. 0: none. */
+  yard(id: number) { const r = this.of(id); return r?.private && r.racing.get(id) !== null ? r.id : 0; }
   /** Puts everyone in a locked room into its vehicle, whatever their page says they drive. */
   private enforce(r: Live) { for (const id of r.in) { const ride = this.held(id); if (ride) this.seat(id, ride); } }
   /** The rooms as this player may see them: a room's invite code is for those in it to pass on. */
