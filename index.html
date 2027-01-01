@@ -61,7 +61,7 @@
     <div id="tools"><button id="horn" aria-label="Horn and high beams" aria-pressed="false" title="Horn and high beams (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h3l6-4v12l-6-4H3zM16 7.500 21 6M16 12h5M16 16.500 21 18"/></svg></button><button id="hazard" aria-label="Hazard lights" aria-pressed="false" title="Hazard lights (X)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19H3zM12 9.5 16.2 16.5H7.8z"/></svg></button><button id="photo-open" aria-label="Photo mode" title="Photo mode (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l1.5-2.5h5L16 7h4v12H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="reset" aria-label="Back to the road" title="Back to the road (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5"/></svg></button><button id="camera" aria-label="Change camera" title="Change camera (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 11l6-3.5v9L14 13"/></svg></button><button id="pause" aria-label="Pause" title="Pause (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
   </div>
   <section id="garage" hidden tabindex="-1" aria-labelledby="garage-title"><div id="garage-view"></div><small id="garage-hint">Drag to look around</small>
-    <header id="garage-top"><button id="garage-close">Leave garage</button><h2 id="garage-title" aria-live="polite">Select maker</h2><small>Every vehicle is unlocked for now, during alpha testing.</small></header>
+    <header id="garage-top"><button id="garage-close">Leave garage</button><h2 id="garage-title" aria-live="polite">Select maker</h2><div id="garage-order" role="group" aria-label="Sort by"><span aria-hidden="true">Sort by</span><button id="sort-make" aria-pressed="true">Make</button><button id="sort-type" aria-pressed="false">Type</button></div><small>Every vehicle is unlocked for now, during alpha testing.</small></header>
     <div id="pane-make"><div id="garage-makes" role="group" aria-label="Makers"></div></div>
     <button id="garage-prev" class="garage-arrow" aria-label="Previous model">&lsaquo;</button><button id="garage-next" class="garage-arrow" aria-label="Next model">&rsaquo;</button>
     <div id="garage-side" hidden>
@@ -80,6 +80,7 @@
   </section>
   <div id="cover" hidden><h1>Straits Run</h1><p id="status" role="alert"></p></div>
   <div id="front-setup" hidden><label>Start From <select id="place"></select></label><label>Time of Day <select id="front-time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label><label>Weather <select id="front-weather"></select></label></div>
+  <div id="menu-me" hidden><button id="menu-rename" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.500 21a8.500 8.500 0 0 1 17 0"/></svg><span class="sr">Your name: </span><b id="menu-name"></b><span id="menu-rename-word"></span></button><button id="menu-feedback" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H11l-5 5v-5H3zM12 7v4M12 13v.01"/></svg>Feedback</button></div>
   <dialog id="pick" aria-labelledby="pick-title">
     <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic. The rivals suit the vehicle you pick.</p><p class="safety">For entertainment purposes only. Never race or speed on real roads.</p>
     <div class="mount"><label>Your vehicle <select class="mount-pick"></select></label><small class="mount-facts"></small></div>
@@ -91,9 +92,17 @@
     <div class="row"><button id="result-again" class="go">Race again</button><button id="result-pick">Another race</button><button id="result-board">Leaderboard</button><button id="result-drive">Keep driving</button></div>
   </dialog>
   <dialog id="name" aria-labelledby="name-title"><form id="name-form">
-    <h2 id="name-title">Choose a name</h2><p>Other players see this name beside your times and over your vehicle. Don't use your full real name.</p>
+    <h2 id="name-title">Choose a name</h2><p>Other players see this name in versus and the chat, beside your times and over your vehicle. Use 2 to 16 letters or numbers, and not your full real name.</p>
     <label for="name-field">Name</label><input id="name-field" autocomplete="off" spellcheck="false" required minlength="2"><p id="name-note" role="alert"></p>
     <div class="row"><button id="name-save" class="go">Save</button><button id="name-cancel" type="button">Cancel</button></div></form></dialog>
+  <dialog id="feedback" aria-labelledby="feedback-title"><form id="feedback-form" novalidate>
+    <h2 id="feedback-title">Send feedback</h2>
+    <div id="feedback-fields"><div id="feedback-kind" role="radiogroup" aria-label="Kind of feedback"><label><input type="radio" name="feedback-kind" value="bug" checked><span>Bug report</span></label><label><input type="radio" name="feedback-kind" value="idea"><span>Suggestion</span></label></div>
+      <label id="feedback-ask" for="feedback-text"></label><textarea id="feedback-text" rows="5" aria-describedby="feedback-count"></textarea><small id="feedback-count"></small>
+      <div id="feedback-device"><label><input type="checkbox" id="feedback-add" checked><span>Add details about the game and this device</span></label><details><summary>See what is added</summary><pre id="feedback-about"></pre></details></div>
+      <p>Your name is not sent, so nobody can write back. Leave out personal details.</p></div>
+    <p id="feedback-note" role="status"></p>
+    <div class="row"><button id="feedback-send" class="go">Send</button><button id="feedback-close" type="button">Cancel</button></div></form></dialog>
   <dialog id="boards" aria-labelledby="boards-title">
     <h2 id="boards-title">Leaderboards</h2><label>Race <select id="boards-course"></select></label> <label>Vehicles <select id="boards-class"></select></label>
     <p id="boards-sky"><span><abbr class="sky-D">D</abbr> dry</span> <span><abbr class="sky-W">W</abbr> light rain or thunderstorm</span> <span><abbr class="sky-S">S</abbr> snow</span></p><ol id="boards-list"></ol><p id="boards-note" role="status"></p>
@@ -110,7 +119,7 @@
   <div id="ach-toast" class="hud" role="status" aria-live="polite" hidden></div>
   <dialog id="who" aria-labelledby="who-title"><h2 id="who-title">Who's online</h2><p id="who-note"></p><ul id="who-list"></ul><p>Everyone here can read the chat. It is not saved. Don't share personal details.</p>
     <div class="row"><button id="who-close" class="go">Close</button><button id="who-name">Choose a name</button><button id="who-chat">Hide chat</button></div></dialog>
-  <dialog id="lobby" aria-labelledby="lobby-title"><h2 id="lobby-title">Versus</h2><p id="lobby-note" role="status"></p>
+  <dialog id="lobby" aria-labelledby="lobby-title"><h2 id="lobby-title">Versus</h2><p id="lobby-me">You race as <b id="lobby-name"></b> <button id="lobby-rename" type="button"></button></p><p id="lobby-note" role="status"></p>
     <section id="lobby-mine" hidden><h3 id="lobby-title2"></h3><p id="lobby-sky"></p><p id="lobby-state" role="status"></p>
       <div id="lobby-invite"><p><span>Room code</span> <b id="lobby-code"></b></p><div class="invite-line"><input id="lobby-link" readonly aria-label="Invite link"><button id="lobby-copy" type="button">Copy link</button></div></div>
       <div id="lobby-door"><label><input type="checkbox" id="lobby-private"><span>Private: only with the code or link</span></label><label id="lobby-closed-row"><input type="checkbox" id="lobby-closed"><span>Closed: nobody else can join</span></label></div>
