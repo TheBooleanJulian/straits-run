@@ -21,6 +21,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - The road, the way it goes and the next exit are on the on-board unit, which stands above the dial. The bottles there carry the recycling mark.
 - Traffic follows the time of day: busy at the peaks, quiet at night. Its own setting is gone.
 - Reverse needs the brake held for a moment at a standstill.
+- The see-through walls that close off the wrong roads in a race now stop a car. Each stands where the wrong road has left the route and reaches over any road open beside it, so there is no way round.
 - Phones held upright have a driving display of their own, and nothing overlaps on small phones either way up.
 - "Show spots to check" is off unless you turn it on.
 - Fix: steering by tilting works on phones without a gyroscope, the permission question comes back on the next tap if the first one was missed, and the thumb pad stays until the phone really sends its tilt. If it sends nothing, the game says so.

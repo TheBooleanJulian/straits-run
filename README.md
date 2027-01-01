@@ -208,8 +208,8 @@ The starter car is an ordinary saloon of about 100 kW. Until 0.30.0 it had 242 k
 The race list shows each route: the expressways round it in grey, the route in cyan from a ring at the start to a flag at the
 finish, a dot wherever it changes road, and a small map of the island showing where it is (`src/game/layout.ts`).
 
-During a race, arrows on and over the road lead to each turn and see-through walls close off the wrong roads (`src/game/guidance.ts`); nothing
-there can be hit. The on-board unit gives the same directions, with a chime before each turn (`src/game/forks.ts`). The five rivals, with
+During a race, arrows on and over the road lead to each turn and see-through walls close off the wrong roads (`src/game/guidance.ts`). The
+walls stop a car (`src/game/wall-blocks.ts`); nothing else there can be hit. The on-board unit gives the same directions, with a chime before each turn (`src/game/forks.ts`). The five rivals, with
 their body kits, numbers, speed and nerve, are in `@thebooleanjulian/world/traffic/rivals.ts`.
 
 ## Spots to check
