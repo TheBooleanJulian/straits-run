@@ -21,7 +21,7 @@ export class Behind {
     const now = behind(me, others, this.ids); this.ids = new Set(now.map(a => a.id)); for (const [id, t] of this.tags) if (!this.ids.has(id)) { t.e.remove(); this.tags.delete(id); }
     for (const a of now) {
       let t = this.tags.get(a.id); if (!t) { const e = document.createElement('div'), name = document.createElement('b'), far = document.createElement('small'), mark = document.createElement('i'); name.textContent = a.name; e.append(name, far, mark); this.box.append(e); this.tags.set(a.id, (t = { e, far, text: '' })); }
-      const text = `${Math.round(a.off)} m`; if (text !== t.text) t.far.textContent = t.text = text; t.e.style.left = `${(50 + a.side * 44).toFixed(1)}%`; t.e.classList.toggle('close', a.off < CLOSE);
+      const text = `${Math.round(a.off)} m`; if (text !== t.text) t.far.textContent = t.text = text; t.e.style.left = `${/* between the map and the dials */ (50 + a.side * 28).toFixed(1)}%`; t.e.classList.toggle('close', a.off < CLOSE);
     }
   }
   clear() { if (!this.ids.size) return; this.ids.clear(); this.tags.clear(); this.box.replaceChildren(); }

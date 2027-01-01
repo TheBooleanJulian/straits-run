@@ -29,11 +29,10 @@
 <script src="/shell/tbj-shell.js" data-game="straits-run" data-version="%VERSION%" data-skip="auto garage"></script>
 <div id="app">
   <canvas id="view" tabindex="-1" aria-label="Driving view"></canvas>
-  <div id="play" hidden>
+  <div id="play" hidden><div id="behind" aria-hidden="true"></div>
     <div id="mirror" class="hud" aria-hidden="true"></div>
     <div id="corner" class="hud">
       <div id="nav" class="hud plate"><div id="nav-turn" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path id="turn-arrow" d=""/></svg><div><b id="turn-left"></b><span id="turn-title"></span><small id="turn-text"></small></div><button id="gps-clear" type="button" aria-label="Clear GPS destination" title="Clear GPS" hidden>&times;</button></div></div>
-      <div id="behind" aria-hidden="true"></div>
       <div id="race" class="hud" hidden><div class="score"><span id="race-place">1</span><small id="race-of">/6</small><time id="race-time">0:00.00</time></div><div id="race-gaps"><p id="race-ahead" hidden></p><p id="race-behind" hidden></p></div><div id="race-next"></div><ol id="race-list"></ol></div>
       <div id="gamify" class="hud plate" aria-live="polite"><div class="gf-row"><b id="gf-score">0</b><small>pts</small><span id="gf-boxes"></span><span id="gf-tier"></span></div><small id="gf-note"></small><small id="gf-keys"></small></div>
       <button id="online" class="hud plate" title="Who is online (O)" hidden></button>
