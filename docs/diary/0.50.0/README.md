@@ -2,6 +2,10 @@
 
 [All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
 
+### The main menu in full screen after the first tap
+
+<a href="0101-2319-menu-full.jpg"><img src="0101-2319-menu-full.jpg" width="270" alt="The main menu in full screen after the first tap" title="23:19"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
