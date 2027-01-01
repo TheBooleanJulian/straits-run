@@ -7,11 +7,11 @@ const leaning = (s: State, roll = 0): State => { if (roll) s[7] = roll; return s
 /** The longest a report is carried forward (s): after that they stand still until there is news. */
 const ON = 0.7;
 export { arc };
-/** Where someone was at time t: between the two reports around it, or carried on along their curve from the last. Null before the first report or long after the last. */
+/** Where someone was at time t: between the two reports around it, or carried on along their curve from the last, speeding up or braking as they were. Null before the first report or long after the last. */
 export function placeAt(trail: Other['trail'], t: number): State | null {
   const n = trail.length, last = trail[n - 1]; if (!last || t < trail[0].t - 1000 || t > last.t + 4000) return null; if (t < trail[0].t) return trail[0].s;
   if (t >= last.t) { const s = last.s, p = trail[n - 2], gap = p ? (last.t - p.t) / 1000 : 0, near = gap > 0.03 && gap < 0.6 && Math.hypot(s[0] - p.s[0], s[2] - p.s[2]) < 40, on = Math.min(ON, (t - last.t) / 1000);
-    const rate = near && Math.abs(s[5]) > 1 ? Math.max(-1.6, Math.min(1.6, turn(0, s[3] - p.s[3], 1) / gap)) : 0, rise = near ? Math.max(-6, Math.min(6, (s[1] - p.s[1]) / gap)) : 0, [x, z, yaw] = arc(s[0], s[2], s[3], s[5], rate, on); return leaning([x, s[1] + rise * Math.min(on, 0.3), z, yaw, s[4], s[5], s[6]], s[7]); }
+    const rate = near && Math.abs(s[5]) > 1 ? Math.max(-1.6, Math.min(1.6, turn(0, s[3] - p.s[3], 1) / gap)) : 0, /* still speeding up or braking, as between the last two */ pull = near ? Math.max(-12, Math.min(12, (s[5] - p.s[5]) / gap)) : 0, then = s[5] * (s[5] + pull * on) < 0 ? 0 : s[5] + pull * on, mean = then === 0 && pull ? (s[5] * s[5]) / (2 * Math.abs(pull) * on || 1) * Math.sign(s[5]) : (s[5] + then) / 2, rise = near ? Math.max(-6, Math.min(6, (s[1] - p.s[1]) / gap)) : 0, [x, z, yaw] = arc(s[0], s[2], s[3], mean, rate, on); return leaning([x, s[1] + rise * Math.min(on, 0.3), z, yaw, s[4], then, s[6]], s[7]); }
   let i = n - 1; while (trail[i - 1].t > t) i--; const a = trail[i - 1], b = trail[i], k = (t - a.t) / Math.max(1, b.t - a.t), mix = (m: number) => a.s[m]! + (b.s[m]! - a.s[m]!) * k;
   if (Math.hypot(b.s[0] - a.s[0], b.s[2] - a.s[2]) > 60) return b.s; // put back on the road, or a new start: don't slide across the island
   return leaning([mix(0), mix(1), mix(2), turn(a.s[3], b.s[3], k), turn(a.s[4], b.s[4], k), mix(5), b.s[6]], a.s[7] || b.s[7] ? turn(a.s[7] ?? 0, b.s[7] ?? 0, k) : 0);
