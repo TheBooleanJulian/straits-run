@@ -302,6 +302,19 @@
 <a href="0102-0324-sideways-feedback-pause.jpg"><img src="0102-0324-sideways-feedback-pause.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:24"></a>
 <a href="0102-0326-sideways-feedback-no-table.jpg"><img src="0102-0326-sideways-feedback-no-table.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:26"></a>
 
+### The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room
+
+<a href="0102-0333-lobby-rejoined.jpg"><img src="0102-0333-lobby-rejoined.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:33"></a>
+<a href="0102-0333-race-card-versus.jpg"><img src="0102-0333-race-card-versus.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:33"></a>
+<a href="0102-0333-yard-after-the-race.jpg"><img src="0102-0333-yard-after-the-race.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:33"></a>
+<a href="0102-0338-race-card-phone-photo-too-low.jpg"><img src="0102-0338-race-card-phone-photo-too-low.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:38"></a>
+<a href="0102-0339-race-card-night.jpg"><img src="0102-0339-race-card-night.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:39"></a>
+<a href="0102-0339-race-card-photo-night-from-the-seat.jpg"><img src="0102-0339-race-card-photo-night-from-the-seat.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:39"></a>
+<a href="0102-0339-race-grid-night-from-the-seat.jpg"><img src="0102-0339-race-grid-night-from-the-seat.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:39"></a>
+<a href="0102-0341-race-card-photo-day.jpg"><img src="0102-0341-race-card-photo-day.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:41"></a>
+<a href="0102-0341-race-card-solo.jpg"><img src="0102-0341-race-card-solo.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:41"></a>
+<a href="0102-0342-race-card-phone.jpg"><img src="0102-0342-race-card-phone.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:42"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>

@@ -92,7 +92,7 @@ Online, **T** opens the chat and **O** lists who is there, with **Go to** and **
 **P** is photo mode (`src/ui/photo.ts`). Paint and finish are kept per vehicle in the browser's settings and sent to other players with the vehicle. The ratings out of 10 are worked out
 from the numbers that drive the car (`@thebooleanjulian/world/vehicle/ratings.ts`), so they can't disagree with how it drives.
 
-Speed cameras are in `public/map/cameras.json`, made from the same OpenStreetMap data by `npm run build:cameras`. They show the limit and flash; nothing is charged. Places and limits may be out of date.
+Speed cameras are in `public/map/cameras.json`, made from the same OpenStreetMap data by `npm run build:cameras`. They show the limit and flash; nothing is charged. Places and limits may be out of date. Each one passed in a race takes a photo of the player for the card at the end (`src/game/race-card.ts`, `src/ui/race-card.ts`); the photos stay on the page and are never sent. A race whose route passes none in the open puts up two of its own (`raceCameras`).
 
 ## Safety
 
