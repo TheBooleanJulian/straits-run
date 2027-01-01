@@ -6,7 +6,7 @@ import { net } from './helpers.ts';
 import { plan } from '../src/game/route.ts';
 import { COURSES } from '../src/game/routes.ts';
 import { Link, placeAt } from '../src/online/link.ts';
-import { Times, withDb, type Posted } from '../server/board.ts';
+import { asPlayer, withDb, type Posted, type Times } from '../server/board.ts';
 import { LATE, WAIT } from '../server/rooms.ts';
 import { MOST, World } from '../server/world.ts';
 import { easier, skyOf } from '../src/online/sky.ts';
@@ -15,10 +15,17 @@ import { RIDE_IDS } from '../shared/rides.ts';
 import { raceRide, RIDES, rideOf } from '../src/vehicle/garage.ts';
 
 // The leaderboard's own tests need a Postgres: `npm run db:local` starts one and prints the address to put in TEST_DATABASE_URL.
-const url = process.env.TEST_DATABASE_URL, skip = !url && 'needs TEST_DATABASE_URL', sql = url ? postgres(url, { max: 8, fetch_types: false }) : null!, t = new Times(sql); after(() => sql?.end());
+const url = process.env.TEST_DATABASE_URL, skip = !url && 'needs TEST_DATABASE_URL', sql = url ? postgres(url, { max: 8, fetch_types: false }) : null!; after(() => sql?.end());
+/** Each call in a transaction of its own as the player asking, the way the server does it. */
+const as = <V>(p: string | null, work: (t: Times) => Promise<V>) => asPlayer(sql, p, work), t = {
+  name: (p: string, name: string) => as(p, q => q.name(p, name)), forget: (p: string) => as(p, q => q.forget(p)), start: (p: string, name: string, course: string) => as(p, q => q.start(p, name, course)),
+  finish: (p: string, ...rest: [string, number, string, (Class | null)?, ('D' | 'W' | 'S' | null)?]) => as(p, q => q.finish(p, ...rest)), board: (course: string, p: string | null, kind: Class | null = null) => as(p, q => q.board(course, p, kind)),
+};
+/** Plain SQL as a player, past the server's own checks, so that only the database's are left. */
+const raw = <V>(p: string | null, work: (tx: postgres.TransactionSql) => Promise<V>, db = sql) => db.begin(async tx => { if (p !== null) await tx`select set_config('app.player', ${p}, true)`; return work(tx); }) as Promise<V>;
 const C = 'sengkang', good = Math.ceil(quickest(C)) + 30_000, someone = () => randomBytes(32).toString('hex');
 /** A run that began long enough ago for a time of ms. */
-const begin = async (p: string, name: string, ms: number) => { const run = (await t.start(p, name, C))!; await sql`update straits_run.runs set started = now() - make_interval(secs => ${ms / 1000}) where id = ${run}`; return run; }, empty = () => sql`delete from straits_run.players`;
+const begin = async (p: string, name: string, ms: number) => { const run = (await t.start(p, name, C))!; await raw(p, tx => tx`update straits_run.runs set started = now() - make_interval(secs => ${ms / 1000}) where id = ${run}`); return run; }, empty = async () => { for (const { id } of await sql`select id from straits_run.players`) await t.forget(id); };
 const why = (r: Posted) => (r.ok ? 'ok' : r.why);
 
 test('every race has a leaderboard, with the length it has on the map', () => { assert.deepEqual(Object.keys(LENGTHS).sort(), COURSES.map(c => c.id).sort()); for (const c of COURSES) assert.ok(Math.abs(plan(net, c.from, c.to).length - LENGTHS[c.id]) < 60, c.id); assert.ok(RIDES.every(r => RIDE.test(r.id))); });
@@ -42,10 +49,64 @@ test('a time needs a run the server opened, for that player, once, and must be p
 
 test('deleting a player removes the name and every time, and leaves the others', { skip }, async () => {
   await empty(); const [a, b] = [someone(), someone()]; for (const p of [a, b]) await t.finish(p, await begin(p, p === a ? 'Ann' : 'Ben', good), good, 'x'); await begin(a, 'Ann', 5); await t.forget(a);
-  const left = (await t.board(C, a))!; assert.equal(left.total, 1); assert.equal(left.you, null); assert.equal(left.top[0].name, 'Ben'); for (const table of ['players', 'times', 'runs']) assert.equal((await sql.unsafe(`select 1 from straits_run.${table} where ${table === 'players' ? 'id' : 'player'} = '${a}'`)).length, 0, table);
+  const left = (await t.board(C, a))!; assert.equal(left.total, 1); assert.equal(left.you, null); assert.equal(left.top[0].name, 'Ben'); for (const table of ['players', 'times', 'runs']) assert.equal((await raw(a, tx => tx.unsafe(`select 1 from straits_run.${table} where ${table === 'players' ? 'id' : 'player'} = '${a}'`))).length, 0, table);
 });
 
-test('a database that cannot be reached is an error, not a wait', async () => { await assert.rejects(withDb('postgres://x@127.0.0.1:1/x', () => {}, q => q.board(C, null))); });
+test('a database that cannot be reached is an error, not a wait', async () => { await assert.rejects(withDb('postgres://x@127.0.0.1:1/x', () => {}, null, q => q.board(C, null))); });
+
+// The database's own rules (db/*_player_rls.sql), numbered as in docs/plans/2026-01-02-player-rls.md.
+const TABLES = ['players', 'times', 'runs'] as const, own = (table: string) => (table === 'players' ? 'id' : 'player'), refused = { code: '42501' };
+const count = async (p: string, of = p) => Promise.all(TABLES.map(async table => (await raw(p, tx => tx.unsafe(`select 1 from straits_run.${table} where ${own(table)} = '${of}'`))).length));
+/** Ann and Ben, each with a name, a time and a run under way. */
+const two = async () => { await empty(); const [a, b] = [someone(), someone()]; for (const [p, name, ms] of [[a, 'Ann', good], [b, 'Ben', good + 1000]] as const) { assert.equal(why(await t.finish(p, await begin(p, name, ms), ms, 'x')), 'ok'); await t.start(p, name, C); } return [a, b]; };
+const inserts = (p: string) => [`insert into straits_run.players (id, name) values ('${p}', 'Mallory')`, `insert into straits_run.times (course, player, ms, ride) values ('other', '${p}', 1, 'x')`, `insert into straits_run.runs (player, course) values ('${p}', '${C}')`];
+/** Changes to every row the database will allow: no `where`, so only the policies hold them back. */
+const sweeps = ["update straits_run.players set name = 'Mallory'", 'update straits_run.times set ms = 1', "update straits_run.runs set course = 'other'", 'delete from straits_run.times', 'delete from straits_run.runs', 'delete from straits_run.players'];
+
+test('rules 1: the tables have exactly the policies they should, and the broad one is gone', { skip }, async () => {
+  const found = (await sql`select tablename || '.' || policyname || ' ' || cmd as p from pg_policies where schemaname = 'straits_run' and tablename in ('players', 'times', 'runs')`).map(r => r.p).sort();
+  assert.deepEqual(found, ['players.players_delete_own DELETE', 'players.players_insert_own INSERT', 'players.players_read SELECT', 'players.players_update_own UPDATE', 'runs.runs_own ALL', 'times.times_insert_own INSERT', 'times.times_read SELECT', 'times.times_update_own UPDATE']);
+  assert.equal((await sql`select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'straits_run' and c.relname in ('players', 'times', 'runs') and c.relrowsecurity`).length, 3);
+  const [me] = await sql`select rolname, rolsuper or rolbypassrls as free from pg_roles where rolname = current_user`; assert.deepEqual({ ...me }, { rolname: 'straits_run_app', free: false }, 'these tests must run as the app, or they prove nothing');
+});
+
+test('rules 2: a player writes their own name, run and time', { skip }, async () => {
+  await empty(); const a = someone(), run = await begin(a, 'Ann', good); assert.deepEqual(await count(a), [1, 0, 1]); assert.deepEqual(await t.finish(a, run, good, 'x'), { ok: true, best: true, place: 1 }); assert.deepEqual(await count(a), [1, 1, 0]);
+});
+
+test('rules 3: a player cannot touch another\'s rows, nor see their run', { skip }, async () => {
+  const [a, b] = await two(), all = () => raw(b, tx => tx.unsafe(`select p.name, t.ms, t.ride, r.id, r.course from straits_run.players p join straits_run.times t on t.player = p.id join straits_run.runs r on r.player = p.id where p.id = '${b}'`)), before = [...await all()].map(r => ({ ...r })); assert.equal(before.length, 1);
+  for (const table of TABLES) { const set = table === 'players' ? "name = 'Mallory'" : "course = 'other'"; for (const q of [`update straits_run.${table} set ${set}`, `delete from straits_run.${table}`]) assert.equal((await raw(a, tx => tx.unsafe(`${q} where ${own(table)} = '${b}'`))).count, 0, q); }
+  assert.deepEqual(await count(a, b), [1, 1, 0], 'name and time are public, the run is not'); for (const q of inserts(b)) await assert.rejects(raw(a, tx => tx.unsafe(q)), refused, q);
+  await assert.rejects(as(a, q => q.name(b, 'Mallory')), refused, 'over the other\'s name'); await assert.rejects(raw(a, tx => tx`update straits_run.times set course = 'other', player = ${b} where player = ${a}`), refused, 'handing over a time');
+  for (const q of sweeps) assert.ok((await raw(a, tx => tx.unsafe(q))).count <= 1, q); assert.deepEqual([...await all()].map(r => ({ ...r })), before); assert.deepEqual(await count(b), [1, 1, 1]);
+});
+
+test('rules 4: with no player set, or an empty one, nothing can be written', { skip }, async () => {
+  const [a, b] = await two(); for (const nobody of [null, '']) {
+    for (const q of inserts(someone())) await assert.rejects(raw(nobody, tx => tx.unsafe(q)), refused, q); for (const q of sweeps) assert.equal((await raw(nobody, tx => tx.unsafe(q))).count, 0, q);
+    assert.equal((await raw(nobody, tx => tx`select 1 from straits_run.runs`)).length, 0);
+  } assert.deepEqual([await count(a), await count(b)], [[1, 1, 1], [1, 1, 1]]);
+});
+
+test('rules 5: anyone can read the leaderboard, and the server cannot write without a player', { skip }, async () => {
+  const [a] = await two(), board = (await t.board(C, null))!; assert.deepEqual(board.top.map(e => [e.place, e.name, e.ms]), [[1, 'Ann', good], [2, 'Ben', good + 1000]]); assert.equal(board.total, 2); assert.equal(board.you, null);
+  await assert.rejects(as(null, q => q.name(a, 'Mallory')), refused); await assert.rejects(as(null, q => q.start(someone(), 'Mallory', C)), refused);
+});
+
+test('rules 6: a connection used again has forgotten the player, after a commit and after a rollback', { skip }, async () => {
+  const [a] = await two(), one = postgres(url!, { max: 1, fetch_types: false }); try {
+    const now = async () => { const [r] = await one`select pg_backend_pid() as pid, coalesce(current_setting('app.player', true), '') as player`; return { ...r }; }, first = await now(); assert.equal(first.player, '');
+    const write = () => one`update straits_run.players set name = 'Mallory' where id = ${a}`, insert = () => one`insert into straits_run.times (course, player, ms, ride) values ('other', ${a}, 1, 'x')`;
+    await asPlayer(one, a, async q => { await q.name(a, 'Anna'); }); assert.deepEqual(await now(), first, 'after a commit'); assert.equal((await write()).count, 0); await assert.rejects(insert(), refused);
+    await assert.rejects(asPlayer(one, a, async q => { await q.name(a, 'Annie'); throw new Error('halfway'); }), /halfway/); assert.deepEqual(await now(), first, 'after a rollback'); assert.equal((await write()).count, 0); await assert.rejects(insert(), refused);
+    assert.equal((await t.board(C, a))!.you!.name, 'Anna');
+  } finally { await one.end(); }
+});
+
+test('rules 7: a player who deletes themselves takes only their own rows', { skip }, async () => {
+  const [a, b] = await two(); await t.forget(a); assert.deepEqual(await count(a), [0, 0, 0]); assert.deepEqual(await count(b), [1, 1, 1]);
+});
 
 const at = (x: number, z = 0): State => [x, 0, z, 0, 0, 10, 0];
 test('players in a world hear about those near them often and the rest as dots, and about who comes and goes', () => {

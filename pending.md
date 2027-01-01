@@ -4,11 +4,11 @@
 
 The game shows nothing of it until the last of these is done. Order matters; details in [the plan](docs/plans/2027-01-02-google-signin.md#switching-it-on-julian).
 
-- [ ] *Before the release:* run `db/20270102030000_accounts.sql` on the production database. It only adds.
-- [ ] *Before or after:* in the Google Cloud console, add `https://straits-run.thebooleanjulian.dev` to the shared web client's JavaScript origins, and check the consent screen is published.
-- [ ] *Only once the release is live:* run `db/20270102040000_player_rls.sql`. Earlier, it would stop the live game from saving names and times.
+- [ ] *Once the release is live:* run `db/20270102033000_player_rls.sql`, if that has not been done yet. Earlier, it would stop the live game from saving names and times. Then part 1 of [the two-account check](docs/two-account-check.md).
+- [ ] *After that:* run `db/20270102040000_accounts.sql` on the production database. It only adds.
+- [ ] In the Google Cloud console, add `https://straits-run.thebooleanjulian.dev` to the shared web client's JavaScript origins, and check the consent screen is published.
 - [ ] *Last:* set `SESSION_SECRET` and `GOOGLE_CLIENT_ID` with `npx wrangler secret put`.
-- [ ] Sign in with two real Google accounts on the live site and repeat the two-account check. Only a stand-in for Google has been used so far.
+- [ ] Do part 2 of [the two-account check](docs/two-account-check.md) with two real Google accounts on the live site. Only a stand-in for Google has been used so far.
 - [ ] Copy both files to `thebooleanjulian-db`, once the game's schema is on its `dev`.
 
 ## Feedback from players, 2027-01-01
@@ -19,7 +19,7 @@ The game shows nothing of it until the last of these is done. Order matters; det
 
 - [ ] **Service-vehicle models are built and verified but not in the game yet.** 23 low-poly models (police, fire, army and buses) with their shared scripts are in `models/` and described in `models/SERVICE_VEHICLES.md`. The 11 cars need their `.glb` copied to the world package and a `SHELLS` row each; the 12 lorries, buses and motorcycles need a game loader from Blender first.
 - [ ] **Straits Run PR #203 was merged to `main` at 2026-12-29 07:36 UTC (merge commit `50cabe1`) while its own write-up said gate 2 (per-user data isolation) was not passed.** Find out who merged it. Then choose: keep it and correct the PR description, or revert it on `main` with a new PR. `main` also carries release 0.45.0 (`a8d9ec1`), which is not in `dev`'s history, though the file trees match.
-- [ ] **Row-level security is on for `straits_run.players`, `runs` and `times` in production**, with a policy for `straits_run_app` only. Confirm a run works: the `runs` count should go to 20 during a run and back to 19 when it ends. Per-player isolation is enforced by the game's code until `db/20270102040000_player_rls.sql` has been run; from then on by the database too. The two-account test is `tests/account-server.test.ts`.
+- [ ] **Row-level security is on for `straits_run.players`, `runs` and `times` in production**, with a policy for `straits_run_app` only. Confirm a run works: the `runs` count should go to 20 during a run and back to 19 when it ends. Per-player isolation is enforced by the game's code until `db/20270102033000_player_rls.sql` has been run; from then on by the database too. The two-account test is `tests/account-server.test.ts`.
 - [ ] **Engine and motor sound:** approved by ear on the listening page. It is merged to the world package's `main` (PRs #47 and #48), but Straits Run does not use it yet. Wiring it in is scheduled after the Claude quota reset on Thu 31 Dec, 10:00 am. Choose: `dev` first for a phone check, or live once checks pass (recommended: `dev` first). Phone cost is not measured.
 
 - [ ] **Drive it on a real mid-range phone.** Run `npm run dev:phone`, then open the "Network" address it prints on a phone

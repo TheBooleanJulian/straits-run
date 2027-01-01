@@ -6,8 +6,8 @@ import { ABOUT_MOST, cleanFeedback, FEEDBACK_MOST, type Feedback } from '../shar
 import { withDb } from '../server/board.ts';
 import { takeFeedback } from '../server/feedback.ts';
 
-// These need a Postgres, signed in to as the game's own role. `npm run db:local` starts one, where the owner can sign in too.
-const url = process.env.APP_DATABASE_URL, skip = !url && 'needs APP_DATABASE_URL', signIn = (user?: string) => { const u = new URL(url!); if (user) u.username = user; return postgres(u.href, { max: 2, fetch_types: false }); }, app = url ? signIn() : null!, owner = url ? signIn('postgres') : null!; after(() => Promise.all([app?.end(), owner?.end()]));
+// As in online.test.ts: these need a Postgres. `npm run db:local` starts one, where the owner can sign in too.
+const url = process.env.TEST_DATABASE_URL, skip = !url && 'needs TEST_DATABASE_URL', signIn = (user?: string) => { const u = new URL(url!); if (user) u.username = user; return postgres(u.href, { max: 2, fetch_types: false }); }, app = url ? signIn() : null!, owner = url ? signIn('postgres') : null!; after(() => Promise.all([app?.end(), owner?.end()]));
 
 test('feedback is a kind and a short plain text, and anything else is turned away', () => {
   assert.deepEqual(cleanFeedback({ kind: 'bug', text: '  The car fell\r\nthrough the road \n\n\n\nnear Changi\u0000\u202e ', about: 'Straits Run 1.0.0' }), { kind: 'bug', text: 'The car fell\nthrough the road\n\nnear Changi', about: 'Straits Run 1.0.0' });
@@ -30,7 +30,7 @@ test('feedback is kept once it has been checked; with no database, or one that f
 });
 
 test('a report ends up in the table as it was written, and says nothing about who sent it', { skip }, async () => {
-  const mark = randomUUID(), keep = (f: Feedback) => withDb(url!, () => {}, q => q.feedback(f)), text = `It's "odd"; drop table x; -- ${mark}\n\u8c22\u8c22 \u{1f697}`;
+  const mark = randomUUID(), keep = (f: Feedback) => withDb(url!, () => {}, null, q => q.feedback(f)), text = `It's "odd"; drop table x; -- ${mark}\n\u8c22\u8c22 \u{1f697}`;
   assert.equal(await takeFeedback({ kind: 'bug', text, about: 'Vehicle: aldis', name: 'Ann', key: 'k' }, keep), null); assert.equal(await takeFeedback({ kind: 'idea', text: `${mark} more buses`, about: 'Chrome' }, keep), null);
   const rows = await owner`select * from straits_run.feedback where message like ${`%${mark}%`} order by id`; assert.deepEqual(rows.map(r => [r.kind, r.message, r.about, r.done]), [['bug', text, 'Vehicle: aldis', false], ['idea', `${mark} more buses`, null, false]]); assert.deepEqual(Object.keys(rows[0]), ['id', 'sent', 'kind', 'message', 'about', 'done']);
   assert.equal(await takeFeedback({ kind: 'bug', text: mark + 'x'.repeat(FEEDBACK_MOST - mark.length), about: 'y'.repeat(ABOUT_MOST) }, keep), null, 'the longest fits'); await owner`delete from straits_run.feedback where message like ${`%${mark}%`}`;

@@ -54,15 +54,15 @@ Three layers, each enough by itself:
 
 1. **No id in any request.** No route takes an account or player id. Who is asking comes only from the signed cookie, or for guests from their key. There is nothing to change in a request to reach someone else.
 2. **Every statement names the asker** in its `where`.
-3. **Row-level security, forced, in the database.** Every piece of work runs in a transaction that first sets `app.player` to the asker, for that transaction only, so a pooled connection cannot carry it over. The policies:
+3. **Row-level security in the database.** Every request is one transaction that first sets `app.player` to the asker, for that transaction only, so a pooled connection cannot carry it over ([the plan for it](2026-01-02-player-rls.md)). Accounts use the same rule. If a session turns out to be over, the rest of the transaction goes on as the browser's guest, or as nobody. The policies:
 
 | Table | Read | Add, change, delete |
 |---|---|---|
 | `accounts` | own row only | own row only |
 | `runs` | own row only | own row only |
-| `players`, `times` | all: this is the public leaderboard | own rows only |
+| `players`, `times` | all: this is the public leaderboard | own rows only; a time is deleted only with its player |
 
-With `app.player` not set, the role sees no account and can write nothing. This also closes the gap noted in `pending.md`: until now only the game's code kept players' names and times apart.
+With `app.player` not set, the role sees no account and can write nothing.
 
 ## Security checks
 
@@ -71,7 +71,7 @@ With `app.player` not set, the role sees no account and can write nothing. This 
 | Cross-user access, two accounts | the three layers above | Two accounts against the real Worker and a real Postgres: each reads, overwrites and deletes, and the other's data is unchanged. Then straight against the database as the app's role, with no `where` at all |
 | No keys in the browser | the page gets the client id (public by design) and nothing else; the session is `HttpOnly` | the built page and the repository are searched for the secret's name and for key shapes; the page cannot read the cookie |
 | Server-side checks on every request | each route checks the session itself; writes also need our own page's `Origin` | every route called directly with no cookie, a forged one, a changed one, an expired one, one signed out everywhere, and from another origin |
-| Row-level security on | both migrations enable and force it | the test reads `pg_class` and `pg_policies`, and the same query is given for production |
+| Row-level security on | both migrations enable it | the test reads `pg_class` and `pg_policies`, and the same query is given for production |
 
 Also: sign-in is limited to 10 tries a minute for one address; the token and the save have size limits; answers are never cached. Feedback is now sent without cookies, so that it stays anonymous for people who are signed in.
 
@@ -79,12 +79,12 @@ Also: sign-in is limited to 10 tries a minute for one address; the token and the
 
 Nothing shows until both values below are set, so the code can go live first. In this order:
 
-1. Apply `db/20270102030000_accounts.sql` to the shared project. It only adds.
-2. Google Cloud console, the shared web client: add `https://straits-run.thebooleanjulian.dev` to the authorised JavaScript origins. The consent screen has to be published, or only its test users can sign in.
-3. Release the Worker.
-4. Apply `db/20270102040000_player_rls.sql`. **Only after step 3:** the Worker from before it does not say who is asking, so its leaderboard writes would be refused. The file has the way back at the end.
+1. Release the Worker.
+2. Apply `db/20270102033000_player_rls.sql`, if it has not been done yet. **Only after a Worker that sets `app.player` is live** (#276 or this one): an older one would have its leaderboard writes refused. Then do part 1 of [the two-account check](../two-account-check.md).
+3. Apply `db/20270102040000_accounts.sql`. It only adds.
+4. Google Cloud console, the shared web client: add `https://straits-run.thebooleanjulian.dev` to the authorised JavaScript origins. The consent screen has to be published, or only its test users can sign in.
 5. `npx wrangler secret put SESSION_SECRET` (32 random bytes or more, for this game only) and `npx wrangler secret put GOOGLE_CLIENT_ID`. The client id is not a secret; kept this way it stays out of the public repository.
-6. Sign in with two accounts on the live site and go through the two-account check.
+6. Do part 2 of the two-account check.
 
 To switch it off again, delete `GOOGLE_CLIENT_ID`. Saves stay in players' browsers and in the database.
 

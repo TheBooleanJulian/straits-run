@@ -73,7 +73,7 @@ export default {
       if (invited) for (let k = 1; k <= WORLDS; k++) { const w = env.WORLDS.getByName(`world-${k}`); if (await w.hasRoom(invited)) return w.fetch(request); }
       for (let k = 1; k <= WORLDS; k++) { const w = env.WORLDS.getByName(`world-${k}`); if (await w.room()) return w.fetch(request); } return no(503, 'Every world is full');
     }
-    if (path === 'POST /api/feedback') { if (!(await knock('feedback', FEEDBACKS))) return no(429, 'You have sent a few already. Wait a minute, then try again.'); const bad = await takeFeedback(await body(request, 6000), db ? f => withDb(db, p => ctx.waitUntil(p), q => q.feedback(f)) : null); return bad ? no(bad.status, bad.why) : yes({ ok: true }); }
+    if (path === 'POST /api/feedback') { if (!(await knock('feedback', FEEDBACKS))) return no(429, 'You have sent a few already. Wait a minute, then try again.'); const bad = await takeFeedback(await body(request, 6000), db ? f => withDb(db, p => ctx.waitUntil(p), null, q => q.feedback(f)) : null); return bad ? no(bad.status, bad.why) : yes({ ok: true }); }
     const key = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '', guest = KEY.test(key) ? await playerId(key) : null, reading = path === 'GET /api/board', setUp = SetUp.from(env.GOOGLE_CLIENT_ID, env.SESSION_SECRET, db);
     if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return account(path, request, setUp, guest, knock, p => ctx.waitUntil(p));
     if (!reading && !['PUT /api/me', 'DELETE /api/me', 'POST /api/run', 'POST /api/time'].includes(path)) return no(404, 'Nothing here');
@@ -84,8 +84,8 @@ export default {
     if (path === 'PUT /api/me' && !name) return no(400, 'That name cannot be used');
     if (!db) return path === 'PUT /api/me' ? yes({ name }) : path === 'DELETE /api/me' ? yes({ ok: true }) : no(503, 'The leaderboards are not open yet');
     try {
-      return await withDb(db, p => ctx.waitUntil(p), async (times, accounts) => {
-        const player = session && (await accounts.valid(session.who, session.at)) ? session.who : guest; if (!reading && !player) return no(401, 'You have been signed out');
+      return await withDb(db, p => ctx.waitUntil(p), session?.who ?? guest, async (times, accounts) => {
+        const player = session ? await accounts.asking(session.who, session.at, guest) : guest; if (!reading && !player) return no(401, 'You have been signed out');
         if (reading) { const found = await times.board(url.searchParams.get('course') ?? '', player, isClass(url.searchParams.get('class')) ? url.searchParams.get('class') as Class : null); return found ? yes(found) : no(404, 'No such race'); }
         if (path === 'DELETE /api/me') { await times.forget(player!); return yes({ ok: true }); }
         if (path === 'PUT /api/me') { await times.name(player!, name!); return yes({ name }); }

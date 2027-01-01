@@ -8,7 +8,7 @@
 //   POST   /api/account/out-all    signs out everywhere
 // No route takes an account's id: who is asking is only ever read from the signed cookie.
 import { cleanSave, SAVE_MOST, type Kept } from '../shared/save.ts';
-import { withDb, type Held } from './board.ts';
+import { withDb, type Accounts, type Held } from './board.ts';
 import { googleAccount } from './google.ts';
 import { body, hash, no, yes } from './reply.ts';
 import { drop, nonceCookie, readNonce, readSession, SECRET_LEAST, sessionCookie, stale } from './session.ts';
@@ -31,21 +31,21 @@ export async function account(path: string, request: Request, setUp: SetUp | nul
   if (!setUp) return reading ? yes({ open: false }) : no(503, 'Signing in is not open yet');
   // The caller has checked that Origin, if there is one, is our own page. Here it has to be there.
   if (!reading && !request.headers.get('Origin')) return no(403, 'Not from this page');
-  const { secret } = setUp, work = <V>(w: Parameters<typeof withDb<V>>[2]) => withDb(setUp.db, later, w);
+  const { secret } = setUp, work = <V>(id: string, w: (a: Accounts) => Promise<V>) => withDb(setUp.db, later, id, (_, a) => w(a));
   if (path === 'POST /api/account/begin') { const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join(''); return yes({ client: setUp.client, nonce }, [await nonceCookie(nonce, secret)]); }
   if (path === 'POST /api/account/out') return yes({ ok: true }, [drop('session')]);
   try {
     if (path === 'POST /api/account') {
       const b = await body(request, TOKEN_MOST), nonce = await readNonce(request, secret), sub = b && nonce ? await googleAccount(b.credential, setUp.client, nonce) : null; if (!sub) return no(401, 'Google sign-in did not go through. Try again.');
-      const id = await hash(`google:${sub}`), held = await work((_, a) => a.signIn(id, guest)); return yes(await kept(id, held), [await sessionCookie(id, held.now, secret), drop('nonce')]);
+      const id = await hash(`google:${sub}`), held = await work(id, a => a.signIn(id, guest)); return yes(await kept(id, held), [await sessionCookie(id, held.now, secret), drop('nonce')]);
     }
     const s = await readSession(request, secret); if (!s) return reading ? yes({ open: true, user: null }) : no(401, OUT);
-    if (reading) { const held = await work((_, a) => a.open(s.who, s.at)); return held ? yes({ open: true, user: await kept(s.who, held) }, stale(s.at) ? [await sessionCookie(s.who, held.now, secret)] : []) : yes({ open: true, user: null }, [drop('session')]); }
+    if (reading) { const held = await work(s.who, a => a.open(s.who, s.at)); return held ? yes({ open: true, user: await kept(s.who, held) }, stale(s.at) ? [await sessionCookie(s.who, held.now, secret)] : []) : yes({ open: true, user: null }, [drop('session')]); }
     if (saving) {
       const b = await body(request, SAVE_MOST + 100); if (!b || !Number.isInteger(b.rev) || (b.rev as number) < 0 || (b.rev as number) > 2 ** 31 - 2 || !b.save || typeof b.save !== 'object') return no(400, 'Not understood');
-      const r = await work((_, a) => a.keep(s.who, s.at, b.rev as number, cleanSave(b.save))); if (!r) return no(401, OUT);
+      const r = await work(s.who, a => a.keep(s.who, s.at, b.rev as number, cleanSave(b.save))); if (!r) return no(401, OUT);
       return r.ok ? yes({ rev: r.rev }) : Response.json(await kept(s.who, r.held), { status: 409, headers: { 'Cache-Control': 'no-store' } });
     }
-    const done = await work((_, a) => path === 'DELETE /api/account' ? a.remove(s.who, s.at) : a.signOutEverywhere(s.who, s.at)); return done ? yes({ ok: true }, [drop('session')]) : no(401, OUT);
+    const done = await work(s.who, a => path === 'DELETE /api/account' ? a.remove(s.who, s.at) : a.signOutEverywhere(s.who, s.at)); return done ? yes({ ok: true }, [drop('session')]) : no(401, OUT);
   } catch (e) { console.error('account', e instanceof Error ? e.message : 'failed'); return no(503, 'Your account cannot be reached. Try again in a moment.'); }
 }

@@ -1,5 +1,5 @@
 // Release gate 2, with two accounts: the real Worker (run by Miniflare, with a stand-in for Google's keys) against a real Postgres, connected as
-// the game's own role. `npm run db:local` starts the database and prints the two addresses to set. These tests make a database of their own there,
+// the game's own role. `npm run db:local` starts the database and prints the address to set. These tests make a database of their own there,
 // as other files run at the same time and empty theirs.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,17 +12,17 @@ import { quickest } from '../shared/online.ts';
 import { sessionCookie } from '../server/session.ts';
 import { CLIENT, google, SECRET } from './account-helpers.ts';
 
-const NAME = 'straits_run_accounts', ours = (url?: string) => url?.replace(/\/[^/]+$/, `/${NAME}`), owner = ours(process.env.TEST_DATABASE_URL), app = ours(process.env.APP_DATABASE_URL), skip = !(owner && app) && 'needs TEST_DATABASE_URL and APP_DATABASE_URL';
+const NAME = 'straits_run_accounts', given = process.env.TEST_DATABASE_URL, skip = !given && 'needs TEST_DATABASE_URL', app = given?.replace(/\/[^/]+$/, `/${NAME}`), /** As in feedback.test.ts: on the local database the owner can sign in too. */ asOwner = (url?: string) => { if (!url) return url; const u = new URL(url); u.username = 'postgres'; return u.href; }, owner = asOwner(app);
 const sql = skip ? null! : postgres(owner!, { max: 2, fetch_types: false, onnotice: () => {} }), role = skip ? null! : postgres(app!, { max: 1, fetch_types: false });
 const HOST = 'https://straits.example', hash = (s: string) => createHash('sha256').update(s).digest('hex');
 let mf: { dispatchFetch(url: string, init?: object): Promise<Response>; dispose(): Promise<void>; setOptions(o: object): Promise<void> }, options: (bindings: object) => object, asked: string[] = [];
 
 before(async () => {
   if (skip) return;
-  const admin = postgres(process.env.TEST_DATABASE_URL!, { max: 1, onnotice: () => {} }); await admin.unsafe(`drop database if exists ${NAME} with (force)`); await admin.unsafe(`create database ${NAME}`); await admin.end();
+  const admin = postgres(asOwner(given)!, { max: 1, onnotice: () => {} }); await admin.unsafe(`drop database if exists ${NAME} with (force)`); await admin.unsafe(`create database ${NAME}`); await admin.end();
   const db = new URL('../db/', import.meta.url); for (const f of readdirSync(db).sort()) {
-    // The live database had security on already, with a policy under a name we don't know that lets the game's role do anything. It must not survive.
-    if (f.includes('player_rls')) for (const t of ['players', 'times', 'runs']) await sql.unsafe(`alter table straits_run.${t} enable row level security; create policy "from before" on straits_run.${t} for all to straits_run_app using (true) with check (true)`);
+    // The live database had security on already, with one broad policy that lets the game's role do anything.
+    if (f.includes('player_rls')) for (const t of ['players', 'times', 'runs']) await sql.unsafe(`alter table straits_run.${t} enable row level security; create policy app_full_access on straits_run.${t} for all to straits_run_app using (true) with check (true)`);
     await sql.unsafe(readFileSync(new URL(f, db), 'utf8'));
   }
   const { build } = await import('esbuild'), { convertV4MiniflareOptions, Miniflare } = await import('miniflare');
@@ -92,6 +92,36 @@ test('of two devices saving at once, one is told and given the other\'s save; an
   for (const odd of [{}, { rev: 1 }, { rev: '1', save: {} }, { rev: -1, save: {} }, { rev: 1, save: 'x' }, { rev: 1, save: { x: 'y'.repeat(40_000) } }]) assert.equal((await a.ask('PUT', 'account', odd)).status, 400); await a.ask('PUT', 'account', { rev: 1, save: { bottles: 7, script: '<b>', email: 'x@example.com' } }); assert.deepEqual((await row(sub)).save, JSON.parse(JSON.stringify(save(7))), 'only what belongs in a save is kept');
 });
 
+test('every pair, both ways: two accounts and two guests, through the server and straight in the database', { skip }, async t => {
+  const TABLES = [['accounts', 'id'], ['players', 'id'], ['times', 'player'], ['runs', 'player']] as const, people: { who: string; b: Browser; id: string; bottles: number; run: string }[] = [];
+  for (const [k, who] of ['account A', 'account B', 'guest G', 'guest H'].entries()) {
+    const b = new Browser(), bottles = 70_001 + k; let id: string; if (who.startsWith('account')) { const sub = someone(); id = hash(`google:${sub}`); await b.signIn(sub); assert.equal((await b.ask('PUT', 'account', { rev: 0, save: save(bottles) })).status, 200); } else { b.key = randomBytes(24).toString('hex'); id = hash(b.key); }
+    assert.equal((await b.ask('PUT', 'me', { name: who })).status, 200); assert.equal((await b.race(who, good + k)).status, 200); const { run } = (await b.ask('POST', 'run', { course: 'sengkang', name: who })).json; await sql`update straits_run.runs set started = now() - interval '1 hour' where id = ${run}`; people.push({ who, b, id, bottles, run });
+  }
+  const all = async (id: string) => JSON.stringify(await Promise.all(TABLES.map(([table, own]) => sql.unsafe(`select * from straits_run.${table} where ${own} = '${id}' order by 1, 2`))));
+  for (const x of people) for (const y of people) if (x !== y) {
+    const pair = `${x.who} on ${y.who}`, before = await all(y.id), as = <V>(work: (q: postgres.TransactionSql) => Promise<V>) => role.begin(async q => { await q`select set_config('app.player', ${x.id}, true)`; return work(q); });
+    // Through the server: every request that could name the other. It answers x about x, or not at all.
+    assert.equal((await x.b.ask('POST', 'time', { run: y.run, ms: good, ride: 'kross-20' })).status, 409, `${pair}: finishing their race`); assert.equal((await x.b.ask('PUT', `me?id=${y.id}`, { id: y.id, player: y.id, name: x.who }, { 'X-Player': y.id })).status, 200);
+    await x.b.ask('PUT', `account?id=${y.id}`, { id: y.id, player: y.id, rev: 0, save: save(0) }); for (const path of [`account?id=${y.id}`, `board?course=sengkang&player=${y.id}`]) { const r = await x.b.ask('GET', path); assert.ok(!r.text.includes(String(y.bottles)) && !r.text.includes(y.id), `${pair}: reading ${path}`); } assert.equal((await x.b.ask('GET', `board?course=sengkang&player=${y.id}`)).json.you.name, x.who, pair);
+    // In the database, as the game's own role, asking for the other's rows by name.
+    for (const [table, own] of TABLES) {
+      if (table === 'accounts' || table === 'runs') assert.equal((await as(q => q.unsafe(`select 1 from straits_run.${table} where ${own} = '${y.id}'`))).length, 0, `${pair}: reading ${table}`);
+      for (const q0 of [`update straits_run.${table} set ${own} = ${own}`, `delete from straits_run.${table}`]) assert.equal((await as(q => q.unsafe(`${q0} where ${own} = '${y.id}'`))).count, 0, `${pair}: ${q0}`);
+    }
+    for (const text of [`insert into straits_run.accounts (id) values ('${y.id}')`, `insert into straits_run.players (id, name) values ('${y.id}', 'Mallory')`, `insert into straits_run.times (course, player, ms, ride) values ('west', '${y.id}', 1, 'x')`, `insert into straits_run.runs (player, course) values ('${y.id}', 'coast')`]) await assert.rejects(as(q => q.unsafe(text)), { code: '42501' }, `${pair}: ${text}`);
+    assert.equal(await all(y.id), before, `${pair}: nothing of theirs has changed`); t.diagnostic(`${pair}: kept apart`);
+  }
+  // Each in turn deletes themselves: only their own rows go.
+  for (const [k, x] of people.entries()) { const rest = people.slice(k + 1), before = await Promise.all(rest.map(y => all(y.id))); assert.equal((await x.b.ask('DELETE', x.who.startsWith('account') ? 'account' : 'me')).status, 200); assert.equal(await all(x.id), '[[],[],[],[]]', `${x.who} is gone`); assert.deepEqual(await Promise.all(rest.map(y => all(y.id))), before, `${x.who} took nobody along`); }
+});
+
+test('a browser whose session is over goes on as the guest it has a key for, and as nobody without one', { skip }, async () => {
+  const sub = someone(), id = hash(`google:${sub}`), a = new Browser(); await a.signIn(sub); await a.ask('PUT', 'me', { name: 'Ann' }); const old = a.jar.get('__Host-straits-run')!; await new Promise(r => setTimeout(r, 5)); await a.ask('POST', 'account/out-all');
+  const g = new Browser(); g.jar.set('__Host-straits-run', old); assert.equal((await g.ask('PUT', 'me', { name: 'Mallory' })).status, 401); g.key = randomBytes(24).toString('hex'); assert.equal((await g.ask('PUT', 'me', { name: 'Gus' })).status, 200); assert.equal((await g.race('Gus', good)).status, 200);
+  assert.deepEqual((await sql`select id, name from straits_run.players where id in (${id}, ${hash(g.key)}) order by name`).map(r => [r.id, r.name]), [[id, 'Ann'], [hash(g.key), 'Gus']]); assert.equal((await sql`select 1 from straits_run.times where player = ${id}`).length, 0);
+});
+
 test('the database itself keeps players apart: as the game\'s role, with no where at all', { skip }, async () => {
   const [A, B] = [hash('a'), hash('b')]; for (const id of [A, B]) { await sql`delete from straits_run.accounts where id = ${id}`; await sql`delete from straits_run.players where id = ${id}`; await sql`insert into straits_run.accounts (id) values (${id})`; await sql`insert into straits_run.players (id, name) values (${id}, 'Same')`; await sql`insert into straits_run.times (course, player, ms, ride) values ('coast', ${id}, 999999, 'x')`; await sql`insert into straits_run.runs (player, course) values (${id}, 'coast')`; }
   const as = <V>(who: string | null, work: (q: postgres.TransactionSql) => Promise<V>) => role.begin(async q => { if (who) await q`select set_config('app.player', ${who}, true)`; return work(q); }), ids = (l: readonly postgres.Row[], k: string) => l.map(r => r[k]);
@@ -99,14 +129,15 @@ test('the database itself keeps players apart: as the game\'s role, with no wher
   assert.deepEqual(ids(await as(A, q => q`select id from straits_run.accounts`), 'id'), [A]); assert.deepEqual(ids(await as(A, q => q`select player from straits_run.runs`), 'player'), [A]); for (const table of ['accounts', 'runs']) assert.equal((await as(null, q => q.unsafe(`select 1 from straits_run.${table}`))).length, 0, `${table}: nobody asking, nothing to see`);
   // Changing and deleting everything there is touches A's rows alone. Each is taken back.
   const undo = new Error('undo'), touched = async (who: string | null, text: string) => { let l: string[] = []; await as(who, async q => { l = ids(await q.unsafe(text), 'who') as string[]; throw undo; }).catch(e => { if (e !== undo) throw e; }); return l; };
-  for (const text of ['update straits_run.accounts set rev = 9 returning id as who', 'delete from straits_run.accounts returning id as who', "update straits_run.players set name = 'Hacked' returning id as who", 'delete from straits_run.players returning id as who', 'update straits_run.times set ms = 1 returning player as who', 'delete from straits_run.times returning player as who', 'update straits_run.runs set started = now() returning player as who', 'delete from straits_run.runs returning player as who']) { assert.deepEqual(await touched(A, text), [A], text); assert.deepEqual(await touched(null, text), [], `nobody: ${text}`); }
+  for (const text of ['update straits_run.accounts set rev = 9 returning id as who', 'delete from straits_run.accounts returning id as who', "update straits_run.players set name = 'Hacked' returning id as who", 'delete from straits_run.players returning id as who', 'update straits_run.times set ms = 1 returning player as who', 'update straits_run.runs set started = now() returning player as who', 'delete from straits_run.runs returning player as who']) { assert.deepEqual(await touched(A, text), [A], text); assert.deepEqual(await touched(null, text), [], `nobody: ${text}`); }
+  assert.deepEqual(await touched(A, 'delete from straits_run.times returning player as who'), [], 'a time goes only with its player');
   // Nor can A write in B's name.
   for (const text of [`insert into straits_run.accounts (id) values ('${hash('c')}')`, `insert into straits_run.players (id, name) values ('${hash('c')}', 'Cat')`, `insert into straits_run.times (course, player, ms, ride) values ('west', '${B}', 1, 'x')`, `update straits_run.times set player = '${B}' where course = 'coast' and player = '${A}'`, `update straits_run.accounts set id = '${hash('c')}'`]) await assert.rejects(as(A, q => q.unsafe(text)), /row-level security/, text);
   assert.equal((await role`select current_setting('app.player', true) as left_over`)[0].left_over || '', '', 'the next to use the connection is nobody'); assert.ok((await role`select 1 from straits_run.times where player in (${A}, ${B})`).length === 2, 'the leaderboard stays public');
 });
 
-test('row-level security is switched on and forced on every table, and nobody but the player writes, except feedback, which nobody can read back', { skip }, async () => {
-  const tables = await sql`select relname, relrowsecurity as is_on, relforcerowsecurity as forced from pg_class where relnamespace = 'straits_run'::regnamespace and relkind = 'r' order by 1`; assert.deepEqual(tables.map(t => [t.relname, t.is_on, t.forced]), ['accounts', 'feedback', 'players', 'runs', 'times'].map(t => [t, true, t !== 'feedback']));
+test('row-level security is switched on for every table, and nobody but the player writes, except feedback, which nobody can read back', { skip }, async () => {
+  const tables = await sql`select relname, relrowsecurity as is_on from pg_class where relnamespace = 'straits_run'::regnamespace and relkind = 'r' order by 1`; assert.deepEqual(tables.map(t => [t.relname, t.is_on]), ['accounts', 'feedback', 'players', 'runs', 'times'].map(t => [t, true]));
   const open = await sql`select tablename, cmd from pg_policies where schemaname = 'straits_run' and (coalesce(qual, '') !~ 'app.player' and coalesce(with_check, '') !~ 'app.player') order by 1`; assert.deepEqual(open.map(p => [p.tablename, p.cmd]), [['feedback', 'INSERT'], ['players', 'SELECT'], ['times', 'SELECT']]);
 });
 

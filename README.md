@@ -20,9 +20,10 @@ For the leaderboards and online driving, run `npm run dev:server` as well (Cloud
 
 The server is one Worker (`server/index.ts`) with two Durable Objects: the shared worlds (`server/world.ts`, in memory only) and a request limit per
 visitor address. Names and best times are in Postgres (Supabase, schema `straits_run`; tables in `db/`, SQL in `server/board.ts`), and the leaderboards stay closed without that binding.
-Their tests need a local Postgres and are skipped without one: `npm run db:local` starts it and prints the two addresses to set: `TEST_DATABASE_URL` (the owner) and `APP_DATABASE_URL` (the role the game uses, held to row-level security). Messages and checks both sides share are in `shared/online.ts`; the game's side is in `src/online/`. A player is a random
+Their tests need a local Postgres and are skipped without one: `npm run db:local` starts it and prints the `TEST_DATABASE_URL` to set. Messages and checks both sides share are in `shared/online.ts`; the game's side is in `src/online/`. A player is a random
 key in the browser and a chosen name; the server keeps a hash of the key, the name and one best time per race. Driving happens in the browser, so times are checked for
-being possible, not proven. The plan and its limits are in [docs/plans](docs/plans/2026-12-24-multiplayer-and-leaderboards.md).
+being possible, not proven. Each request is one transaction that tells the database which player it is for, and row-level security lets a player write only their own rows
+([how](docs/plans/2026-01-02-player-rls.md)). The plan and its limits are in [docs/plans](docs/plans/2026-12-24-multiplayer-and-leaderboards.md).
 
 Players choose their name on the main menu, in the pause menu, in versus, under Leaderboards or from the list of who is online (`askName` in `src/ui/online.ts`). Until then they are a guest with a number.
 
