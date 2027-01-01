@@ -1,6 +1,20 @@
 ﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { caption, lensAt, over, RaceLog, SHOTS } from '../src/game/race-card.ts';
+import { readFileSync } from 'node:fs';
+import { FLAG } from '@thebooleanjulian/world/game/netfile.ts';
+import { readCameras, Watch } from '@thebooleanjulian/world/game/cameras.ts';
+import { net } from './helpers.ts';
+import { plan } from '../src/game/route.ts';
+import { COURSES } from '../src/game/routes.ts';
+import { caption, lensAt, over, raceCameras, RaceLog, SHOTS } from '../src/game/race-card.ts';
+
+test('whoever drives any race course has a photo taken by a speed camera', () => {
+  const mapped = readCameras(JSON.parse(readFileSync(new URL('../public/map/cameras.json', import.meta.url), 'utf8')), net.shift);
+  for (const c of COURSES) { const r = plan(net, c.from, c.to), own = raceCameras(r, mapped, (x, z) => net.index.at(x, z, 0.2).length > 0), w = new Watch([...mapped, ...own]), log = new RaceLog();
+    for (const l of r.legs) { const t = l.strip; for (let i = 0; i < t.n - 1; i++) { if (t.flags[i] & FLAG.roof) continue; for (let s = Math.max(l.a, t.s[i]); s < Math.min(l.b, t.s[i + 1]); s += 2) { const k = (s - t.s[i]) / (t.s[i + 1] - t.s[i]), now = w.step(t.x[i] + k * (t.x[i + 1] - t.x[i]), t.z[i] + k * (t.z[i + 1] - t.z[i]), Math.atan2(-t.tx[i], -t.tz[i]), 80, !t.street, 0); if (now.ahead) log.snaps(now.ahead, now.far); } } }
+    assert.ok(log.taken >= 1, `${c.name}: no photo`); assert.ok(log.taken >= own.length, `${c.name}: ${log.taken} of its ${own.length} own cameras`); assert.ok(own.length === 0 || own.length === 2, c.name);
+    for (const p of own) assert.ok(!net.index.at(p.x, p.z, 0).length, `${c.name}: a camera stands on the road`); }
+});
 
 test('the card counts top speed, the longest clean stretch, hits and the way off the road', () => {
   const l = new RaceLog(1200), go = (seconds: number, v: number, off = false) => { for (let k = 0; k < seconds * 10; k++) l.step(0.1, v, off); };

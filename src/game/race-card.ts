@@ -1,5 +1,17 @@
 ﻿// What the card at the end of a race tells about the drive, and where a speed camera's picture of the player is taken from.
 
+import { FLAG } from '@thebooleanjulian/world/game/netfile.ts';
+import type { Camera } from '@thebooleanjulian/world/game/cameras.ts';
+import type { Route } from './route.ts';
+
+/** Speed cameras for a race whose way passes none of the map's under the open sky: two at the left of the road, about a third and three quarters along. They stand only while that race is on. onRoad: whether a place is on any road, where no post may be. */
+export function raceCameras(route: Route, mapped: readonly Camera[], onRoad: (x: number, z: number) => boolean): Camera[] {
+  const open: { at: number; x: number; z: number; tx: number; tz: number; half: number; easy: boolean }[] = [];
+  for (const l of route.legs) { const t = l.strip; for (let i = 1; i < t.n - 1; i++) if (t.s[i] > l.a && t.s[i] < l.b && !(t.flags[i] & FLAG.roof)) open.push({ at: l.at + t.s[i] - l.a, x: t.x[i], z: t.z[i], tx: t.tx[i], tz: t.tz[i], half: t.half[i], /* level ground, a main road, and no join close by */ easy: t.up[i] < 2.5 && t.kind === 'carriageway' && t.s[i] - l.a > 150 && l.b - t.s[i] > 60 }); }
+  if (mapped.some(c => open.some(o => { const dx = c.x - o.x, dz = c.z - o.z; return Math.abs(dx * o.tx + dz * o.tz) < 15 && Math.abs(dx * -o.tz + dz * o.tx) < 14; }))) return [];
+  const beside = (o: (typeof open)[number]) => { const side = o.half + 0.4; return { x: o.x + o.tz * side, z: o.z - o.tx * side }; }, made: Camera[] = []; let last = -Infinity; for (const part of [0.33, 0.75]) { const want = part * route.length, fit = open.filter(o => o.at - last > 400 && o.at > 300 && route.length - o.at > 150).sort((p, q) => Number(q.easy) - Number(p.easy) || Math.abs(p.at - want) - Math.abs(q.at - want)).find(o => { const p = beside(o); return !onRoad(p.x, p.z); }); if (!fit) break; last = fit.at; made.push({ ...beside(fit), limit: 0, light: false }); }
+  return made;
+}
 /** A speed camera's picture. kmh, limit: how fast, and how fast was allowed. clock: seconds into the race. url: the picture, on this page only. */
 export interface Shot { number: number; road: string; kmh: number; limit: number; clock: number; url: string }
 /** Pictures kept of one race. */
