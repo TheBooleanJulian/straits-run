@@ -1,6 +1,6 @@
 ﻿// How much traffic there is: that of the hour, and in a versus room as much of it as the host asks for.
 import { densityOf, MOST_CARS, RUSH, TRAFFIC, type Busy, type Density, type Time } from '@thebooleanjulian/world/core/quality.ts';
-export const BUSY_NAMES: Record<Busy, string> = { off: 'No traffic', light: 'Light', normal: 'Normal for the hour', high: 'High', max: 'Max' };
+export const BUSY_NAMES: Record<Busy, string> = { off: 'None', light: 'Light', normal: 'Normal for the hour', high: 'High', max: 'Max' };
 export const isBusy = (b: unknown): b is Busy => typeof b === 'string' && Object.hasOwn(TRAFFIC, b);
 /** Normal is what a player driving alone at that hour has around them. */
 export function trafficOf(time: Time, busy: Busy = 'normal'): Density {
