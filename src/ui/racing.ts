@@ -40,7 +40,7 @@ export class RaceHud {
     const all = r.standings, rows = all.map(s => `${s.name}|${s.you ? '' : this.gap(s, r)}`).join(), key = `${r.position}${rows}${n.text}${away(n.left)}${r.lost > 1}`; $('race-time').textContent = clockText(r.clock);
     this.banner(!r.started ? String(Math.ceil(-r.clock)) : r.clock < 0.9 ? 'Go' : r.overtook && r.clock - r.overtook < 1.4 ? 'Overtake' : '', !r.started || r.clock < 0.9 ? 'count' : 'pass');
     if (key === this.shown) return; this.shown = key; $('race-place').textContent = String(r.position); $('race-of').textContent = `/${all.length}`;
-    $('race-next').textContent = r.lost > 1 ? 'Off the route. Go back to the road to rejoin.' : `${n.text}, ${away(n.left)}`; $('race-next').classList.toggle('lost', r.lost > 1);
+    $('race-next').textContent = r.lost > 1 ? 'Off the route. Get back on it anywhere to rejoin.' : `${n.text}, ${away(n.left)}`; $('race-next').classList.toggle('lost', r.lost > 1);
     // Who is just ahead and just behind: on a phone there is room for these two only.
     const me = all.findIndex(s => s.you), row = (id: string, s: Standing | undefined, mark: string) => { const e = $(id); e.hidden = !s; if (s) e.replaceChildren(el('i', mark), el('span', s.name), el('small', s.time !== null ? 'finished' : between(s.d - r.d, s.gap))); }; row('race-ahead', all[me - 1], '▲'); row('race-behind', all[me + 1], '▼');
     $('race-list').replaceChildren(...all.map((s, i) => { const li = el('li', '', s.you ? 'you' : ''); li.append(el('b', String(i + 1)), el('span', s.name), el('small', s.you ? '' : this.gap(s, r))); return li; }));
