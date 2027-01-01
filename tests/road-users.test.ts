@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { buildTrailer } from '@thebooleanjulian/world/traffic/bodies.ts';
 import { DESIGNS, FIFTH, size, TAXI_MODELS, TRAILERS } from '@thebooleanjulian/world/traffic/designs.ts';
 import { frameAt } from '@thebooleanjulian/world/roads/strip.ts';
-import { isTown, Traffic, type Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
+import { Traffic, type Vehicle } from '@thebooleanjulian/world/traffic/traffic.ts';
 import { net, place } from './helpers.ts';
 
 function dice(seed: number) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -21,11 +21,9 @@ test('motorcycles and taxis turn up in the traffic, and taxis wear a fleet colou
   assert.ok(motos.every(c => c.model.group === 'moto' && Math.abs(c.ride) <= 0.8), 'motorcycles ride somewhere in their lane');
 });
 
-test('bicycles and e-scooters only ride on town roads, at the kerb side', () => {
-  let riders = 0; const off: string[] = [];
-  run('LBR-E', 2500, 21, 90, t => { for (const c of t.cars) if (c.town) { riders++; if (!isTown(c.strip)) off.push(`${c.kind.id} on ${c.strip.id}`); if (c.lane !== Math.max(0, Math.round(c.lane))) off.push('lane'); } });
-  assert.ok(riders > 20, `${riders} rider sightings`); assert.deepEqual(off.slice(0, 5), []);
-  run('PIE-W', 21500, 22, 30, t => { for (const c of t.cars) assert.ok(!c.town || isTown(c.strip), `${c.kind.id} on an expressway`); });
+test('bicycles, e-scooters and scooters are never met on the road network: expressways, slip roads and semi-expressways', () => {
+  let bikes = 0; const off = new Set<string>(); for (const [id, s, seed] of [['LBR-E', 2500, 21], ['PIE-W', 21500, 22], ['CTE-S', 8800, 23]] as [string, number, number][]) run(id, s, seed, 60, t => { for (const c of t.cars) { const b = c.model.body, scooter = b.type === 'rider' && b.style === 'scooter'; if (c.kind.id === 'motorcycle' && !scooter) bikes++; if (c.town || scooter) off.add(`${c.model.id} on ${c.strip.id}`); } });
+  assert.ok(bikes > 20, `${bikes} motorcycle sightings`); assert.deepEqual([...off], []);
 });
 
 test('a prime mover\'s trailer bends behind it and stays coupled', () => {
