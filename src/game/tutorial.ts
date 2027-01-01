@@ -116,4 +116,6 @@ export type TutorialFlag = 'open' | 'done' | null;
 export const isFresh = (flag: string | null, metres: number): boolean => flag === 'open' || (flag !== 'done' && metres < 200);
 const KEY = 'straits-run.tutorial.v1';
 export const tutorialFlag = (): string | null => { try { return localStorage.getItem(KEY); } catch { return 'done'; /* nothing can be kept here: don't start it on every Drive */ } };
+/** For a player whose account says whether they have done it. */
+export const putTaught = (done: boolean) => { try { if (done) localStorage.setItem(KEY, 'done'); else if (tutorialFlag() === 'done') localStorage.removeItem(KEY); } catch { /* not essential */ } };
 export const keepTutorialFlag = (flag: 'open' | 'done') => { try { if (flag === 'done' || tutorialFlag() !== 'done') localStorage.setItem(KEY, flag); } catch { /* not essential */ } };

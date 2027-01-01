@@ -10,7 +10,7 @@ const root = resolve(fileURLToPath(import.meta.url), '../..'), bin = process.env
 if (!bin) { console.error('Set PG_BIN to the folder that holds initdb and pg_ctl'); process.exit(2); }
 const run = (cmd, ...args) => execFileSync(join(bin, cmd), args, { stdio: 'ignore' }), url = (user, db) => `postgres://${user}@127.0.0.1:${port}/${db}`, quiet = { max: 1, onnotice: () => {} };
 if (!existsSync(join(data, 'PG_VERSION'))) run('initdb', '-D', data, '-U', 'postgres', '--auth=trust', '--encoding=UTF8', '--no-locale');
-try { run('pg_ctl', '-D', data, 'status'); } catch { run('pg_ctl', '-D', data, '-o', `-p ${port} -k ${data}`, '-l', join(data, 'log'), '-w', 'start'); }
+try { run('pg_ctl', '-D', data, 'status'); } catch { run('pg_ctl', '-D', data, '-o', process.platform === 'win32' ? `-p ${port}` : `-p ${port} -k ${data}`, '-l', join(data, 'log'), '-w', 'start'); }
 const admin = postgres(url('postgres', 'postgres'), quiet); if (!(await admin`select 1 from pg_database where datname = 'straits_run'`).length) await admin.unsafe('create database straits_run'); await admin.end();
 const sql = postgres(url('postgres', 'straits_run'), quiet); for (const f of readdirSync(join(root, 'db')).sort()) await sql.unsafe(readFileSync(join(root, 'db', f), 'utf8')); await sql.unsafe('alter role straits_run_app login'); await sql.end();
 console.log(`TEST_DATABASE_URL=${url('straits_run_app', 'straits_run')}`);

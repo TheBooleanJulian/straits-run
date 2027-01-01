@@ -4,6 +4,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## Unreleased
 
+- **Sign in with Google** on the main menu, if you like, and your progress follows you to other devices: stats, best times, water bottles, vehicle and paint. What you did before signing in comes along, and so do a guest's name and leaderboard times. Your email, real name and picture are not kept. Account has buttons to sign out everywhere and to delete it all.
 - The database itself now checks that a player can change only their own name, times and run. Names and best times stay public, as the leaderboards show them.
 - **The race card:** the end of a race shows your place and time, points, top speed, longest clean run, hits, bottles earned, and everyone's place with the gap to the winner. Speed cameras you passed add their photo of you, as a polaroid you can save. After a versus race, Rejoin lobby takes you back to your room. Every race now passes a speed camera: where the map has none in the open, two stand there during the race.
 - **The tutorial is a mini mission** on the ECP: set off through a gate, change lanes through two arches, stop in a box, open the map and the on-board unit, and boost to the finish. It starts when a new player first presses Drive, can be skipped at any time, and can be driven again from the main menu and now the pause menu too. A missed target appears again further on, and leaving the road puts you back on it.

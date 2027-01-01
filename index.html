@@ -93,7 +93,7 @@
   </section>
   <div id="cover" hidden><h1>Straits Run</h1><p id="status" role="alert"></p></div>
   <div id="front-setup" hidden><label>Start From <select id="place"></select></label><label>Time of Day <select id="front-time"><option value="morning">Morning peak</option><option value="day">Daytime</option><option value="sunset">Evening peak</option><option value="night">Night</option></select></label><label>Weather <select id="front-weather"></select></label></div>
-  <div id="menu-me" hidden><button id="menu-rename" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.500 21a8.500 8.500 0 0 1 17 0"/></svg><span class="sr">Your name: </span><b id="menu-name"></b><span id="menu-rename-word"></span></button><button id="menu-feedback" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H11l-5 5v-5H3zM12 7v4M12 13v.01"/></svg>Feedback</button></div>
+  <div id="menu-me" hidden><button id="menu-rename" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.500 21a8.500 8.500 0 0 1 17 0"/></svg><span class="sr">Your name: </span><b id="menu-name"></b><span id="menu-rename-word"></span></button><button id="menu-account" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v16h-6M4 12h11M11 7.500 15.500 12 11 16.500"/></svg><span id="menu-account-word"></span></button><button id="menu-feedback" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H11l-5 5v-5H3zM12 7v4M12 13v.01"/></svg>Feedback</button></div>
   <dialog id="pick" aria-labelledby="pick-title">
     <h2 id="pick-title">Choose a race</h2><p>From A to B, against five rivals and ordinary traffic. The rivals suit the vehicle you pick.</p><p class="safety">For entertainment purposes only. Never race or speed on real roads.</p>
     <div class="mount"><label>Your vehicle <select class="mount-pick"></select></label><small class="mount-facts"></small></div>
@@ -119,6 +119,15 @@
       <p>Your name is not sent, so nobody can write back. Leave out personal details.</p></div>
     <p id="feedback-note" role="status"></p>
     <div class="row"><button id="feedback-send" class="go">Send</button><button id="feedback-close" type="button">Cancel</button></div></form></dialog>
+  <dialog id="account" aria-labelledby="account-title">
+    <h2 id="account-title"></h2>
+    <div id="account-not"><p id="account-lapsed">You have been signed out. Sign in again to go on saving. What you did since is still here.</p>
+      <div id="account-new"><p>Keep your progress, and go on with it on your phone or another computer: stats, achievements, best times, bottles, your vehicle and its paint, your name and your times on the leaderboards.</p><p>What is in this browser is added to your account.</p></div>
+      <div id="account-google"></div><p class="safety">We keep a code made from your Google account number. We don't keep your email, your real name or your picture.</p></div>
+    <div id="account-in"><p>You play as <b id="account-who"></b> <button id="account-name" type="button"></button></p><p id="account-state"></p></div>
+    <p id="account-note" role="status"></p>
+    <div class="row"><button id="account-close" class="go">Close</button><button id="account-out">Sign out</button><button id="account-all"></button><button id="account-delete"></button></div>
+  </dialog>
   <dialog id="boards" aria-labelledby="boards-title">
     <h2 id="boards-title">Leaderboards</h2><label>Race <select id="boards-course"></select></label> <label>Vehicles <select id="boards-class"></select></label>
     <p id="boards-sky"><span><abbr class="sky-D">D</abbr> dry</span> <span><abbr class="sky-W">W</abbr> light rain or thunderstorm</span> <span><abbr class="sky-S">S</abbr> snow</span></p><ol id="boards-list"></ol><p id="boards-note" role="status"></p>
