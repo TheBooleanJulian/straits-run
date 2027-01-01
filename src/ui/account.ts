@@ -1,6 +1,6 @@
 /** The Account dialog: Google's button, or who is signed in and the ways out. Nothing of Google's is loaded until someone opens it to sign in. */
 import type { Account } from '../online/account.ts';
-import { myName } from '../online/player.ts';
+import { myName, shownName } from '../online/player.ts';
 import { askName, why } from './online.ts';
 
 interface Google { accounts: { id: { initialize(o: { client_id: string; nonce: string; callback(r: { credential: string }): void }): void; renderButton(at: HTMLElement, o: Record<string, string>): void } } }
@@ -29,7 +29,7 @@ export class AccountScreen {
   show() {
     const { standing, saved } = this.account, inside = standing === 'in', name = myName(), menu = $('menu-account'); menu.hidden = standing === 'closed'; $('menu-account-word').textContent = inside ? 'Account' : 'Sign in';
     $('account-title').textContent = inside ? 'Your account' : 'Sign in'; $('account-in').hidden = !inside; $('account-not').hidden = inside; $('account-lapsed').hidden = standing !== 'lapsed'; $('account-new').hidden = standing === 'lapsed'; $('account-out').hidden = !inside && standing !== 'lapsed'; $('account-all').hidden = $('account-delete').hidden = !inside;
-    $('account-who').textContent = name ?? 'No name yet'; $('account-name').textContent = name ? 'Change name' : 'Choose a name'; $('account-state').textContent = saved ? 'Your progress is saved to your account as you play.' : 'Your account cannot be reached just now. Your progress is kept in this browser and saved later.';
+    $('account-who').textContent = shownName(); $('account-name').textContent = name ? 'Change name' : 'Choose a name'; $('account-state').textContent = saved ? 'Your progress is saved to your account as you play.' : 'Your account cannot be reached just now. Your progress is kept in this browser and saved later.';
     $('stats-note').textContent = inside ? 'Saved to your account. Nothing here goes to the leaderboards.' : 'Kept in this browser only. Nothing here goes to the leaderboards.';
   }
   /** Google's own button, for whoever is not signed in. */

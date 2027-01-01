@@ -23,8 +23,11 @@ export class Account {
   private load(): Bond | null { try { const b = JSON.parse(this.on.store.getItem(BOND) ?? 'null'); return b && typeof b.tag === 'string' && Number.isInteger(b.rev) ? { tag: b.tag, name: typeof b.name === 'string' ? b.name : null, rev: b.rev, base: cleanSave(b.base), sent: Array.isArray(b.sent) ? b.sent.map(cleanSave) : [], ...(b.away === true && { away: true as const }) } : null; } catch { return null; } }
   private tie(b: Bond | null) { this.bond = b; try { if (b) this.on.store.setItem(BOND, JSON.stringify(b)); else this.on.store.removeItem(BOND); } catch { /* only for this visit, then */ } }
 
-  /** At the start: asks whether signing in is open, and who is signed in. */
-  async start() { try { await this.look(); await this.sync(); } catch { this.saved = false; } this.on.changed(); }
+  /** At the start: asks whether signing in is open, and who is signed in. A slow phone can be too busy loading to hear the answer in time, so it asks a few times, waiting longer each time (ms). */
+  async start(tries = 4, wait = 5000): Promise<void> {
+    try { await this.look(); await this.sync(); } catch { this.saved = false; if (tries > 1) { await new Promise(r => setTimeout(r, wait)); if (this.unsure) return this.start(tries - 1, wait * 2); } }
+    this.on.changed();
+  }
   private async look() {
     const r = await this.on.call<{ open: boolean; user?: Kept | null }>('GET', 'account');
     if (r.user) this.take(r.user); else this.leave(!r.open ? 'closed' : this.bond ? 'lapsed' : 'out');

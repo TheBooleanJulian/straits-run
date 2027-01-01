@@ -83,6 +83,10 @@ test('when a session ends the progress waits for its own player, and never goes 
   w.at.who = null; on(pc, 50); await pc.account.sync(); await pc.account.signIn('ben'); assert.ok(same(w.held.get('ben')!.save, NEW_SAVE)); assert.ok(same(pc.here, NEW_SAVE)); assert.equal(w.held.get('ann')!.save.stats.metres, 1050);
 });
 
+test('a first question that goes unanswered is asked again, so signing in does not stay hidden', async () => {
+  const w = world(), pc = w.browser(driven(10)); w.at.down = true; const started = pc.account.start(3, 5); await new Promise(r => setTimeout(r, 2)); assert.equal(pc.account.standing, 'closed'); w.at.down = false; await started; assert.equal(pc.account.standing, 'out'); w.at.down = true; await w.browser().account.start(2, 1);
+});
+
 test('deleting the account empties the browser too, and with signing in closed nothing changes for anyone', async () => {
   const w = world(), pc = w.browser(driven(1000)); await pc.account.signIn('ann'); await pc.account.remove(); assert.equal(w.held.size, 0); assert.ok(same(pc.here, NEW_SAVE)); assert.equal(pc.account.standing, 'out');
   w.at.open = false; const guest = w.browser(driven(77)); await guest.account.start(); assert.equal(guest.account.standing, 'closed'); await guest.account.sync(); assert.equal(guest.here.stats.metres, 77); assert.equal(guest.kept.size, 0);
