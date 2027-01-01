@@ -290,7 +290,9 @@ routes, in separate files.**
 
 ## Dependencies
 
-All models, textures and sounds are made in code, so there are no asset files to load or license. Engine sound is built from the
+All models, textures and sounds are made in code, so there are no asset files to load or license. The sound of the
+vehicle you drive is worked out live on the browser's audio thread; `src/main.ts` tells `CarSound` where the build puts that file (the `?worker&url` import), and
+without it, or on a device that cannot keep up, loops play instead and the console says why. Engine sound is built from the
 engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `@thebooleanjulian/world/audio/synth.ts`, chosen per car in
 `@thebooleanjulian/world/vehicle/spec.ts`). The player's car is the Doyoda Aldis in pearl white with STR 4175 R plates, sized and shaped like a Corolla Altis, with no maker's badge;
 `npm run render:car` draws it from four sides without a browser ([before and after the reshape](docs/aldis-reshape.png)).
