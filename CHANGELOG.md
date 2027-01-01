@@ -5,6 +5,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 ## Unreleased
 
 - **The tutorial is a mini mission** on the ECP: set off through a gate, change lanes through two arches, stop in a box, open the map and the on-board unit, and boost to the finish. It starts when a new player first presses Drive, can be skipped at any time, and can be driven again from the main menu and now the pause menu too. A missed target appears again further on, and leaving the road puts you back on it.
+- The garage can be sorted by make or by type: saloons, SUVs, emergency and army, buses, taxis, MPVs, sports cars, race cars, vans and pickups, lorries, motorcycles, bicycles and e-scooters. The arrows then go through the vehicles of that type, whoever made them, and the garage remembers the choice.
 - **Boost hits:** boosting into traffic shoves it off its path, sideways or forwards, with sparks and dents. Cars and vans are thrown and can spin, roll and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle drives on once it lies still on its wheels with room in a lane; otherwise it stays where it stopped. Ordinary hits bump as before.
 - The faint dotted white marks down the middle of the outer lanes are gone, on streets and expressways.
 - Lanes and dividers run straight where a street gains or loses a lane: the kerb steps out instead of every line shifting sideways. Bends are rounded, not cornered.

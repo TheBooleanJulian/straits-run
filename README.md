@@ -35,7 +35,7 @@ Useful in the address: `?auto` (drives itself), `?debug`, `?road=KPE-S&s=1900` (
 
 The garage (`src/vehicle/garage.ts`, `src/ui/garage.ts`) lists every design in `@thebooleanjulian/world/traffic/designs.ts`, the taxis and the race cars. The player's own
 Aldis, the Kross and ten more cars have models built in Blender (`models/`, loaded from the world package, with a bonnet and boot that spring open and come off), and the Aldis has an interior of its own; every other vehicle is drawn by the traffic's fleet, which uses the same Blender bodies for the models that have one. A model sold with several powertrains is several vehicles, each with its own power,
-weight, top speed, driven wheels and engine sound (`src/vehicle/variants.ts`; where the figures come from is in [docs/reference/drivetrain-figures.md](docs/reference/drivetrain-figures.md)). Players pick a maker from a grid, then see one of its vehicles large in the middle of the garage (`src/game/showroom.ts`, a [Blender model](models/garage/README.md)). The vehicle keeps still; dragging turns the view all the way round it, on a path clear of everything in the room (`src/game/orbit.ts`). Beside it are its figures, class and powertrains, arrows to the next model, and panels for colour, lights and sound, and upgrades. `src/vehicle/selector.ts` holds the order and the figures shown; every figure comes from what the vehicle is driven with. Each vehicle also has
+weight, top speed, driven wheels and engine sound (`src/vehicle/variants.ts`; where the figures come from is in [docs/reference/drivetrain-figures.md](docs/reference/drivetrain-figures.md)). Players pick a maker or a vehicle type from a grid ("Sort by", remembered for the next visit), then see one of its vehicles large in the middle of the garage (`src/game/showroom.ts`, a [Blender model](models/garage/README.md)). The vehicle keeps still; dragging turns the view all the way round it, on a path clear of everything in the room (`src/game/orbit.ts`). Beside it are its figures, class and powertrains, arrows to the next model, and panels for colour, lights and sound, and upgrades. `src/vehicle/selector.ts` holds the order and the figures shown; every figure comes from what the vehicle is driven with. Each vehicle also has
 a cockpit for its kind in the driver's view. From a quarter damage the engine knocks and may cut out (`@thebooleanjulian/world/vehicle/breakdown.ts`): the car coasts
 for a few seconds, then it restarts by itself. A knock above about 20 km/h sets off the airbags (`@thebooleanjulian/world/vehicle/airbag.ts`), seen from the driver's seat.
 
@@ -245,6 +245,8 @@ what to look at); delete the line once the spot is fine.
 
 ![The garage's makers, each with its emblem and how many models it has](docs/screenshots/garage-makers.jpg)
 
+![The garage sorted by type: saloons, SUVs, emergency and army, buses, taxis and the rest, each with a side view](docs/screenshots/garage-types.jpg)
+
 ### Taking new ones
 
 `tools/press/` takes the pictures and clips for sharing, with the car driving itself. The list is in `shots.mjs`; `capture.mjs` takes them from a local game into `press/` (not kept in the repo): pictures as JPEG, clips as MP4 and GIF. It steps the game's clock one frame at a time, so clips are smooth on any computer, but slow to make: about four minutes for six seconds without a graphics card. Don't change files while it runs, as the page would reload.
@@ -301,7 +303,7 @@ growl, and hybrids do too below about 45 km/h. Names this close to the real ones
 anything but letters and digits). They are drawn by hand as parodies: the outline hints at the real emblem, but the figure in it is our own (an otter, an orchid, a rhino),
 and any letters are the made-up name or its initials.
 Lettering is outlines, some of it from open-licence fonts (Lato, Oswald, Averia Serif), so no font loads. They are for menus only, never on a vehicle,
-and like the names they need a trademark check before a commercial release. `tests/emblems.test.ts` checks that every maker has one.
+and like the names they need a trademark check before a commercial release. `tests/emblems.test.ts` checks that every maker has one. `public/kinds` holds a plain side view for each vehicle type, in one colour that the page fills in.
 
 [thebooleanjulian-world](https://github.com/TheBooleanJulian/thebooleanjulian-world) (the shared engine and map), Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
 Node's built-in runner (Node 22.12 or newer).
