@@ -199,6 +199,14 @@
 <a href="0101-2336-badges-large-2.jpg"><img src="0101-2336-badges-large-2.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
 <a href="0101-2336-badges-phone-sizes.jpg"><img src="0101-2336-badges-phone-sizes.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
 
+### Steering by tilting the phone: the thumb pad makes way
+
+<a href="0101-2345-tilt-on.jpg"><img src="0101-2345-tilt-on.jpg" width="270" alt="Steering by tilting the phone: the thumb pad makes way" title="23:45"></a>
+
+### A phone that sends no tilt: the thumb pad stays and the game says so
+
+<a href="0101-2348-tilt-none.jpg"><img src="0101-2348-tilt-none.jpg" width="270" alt="A phone that sends no tilt: the thumb pad stays and the game says so" title="23:48"></a>
+
 ### The metal badges in the garage, on a desktop and a phone both ways up, dark and light
 
 <a href="0101-2350-badges-desk-grid-end.jpg"><img src="0101-2350-badges-desk-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:50"></a>
@@ -212,6 +220,10 @@
 <a href="0101-2353-badges-desk-light.jpg"><img src="0101-2353-badges-desk-light.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
 <a href="0101-2353-badges-phone-light.jpg"><img src="0101-2353-badges-phone-light.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
 <a href="0101-2353-badges-phone-side-card.jpg"><img src="0101-2353-badges-phone-side-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
+
+### The tutorial's lane step when you steer by tilting the phone
+
+<a href="0102-0011-tilt-lesson.jpg"><img src="0102-0011-tilt-lesson.jpg" width="270" alt="The tutorial's lane step when you steer by tilting the phone" title="00:11"></a>
 
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 

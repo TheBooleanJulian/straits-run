@@ -434,12 +434,16 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   const goFull = () => { if (!settings.full || !canFull || document.fullscreenElement) return; ours = true;
     page.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => {}); };
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) ours = true; else if (ours) { ours = false; if (playing && !paused) pause(); } });
-  // Tilt steering: asked for on a tap, as iPhones only grant it then. The setting is kept, and asked for again when the next drive starts.
-  let tiltRefused = false;
-/* iPhones only grant the tilt permission inside a tap, and the splash and intro run first, so the drive's own request came too late.
-   The first tap of the session asks for it while the gesture is still live. */
-addEventListener('click', () => { if (settings.tilt) void useTilt(); }, { once: true, capture: true });
-const useTilt = async () => { const ok = settings.tilt && (await input.tilt.start()); if (!ok) input.tilt.stop(); page.classList.toggle('tilting', ok); tiltRefused = settings.tilt && !ok; return ok; };
+  /* Tilt steering. iPhones, and Chrome from version 152, may ask for permission, and only inside a tap. So every tap asks until there is an answer: the first may come before the
+     game has loaded, or be used up by something else, and an iPhone asks again each time the page is opened. */
+  const wantsTilt = () => settings.tilt && page.classList.contains('touch'); let tiltSince = Infinity, tiltTold = false;
+  const useTilt = async () => { if (!wantsTilt()) return input.tilt.stop(); await input.tilt.start(); if (!wantsTilt()) input.tilt.stop(); };
+  addEventListener('click', () => { if (wantsTilt() && !input.tilt.heard && !input.tilt.refused) void useTilt(); }, true);
+  /** Each frame: the thumb pad makes way once the phone really says how it is held, and not before; if nothing has come 3 seconds into a drive, the player is told. */
+  const followTilt = (t: number) => {
+    page.classList.toggle('tilting', wantsTilt() && input.tilt.angle !== null); if (!playing || paused || !wantsTilt() || input.tilt.heard) { tiltSince = Infinity; return; }
+    tiltSince = Math.min(tiltSince, t); if (!tiltTold && t - tiltSince > 3000) { tiltTold = true; gpsToast('This phone is not sharing its tilt. Steer with the thumb pad. See Settings'); }
+  };
   hooks.options = () => [
     { type: 'choice', label: 'Time of day', value: settings.time, choices: [['morning', 'Morning peak'], ['day', 'Daytime'], ['sunset', 'Evening peak'], ['night', 'Night']], set: v => pickTime(v as Time), note: 'Traffic follows the time: busy at morning and evening peaks, quiet at night.' },
     { type: 'switch', label: 'Auto throttle', value: settings.autoThrottle, set: on => { settings.autoThrottle = on; saveSettings(settings); }, note: 'The car accelerates by itself. You steer and brake.' },
@@ -449,7 +453,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     { type: 'switch', label: 'Rear-view mirror', value: settings.mirror, set: on => { settings.mirror = on; saveSettings(settings); } },
     { type: 'switch', label: 'Meme traffic', value: memeTraffic, set: on => { memeTraffic = on; setMemeOn(on); } },
     { type: 'switch', label: 'Show spots to check', value: settings.checks, set: on => { settings.checks = on; saveSettings(settings); useChecks(); } },
-    { type: 'switch', label: 'Steer by tilting the phone', value: settings.tilt, disabled: !page.classList.contains('touch'), set: on => { settings.tilt = on; saveSettings(settings); void useTilt(); }, note: !page.classList.contains('touch') ? 'For phones and tablets.' : tiltRefused ? "This browser won't share how the phone is tilted, so the thumb pad stays on. On an iPhone, reload the page, switch this on again and tap Allow." : 'Turn the phone like a steering wheel.' },
+    { type: 'switch', label: 'Steer by tilting the phone', value: settings.tilt, disabled: !page.classList.contains('touch'), set: on => { settings.tilt = on; tiltTold = false; saveSettings(settings); void useTilt(); }, note: !page.classList.contains('touch') ? 'For phones and tablets.' : input.tilt.refused && !input.tilt.heard ? "The browser was told not to share how the phone is tilted, so the thumb pad stays on. Load the page again and choose Allow when it asks. On Android, also look at Motion sensors in the browser's site settings." : tiltTold && !input.tilt.heard ? 'This browser sends nothing about how the phone is tilted, so the thumb pad stays on. Look at Motion sensors in its site settings, or try Chrome or Safari.' : 'Turn the phone like a steering wheel.' },
     { type: 'range', label: 'Phone steering', min: 0.5, max: 1.5, step: 0.1, value: settings.steer, show: v => `${v.toFixed(1)}x`, set: v => { settings.steer = v; saveSettings(settings); apply(); } },
   ];
   shell.onChange((_, patch) => { if ('quality' in patch) { settings.quality = best(); pace.reset(); apply(); } sound?.setVolume(shell.level('sfx')); hintText(); });
@@ -645,7 +649,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
       // Lamps past red blink, about once a second, together on the display and on the dashboard; with reduced motion they stay on.
       { const on = shell.motion() || t % 900 < 520; if (on !== redOn) { redOn = on; if (chase.view === 'driver' && Object.values(lit()).includes(3)) cluster(on); } lamps.update(t, on); } hud.tick(t); hud.signals(left, right); if (race && guide) { raceHud.update(race, ahead(race.route, guide.forks, race.d)); const c = cue(race.route, guide.forks, race.d); hud.guide(race.lost > 1 ? null : c); if (c.soon && race.d + c.left > chimed + 5) { chimed = race.d + c.left; sound?.chime(); } }
       else if (!race) followGps(pos.x, pos.z, t);
-      if (gpsMsgUntil && performance.now() > gpsMsgUntil) { $('gps-msg').hidden = true; gpsMsgUntil = 0; }
+      followTilt(performance.now()); if (gpsMsgUntil && performance.now() > gpsMsgUntil) { $('gps-msg').hidden = true; gpsMsgUntil = 0; }
       if (here) { const on = here, next = net.exits.filter(e => e.strip === on.strip && e.s > on.s).sort((a, b) => a.s - b.s)[0], away = next ? next.s - on.s : 0, d = describe(net, on.strip, on.i);
         hud.road(d.code, d.name, d.heading, closing() ? 'End of the expressway: press R to go back' : next && away < 4000 ? `${next.num ? `Exit ${next.num}` : 'Next'}: ${next.lines[0].length > 3 ? next.lines[0] : next.lines.join(' ')}, ${away > 950 ? `${(away / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(away / 50) * 50)} m`}` : ''); }
       if (!here && inDepot()) hud.road('', 'Straits Run Garage', DEPOT.name, 'Stop here to change vehicle');
@@ -691,7 +695,7 @@ const useTilt = async () => { const ok = settings.tilt && (await input.tilt.star
     putAt(to); settle(); if (to.depot) here = undefined; /* in the garage, no longer on the ECP */ obu.go('home'); clearNear(traffic, now.p.x, now.p.z, 60); clearNear(town, now.p.x, now.p.z, 60); apply(); paused = !!document.querySelector('dialog[open]'); canvas.focus();
   };
   let driven = false;
-  const begin = () => { goOnline(); if (settings.tilt && page.classList.contains('touch')) void useTilt(); goFull(); shell.hideMenu(); driven = true; if (!gone) ignition.turn(ride.power); $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
+  const begin = () => { goOnline(); if (!input.tilt.refused) void useTilt(); goFull(); shell.hideMenu(); driven = true; if (!gone) ignition.turn(ride.power); $('play').hidden = false; playing = true; paused = false; canvas.focus(); };
   for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { if (playing) startSound(); });
   const drive = () => { begin(); startSound(); };
   /** Starts the tutorial mission: on a fresh player's first Drive, and from the main menu and the pause menu. */
