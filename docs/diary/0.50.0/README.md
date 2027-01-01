@@ -51,6 +51,13 @@
 <a href="0101-2315-sort-narrow-make.jpg"><img src="0101-2315-sort-narrow-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 <a href="0101-2315-sort-narrow-type-130.jpg"><img src="0101-2315-sort-narrow-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 <a href="0101-2315-sort-narrow-type.jpg"><img src="0101-2315-sort-narrow-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+
+### A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed
+
+<a href="0101-2317-mission-auto-stuck.jpg"><img src="0101-2317-mission-auto-stuck.jpg" width="270" alt="A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed" title="23:17"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
 <a href="0101-2317-sort-desk-type.jpg"><img src="0101-2317-sort-desk-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:17"></a>
 <a href="0101-2317-sort-port-type.jpg"><img src="0101-2317-sort-port-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:17"></a>
 
@@ -156,6 +163,12 @@
 
 <a href="0101-2332-upright-versus-race.jpg"><img src="0101-2332-upright-versus-race.jpg" width="270" alt="Names in versus: the room and the race" title="23:32"></a>
 <a href="0101-2333-sideways-versus-room.jpg"><img src="0101-2333-sideways-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:33"></a>
+
+### The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle
+
+<a href="0101-2334-mission-desktop.jpg"><img src="0101-2334-mission-desktop.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-landscape-auto.jpg"><img src="0101-2334-mission-landscape-auto.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
+<a href="0101-2334-mission-portrait.jpg"><img src="0101-2334-mission-portrait.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
 
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
