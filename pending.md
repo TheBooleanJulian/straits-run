@@ -2,7 +2,7 @@
 
 ## Feedback from players, 2027-01-01
 
-- [ ] *Needs Julian:* where bug reports and suggestions go. The form and its way to the server are built and stay hidden in the built game until a channel is chosen (`server/feedback.ts`).
+- [ ] Run `db/20270102010000_feedback.sql` on the production database before the release that has the Feedback buttons. It has only been run on a scratch database. Then send one report from the live game and read it ([how](docs/feedback.md)).
 
 ## Needs Julian
 
