@@ -17,7 +17,7 @@ If a step goes differently, stop and note which one. To undo the database rules,
 2. Open the game in a normal window (A) and a private one (B). Name them `Check A` and `Check B`.
 3. Finish the same race in both. Each window's leaderboard shows both times, and marks its own as you.
 4. Rename A to `Check A2`. After a reload, both windows show the new name for A and the old one for B.
-5. In A, open Leaderboards and delete your name and times. A is gone from both windows; B's name and time are still there.
+5. In A, open Leaderboards and press Delete my times, twice. A is gone from both windows; B's name and time are still there.
 6. In B, finish another race. It is saved. Then delete B's name and times too.
 
 ## Part 2: two Google accounts
