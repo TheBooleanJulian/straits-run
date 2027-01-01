@@ -2,6 +2,128 @@
 
 [All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
 
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2313-small-feedback-closed.jpg"><img src="0101-2313-small-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
+<a href="0101-2313-small-feedback-sent.jpg"><img src="0101-2313-small-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
+<a href="0101-2313-small-feedback.jpg"><img src="0101-2313-small-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2313-small-menu-guest.jpg"><img src="0101-2313-small-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:13"></a>
+<a href="0101-2313-small-menu-named.jpg"><img src="0101-2313-small-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:13"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2313-small-name.jpg"><img src="0101-2313-small-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:13"></a>
+
+### The pause menu with your name
+
+<a href="0101-2313-small-pause.jpg"><img src="0101-2313-small-pause.jpg" width="270" alt="The pause menu with your name" title="23:13"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2313-small-versus-room.jpg"><img src="0101-2313-small-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:13"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2317-tiny-feedback-closed.jpg"><img src="0101-2317-tiny-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
+<a href="0101-2317-tiny-feedback-sent.jpg"><img src="0101-2317-tiny-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
+<a href="0101-2317-tiny-feedback.jpg"><img src="0101-2317-tiny-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2317-tiny-menu-guest.jpg"><img src="0101-2317-tiny-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:17"></a>
+<a href="0101-2317-tiny-menu-named.jpg"><img src="0101-2317-tiny-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:17"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2317-tiny-name.jpg"><img src="0101-2317-tiny-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:17"></a>
+
+### The pause menu with your name
+
+<a href="0101-2317-tiny-pause.jpg"><img src="0101-2317-tiny-pause.jpg" width="270" alt="The pause menu with your name" title="23:17"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2317-tiny-versus-room.jpg"><img src="0101-2317-tiny-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:17"></a>
+
+### The pause menu with your name
+
+<a href="0101-2324-built-desktop-pause.jpg"><img src="0101-2324-built-desktop-pause.jpg" width="270" alt="The pause menu with your name" title="23:24"></a>
+<a href="0101-2324-built-upright-pause.jpg"><img src="0101-2324-built-upright-pause.jpg" width="270" alt="The pause menu with your name" title="23:24"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2328-desktop-feedback-closed.jpg"><img src="0101-2328-desktop-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:28"></a>
+<a href="0101-2328-desktop-feedback-sent.jpg"><img src="0101-2328-desktop-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:28"></a>
+<a href="0101-2328-desktop-feedback.jpg"><img src="0101-2328-desktop-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:28"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2328-desktop-menu-guest.jpg"><img src="0101-2328-desktop-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:28"></a>
+<a href="0101-2328-desktop-menu-named.jpg"><img src="0101-2328-desktop-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:28"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2328-desktop-name.jpg"><img src="0101-2328-desktop-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:28"></a>
+
+### The pause menu with your name
+
+<a href="0101-2328-desktop-pause.jpg"><img src="0101-2328-desktop-pause.jpg" width="270" alt="The pause menu with your name" title="23:28"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2330-desktop-versus-race.jpg"><img src="0101-2330-desktop-versus-race.jpg" width="270" alt="Names in versus: the room and the race" title="23:30"></a>
+<a href="0101-2330-desktop-versus-room.jpg"><img src="0101-2330-desktop-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:30"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2330-upright-feedback-closed.jpg"><img src="0101-2330-upright-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:30"></a>
+<a href="0101-2330-upright-feedback-sent.jpg"><img src="0101-2330-upright-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:30"></a>
+<a href="0101-2330-upright-feedback.jpg"><img src="0101-2330-upright-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:30"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2330-upright-menu-guest.jpg"><img src="0101-2330-upright-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:30"></a>
+<a href="0101-2330-upright-menu-named.jpg"><img src="0101-2330-upright-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:30"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2330-upright-name.jpg"><img src="0101-2330-upright-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:30"></a>
+
+### The pause menu with your name
+
+<a href="0101-2330-upright-pause.jpg"><img src="0101-2330-upright-pause.jpg" width="270" alt="The pause menu with your name" title="23:30"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2331-upright-versus-room.jpg"><img src="0101-2331-upright-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:31"></a>
+
+### The form for a bug report or a suggestion, before it has anywhere to go
+
+<a href="0101-2332-sideways-feedback-closed.jpg"><img src="0101-2332-sideways-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:32"></a>
+<a href="0101-2332-sideways-feedback-sent.jpg"><img src="0101-2332-sideways-feedback-sent.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:32"></a>
+<a href="0101-2332-sideways-feedback.jpg"><img src="0101-2332-sideways-feedback.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:32"></a>
+
+### Your name and Feedback on the main menu
+
+<a href="0101-2332-sideways-menu-guest.jpg"><img src="0101-2332-sideways-menu-guest.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:32"></a>
+<a href="0101-2332-sideways-menu-named.jpg"><img src="0101-2332-sideways-menu-named.jpg" width="270" alt="Your name and Feedback on the main menu" title="23:32"></a>
+
+### Choosing a name: a bad one is explained
+
+<a href="0101-2332-sideways-name.jpg"><img src="0101-2332-sideways-name.jpg" width="270" alt="Choosing a name: a bad one is explained" title="23:32"></a>
+
+### The pause menu with your name
+
+<a href="0101-2332-sideways-pause.jpg"><img src="0101-2332-sideways-pause.jpg" width="270" alt="The pause menu with your name" title="23:32"></a>
+
+### Names in versus: the room and the race
+
+<a href="0101-2332-upright-versus-race.jpg"><img src="0101-2332-upright-versus-race.jpg" width="270" alt="Names in versus: the room and the race" title="23:32"></a>
+<a href="0101-2333-sideways-versus-room.jpg"><img src="0101-2333-sideways-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:33"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
