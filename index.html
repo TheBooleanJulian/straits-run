@@ -113,10 +113,12 @@
   <dialog id="lobby" aria-labelledby="lobby-title"><h2 id="lobby-title">Versus</h2><p id="lobby-note" role="status"></p>
     <section id="lobby-mine" hidden><h3 id="lobby-title2"></h3><p id="lobby-sky"></p><p id="lobby-state" role="status"></p>
       <div id="lobby-invite"><p><span>Room code</span> <b id="lobby-code"></b></p><div class="invite-line"><input id="lobby-link" readonly aria-label="Invite link"><button id="lobby-copy" type="button">Copy link</button></div></div>
+      <div id="lobby-door"><label><input type="checkbox" id="lobby-private"><span>Private: only with the code or link</span></label><label id="lobby-closed-row"><input type="checkbox" id="lobby-closed"><span>Closed: nobody else can join</span></label></div>
       <label id="lobby-lock-row"><input type="checkbox" id="lobby-lock"><span>Same vehicle for everyone</span></label><p id="lobby-lock-note" hidden></p>
       <ul id="lobby-in"></ul><div id="lobby-last"></div></section>
     <div class="mount" id="lobby-mount"><label><span id="lobby-mount-label">Your vehicle</span> <select class="mount-pick"></select></label><small class="mount-facts"></small></div>
-    <ul id="lobby-list"></ul><div id="lobby-new" class="row"><label>Race <select id="lobby-course"></select></label><button id="lobby-open" class="go">Open a room</button></div>
+    <ul id="lobby-list"></ul><div id="lobby-new" class="row"><label>Race <select id="lobby-course"></select></label><label class="tick"><input type="checkbox" id="lobby-private-new"><span>Private</span></label><button id="lobby-open" class="go">Open a room</button></div>
+    <div id="lobby-by-code" class="row"><label>Room code <input id="lobby-typed" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button id="lobby-enter" type="button">Join by code</button></div>
     <p class="safety">Everyone races in the same traffic, and cars can touch. Never race on real roads.</p>
     <div class="row"><button id="lobby-go" class="go">Start the race</button><button id="lobby-exit">Leave the room</button><button id="lobby-close">Close</button></div></dialog>
   <dialog id="atlas" aria-labelledby="atlas-title">

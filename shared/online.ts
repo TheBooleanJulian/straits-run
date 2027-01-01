@@ -6,8 +6,8 @@ export const LENGTHS: Record<string, number> = { sengkang: 5650, coast: 10900, w
 export const CLASSES = { car: 'Cars', electric: 'Electric', heavy: 'Lorries and buses', two: 'Two wheels', race: 'Race and sports cars' } as const;
 export type Class = keyof typeof CLASSES;
 export const isClass = (c: unknown): c is Class => typeof c === 'string' && Object.hasOwn(CLASSES, c);
-/** A versus room as everyone sees it. code: the invite code, told only to those in the room. home: who has finished the race under way, and in how long (ms). lock: the vehicle everyone races in, when the host has locked one. last: how the race before ended. */
-export interface Room { id: number; code?: string; course: string; host: number; in: number[]; racing: boolean; home: [id: number, ms: number][]; skies?: Skies; lock?: string; last: [name: string, ms: number | null][] }
+/** A versus room as everyone sees it. code: the invite code, told only to those in the room. home: who has finished the race under way, and in how long (ms). lock: the vehicle everyone races in, when the host has locked one. private: only those with the code can enter, and only those in it are told of it. closed: nobody else can enter a private room, code or not. last: how the race before ended. */
+export interface Room { id: number; code?: string; course: string; host: number; in: number[]; racing: boolean; home: [id: number, ms: number][]; skies?: Skies; lock?: string; private?: true; closed?: true; last: [name: string, ms: number | null][] }
 export const ROOM_MOST = 8;
 /** A room's invite code: six letters and digits, without the ones that look alike. */
 export const CODE_LENGTH = 6, CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -61,7 +61,11 @@ export type Skies = [time: string, weather: string, traffic: string];
 /** v: the release, as everyone in a world must have the same roads and vehicles. w: when this was true, by the server's clock (ms). */
 export type ToServer = ({ t: 'join'; name: string; ride: string; v: string } & Coat) | ({ t: 'at'; w: number; s: State; r?: number } & Goods) | ({ t: 'ride'; ride: string; name?: string } & Coat) | { t: 'say'; text: string } | { t: 'ping'; c: number }
   /** Versus: opens a room, enters one (from the list, or by its invite code) or leaves it, starts its race (the host), locks the vehicle (the host), and says the finish has been crossed. */
-  | { t: 'open'; course: string; skies?: Skies } | { t: 'enter'; room: number } | { t: 'enter'; code: string } | { t: 'exit' } | { t: 'go' } | { t: 'done' } | { t: 'lock'; ride: string | null };
+  | { t: 'open'; course: string; skies?: Skies; private?: true } | { t: 'enter'; room: number } | { t: 'enter'; code: string } | { t: 'exit' } | { t: 'go' } | { t: 'done' } | { t: 'lock'; ride: string | null }
+  /** The host's: who may enter, and putting someone out of a private room. */
+  | ({ t: 'set' } & Setting) | { t: 'kick'; id: number };
+/** What the host may change about a room. */
+export interface Setting { private?: boolean; closed?: boolean }
 export type ToClient = { t: 'welcome'; id: number; most: number; now: number } | { t: 'pong'; c: number; now: number } | { t: 'old' } | ({ t: 'cars'; from: number; w: number } & Goods) | { t: 'who'; list: [id: number, name: string, ride: string, colour: number, finish: number][] } | { t: 'gone'; id: number }
   /** near: vehicles close by, several times a second. far: everyone else's spot on the map, now and then. */
   | { t: 'near'; list: [id: number, w: number, ...State][] } | { t: 'far'; list: [id: number, x: number, z: number][] } | { t: 'full' }
@@ -70,7 +74,9 @@ export type ToClient = { t: 'welcome'; id: number; most: number; now: number } |
   /** Every room, whenever one changes; and, to those in a race, their place on the grid and how long until it starts (ms). */
   | { t: 'rooms'; list: Room[] } | { t: 'grid'; course: string; slot: number; field: number[]; wait: number; skies?: Skies; lock?: string }
   /** To someone who asked to enter by an invite code, and could not. */
-  | { t: 'shut'; code: string; why: 'gone' | 'full' };
+  | { t: 'shut'; code: string; why: 'gone' | 'full' | 'closed' }
+  /** To someone the host has put out of the room. */
+  | { t: 'out' };
 
 const fine = (n: unknown, most: number): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= most;
 export function parseState(s: unknown): State | null {
@@ -87,11 +93,12 @@ export function parseGoods(m: Record<string, unknown>): Goods | null {
   const x = m.x === undefined ? undefined : Array.isArray(m.x) && m.x.length <= GOODS_MOST && m.x.every(n => whole(n, 1, NET)) ? m.x as number[] : null; if (c === null || k === null || g === null || x === null) return null; return { ...(c?.length && { c }), ...(k?.length && { k }), ...(g?.length && { g }), ...(x?.length && { x }) };
 }
 const skiesOf = (s: unknown): Skies | undefined => Array.isArray(s) && s.length === 3 && s.every(w => typeof w === 'string' && /^[a-z0-9-]{1,16}$/i.test(w)) ? s as Skies : undefined;
+const settingOf = (m: Record<string, unknown>): ToServer | null => { const out: Setting = {}; for (const k of ['private', 'closed'] as const) if (m[k] !== undefined) { if (typeof m[k] !== 'boolean') return null; out[k] = m[k] as boolean; } return Object.keys(out).length ? { t: 'set', ...out } : null; };
 export function parseClient(raw: unknown): ToServer | null {
   if (typeof raw !== 'string' || raw.length > LONGEST) return null; let m: Record<string, unknown>; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object' || (m.t !== 'at' && raw.length > 1000)) return null;
   if (m.t === 'at') { const s = parseState(m.s), goods = parseGoods(m); return s && goods && fine(m.w, 1e15) && (m.r === undefined || fine(m.r, 4)) ? { t: 'at', w: m.w, s, ...(m.r !== undefined && { r: m.r as number }), ...goods } : null; } if (m.t === 'ping') return fine(m.c, 1e15) ? { t: 'ping', c: m.c } : null;
   if (m.t === 'say') return typeof m.text === 'string' ? { t: 'say', text: m.text.slice(0, 600) } : null;
-  if (m.t === 'open') return typeof m.course === 'string' && Object.hasOwn(LENGTHS, m.course) ? { t: 'open', course: m.course, ...(skiesOf(m.skies) && { skies: skiesOf(m.skies) }) } : null; if (m.t === 'enter') { const code = cleanRoomCode(m.code); return m.code !== undefined ? code ? { t: 'enter', code } : null : Number.isSafeInteger(m.room) ? { t: 'enter', room: m.room as number } : null; } if (m.t === 'lock') return m.ride === null ? { t: 'lock', ride: null } : typeof m.ride === 'string' && RIDE.test(m.ride) ? { t: 'lock', ride: m.ride } : null; if (m.t === 'exit' || m.t === 'go' || m.t === 'done') return { t: m.t };
+  if (m.t === 'open') return typeof m.course === 'string' && Object.hasOwn(LENGTHS, m.course) ? { t: 'open', course: m.course, ...(skiesOf(m.skies) && { skies: skiesOf(m.skies) }), ...(m.private === true && { private: true as const }) } : null; if (m.t === 'kick') return Number.isSafeInteger(m.id) ? { t: 'kick', id: m.id as number } : null; if (m.t === 'set') return settingOf(m); if (m.t === 'enter') { const code = cleanRoomCode(m.code); return m.code !== undefined ? code ? { t: 'enter', code } : null : Number.isSafeInteger(m.room) ? { t: 'enter', room: m.room as number } : null; } if (m.t === 'lock') return m.ride === null ? { t: 'lock', ride: null } : typeof m.ride === 'string' && RIDE.test(m.ride) ? { t: 'lock', ride: m.ride } : null; if (m.t === 'exit' || m.t === 'go' || m.t === 'done') return { t: m.t };
   const ride = typeof m.ride === 'string' && RIDE.test(m.ride) ? m.ride : null; if (!ride) return null;
   const name = cleanName(m.name); if (m.t === 'ride') return { t: 'ride', ride, ...(name && { name }), ...coatOf(m) }; if (m.t === 'join') return name ? { t: 'join', name, ride, v: typeof m.v === 'string' ? m.v.slice(0, 20) : '', ...coatOf(m) } : null; return null;
 }
