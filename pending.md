@@ -1,5 +1,9 @@
 # Pending
 
+## Feedback from players, 2027-01-01
+
+- [ ] *Needs Julian:* where bug reports and suggestions go. The form and its way to the server are built and stay hidden in the built game until a channel is chosen (`server/feedback.ts`).
+
 ## Needs Julian
 
 - [ ] **Service-vehicle models are built and verified but not in the game yet.** 23 low-poly models (police, fire, army and buses) with their shared scripts are in `models/` and described in `models/SERVICE_VEHICLES.md`. The 11 cars need their `.glb` copied to the world package and a `SHELLS` row each; the 12 lorries, buses and motorcycles need a game loader from Blender first.
