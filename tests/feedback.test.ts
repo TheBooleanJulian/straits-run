@@ -6,8 +6,8 @@ import { ABOUT_MOST, cleanFeedback, FEEDBACK_MOST, type Feedback } from '../shar
 import { withDb } from '../server/board.ts';
 import { takeFeedback } from '../server/feedback.ts';
 
-// As in online.test.ts: these need a Postgres. `npm run db:local` starts one, where the owner can sign in too.
-const url = process.env.TEST_DATABASE_URL, skip = !url && 'needs TEST_DATABASE_URL', signIn = (user?: string) => { const u = new URL(url!); if (user) u.username = user; return postgres(u.href, { max: 2, fetch_types: false }); }, app = url ? signIn() : null!, owner = url ? signIn('postgres') : null!; after(() => Promise.all([app?.end(), owner?.end()]));
+// These need a Postgres, signed in to as the game's own role. `npm run db:local` starts one, where the owner can sign in too.
+const url = process.env.APP_DATABASE_URL, skip = !url && 'needs APP_DATABASE_URL', signIn = (user?: string) => { const u = new URL(url!); if (user) u.username = user; return postgres(u.href, { max: 2, fetch_types: false }); }, app = url ? signIn() : null!, owner = url ? signIn('postgres') : null!; after(() => Promise.all([app?.end(), owner?.end()]));
 
 test('feedback is a kind and a short plain text, and anything else is turned away', () => {
   assert.deepEqual(cleanFeedback({ kind: 'bug', text: '  The car fell\r\nthrough the road \n\n\n\nnear Changi\u0000\u202e ', about: 'Straits Run 1.0.0' }), { kind: 'bug', text: 'The car fell\nthrough the road\n\nnear Changi', about: 'Straits Run 1.0.0' });
