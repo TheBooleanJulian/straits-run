@@ -6,8 +6,8 @@ To add some: `npm run diary -- --note "What they show" picture.png …`. These p
 
 | | |
 |---|---|
-| <a href="0.50.0/README.md"><img src="0.50.0/1231-2236-gps-up-se1.jpg" width="240" alt="0.50.0"></a> | **[0.50.0](0.50.0/README.md)**<br>1 January to 31 December, 152 pictures |
-| <a href="0.49.1/README.md"><img src="0.49.1/1231-2220-hyace-wipers.jpg" width="240" alt="0.49.1"></a> | **[0.49.1](0.49.1/README.md)**<br>Hyace wipers in the right place<br>1 January to 31 December, 27 pictures |
+| <a href="0.50.0/README.md"><img src="0.50.0/1231-2236-gps-up-se1.jpg" width="240" alt="0.50.0"></a> | **[0.50.0](0.50.0/README.md)**<br>1 January to 31 December, 171 pictures |
+| <a href="0.49.1/README.md"><img src="0.49.1/1231-2220-hyace-wipers.jpg" width="240" alt="0.49.1"></a> | **[0.49.1](0.49.1/README.md)**<br>Hyace wipers in the right place<br>1 January to 31 December, 8 pictures |
 | <a href="0.49.0/README.md"><img src="0.49.0/1231-2016-street-dyno-road.jpg" width="240" alt="0.49.0"></a> | **[0.49.0](0.49.0/README.md)**<br>The garage inside and a tutorial<br>31 December, 81 pictures |
 | <a href="0.48.0/README.md"><img src="0.48.0/1231-2210-army-fivetonner.jpg" width="240" alt="0.48.0"></a> | **[0.48.0](0.48.0/README.md)**<br>Police cars in ordinary traffic<br>31 December, 15 pictures |
 | <a href="0.47.2/README.md"><img src="0.47.2/1231-1725-wipers-before-after.jpg" width="240" alt="0.47.2"></a> | **[0.47.2](0.47.2/README.md)**<br>Wipers in the right place<br>31 December, 4 pictures |
