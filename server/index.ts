@@ -1,6 +1,7 @@
 // Cloudflare side of Straits Run. Everything outside /api/ is the game's own files.
 //   GET    /api/board?course=ID  the best times (with a key: your own as well)
 //   GET    /api/world            the shared world (WebSocket)
+//   POST   /api/feedback { kind, text, about }  a bug report or a suggestion, from nobody in particular
 // These need "Authorization: Bearer <player key>", a random key the browser makes and keeps:
 //   PUT    /api/me      { name }             choose or change your name
 //   DELETE /api/me                           delete your name and every time
@@ -10,12 +11,13 @@ import { DurableObject } from 'cloudflare:workers';
 import { cleanName, cleanRoomCode, isClass, isSky, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
 import game from '../package.json';
 import { withDb } from './board.ts';
+import { takeFeedback } from './feedback.ts';
 import { BEAT, MOST, World } from './world.ts';
 
 /** HYPERDRIVE is the way to the database. Without it the leaderboards are closed and the rest works. */
 interface Env { HYPERDRIVE?: Hyperdrive; WORLDS: DurableObjectNamespace<WorldObject>; DOORS: DurableObjectNamespace<DoorObject>; ASSETS: Fetcher }
 /** Per visitor address and minute. */
-const READS = 60, WRITES = 20, JOINS = 15;
+const READS = 60, WRITES = 20, JOINS = 15, FEEDBACKS = 3;
 /** Messages a second from one player before they are cut off. The game sends ten, and a few more now and then. */
 const CHATTY = 30, WORLDS = 5;
 const hex = (b: Uint8Array) => [...b].map(n => n.toString(16).padStart(2, '0')).join('');
@@ -54,7 +56,7 @@ export class DoorObject extends DurableObject<Env> {
 }
 
 const no = (status: number, why: string) => Response.json({ error: why }, { status, headers: { 'Cache-Control': 'no-store' } }), yes = (body: unknown) => Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
-async function body(r: Request): Promise<Record<string, unknown> | null> { const text = await r.text(); if (text.length > 1000) return null; try { const b = JSON.parse(text); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } }
+async function body(r: Request, most = 1000): Promise<Record<string, unknown> | null> { const text = await r.text(); if (text.length > most) return null; try { const b = JSON.parse(text); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } }
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -68,6 +70,7 @@ export default {
       if (invited) for (let k = 1; k <= WORLDS; k++) { const w = env.WORLDS.getByName(`world-${k}`); if (await w.hasRoom(invited)) return w.fetch(request); }
       for (let k = 1; k <= WORLDS; k++) { const w = env.WORLDS.getByName(`world-${k}`); if (await w.room()) return w.fetch(request); } return no(503, 'Every world is full');
     }
+    if (path === 'POST /api/feedback') { if (!(await knock('feedback', FEEDBACKS))) return no(429, 'You have sent a few already. Wait a minute, then try again.'); const bad = await takeFeedback(await body(request, 6000)); return bad ? no(bad.status, bad.why) : yes({ ok: true }); }
     const key = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '', player = KEY.test(key) ? await playerId(key) : null, reading = path === 'GET /api/board';
     if (!reading && !['PUT /api/me', 'DELETE /api/me', 'POST /api/run', 'POST /api/time'].includes(path)) return no(404, 'Nothing here');
     if (!reading && !player) return no(401, 'No player key'); if (!(await knock(reading ? 'read' : 'write', reading ? READS : WRITES))) return no(429, 'Too many requests, wait a minute');

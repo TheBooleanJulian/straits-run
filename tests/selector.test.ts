@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { classOf, MAKES, NO_MAKE, RIDES, rideName, rideOf, specOf, type Ride } from '../src/vehicle/garage.ts';
-import { figures, gridStep, modelsOf, nextModel, placeOf, slugOf, Visit } from '../src/vehicle/selector.ts';
+import { figures, gridStep, modelsOf, nextModel, placeOf, sectionsOf, slugOf, typeOf, Visit } from '../src/vehicle/selector.ts';
 import { RATINGS, ratings } from '@thebooleanjulian/world/vehicle/ratings.ts';
 
 test('every vehicle is reached through the selector: its maker, then the arrows, then its powertrain', () => {
@@ -52,4 +52,28 @@ test('only driving a vehicle changes the one the player has: leaving the garage 
   visit.start(); on = seen; on = other; visit.end(); assert.equal(on, mine); assert.deepEqual(saved, [], 'looking saves nothing');
   visit.start(); on = seen; visit.end(seen); assert.equal(on, seen); assert.deepEqual(saved, ['karrera']);
   visit.start(); on = other; visit.end(); assert.equal(on, seen, 'the one driven last is the one to come back to'); visit.end(); assert.equal(on, seen); assert.deepEqual(saved, ['karrera']);
+});
+
+test('sorted by type, every vehicle is in one type only and is reached through it: its type, then the arrows, then its powertrain', () => {
+  const types = sectionsOf('type'), seen: Ride[] = []; assert.equal(types.flatMap(t => t.rides).length, RIDES.length); assert.equal(new Set(types.flatMap(t => t.rides)).size, RIDES.length);
+  for (const t of types) { let at = t.rides[0]; const count = modelsOf(t.id, 'type').length; for (let k = 0; k < count; k++) { const { models, at: here } = placeOf(at, 'type'); seen.push(...models[here].rides); at = nextModel(at, 1, 'type'); assert.equal(typeOf(at), t.id, 'the arrows stay within the type'); } assert.equal(at, t.rides[0], `${t.name} comes round to its first model`); }
+  assert.equal(seen.length, RIDES.length); assert.equal(new Set(seen).size, RIDES.length);
+  for (const r of RIDES) assert.equal(nextModel(nextModel(r, 1, 'type'), -1, 'type').model, r.model);
+});
+
+test('the types are the garage\'s own, with police, fire, ambulance and army vehicles together', () => {
+  assert.deepEqual(sectionsOf('type').map(t => t.name), ['Saloons', 'SUVs', 'Emergency and army', 'Buses', 'Taxis', 'MPVs', 'Sports cars', 'Race cars', 'Vans and pickups', 'Lorries', 'Motorcycles', 'Bicycles', 'E-scooters']);
+  for (const id of ['kruze-police-18', 'rav-police-25h', 'ambul-20d', 'fireeng-69d', 'redscorpyon-04', 'pump-ladder-93d', 'fivetonner-69d', 'r1250-police-125']) assert.equal(typeOf(rideOf(id)), 'emergency', id);
+  for (const [id, type] of [['kross-20', 'suv'], ['taxi-konna-ev', 'taxi'], ['schoolbus-78d', 'bus'], ['tow-52d', 'lorry'], ['race-mei', 'race'], ['hyace-27l', 'van']]) assert.equal(typeOf(rideOf(id)), type, id);
+  for (const r of RIDES) if (/patrol|police|ambulance|fire engine|ladder/i.test(r.name)) assert.equal(typeOf(r), 'emergency', r.id);
+});
+
+test('two makers\' models are never run together in a type, nor a race car with the saloon it is built on', () => {
+  for (const t of sectionsOf('type')) for (const m of modelsOf(t.id, 'type')) { assert.equal(new Set(m.rides.map(r => r.make)).size, 1); if (m.rides.length > 1) assert.equal(new Set(m.rides.map(r => r.trim)).size, m.rides.length, m.name); }
+  assert.deepEqual(modelsOf('saloon', 'type').find(m => m.name === 'Dreier')!.rides.map(r => r.id), ['dreier-20t', 'dreier-30t']);
+});
+
+test('sorting by make is what it was, and every type has a picture of its own', () => {
+  assert.deepEqual(sectionsOf('make').map(m => m.name), MAKES.map(m => m.name)); for (const r of RIDES) assert.deepEqual(placeOf(r, 'make'), placeOf(r));
+  assert.deepEqual(readdirSync('public/kinds').sort(), sectionsOf('type').map(t => `${t.id}.svg`).sort()); for (const t of sectionsOf('type')) { assert.ok(existsSync(`public/kinds/${t.id}.svg`)); assert.doesNotMatch(readFileSync(`public/kinds/${t.id}.svg`, 'utf8'), /<(image|text|style|script|foreignObject)\b|href=|url\(|NaN|undefined/); }
 });
