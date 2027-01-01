@@ -9,3 +9,5 @@ export function trafficOf(time: Time, busy: Busy = 'normal'): Density {
 }
 /** How many vehicles to keep around the player. Against the game's own racers the roads are kept clearer; in a versus race they are as full as when driving alone. */
 export const around = (d: Density, race: { versus: unknown } | null) => race && !race.versus ? { cars: Math.min(d.cars, 60) * 0.7, town: 0.4 } : { cars: d.cars, town: 1 };
+/** Whether this page fills the road around the player at once, and not only out of sight. Driving alone, when play has not begun. At the start of a versus race everyone is put on the same empty piece of road, so the first on the grid fills it for all: traffic is shared, and each filling it would put vehicles inside one another. */
+export const fills = (versus: { slot: number } | null, paused: boolean) => (versus ? versus.slot === 0 : paused);
