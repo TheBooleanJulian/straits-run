@@ -19,6 +19,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Reverse needs the brake held for a moment at a standstill.
 - Phones held upright have a driving display of their own, and nothing overlaps on small phones either way up.
 - "Show spots to check" is off unless you turn it on.
+- Fix: on a phone, the pause button, the map, the camera, the indicators and every other button work while a thumb holds the accelerator.
 
 ## 0.49.1
 
