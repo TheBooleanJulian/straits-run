@@ -5,8 +5,11 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 ## Unreleased
 
 - Wrecks and traffic stuck in a jam stay while any player could see them, and are cleared once they are beyond the draw distance: 700 m on Low, 1100 m on Medium, 1800 m on High and 2800 m on Ultra, less when the game has cut its draw distance to keep up.
+- The database itself now checks that a player can change only their own name, times and run. Names and best times stay public, as the leaderboards show them.
+- **The race card:** the end of a race shows your place and time, points, top speed, longest clean run, hits, bottles earned, and everyone's place with the gap to the winner. Speed cameras you passed add their photo of you, as a polaroid you can save. After a versus race, Rejoin lobby takes you back to your room. Every race now passes a speed camera: where the map has none in the open, two stand there during the race.
 - **The tutorial is a mini mission** on the ECP: set off through a gate, change lanes through two arches, stop in a box, open the map and the on-board unit, and boost to the finish. It starts when a new player first presses Drive, can be skipped at any time, and can be driven again from the main menu and now the pause menu too. A missed target appears again further on, and leaving the road puts you back on it.
 - The garage can be sorted by make or by type: saloons, SUVs, emergency and army, buses, taxis, MPVs, sports cars, race cars, vans and pickups, lorries, motorcycles, bicycles and e-scooters. The arrows then go through the vehicles of that type, whoever made them, and the garage remembers the choice.
+- **Feedback:** send a bug report or a suggestion from the main menu or the pause menu. It goes without your name.
 - **Your name:** choose or change it on the main menu, in the pause menu and in versus. Versus shows it in the room, in the order during the race and in the results, instead of "You".
 - The makers' badges in the garage look like metal: chrome and gold rims, coloured lacquer with a shine, and figures that stand up from it. Same makers, figures and colours.
 - **Boost hits:** boosting into traffic shoves it off its path, sideways or forwards, with sparks and dents. Cars and vans are thrown and can spin, roll and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle drives on once it lies still on its wheels with room in a lane; otherwise it stays where it stopped. Ordinary hits bump as before.
@@ -31,6 +34,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Fix: steering by tilting works on phones without a gyroscope, the permission question comes back on the next tap if the first one was missed, and the thumb pad stays until the phone really sends its tilt. If it sends nothing, the game says so.
 - On a phone the first tap, on the start screen or the menu, goes full screen and hides the browser's bars, where the browser allows it. An iPhone does not; there, add the game to the Home Screen.
 - Fix: on a phone, the pause button, the map, the camera, the indicators and every other button work while a thumb holds the accelerator.
+- Fix: the green railings on street dividers stop a car from both sides. So do the walls of bridges, cuttings and tunnels on streets.
 
 ## 0.49.1
 
