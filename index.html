@@ -25,6 +25,18 @@
 <link rel="stylesheet" href="/shell/tbj-shell.css">
 </head>
 <body>
+<script id="first-tap">
+/* On a phone the first tap, on the splash or the menu, goes full screen and hides the browser's bars. It is here because that tap can come before the game has loaded.
+   It stops once it has worked, so leaving full screen on the menu is respected; Drive asks again (goFull in main.ts). iPhones have no full screen for pages. */
+(() => {
+  const page = document.documentElement, first = e => {
+    let s = {}; try { s = JSON.parse(localStorage.getItem('straits-run.settings.v1')) || {}; } catch {}
+    if (!e.isTrusted || document.fullscreenElement || (s.fullSet && s.full === false)) return;
+    page.requestFullscreen({ navigationUI: 'hide' }).then(() => { removeEventListener('click', first, true); return screen.orientation.lock('landscape'); }).catch(() => {});
+  };
+  if (page.requestFullscreen && matchMedia('(pointer: coarse)').matches && !/[?&](auto|garage)\b/.test(location.search)) addEventListener('click', first, true);
+})();
+</script>
 <script src="/shell/tbj-splash.js"></script>
 <script src="/shell/tbj-shell.js" data-game="straits-run" data-version="%VERSION%" data-skip="auto garage"></script>
 <div id="app">

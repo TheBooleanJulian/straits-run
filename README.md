@@ -159,9 +159,10 @@ plain, cheaper surfaces (`@thebooleanjulian/world/core/surface.ts`), and phones 
 
 ![The main menu: Drive, Race, Garage, Versus, Tutorial, Settings, News and Credits beside the car on the road](docs/menu.jpg)
 
-**Tutorial** on the main menu starts a short, skippable, step-by-step driving lesson in the game itself (`src/game/tutorial.ts`, `src/ui/tutorial.ts`):
-accelerate, steer left and right, brake, boost, open the map and on-board unit, then pause and resume, each with the real controls. It begins
-on an open stretch of the ECP with traffic paused and works with keyboard, mouse and touch.
+**Tutorial** is a mini mission of about a minute on a quiet, straight stretch of the ECP (`src/game/tutorial.ts`, `src/game/tutorial-marks.ts`, `src/ui/tutorial.ts`):
+set off through a gate, take an arch in the left lane and one in the right, stop in a box, open the map and the on-board unit, then boost to the finish. It starts on a fresh
+player's first Drive, can be skipped at any time, and can be driven again from the main menu and the pause menu. A missed target appears again further on. It works with
+keyboard, mouse and touch, and with auto throttle. The plan: [docs/plans/2027-01-01-tutorial-mission.md](docs/plans/2027-01-01-tutorial-mission.md).
 
 Behind the menu the car cruises along an endless straight expressway (`src/game/straight.ts`), built by the same code as the real roads and
 with the same traffic: slower on its left, faster on its right. **Time of day** changes the scene straight away and **Start from** sets where a
@@ -303,10 +304,12 @@ triangles against 2,900 far away. Passing electric cars whine instead of
 growl, and hybrids do too below about 45 km/h. Names this close to the real ones may still carry trademark risk in a commercial release.
 
 `public/emblems` holds an emblem for each made-up maker, and a plain wheel for vehicles without one (`<maker>.svg`, lower case, with a dash for
-anything but letters and digits). They are drawn by hand as parodies: the outline hints at the real emblem, but the figure in it is our own (an otter, an orchid, a rhino),
+anything but letters and digits). They are badges cast in metal: a chrome or gold rim, coloured lacquer and a raised figure
+([design](docs/plans/2027-01-01-metal-badges.md)). `tools/emblems.ts` holds the drawings and the finish they share; change it, not the files, and run `npm run emblems`. They are parodies: the outline hints at the real emblem, but the figure in it is our own (an otter, an orchid, a rhino),
 and any letters are the made-up name or its initials.
 Lettering is outlines, some of it from open-licence fonts (Lato, Oswald, Averia Serif), so no font loads. They are for menus only, never on a vehicle,
-and like the names they need a trademark check before a commercial release. `tests/emblems.test.ts` checks that every maker has one. `public/kinds` holds a plain side view for each vehicle type, in one colour that the page fills in.
+and like the names they need a trademark check before a commercial release. `tests/emblems.test.ts` checks that every maker has one,
+that the files are what the tool writes, and that they use only the design tokens and the makers' own colours. `public/kinds` holds a plain side view for each vehicle type, in one colour that the page fills in.
 
 [thebooleanjulian-world](https://github.com/TheBooleanJulian/thebooleanjulian-world) (the shared engine and map), Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
 Node's built-in runner (Node 22.12 or newer).
