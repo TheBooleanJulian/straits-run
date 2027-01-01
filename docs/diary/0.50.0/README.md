@@ -2,6 +2,23 @@
 
 [All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
 
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
+<a href="0101-2307-sort-desk-emergency.jpg"><img src="0101-2307-sort-desk-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:07"></a>
+<a href="0101-2307-sort-desk-make.jpg"><img src="0101-2307-sort-desk-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:07"></a>
+<a href="0101-2307-sort-desk-type-130.jpg"><img src="0101-2307-sort-desk-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:07"></a>
+<a href="0101-2308-sort-tablet-emergency.jpg"><img src="0101-2308-sort-tablet-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+<a href="0101-2308-sort-tablet-make.jpg"><img src="0101-2308-sort-tablet-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+<a href="0101-2308-sort-tablet-type-130.jpg"><img src="0101-2308-sort-tablet-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+<a href="0101-2308-sort-tablet-type.jpg"><img src="0101-2308-sort-tablet-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+<a href="0101-2310-sort-land-emergency.jpg"><img src="0101-2310-sort-land-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
+<a href="0101-2310-sort-land-make.jpg"><img src="0101-2310-sort-land-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
+<a href="0101-2310-sort-land-type-130.jpg"><img src="0101-2310-sort-land-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
+<a href="0101-2310-sort-small-make.jpg"><img src="0101-2310-sort-small-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
+<a href="0101-2311-sort-small-emergency.jpg"><img src="0101-2311-sort-small-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:11"></a>
+<a href="0101-2311-sort-small-type-130.jpg"><img src="0101-2311-sort-small-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:11"></a>
+<a href="0101-2311-sort-small-type.jpg"><img src="0101-2311-sort-small-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:11"></a>
+
 ### The form for a bug report or a suggestion, before it has anywhere to go
 
 <a href="0101-2313-small-feedback-closed.jpg"><img src="0101-2313-small-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:13"></a>
@@ -25,6 +42,18 @@
 
 <a href="0101-2313-small-versus-room.jpg"><img src="0101-2313-small-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:13"></a>
 
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
+<a href="0101-2314-sort-port-emergency.jpg"><img src="0101-2314-sort-port-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
+<a href="0101-2314-sort-port-make.jpg"><img src="0101-2314-sort-port-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
+<a href="0101-2314-sort-port-type-130.jpg"><img src="0101-2314-sort-port-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
+<a href="0101-2315-sort-narrow-emergency.jpg"><img src="0101-2315-sort-narrow-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+<a href="0101-2315-sort-narrow-make.jpg"><img src="0101-2315-sort-narrow-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+<a href="0101-2315-sort-narrow-type-130.jpg"><img src="0101-2315-sort-narrow-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+<a href="0101-2315-sort-narrow-type.jpg"><img src="0101-2315-sort-narrow-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
+<a href="0101-2317-sort-desk-type.jpg"><img src="0101-2317-sort-desk-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:17"></a>
+<a href="0101-2317-sort-port-type.jpg"><img src="0101-2317-sort-port-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:17"></a>
+
 ### The form for a bug report or a suggestion, before it has anywhere to go
 
 <a href="0101-2317-tiny-feedback-closed.jpg"><img src="0101-2317-tiny-feedback-closed.jpg" width="270" alt="The form for a bug report or a suggestion, before it has anywhere to go" title="23:17"></a>
@@ -47,6 +76,10 @@
 ### Names in versus: the room and the race
 
 <a href="0101-2317-tiny-versus-room.jpg"><img src="0101-2317-tiny-versus-room.jpg" width="270" alt="Names in versus: the room and the race" title="23:17"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
+<a href="0101-2318-sort-land-type.jpg"><img src="0101-2318-sort-land-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:18"></a>
 
 ### The pause menu with your name
 
