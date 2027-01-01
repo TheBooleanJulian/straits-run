@@ -101,7 +101,10 @@
     <div class="row"><button id="pick-close">Close</button></div>
   </dialog>
   <dialog id="result" aria-labelledby="result-title">
-    <h2 id="result-title"></h2><p id="result-note"></p><p id="result-bottles"></p><p id="result-online" role="status"></p><ol id="result-list"></ol>
+    <div id="result-card"><div><h2 id="result-title"></h2><time id="result-time"></time><p id="result-note"></p>
+      <dl id="result-stats"><div><dt>Points</dt><dd id="result-points"></dd></div><div><dt>Top speed</dt><dd id="result-top"></dd></div><div><dt>Longest clean run</dt><dd id="result-clean"></dd></div></dl><p id="result-marks"></p>
+      <p id="result-bottles"></p><p id="result-online" role="status"></p><h3>Finishing order</h3><ol id="result-list"></ol></div>
+      <figure id="shots" hidden><p><b>Speed camera photo</b><span id="shot-count"></span></p><img id="shot" alt="" width="720" height="480"><figcaption id="shot-note" role="status"></figcaption><div><button id="shot-back" type="button" aria-label="Previous photo">&lsaquo;</button><button id="shot-save" type="button">Save photo</button><button id="shot-on" type="button" aria-label="Next photo">&rsaquo;</button></div></figure></div>
     <div class="row"><button id="result-again" class="go">Race again</button><button id="result-pick">Another race</button><button id="result-board">Leaderboard</button><button id="result-drive">Keep driving</button></div>
   </dialog>
   <dialog id="name" aria-labelledby="name-title"><form id="name-form">

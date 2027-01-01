@@ -75,6 +75,9 @@ Seven tests, so:
 - The leaderboard's 5 older database tests keep every expectation. Only their set-up changes, since one connection may no longer write everyone's rows.
 - With the old broad policy instead: the 5 older tests pass (so the server can go first), and tests 1, 3, 4, 5 and 6 fail (so they do test the policies).
 
+**Afterwards:** `dev` gained 6 tests (2 needing a database) and the feedback table while this was built, so the merged totals are 466: 452 pass and
+14 skipped without a database, 466 pass with one. Nothing above was changed. Feedback is anonymous, so its transaction sets no player; its table and policy are not touched here.
+
 ## Two-account check (Julian, after the migration)
 
 1. Open the game in a normal window and in a private one, and name them A and B.

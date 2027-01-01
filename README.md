@@ -27,7 +27,7 @@ being possible, not proven. Each request is one transaction that tells the datab
 
 Players choose their name on the main menu, in the pause menu, in versus, under Leaderboards or from the list of who is online (`askName` in `src/ui/online.ts`). Until then they are a guest with a number.
 
-**Feedback.** The form for a bug report or a suggestion (`src/ui/feedback.ts`) opens from the main menu and the pause menu. It sends to `POST /api/feedback`, which checks the text (`shared/feedback.ts`), allows three a minute from one address and hands it to the channel in `server/feedback.ts`. It goes without the player's name or key; a bug report adds the release, vehicle, place and device, which the player can read first and leave out. No channel has been chosen yet, so nothing is kept or sent on, and only the development page shows the form. To open it, set `channel` and `FEEDBACK_OPEN` together.
+**Feedback.** The form for a bug report or a suggestion (`src/ui/feedback.ts`) opens from the main menu and the pause menu. It sends to `POST /api/feedback`, which checks the text (`shared/feedback.ts`), allows three a minute from one address and keeps it in the table `straits_run.feedback` ([how to read it](docs/feedback.md)). It goes without the player's name or key; a bug report adds the release, vehicle, place and device, which the player can read first and leave out. The app can add to that table but not read it.
 
 The start screen and the pause menu show the release number (`version` in `package.json`), the commit and when it was built, so you can tell whether the newest version is live.
 
@@ -93,7 +93,7 @@ Online, **T** opens the chat and **O** lists who is there, with **Go to** and **
 **P** is photo mode (`src/ui/photo.ts`). Paint and finish are kept per vehicle in the browser's settings and sent to other players with the vehicle. The ratings out of 10 are worked out
 from the numbers that drive the car (`@thebooleanjulian/world/vehicle/ratings.ts`), so they can't disagree with how it drives.
 
-Speed cameras are in `public/map/cameras.json`, made from the same OpenStreetMap data by `npm run build:cameras`. They show the limit and flash; nothing is charged. Places and limits may be out of date.
+Speed cameras are in `public/map/cameras.json`, made from the same OpenStreetMap data by `npm run build:cameras`. They show the limit and flash; nothing is charged. Places and limits may be out of date. Each one passed in a race takes a photo of the player for the card at the end (`src/game/race-card.ts`, `src/ui/race-card.ts`); the photos stay on the page and are never sent. A race whose route passes none in the open puts up two of its own (`raceCameras`).
 
 ## Safety
 
