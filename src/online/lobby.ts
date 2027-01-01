@@ -1,5 +1,6 @@
 import type { Link } from './link.ts';
 import { cleanRoomCode, ROOM_MOST, roomLink, type Room, type Skies } from '../../shared/online.ts';
+import { shownName } from './player.ts';
 import { COURSES } from '../game/routes.ts';
 import { clockText } from '../game/race.ts';
 import { rideOf } from '../vehicle/garage.ts';
@@ -48,7 +49,7 @@ export class Lobby {
       $('lobby-mount').hidden = !!locked && !host;
       if (host && locked) $('lobby-mount-label').textContent = 'Your vehicle (everyone races in it)';
       if (locked) $('lobby-lock-note').textContent = host ? `Everyone races in your ${locked.name}.` : `The host chose the ${locked.name}. Everyone races in it.`;
-      $('lobby-in').replaceChildren(...mine.in.map(id => { const li = el('li', '', id === this.link.me ? 'you' : ''); li.append(el('span', this.who(id)), el('small', id === mine.host ? 'Host' : '')); if (host && mine.private && id !== this.link.me) { const b = el('button', 'Remove') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', `Remove ${this.who(id)}`); b.onclick = () => this.link.ask({ t: 'kick', id }); li.append(b); } return li; }));
+      $('lobby-in').replaceChildren(...mine.in.map(id => { const li = el('li', '', id === this.link.me ? 'you' : ''); li.append(el('span', id === this.link.me ? `${shownName()} (you)` : this.who(id)), el('small', id === mine.host ? 'Host' : '')); if (host && mine.private && id !== this.link.me) { const b = el('button', 'Remove') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', `Remove ${this.who(id)}`); b.onclick = () => this.link.ask({ t: 'kick', id }); li.append(b); } return li; }));
       $('lobby-last').replaceChildren(...(mine.last.length ? [el('b', 'Last race')] : []), ...mine.last.map(([name, ms], k) => { const p = el('p'); p.append(el('span', `${k + 1}. ${name}`), el('small', ms === null ? 'Did not finish' : clockText(ms / 1000))); return p; })); }
     $('lobby-list').replaceChildren(...(on ? others : []).map(r => { const li = el('li'), b = el('button', 'Join') as HTMLButtonElement, full = r.in.length >= ROOM_MOST; b.disabled = !!mine || full; if (full) b.textContent = 'Full'; b.onclick = () => this.link.ask({ t: 'enter', room: r.id }); li.append(el('b', nameOf(r.course)), el('small', `Room ${r.id}, ${this.who(r.host)}'s, ${r.in.length} of ${ROOM_MOST}${r.racing ? ', racing now' : ''}${r.lock ? `, ${rideOf(r.lock).name} only` : ''}`), b); return li; }));
   }
