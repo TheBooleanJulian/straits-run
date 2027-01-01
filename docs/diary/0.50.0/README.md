@@ -289,6 +289,11 @@
 <a href="0102-0139-yard-phone-2027-01-01t17-39-59-939.jpg"><img src="0102-0139-yard-phone-2027-01-01t17-39-59-939.jpg" width="270" alt="The waiting yard out at sea for private versus rooms: first with grass round it, then with the sea, by night, on a narrow screen, on the grid of the race, and back at the garage afterwards" title="01:39"></a>
 <a href="0102-0140-yard-exit-2027-01-01t17-40-20-084.jpg"><img src="0102-0140-yard-exit-2027-01-01t17-40-20-084.jpg" width="270" alt="The waiting yard out at sea for private versus rooms: first with grass round it, then with the sea, by night, on a narrow screen, on the grid of the race, and back at the garage afterwards" title="01:40"></a>
 
+### Driving circuits for CDC Ubi and BBDC: the structure with placeholder dimensions, not their real layouts
+
+<a href="0102-0309-circuit-bbdc-placeholder.jpg"><img src="0102-0309-circuit-bbdc-placeholder.jpg" width="270" alt="Driving circuits for CDC Ubi and BBDC: the structure with placeholder dimensions, not their real layouts" title="03:09"></a>
+<a href="0102-0309-circuit-cdc-placeholder.jpg"><img src="0102-0309-circuit-cdc-placeholder.jpg" width="270" alt="Driving circuits for CDC Ubi and BBDC: the structure with placeholder dimensions, not their real layouts" title="03:09"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
