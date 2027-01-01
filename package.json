@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p server",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
     "diary": "node tools/diary.mjs",
+    "emblems": "node --experimental-strip-types --no-warnings tools/emblems.ts",
     "render:fleet": "node --experimental-strip-types --no-warnings tools/render-fleet.ts",
     "render:car": "node --experimental-strip-types --no-warnings tools/render-car.ts",
     "world:assets": "node node_modules/@thebooleanjulian/world/tools/assets.mjs public",

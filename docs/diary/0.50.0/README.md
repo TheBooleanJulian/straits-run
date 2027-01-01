@@ -11,6 +11,13 @@
 <a href="0101-2308-sort-tablet-make.jpg"><img src="0101-2308-sort-tablet-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
 <a href="0101-2308-sort-tablet-type-130.jpg"><img src="0101-2308-sort-tablet-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
 <a href="0101-2308-sort-tablet-type.jpg"><img src="0101-2308-sort-tablet-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:08"></a>
+
+### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
+
+<a href="0101-2309-badges-sheet-before.jpg"><img src="0101-2309-badges-sheet-before.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:09"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
 <a href="0101-2310-sort-land-emergency.jpg"><img src="0101-2310-sort-land-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
 <a href="0101-2310-sort-land-make.jpg"><img src="0101-2310-sort-land-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
 <a href="0101-2310-sort-land-type-130.jpg"><img src="0101-2310-sort-land-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:10"></a>
@@ -47,6 +54,14 @@
 <a href="0101-2314-sort-port-emergency.jpg"><img src="0101-2314-sort-port-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
 <a href="0101-2314-sort-port-make.jpg"><img src="0101-2314-sort-port-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
 <a href="0101-2314-sort-port-type-130.jpg"><img src="0101-2314-sort-port-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:14"></a>
+
+### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
+
+<a href="0101-2315-badges-close.jpg"><img src="0101-2315-badges-close.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:15"></a>
+<a href="0101-2315-badges-sheet-first-try.jpg"><img src="0101-2315-badges-sheet-first-try.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:15"></a>
+
+### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
+
 <a href="0101-2315-sort-narrow-emergency.jpg"><img src="0101-2315-sort-narrow-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 <a href="0101-2315-sort-narrow-make.jpg"><img src="0101-2315-sort-narrow-make.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 <a href="0101-2315-sort-narrow-type-130.jpg"><img src="0101-2315-sort-narrow-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
@@ -170,6 +185,12 @@
 <a href="0101-2334-mission-landscape-auto.jpg"><img src="0101-2334-mission-landscape-auto.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
 <a href="0101-2334-mission-portrait.jpg"><img src="0101-2334-mission-portrait.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
 
+### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
+
+<a href="0101-2336-badges-large-1.jpg"><img src="0101-2336-badges-large-1.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
+<a href="0101-2336-badges-large-2.jpg"><img src="0101-2336-badges-large-2.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
+<a href="0101-2336-badges-phone-sizes.jpg"><img src="0101-2336-badges-phone-sizes.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
+
 ### Steering by tilting the phone: the thumb pad makes way
 
 <a href="0101-2345-tilt-on.jpg"><img src="0101-2345-tilt-on.jpg" width="270" alt="Steering by tilting the phone: the thumb pad makes way" title="23:45"></a>
@@ -177,6 +198,20 @@
 ### A phone that sends no tilt: the thumb pad stays and the game says so
 
 <a href="0101-2348-tilt-none.jpg"><img src="0101-2348-tilt-none.jpg" width="270" alt="A phone that sends no tilt: the thumb pad stays and the game says so" title="23:48"></a>
+
+### The metal badges in the garage, on a desktop and a phone both ways up, dark and light
+
+<a href="0101-2350-badges-desk-grid-end.jpg"><img src="0101-2350-badges-desk-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:50"></a>
+<a href="0101-2350-badges-desk-grid.jpg"><img src="0101-2350-badges-desk-grid.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:50"></a>
+<a href="0101-2351-badges-desk-card.jpg"><img src="0101-2351-badges-desk-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:51"></a>
+<a href="0101-2351-badges-phone-grid-end.jpg"><img src="0101-2351-badges-phone-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:51"></a>
+<a href="0101-2351-badges-phone-grid.jpg"><img src="0101-2351-badges-phone-grid.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:51"></a>
+<a href="0101-2352-badges-phone-card.jpg"><img src="0101-2352-badges-phone-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:52"></a>
+<a href="0101-2352-badges-phone-side-grid-end.jpg"><img src="0101-2352-badges-phone-side-grid-end.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:52"></a>
+<a href="0101-2352-badges-phone-side-grid.jpg"><img src="0101-2352-badges-phone-side-grid.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:52"></a>
+<a href="0101-2353-badges-desk-light.jpg"><img src="0101-2353-badges-desk-light.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
+<a href="0101-2353-badges-phone-light.jpg"><img src="0101-2353-badges-phone-light.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
+<a href="0101-2353-badges-phone-side-card.jpg"><img src="0101-2353-badges-phone-side-card.jpg" width="270" alt="The metal badges in the garage, on a desktop and a phone both ways up, dark and light" title="23:53"></a>
 
 ### The tutorial's lane step when you steer by tilting the phone
 

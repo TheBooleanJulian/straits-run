@@ -304,10 +304,12 @@ triangles against 2,900 far away. Passing electric cars whine instead of
 growl, and hybrids do too below about 45 km/h. Names this close to the real ones may still carry trademark risk in a commercial release.
 
 `public/emblems` holds an emblem for each made-up maker, and a plain wheel for vehicles without one (`<maker>.svg`, lower case, with a dash for
-anything but letters and digits). They are drawn by hand as parodies: the outline hints at the real emblem, but the figure in it is our own (an otter, an orchid, a rhino),
+anything but letters and digits). They are badges cast in metal: a chrome or gold rim, coloured lacquer and a raised figure
+([design](docs/plans/2027-01-01-metal-badges.md)). `tools/emblems.ts` holds the drawings and the finish they share; change it, not the files, and run `npm run emblems`. They are parodies: the outline hints at the real emblem, but the figure in it is our own (an otter, an orchid, a rhino),
 and any letters are the made-up name or its initials.
 Lettering is outlines, some of it from open-licence fonts (Lato, Oswald, Averia Serif), so no font loads. They are for menus only, never on a vehicle,
-and like the names they need a trademark check before a commercial release. `tests/emblems.test.ts` checks that every maker has one. `public/kinds` holds a plain side view for each vehicle type, in one colour that the page fills in.
+and like the names they need a trademark check before a commercial release. `tests/emblems.test.ts` checks that every maker has one,
+that the files are what the tool writes, and that they use only the design tokens and the makers' own colours. `public/kinds` holds a plain side view for each vehicle type, in one colour that the page fills in.
 
 [thebooleanjulian-world](https://github.com/TheBooleanJulian/thebooleanjulian-world) (the shared engine and map), Three.js (rendering) and Rapier (collision); Vite, TypeScript and Three's type definitions for development. Tests use
 Node's built-in runner (Node 22.12 or newer).
