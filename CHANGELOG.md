@@ -9,7 +9,10 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - **Your name:** choose or change it on the main menu, in the pause menu and in versus. Versus shows it in the room, in the order during the race and in the results, instead of "You".
 - The makers' badges in the garage look like metal: chrome and gold rims, coloured lacquer with a shine, and figures that stand up from it. Same makers, figures and colours.
 - **Boost hits:** boosting into traffic shoves it off its path, sideways or forwards, with sparks and dents. Cars and vans are thrown and can spin, roll and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle drives on once it lies still on its wheels with room in a lane; otherwise it stays where it stopped. Ordinary hits bump as before.
+- Bicycles, e-scooters and scooters are only met on streets, no longer on expressways, their slip roads or Lornie Highway.
+- Most streets that cross an expressway too low for a lorry now leave room to drive under, and where two roads run side by side too close together, the wall stands between them instead of in the lanes of one.
 - The faint dotted white marks down the middle of the outer lanes are gone, on streets and expressways.
+- Leave the route in a race and you are back on it wherever you next reach it, also further along. You no longer have to go back to where you left.
 - Lanes and dividers run straight where a street gains or loses a lane: the kerb steps out instead of every line shifting sideways. Bends are rounded, not cornered.
 - Flyovers, viaducts and footbridges have the pillars they were missing, apart from a few stretches (8 of 594) where the roads below leave no room. Where a road is in the way a pillar moves along or a pair stands either side, and none stands in water or in a junction.
 - A junction's yellow box is one big cross.
@@ -21,6 +24,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - The road, the way it goes and the next exit are on the on-board unit, which stands above the dial. The bottles there carry the recycling mark.
 - Traffic follows the time of day: busy at the peaks, quiet at night. Its own setting is gone.
 - Reverse needs the brake held for a moment at a standstill.
+- The see-through walls that close off the wrong roads in a race now stop a car. Each stands where the wrong road has left the route and reaches over any road open beside it, so there is no way round.
 - Phones held upright have a driving display of their own, and nothing overlaps on small phones either way up.
 - "Show spots to check" is off unless you turn it on.
 - Fix: steering by tilting works on phones without a gyroscope, the permission question comes back on the next tap if the first one was missed, and the thumb pad stays until the phone really sends its tilt. If it sends nothing, the game says so.
