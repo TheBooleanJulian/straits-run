@@ -31,12 +31,12 @@ export class World {
     const text = cleanChat(raw); if (!text) return this.say(p.id, { t: 'unsaid', why: 'words' }); for (const q of this.players.values()) this.say(q.id, { t: 'said', id: p.id, text });
   }
   leave(id: number) { this.rooms.leave(id); if (this.players.delete(id)) for (const q of this.players.values()) this.say(q.id, { t: 'gone', id }); }
-  /** One beat: sends each player what moved near them, and now and then where everyone else is. Returns those who went quiet, to be cut off. */
+  /** One beat: sends each player what moved near them, and now and then where everyone else is. Those who went quiet are out of the world, and out of their room, at once; returns them, to be cut off. */
   tick(now: number): number[] {
     const far = ++this.beat % FAR_EVERY === 0, all = [...this.players.values()], here = all.filter(p => p.at);
     for (const p of here) { const near: [number, number, ...State][] = [], dots: [number, number, number][] = [];
       for (const q of here) if (q !== p) { const d = Math.hypot(q.at![0] - p.at![0], q.at![2] - p.at![2]); if (d < NEAR) { if (q.news) near.push([q.id, q.w, ...q.at!]); } else if (far) dots.push([q.id, Math.round(q.at![0]), Math.round(q.at![2])]); }
       if (near.length) this.say(p.id, { t: 'near', list: near }); if (dots.length) this.say(p.id, { t: 'far', list: dots }); }
-    for (const p of here) p.news = false; this.rooms.tick(now); return all.filter(p => now - p.heard > QUIET).map(p => p.id);
+    for (const p of here) p.news = false; this.rooms.tick(now); const quiet = all.filter(p => now - p.heard > QUIET).map(p => p.id); for (const id of quiet) this.leave(id); return quiet;
   }
 }
