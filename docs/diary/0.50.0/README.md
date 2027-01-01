@@ -29,6 +29,14 @@
 <a href="0101-2317-sort-port-type.jpg"><img src="0101-2317-sort-port-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:17"></a>
 <a href="0101-2318-sort-land-type.jpg"><img src="0101-2318-sort-land-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:18"></a>
 
+### Steering by tilting the phone: the thumb pad makes way
+
+<a href="0101-2345-tilt-on.jpg"><img src="0101-2345-tilt-on.jpg" width="270" alt="Steering by tilting the phone: the thumb pad makes way" title="23:45"></a>
+
+### A phone that sends no tilt: the thumb pad stays and the game says so
+
+<a href="0101-2348-tilt-none.jpg"><img src="0101-2348-tilt-none.jpg" width="270" alt="A phone that sends no tilt: the thumb pad stays and the game says so" title="23:48"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>

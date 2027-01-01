@@ -44,7 +44,7 @@ export class TutorialCard {
   get state(): TutorialProgress { return this.progress; }
 
   private content(step: TutorialStep, seen: TutorialSeen): CardContent {
-    const touch = this.opts.touch(), k = this.opts.key, auto = this.opts.auto?.() ?? false;
+    const touch = this.opts.touch(), k = this.opts.key, auto = this.opts.auto?.() ?? false, tilt = document.documentElement.classList.contains('tilting');
     if (step === 'accelerate') return {
       title: 'Start and accelerate',
       body: auto ? `Auto throttle is on, so the car drives off by itself. Let it reach ${TUTORIAL.moveKmh} km/h.` : touch ? `Hold the gas pedal on the right until you reach ${TUTORIAL.moveKmh} km/h.` : `Hold ${k('gas')} to accelerate. Keep going until you reach ${TUTORIAL.moveKmh} km/h.`,
@@ -52,8 +52,8 @@ export class TutorialCard {
     };
     if (step === 'steer') return {
       title: 'Steer left and right',
-      body: touch ? 'While moving, drag your left thumb to the left, then to the right.' : `While moving, hold ${k('left')} to steer left and ${k('right')} to steer right.`,
-      checks: [{ label: 'Left', done: seen.left }, { label: 'Right', done: seen.right }], targets: touch ? ['#steer i'] : ['.dial'],
+      body: tilt ? 'While moving, turn the phone like a steering wheel to the left, then to the right.' : touch ? 'While moving, drag your left thumb to the left, then to the right.' : `While moving, hold ${k('left')} to steer left and ${k('right')} to steer right.`,
+      checks: [{ label: 'Left', done: seen.left }, { label: 'Right', done: seen.right }], targets: touch && !tilt ? ['#steer i'] : ['.dial'],
     };
     if (step === 'brake') return {
       title: 'Brake',

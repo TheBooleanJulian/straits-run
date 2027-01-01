@@ -20,6 +20,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Reverse needs the brake held for a moment at a standstill.
 - Phones held upright have a driving display of their own, and nothing overlaps on small phones either way up.
 - "Show spots to check" is off unless you turn it on.
+- Fix: steering by tilting works on phones without a gyroscope, the permission question comes back on the next tap if the first one was missed, and the thumb pad stays until the phone really sends its tilt. If it sends nothing, the game says so.
 
 ## 0.49.1
 
