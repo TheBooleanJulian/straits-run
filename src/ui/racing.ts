@@ -4,7 +4,9 @@ import type { Course } from '../game/routes.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T, KEY = 'straits-run.best.v1';
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
-function bests(): Record<string, number> { try { const b = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return b && typeof b === 'object' ? b : {}; } catch { return {}; } }
+export function bests(): Record<string, number> { try { const b = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return b && typeof b === 'object' ? b : {}; } catch { return {}; } }
+/** Puts other best times in the place of these. */
+export function putBests(b: Record<string, number>) { try { localStorage.setItem(KEY, JSON.stringify(b)); } catch { /* not essential */ } }
 const best = (id: string): number | null => { const t = bests()[id]; return typeof t === 'number' && t > 0 ? t : null; };
 /** Saves the time if it beats the old one. */
 export function record(id: string, time: number): boolean { const old = best(id); if (old !== null && old <= time) return false; try { localStorage.setItem(KEY, JSON.stringify({ ...bests(), [id]: time })); } catch { /* not essential */ } return true; }

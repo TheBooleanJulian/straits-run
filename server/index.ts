@@ -2,7 +2,8 @@
 //   GET    /api/board?course=ID  the best times (with a key: your own as well)
 //   GET    /api/world            the shared world (WebSocket)
 //   POST   /api/feedback { kind, text, about }  a bug report or a suggestion, from nobody in particular
-// These need "Authorization: Bearer <player key>", a random key the browser makes and keeps:
+// These need to know the player: a session cookie if they have signed in with Google (server/account.ts has those routes), or else
+// "Authorization: Bearer <player key>", a random key the browser makes and keeps:
 //   PUT    /api/me      { name }             choose or change your name
 //   DELETE /api/me                           delete your name and every time
 //   POST   /api/run     { course, name }     a race begins
@@ -10,19 +11,22 @@
 import { DurableObject } from 'cloudflare:workers';
 import { cleanName, cleanRoomCode, isClass, isSky, KEY, parseClient, RIDE, type Class, type ToClient } from '../shared/online.ts';
 import game from '../package.json';
+import { account, SetUp } from './account.ts';
 import { withDb } from './board.ts';
 import { takeFeedback } from './feedback.ts';
+import { body, hash, no, yes } from './reply.ts';
+import { readSession } from './session.ts';
 import { BEAT, MOST, World } from './world.ts';
 
-/** HYPERDRIVE is the way to the database. Without it the leaderboards are closed and the rest works. */
-interface Env { HYPERDRIVE?: Hyperdrive; WORLDS: DurableObjectNamespace<WorldObject>; DOORS: DurableObjectNamespace<DoorObject>; ASSETS: Fetcher }
+/** HYPERDRIVE is the way to the database. Without it the leaderboards are closed and the rest works.
+ * GOOGLE_CLIENT_ID and SESSION_SECRET open signing in with Google. Without either, nobody is offered it. */
+interface Env { HYPERDRIVE?: Hyperdrive; GOOGLE_CLIENT_ID?: string; SESSION_SECRET?: string; WORLDS: DurableObjectNamespace<WorldObject>; DOORS: DurableObjectNamespace<DoorObject>; ASSETS: Fetcher }
 /** Per visitor address and minute. */
 const READS = 60, WRITES = 20, JOINS = 15, FEEDBACKS = 3;
 /** Messages a second from one player before they are cut off. The game sends ten, and a few more now and then. */
 const CHATTY = 30, WORLDS = 5;
-const hex = (b: Uint8Array) => [...b].map(n => n.toString(16).padStart(2, '0')).join('');
 /** Players are filed under a hash of their key, so nothing stored can be used to act as one. */
-const playerId = async (key: string) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))));
+const playerId = hash;
 
 /** One shared world. It lives in memory only: when the last player leaves, nothing is kept. */
 export class WorldObject extends DurableObject<Env> {
@@ -57,9 +61,6 @@ export class DoorObject extends DurableObject<Env> {
   knock(limit: number): boolean { const now = Math.floor(Date.now() / 60_000); if (now !== this.minute) [this.minute, this.count] = [now, 0]; return ++this.count <= limit; }
 }
 
-const no = (status: number, why: string) => Response.json({ error: why }, { status, headers: { 'Cache-Control': 'no-store' } }), yes = (body: unknown) => Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
-async function body(r: Request, most = 1000): Promise<Record<string, unknown> | null> { const text = await r.text(); if (text.length > most) return null; try { const b = JSON.parse(text); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } }
-
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url); if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
@@ -73,14 +74,18 @@ export default {
       for (let k = 1; k <= WORLDS; k++) { const w = env.WORLDS.getByName(`world-${k}`); if (await w.room()) return w.fetch(request); } return no(503, 'Every world is full');
     }
     if (path === 'POST /api/feedback') { if (!(await knock('feedback', FEEDBACKS))) return no(429, 'You have sent a few already. Wait a minute, then try again.'); const bad = await takeFeedback(await body(request, 6000)); return bad ? no(bad.status, bad.why) : yes({ ok: true }); }
-    const key = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '', player = KEY.test(key) ? await playerId(key) : null, reading = path === 'GET /api/board';
+    const key = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '', guest = KEY.test(key) ? await playerId(key) : null, reading = path === 'GET /api/board', setUp = SetUp.from(env.GOOGLE_CLIENT_ID, env.SESSION_SECRET, db);
+    if (url.pathname === '/api/account' || url.pathname.startsWith('/api/account/')) return account(path, request, setUp, guest, knock, p => ctx.waitUntil(p));
     if (!reading && !['PUT /api/me', 'DELETE /api/me', 'POST /api/run', 'POST /api/time'].includes(path)) return no(404, 'Nothing here');
-    if (!reading && !player) return no(401, 'No player key'); if (!(await knock(reading ? 'read' : 'write', reading ? READS : WRITES))) return no(429, 'Too many requests, wait a minute');
+    // A cookie comes along by itself, so to change anything with one the request has to say it is from our own page.
+    const session = setUp && (from || reading) ? await readSession(request, setUp.secret) : null;
+    if (!reading && !guest && !session) return no(401, 'No player key'); if (!(await knock(reading ? 'read' : 'write', reading ? READS : WRITES))) return no(429, 'Too many requests, wait a minute');
     const b = reading || path === 'DELETE /api/me' ? {} : await body(request); if (!b) return no(400, 'Not understood'); const name = cleanName(b.name);
     if (path === 'PUT /api/me' && !name) return no(400, 'That name cannot be used');
     if (!db) return path === 'PUT /api/me' ? yes({ name }) : path === 'DELETE /api/me' ? yes({ ok: true }) : no(503, 'The leaderboards are not open yet');
     try {
-      return await withDb(db, p => ctx.waitUntil(p), async times => {
+      return await withDb(db, p => ctx.waitUntil(p), async (times, accounts) => {
+        const player = session && (await accounts.valid(session.who, session.at)) ? session.who : guest; if (!reading && !player) return no(401, 'You have been signed out');
         if (reading) { const found = await times.board(url.searchParams.get('course') ?? '', player, isClass(url.searchParams.get('class')) ? url.searchParams.get('class') as Class : null); return found ? yes(found) : no(404, 'No such race'); }
         if (path === 'DELETE /api/me') { await times.forget(player!); return yes({ ok: true }); }
         if (path === 'PUT /api/me') { await times.name(player!, name!); return yes({ name }); }

@@ -24,7 +24,9 @@ export function bottles(): number {
 
 /** Adds to the balance and returns the new one. */
 export function earn(n: number): number {
-  const total = bottles() + Math.max(0, Math.floor(n));
-  try { localStorage.setItem(KEY, String(total)); } catch { /* not essential */ }
+  const total = bottles() + Math.max(0, Math.floor(n)); putBottles(total);
   return total;
 }
+
+/** Sets the balance, for a player whose account has another. */
+export function putBottles(n: number) { try { localStorage.setItem(KEY, String(n)); } catch { /* not essential */ } }
