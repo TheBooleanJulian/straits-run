@@ -7,6 +7,7 @@ import './ui/garage.css';
 import './ui/tutorial.css';
 import { endDrift, GameClock, holdNitro, mayBoost, newGamify, openBox, scoreEvent, speedFactor, stopBoost, tick, type Gamify } from './game/gamify.ts';
 import { renderGamify } from './ui/gamify-hud.ts';
+import { tapsWhileHolding } from './ui/taps.ts';
 import { NITRO_MAX } from './game/score.ts';
 import { ExtraSound } from './audio/extra.ts';
 import { Ignition } from './game/ignition.ts';
@@ -262,7 +263,7 @@ function gamifyStep(t: number, dt: number): void {
 
 // Hold-to-boost: B on the keyboard, and the bottle button on touch screens (shown only in touch mode).
 let boostKey = false, boostTouch = false; const boostFingers = new Set<number>();
-const boostButton = $('nitro-touch');
+const boostButton = $('nitro-touch'); tapsWhileHolding($('play'));
 boostButton.addEventListener('pointerdown', e => { e.preventDefault(); boostFingers.add(e.pointerId); try { boostButton.setPointerCapture(e.pointerId); } catch { /* old browser */ } boostTouch = true; boostButton.classList.add('held'); });
 const releaseBoost = (e: PointerEvent) => { if (!boostFingers.delete(e.pointerId)) return; boostTouch = boostFingers.size > 0; boostButton.classList.toggle('held', boostTouch); };
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) boostButton.addEventListener(n, releaseBoost);
