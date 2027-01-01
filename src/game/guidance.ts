@@ -3,10 +3,11 @@ import { FLAG } from '@thebooleanjulian/world/game/netfile.ts';
 import { forks, type Fork } from './forks.ts';
 import type { Network } from '@thebooleanjulian/world/game/network.ts';
 import type { Route } from './route.ts';
+import { TALL, type WallBlocks } from './wall-blocks.ts';
 import { spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { frameAt, levelAt, LANE, lanesAt, MARGIN, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
 
-const TALL = 3.4, PERIOD = 3.2, SEEN = 900;
+const PERIOD = 3.2, SEEN = 900;
 type Draw = (g: CanvasRenderingContext2D) => void;
 const sheet = (w: number, h: number, draw: Draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; };
 /** One chevron pointing right, on a faint pane, to repeat along a wall. */
@@ -22,17 +23,17 @@ class Quads { p: number[] = []; uv: number[] = []; add(c: number[][], u0: number
 /** A point on a road: x metres right of its middle, h above it. */
 const on = (st: Strip, s: number, x: number, h: number) => { const f = frameAt(st, s); const px = f.x - f.tz * x, pz = f.z + f.tx * x; return [px, levelAt(st, f, px, pz) + h, pz]; };
 
-/** Shows the way during a race: arrows on the road and over it before each turn, and see-through walls across the roads that lead off the route. Nothing here can be hit. */
+/** Shows the way during a race: arrows on the road and over it before each turn, and see-through walls across the roads that lead off the route, which stop a car. Nothing else here can be hit. */
 export class Guidance {
-  readonly group = new THREE.Group(); readonly forks: Fork[]; private sets: { at: number; g: THREE.Group }[]; private left: THREE.Texture; private right: THREE.Texture; private mats: THREE.Material[]; private pulse: THREE.MeshBasicMaterial[];
-  constructor(net: Network, r: Route, way: THREE.ColorRepresentation, wrong: THREE.ColorRepresentation) {
-    this.forks = forks(net, r); this.right = sheet(128, 128, pane); this.right.wrapS = THREE.RepeatWrapping; this.left = this.right.clone(); const chevron = sheet(128, 128, mark), arrow = sheet(224, 128, bend);
+  readonly group = new THREE.Group(); readonly forks: Fork[]; private blocks: WallBlocks; private sets: { at: number; g: THREE.Group }[]; private left: THREE.Texture; private right: THREE.Texture; private mats: THREE.Material[]; private pulse: THREE.MeshBasicMaterial[];
+  constructor(net: Network, r: Route, way: THREE.ColorRepresentation, wrong: THREE.ColorRepresentation, solid: (f: Fork[]) => WallBlocks) {
+    this.forks = forks(net, r); this.blocks = solid(this.forks); this.right = sheet(128, 128, pane); this.right.wrapS = THREE.RepeatWrapping; this.left = this.right.clone(); const chevron = sheet(128, 128, mark), arrow = sheet(224, 128, bend);
     const see = (map: THREE.Texture, color: THREE.ColorRepresentation, opacity: number, flat = false) => new THREE.MeshBasicMaterial({ map, color, opacity, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...(flat ? { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 } : {}) });
     const toRight = see(this.right, wrong, 0.62), toLeft = see(this.left, wrong, 0.62), road = see(chevron, way, 0.6, true), high = see(arrow, way, 0.85); this.mats = [toRight, toLeft, road, high]; this.pulse = [road, high];
     this.sets = this.forks.map(f => {
       const g = new THREE.Group();
-      if (f.wall) { const { strip, s } = f.wall, half = frameAt(strip, s).half + 0.2, n = Math.max(1, Math.round((half * 2) / PERIOD)), q = new Quads(); // u runs to the right; backwards, the chevrons point left
-        q.add([on(strip, s, -half, 0.05), on(strip, s, half, 0.05), on(strip, s, half, TALL), on(strip, s, -half, TALL)], f.way > 0 ? 0 : n, f.way > 0 ? n : 0); g.add(q.mesh(f.way > 0 ? toRight : toLeft)); }
+      if (f.wall) { const { strip, s, left, right } = f.wall, n = Math.max(1, Math.round((left + right) / PERIOD)), q = new Quads(); // u runs to the right; backwards, the chevrons point left
+        q.add([on(strip, s, -left, 0.05), on(strip, s, right, 0.05), on(strip, s, right, TALL), on(strip, s, -left, TALL)], f.way > 0 ? 0 : n, f.way > 0 ? n : 0); g.add(q.mesh(f.way > 0 ? toRight : toLeft)); }
       // Along the way to take: in the lane that leads there, then down the middle of the slip road.
       const floor = new Quads(), from = f.take ? 480 : 150;
       for (let d = Math.max(0, f.at - from); d <= Math.min(r.length - 5, f.at + (f.take ? 130 : 30)); d += f.take ? 15 : 24) { const a = spotAt(r, d), st = a.strip, many = lanesAt(st, a.s), lane = f.take ? (f.exit.side < 0 ? many - 1 : 0) : Math.floor(many / 2), x = st.kind === 'carriageway' ? frameAt(st, a.s).half - MARGIN - (lane + 0.5) * LANE : 0, e = Math.min(a.s + 4.6, st.s[st.n - 1]); if (e - a.s < 2) continue;
@@ -46,6 +47,6 @@ export class Guidance {
     });
   }
   /** d: how far into the route the player is. t: seconds, for the movement; hold it still for reduced motion. */
-  update(d: number, t: number) { for (const o of this.sets) o.g.visible = o.at > d - 160 && o.at < d + SEEN; const go = (t * 0.55) % 1; this.right.offset.x = -go; this.left.offset.x = -go; const k = 0.62 + 0.16 * Math.sin(t * 4); this.pulse[0].opacity = k; this.pulse[1].opacity = k; }
-  dispose() { this.group.removeFromParent(); this.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); for (const m of this.mats) { (m as THREE.MeshBasicMaterial).map?.dispose(); m.dispose(); } }
+  update(d: number, t: number) { this.sets.forEach((o, k) => { o.g.visible = o.at > d - 160 && o.at < d + SEEN; this.blocks.show(k, o.g.visible); }); const go = (t * 0.55) % 1; this.right.offset.x = -go; this.left.offset.x = -go; const k = 0.62 + 0.16 * Math.sin(t * 4); this.pulse[0].opacity = k; this.pulse[1].opacity = k; }
+  dispose() { this.blocks.dispose(); this.group.removeFromParent(); this.group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); for (const m of this.mats) { (m as THREE.MeshBasicMaterial).map?.dispose(); m.dispose(); } }
 }
