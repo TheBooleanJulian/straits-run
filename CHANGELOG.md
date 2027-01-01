@@ -9,6 +9,8 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - **Your name:** choose or change it on the main menu, in the pause menu and in versus. Versus shows it in the room, in the order during the race and in the results, instead of "You".
 - The makers' badges in the garage look like metal: chrome and gold rims, coloured lacquer with a shine, and figures that stand up from it. Same makers, figures and colours.
 - **Boost hits:** boosting into traffic shoves it off its path, sideways or forwards, with sparks and dents. Cars and vans are thrown and can spin, roll and skid to rest; lorries and buses rock and skid; two-wheelers fall over. A shoved vehicle drives on once it lies still on its wheels with room in a lane; otherwise it stays where it stopped. Ordinary hits bump as before.
+- Bicycles, e-scooters and scooters are only met on streets, no longer on expressways, their slip roads or Lornie Highway.
+- Most streets that cross an expressway too low for a lorry now leave room to drive under, and where two roads run side by side too close together, the wall stands between them instead of in the lanes of one.
 - The faint dotted white marks down the middle of the outer lanes are gone, on streets and expressways.
 - Leave the route in a race and you are back on it wherever you next reach it, also further along. You no longer have to go back to where you left.
 - Lanes and dividers run straight where a street gains or loses a lane: the kerb steps out instead of every line shifting sideways. Bends are rounded, not cornered.
