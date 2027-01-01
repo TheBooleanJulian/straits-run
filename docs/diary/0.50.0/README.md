@@ -327,6 +327,15 @@
 <a href="0102-0414-phone-side-menu.jpg"><img src="0102-0414-phone-side-menu.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
 <a href="0102-0414-phone-side-sign-in.jpg"><img src="0102-0414-phone-side-sign-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
 
+### Traffic goes round a car standing across two lanes of the TPE
+
+<a href="0102-0545-traffic-passes-standing-car-10s.jpg"><img src="0102-0545-traffic-passes-standing-car-10s.jpg" width="270" alt="Traffic goes round a car standing across two lanes of the TPE" title="05:45"></a>
+<a href="0102-0545-traffic-passes-standing-car-20s.jpg"><img src="0102-0545-traffic-passes-standing-car-20s.jpg" width="270" alt="Traffic goes round a car standing across two lanes of the TPE" title="05:45"></a>
+<a href="0102-0545-traffic-passes-standing-car-30s.jpg"><img src="0102-0545-traffic-passes-standing-car-30s.jpg" width="270" alt="Traffic goes round a car standing across two lanes of the TPE" title="05:45"></a>
+<a href="0102-0545-traffic-passes-standing-car-40s.jpg"><img src="0102-0545-traffic-passes-standing-car-40s.jpg" width="270" alt="Traffic goes round a car standing across two lanes of the TPE" title="05:45"></a>
+<a href="0102-0545-traffic-passes-standing-car-50s.jpg"><img src="0102-0545-traffic-passes-standing-car-50s.jpg" width="270" alt="Traffic goes round a car standing across two lanes of the TPE" title="05:45"></a>
+<a href="0102-0545-traffic-passes-standing-car-60s.jpg"><img src="0102-0545-traffic-passes-standing-car-60s.jpg" width="270" alt="Traffic goes round a car standing across two lanes of the TPE" title="05:45"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
