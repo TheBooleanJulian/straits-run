@@ -30,7 +30,7 @@ test('feedback is kept once it has been checked; with no database, or one that f
 });
 
 test('a report ends up in the table as it was written, and says nothing about who sent it', { skip }, async () => {
-  const mark = randomUUID(), keep = (f: Feedback) => withDb(url!, () => {}, q => q.feedback(f)), text = `It's "odd"; drop table x; -- ${mark}\n\u8c22\u8c22 \u{1f697}`;
+  const mark = randomUUID(), keep = (f: Feedback) => withDb(url!, () => {}, null, q => q.feedback(f)), text = `It's "odd"; drop table x; -- ${mark}\n\u8c22\u8c22 \u{1f697}`;
   assert.equal(await takeFeedback({ kind: 'bug', text, about: 'Vehicle: aldis', name: 'Ann', key: 'k' }, keep), null); assert.equal(await takeFeedback({ kind: 'idea', text: `${mark} more buses`, about: 'Chrome' }, keep), null);
   const rows = await owner`select * from straits_run.feedback where message like ${`%${mark}%`} order by id`; assert.deepEqual(rows.map(r => [r.kind, r.message, r.about, r.done]), [['bug', text, 'Vehicle: aldis', false], ['idea', `${mark} more buses`, null, false]]); assert.deepEqual(Object.keys(rows[0]), ['id', 'sent', 'kind', 'message', 'about', 'done']);
   assert.equal(await takeFeedback({ kind: 'bug', text: mark + 'x'.repeat(FEEDBACK_MOST - mark.length), about: 'y'.repeat(ABOUT_MOST) }, keep), null, 'the longest fits'); await owner`delete from straits_run.feedback where message like ${`%${mark}%`}`;
