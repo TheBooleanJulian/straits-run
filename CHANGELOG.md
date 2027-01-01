@@ -19,6 +19,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Reverse needs the brake held for a moment at a standstill.
 - Phones held upright have a driving display of their own, and nothing overlaps on small phones either way up.
 - "Show spots to check" is off unless you turn it on.
+- Leave the route in a race and you are back on it wherever you next reach it, also further along. You no longer have to go back to where you left.
 
 ## 0.49.1
 
