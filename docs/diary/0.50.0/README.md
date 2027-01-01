@@ -2,6 +2,18 @@
 
 [All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
 
+### Off the route on the other side of the ECP, and back on it 3 km further along
+
+<a href="0101-2335-rejoin-off.jpg"><img src="0101-2335-rejoin-off.jpg" width="270" alt="Off the route on the other side of the ECP, and back on it 3 km further along" title="23:35"></a>
+<a href="0101-2335-rejoin-on.jpg"><img src="0101-2335-rejoin-on.jpg" width="270" alt="Off the route on the other side of the ECP, and back on it 3 km further along" title="23:35"></a>
+
+### The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel
+
+<a href="0101-2339-wall-hit-tpe-exit-11.jpg"><img src="0101-2339-wall-hit-tpe-exit-11.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:39"></a>
+<a href="0101-2339-wall-tpe-exit-11.jpg"><img src="0101-2339-wall-tpe-exit-11.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:39"></a>
+<a href="0101-2340-wall-hit-kpe-exit-1.jpg"><img src="0101-2340-wall-hit-kpe-exit-1.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:40"></a>
+<a href="0101-2340-wall-kpe-exit-1.jpg"><img src="0101-2340-wall-kpe-exit-1.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:40"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
