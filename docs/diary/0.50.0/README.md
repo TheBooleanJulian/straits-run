@@ -193,11 +193,23 @@
 <a href="0101-2334-mission-landscape-auto.jpg"><img src="0101-2334-mission-landscape-auto.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
 <a href="0101-2334-mission-portrait.jpg"><img src="0101-2334-mission-portrait.jpg" width="270" alt="The tutorial as a mini mission on the ECP: on a computer, on a phone each way up, and with auto throttle" title="23:34"></a>
 
+### Off the route on the other side of the ECP, and back on it 3 km further along
+
+<a href="0101-2335-rejoin-off.jpg"><img src="0101-2335-rejoin-off.jpg" width="270" alt="Off the route on the other side of the ECP, and back on it 3 km further along" title="23:35"></a>
+<a href="0101-2335-rejoin-on.jpg"><img src="0101-2335-rejoin-on.jpg" width="270" alt="Off the route on the other side of the ECP, and back on it 3 km further along" title="23:35"></a>
+
 ### The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes
 
 <a href="0101-2336-badges-large-1.jpg"><img src="0101-2336-badges-large-1.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
 <a href="0101-2336-badges-large-2.jpg"><img src="0101-2336-badges-large-2.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
 <a href="0101-2336-badges-phone-sizes.jpg"><img src="0101-2336-badges-phone-sizes.jpg" width="270" alt="The makers' badges recast in metal: the flat ones before, the first try, and the finished set large and at phone sizes" title="23:36"></a>
+
+### The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel
+
+<a href="0101-2339-wall-hit-tpe-exit-11.jpg"><img src="0101-2339-wall-hit-tpe-exit-11.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:39"></a>
+<a href="0101-2339-wall-tpe-exit-11.jpg"><img src="0101-2339-wall-tpe-exit-11.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:39"></a>
+<a href="0101-2340-wall-hit-kpe-exit-1.jpg"><img src="0101-2340-wall-hit-kpe-exit-1.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:40"></a>
+<a href="0101-2340-wall-kpe-exit-1.jpg"><img src="0101-2340-wall-kpe-exit-1.jpg" width="270" alt="The walls across the wrong roads in a race now stop a car: before one on the TPE, and stopped at one in the KPE tunnel" title="23:40"></a>
 
 ### Steering by tilting the phone: the thumb pad makes way
 
@@ -224,6 +236,21 @@
 ### The tutorial's lane step when you steer by tilting the phone
 
 <a href="0102-0011-tilt-lesson.jpg"><img src="0102-0011-tilt-lesson.jpg" width="270" alt="The tutorial's lane step when you steer by tilting the phone" title="00:11"></a>
+
+### Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side
+
+<a href="0102-0028-bke5.jpg"><img src="0102-0028-bke5.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:28"></a>
+<a href="0102-0028-chestnut.jpg"><img src="0102-0028-chestnut.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:28"></a>
+<a href="0102-0028-chin.jpg"><img src="0102-0028-chin.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:28"></a>
+<a href="0102-0028-jtp.jpg"><img src="0102-0028-jtp.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:28"></a>
+<a href="0102-0028-lentor.jpg"><img src="0102-0028-lentor.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:28"></a>
+<a href="0102-0028-tuas.jpg"><img src="0102-0028-tuas.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:28"></a>
+<a href="0102-0029-t-bke-n.jpg"><img src="0102-0029-t-bke-n.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:29"></a>
+<a href="0102-0029-t-cte-n.jpg"><img src="0102-0029-t-cte-n.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:29"></a>
+<a href="0102-0029-u-aye-e.jpg"><img src="0102-0029-u-aye-e.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:29"></a>
+<a href="0102-0029-u-bke-n.jpg"><img src="0102-0029-u-bke-n.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:29"></a>
+<a href="0102-0029-u-cte-n.jpg"><img src="0102-0029-u-cte-n.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:29"></a>
+<a href="0102-0030-t-aye-e.jpg"><img src="0102-0030-t-aye-e.jpg" width="270" alt="Roads that cross get room to drive under (world #82): Chestnut Avenue over the BKE, Chin Swee Road over the CTE, Tuas West Road over the AYE, and walls between slip roads and streets side by side" title="00:30"></a>
 
 ### Versus: the host's room settings, choosing a car in the garage, traffic at Max, and the arrow for a player behind
 
