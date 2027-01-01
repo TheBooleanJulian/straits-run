@@ -32,7 +32,7 @@ export interface Versus { slot: number; foes: { id: number; name: string }[]; go
 export class Race {
   readonly course: Course; readonly route: Route; readonly rivals: { car: Vehicle; racer: Racer; time: number | null; trace: Trace }[]; private trace = new Trace();
   /** Counts up from minus the countdown; the race starts at 0. */
-  clock = -COUNTDOWN; d: number; lost = 0; finish: number | null = null; overtook = 0; readonly versus: Versus | null; readonly foes: Foe[]; private place: number;
+  clock = -COUNTDOWN; d: number; lost = 0; finish: number | null = null; /** The player's time by the server's clock, once it has said: the others' times are by that clock too, so a close finish comes out the same on every page. */ official: number | null = null; overtook = 0; readonly versus: Versus | null; readonly foes: Foe[]; private place: number;
   readonly grid: { strip: Strip; s: number; lane: number };
   /** What the player is called in the order: their name in versus. */ me = 'You';
   /** pace: how quick the rivals are, so that a race is a race in any vehicle: 1 for a race car (paceFor). */
@@ -40,7 +40,7 @@ export class Race {
     this.course = course; this.versus = versus; const field = versus ? versus.foes.length : RIVALS.length; this.route = plan(net, course.from, course.to); traffic.retire(); const first = this.route.legs[0], lanes = lanesAt(first.strip, first.a);
     const slot = (k: number) => ({ d: (field - k) * ROW, lane: Math.min(lanes - 1, k % 2) }); /* two by two, with the player at the back */
     this.rivals = (versus ? [] : RIVALS).map((r, k) => { const racer: Racer = { name: r.name, paint: r.paint, top: r.top * pace, nerve: r.nerve, design: r.design, route: this.route, leg: 0, push: 1, held: true }; return { racer, car: traffic.enter(racer, slot(k).d, slot(k).lane), time: null, trace: new Trace() }; });
-    const me = slot(versus ? versus.slot : field), p = spotAt(this.route, me.d); this.grid = { strip: p.strip, s: p.s, lane: me.lane }; this.d = me.d; this.place = field + 1; this.foes = versus ? versus.foes.map(f => ({ ...f, d: 0, time: null, trace: new Trace(), lost: 0 })) : [];
+    const me = slot(versus ? versus.slot : field), p = spotAt(this.route, me.d); this.grid = { strip: p.strip, s: p.s, lane: me.lane }; this.d = me.d; this.place = field + 1; this.foes = versus ? versus.foes.map((f, k) => ({ ...f, d: slot(k < versus.slot ? k : k + 1).d /* they are told in the order of the grid, without the player */, time: null, trace: new Trace(), lost: 0 })) : [];
   }
   get started() { return this.clock >= 0; }
   get left() { return Math.max(0, this.route.length - this.d); }
@@ -48,7 +48,7 @@ export class Race {
   /** Call once per physics step, with the roads under the player. */
   step(dt: number, hits: Hit[]) {
     const was = this.clock; this.clock = this.versus ? (performance.now() - this.versus.go) / 1000 /* the same moment for everyone, whatever each page is doing */ : was + dt; if (was < 0 && this.clock >= 0) for (const r of this.rivals) r.racer.held = false;
-    for (const f of this.foes) f.lost += dt;
+    for (const f of this.foes) f.lost += Math.max(dt, this.clock - was); /* by the clock, as this page sees nothing of the others while it is paused or hidden, and they may be a long way on when it looks again */
     const now = progress(this.route, hits, this.d) ?? (this.lost > AWAY ? rejoin(this.route, hits, this.d) : null); if (now === null) this.lost += dt; else { this.d = now; this.lost = 0; if (this.started) this.trace.note(now, this.clock); }
     for (const r of this.rivals) { const d = this.along(r.car, r.racer); if (this.started) r.trace.note(d, this.clock); if (r.time === null && d >= this.route.length) { r.time = this.clock; r.racer.top = 24; } r.racer.push = Math.max(0.92, Math.min(1.1, 1 - (d - this.d) / 4000)); }
     if (this.finish === null && this.started && this.d >= this.route.length) this.finish = this.clock;
@@ -56,11 +56,11 @@ export class Race {
   }
   /** Another player was seen, over these roads. */
   see(id: number, hits: Hit[]) { const f = this.foes.find(o => o.id === id); if (!f) return; const now = progress(this.route, hits, f.d) ?? (f.lost > AWAY ? rejoin(this.route, hits, f.d) : null); if (now !== null) { f.d = now; f.lost = 0; } if (this.started) f.trace.note(f.d, this.clock); }
-  /** The server says who is home, and who has left. */
-  hear(home: [number, number][], still: number[]) { for (const f of this.foes) { const got = home.find(([id]) => id === f.id); if (got) f.time = got[1] / 1000; } for (let k = this.foes.length - 1; k >= 0; k--) if (this.foes[k].time === null && !still.includes(this.foes[k].id)) this.foes.splice(k, 1); }
+  /** The server says who is home, and who has left. mine: the player's own time by it (ms), if they are. */
+  hear(home: [number, number][], still: number[], mine: number | null = null) { if (mine !== null) this.official = mine / 1000; for (const f of this.foes) { const got = home.find(([id]) => id === f.id); if (got) f.time = got[1] / 1000; } for (let k = this.foes.length - 1; k >= 0; k--) if (this.foes[k].time === null && !still.includes(this.foes[k].id)) this.foes.splice(k, 1); }
   get standings(): Standing[] {
     const gap = (d: number, time: number | null, trace: Trace) => { if (time !== null && this.finish !== null) return Math.abs(time - this.finish); const was = d > this.d ? trace.at(this.d) : this.trace.at(d); return was === null ? null : Math.max(0, this.clock - was); };
-    const all: Standing[] = [{ name: this.me, you: true, d: this.d, time: this.finish, gap: null }, ...this.rivals.map(r => { const d = this.along(r.car, r.racer); return { name: r.racer.name, you: false, d, time: r.time, gap: gap(d, r.time, r.trace) }; }), ...this.foes.map(f => ({ name: f.name, you: false, d: f.d, time: f.time, gap: gap(f.d, f.time, f.trace) }))];
+    const all: Standing[] = [{ name: this.me, you: true, d: this.d, time: this.finish === null ? null : this.official ?? this.finish, gap: null }, ...this.rivals.map(r => { const d = this.along(r.car, r.racer); return { name: r.racer.name, you: false, d, time: r.time, gap: gap(d, r.time, r.trace) }; }), ...this.foes.map(f => ({ name: f.name, you: false, d: f.d, time: f.time, gap: gap(f.d, f.time, f.trace) }))];
     return all.sort((a, b) => a.time !== null || b.time !== null ? (a.time ?? Infinity) - (b.time ?? Infinity) : b.d - a.d);
   }
   get position() { return this.standings.findIndex(s => s.you) + 1; }

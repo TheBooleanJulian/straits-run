@@ -47,7 +47,7 @@ export class RaceHud {
   }
   private gap(s: Standing, r: Race) { return s.time !== null ? 'finished' : `${s.d >= r.d ? '+' : '−'}${between(s.d - r.d, s.gap)}`; }
   results(r: Race, fresh: boolean) {
-    const place = r.position; $('result-title').textContent = place === 1 ? 'You won' : `You finished ${place}${['', 'st', 'nd', 'rd'][place] ?? 'th'}`; $('result-note').textContent = `${r.course.name}: ${clockText(r.finish!)}${fresh ? '. New best time.' : ''}`;
+    const place = r.position; $('result-title').textContent = place === 1 ? 'You won' : `You finished ${place}${['', 'st', 'nd', 'rd'][place] ?? 'th'}`; $('result-note').textContent = `${r.course.name}: ${clockText(r.official ?? r.finish!)}${fresh ? '. New best time.' : ''}`;
     $('result-list').replaceChildren(...r.standings.map((s, i) => { const li = el('li', '', s.you ? 'you' : ''); li.append(el('b', String(i + 1)), el('span', s.name), el('small', s.time !== null ? clockText(s.time) : `${away(r.route.length - s.d)} to go`)); return li; }));
   }
 }
