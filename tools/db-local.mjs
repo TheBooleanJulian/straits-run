@@ -1,12 +1,12 @@
 // A throwaway local Postgres for the leaderboard tests and `npm run dev:server`: needs PG_BIN, the folder with initdb and pg_ctl (Postgres 15 or newer).
-// Makes .pgdata on first run, starts it on port 54332 and applies db/*.sql. Stop it with: pg_ctl -D .pgdata stop
+// Makes .pgdata on first run, starts it on port 54332 (or PG_PORT) and applies db/*.sql. Stop it with: pg_ctl -D .pgdata stop
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 
-const root = resolve(fileURLToPath(import.meta.url), '../..'), bin = process.env.PG_BIN, port = 54332, data = join(root, '.pgdata');
+const root = resolve(fileURLToPath(import.meta.url), '../..'), bin = process.env.PG_BIN, port = Number(process.env.PG_PORT ?? 54332), data = join(root, '.pgdata');
 if (!bin) { console.error('Set PG_BIN to the folder that holds initdb and pg_ctl'); process.exit(2); }
 const run = (cmd, ...args) => execFileSync(join(bin, cmd), args, { stdio: 'ignore' }), url = (user, db) => `postgres://${user}@127.0.0.1:${port}/${db}`, quiet = { max: 1, onnotice: () => {} };
 if (!existsSync(join(data, 'PG_VERSION'))) run('initdb', '-D', data, '-U', 'postgres', '--auth=trust', '--encoding=UTF8', '--no-locale');
