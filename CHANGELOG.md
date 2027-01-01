@@ -19,6 +19,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - Reverse needs the brake held for a moment at a standstill.
 - Phones held upright have a driving display of their own, and nothing overlaps on small phones either way up.
 - "Show spots to check" is off unless you turn it on.
+- The see-through walls that close off the wrong roads in a race now stop a car. Each stands where the wrong road has left the route and reaches over any road open beside it, so there is no way round.
 
 ## 0.49.1
 
