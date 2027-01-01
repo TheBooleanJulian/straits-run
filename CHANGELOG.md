@@ -4,6 +4,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## Unreleased
 
+- Traffic goes round a wreck or a stopped car: it changes into a free lane beside it, on expressways and on streets, and drivers there let one in each. On a street with one lane each way it waits until nobody is coming.
 - Wrecks and traffic stuck in a jam stay while any player could see them, and are cleared once they are beyond the draw distance: 700 m on Low, 1100 m on Medium, 1800 m on High and 2800 m on Ultra, less when the game has cut its draw distance to keep up.
 - **Sign in with Google** on the main menu, if you like, and your progress follows you to other devices: stats, best times, water bottles, vehicle and paint. What you did before signing in comes along, and so do a guest's name and leaderboard times. Your email, real name and picture are not kept. Account has buttons to sign out everywhere and to delete it all.
 - The database itself now checks that a player can change only their own name, times and run. Names and best times stay public, as the leaderboards show them.
