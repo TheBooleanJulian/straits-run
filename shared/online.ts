@@ -18,7 +18,7 @@ export const roomLink = (code: string, origin: string, path = '/') => `${origin}
 export const FASTEST = 105;
 export const quickest = (course: string) => (LENGTHS[course] / FASTEST) * 1000;
 
-export const KEY = /^[0-9a-f]{48}$/, RIDE = /^[a-z0-9-]{1,32}$/;
+export const KEY = /^[0-9a-f]{48}$/, RIDE = /^[a-z0-9-]{1,32}$/, PAGE = /^[0-9a-f]{32}$/;
 export const NAME_MAX = 16;
 const RUDE = ['fuck', 'shit', 'cunt', 'nigg', 'fagg', 'rape', 'hitler', 'nazi', 'bitch', 'knn', 'cheebye', 'chibai', 'lanjiao', 'puki'];
 /** A name fit to show to others, or null. Letters and digits of any script, spaces, and . _ - inside. */
@@ -59,7 +59,8 @@ export interface Goods { c?: Report[]; k?: Look[]; /** Handed to another player.
 /** The host's time of day, weather and traffic, which count for everyone in the race. */
 export type Skies = [time: string, weather: string, traffic: string];
 /** v: the release, as everyone in a world must have the same roads and vehicles. w: when this was true, by the server's clock (ms). */
-export type ToServer = ({ t: 'join'; name: string; ride: string; v: string } & Coat) | ({ t: 'at'; w: number; s: State; r?: number } & Goods) | ({ t: 'ride'; ride: string; name?: string } & Coat) | { t: 'say'; text: string } | { t: 'ping'; c: number }
+/** page: a random number this page made up when it loaded and tells nobody else, so that when its connection drops and it comes back, the old one goes at once. */
+export type ToServer = ({ t: 'join'; name: string; ride: string; v: string; page?: string } & Coat) | ({ t: 'at'; w: number; s: State; r?: number } & Goods) | ({ t: 'ride'; ride: string; name?: string } & Coat) | { t: 'say'; text: string } | { t: 'ping'; c: number }
   /** Versus: opens a room, enters one (from the list, or by its invite code) or leaves it, starts its race (the host), locks the vehicle (the host), and says the finish has been crossed. */
   | { t: 'open'; course: string; skies?: Skies; private?: true } | { t: 'enter'; room: number } | { t: 'enter'; code: string } | { t: 'exit' } | { t: 'go' } | { t: 'done' } | { t: 'lock'; ride: string | null }
   /** The host's: who may enter, and putting someone out of a private room. */
@@ -100,5 +101,5 @@ export function parseClient(raw: unknown): ToServer | null {
   if (m.t === 'say') return typeof m.text === 'string' ? { t: 'say', text: m.text.slice(0, 600) } : null;
   if (m.t === 'open') return typeof m.course === 'string' && Object.hasOwn(LENGTHS, m.course) ? { t: 'open', course: m.course, ...(skiesOf(m.skies) && { skies: skiesOf(m.skies) }), ...(m.private === true && { private: true as const }) } : null; if (m.t === 'kick') return Number.isSafeInteger(m.id) ? { t: 'kick', id: m.id as number } : null; if (m.t === 'set') return settingOf(m); if (m.t === 'enter') { const code = cleanRoomCode(m.code); return m.code !== undefined ? code ? { t: 'enter', code } : null : Number.isSafeInteger(m.room) ? { t: 'enter', room: m.room as number } : null; } if (m.t === 'lock') return m.ride === null ? { t: 'lock', ride: null } : typeof m.ride === 'string' && RIDE.test(m.ride) ? { t: 'lock', ride: m.ride } : null; if (m.t === 'exit' || m.t === 'go' || m.t === 'done') return { t: m.t };
   const ride = typeof m.ride === 'string' && RIDE.test(m.ride) ? m.ride : null; if (!ride) return null;
-  const name = cleanName(m.name); if (m.t === 'ride') return { t: 'ride', ride, ...(name && { name }), ...coatOf(m) }; if (m.t === 'join') return name ? { t: 'join', name, ride, v: typeof m.v === 'string' ? m.v.slice(0, 20) : '', ...coatOf(m) } : null; return null;
+  const name = cleanName(m.name); if (m.t === 'ride') return { t: 'ride', ride, ...(name && { name }), ...coatOf(m) }; if (m.t === 'join') return name ? { t: 'join', name, ride, v: typeof m.v === 'string' ? m.v.slice(0, 20) : '', ...(typeof m.page === 'string' && PAGE.test(m.page) && { page: m.page }), ...coatOf(m) } : null; return null;
 }

@@ -8,17 +8,18 @@ const NEAR = 900, FAR_EVERY = 20, /** Traffic is told to players this close to w
 export const BEAT = 66;
 /** Chat: a player may save up this many lines, and earns one back every so often (ms). */
 const LINES = 4, LINE_EVERY = 2500;
-interface Player { id: number; name: string; ride: string; at: State | null; w: number; heard: number; news: boolean; colour: number; finish: number; lines: number; lineAt: number }
+interface Player { id: number; name: string; ride: string; at: State | null; w: number; heard: number; news: boolean; colour: number; finish: number; lines: number; lineAt: number; page?: string }
 const card = (p: Player): [number, string, string, number, number] => [p.id, p.name, p.ride, p.colour, p.finish];
 
 export class World {
-  private players = new Map<number, Player>(); private rooms: Rooms; private beat = 0; private say: (id: number, m: ToClient) => void;
+  private players = new Map<number, Player>(); private rooms: Rooms; private beat = 0; /** Connections given up by their page, to be cut off. */ private stale: number[] = []; private say: (id: number, m: ToClient) => void;
   constructor(say: (id: number, m: ToClient) => void) { this.say = say; this.rooms = new Rooms(say, () => this.players.keys(), id => this.players.get(id)?.name ?? '', (id, ride) => { const p = this.players.get(id); if (p && p.ride !== ride) { p.ride = ride; this.tell(p); } }); }
   get size() { return this.players.size; }
   /** Whether a versus room with this invite code is open here, so a link can be sent to the right world. */
   hasRoom(code: string) { return this.rooms.has(code); }
   join(m: Extract<ToServer, { t: 'join' }>, now: number, id: number): boolean {
-    if (this.players.size >= MOST) return false; const p: Player = { id, name: m.name, ride: m.ride, at: null, w: 0, heard: now, news: false, colour: m.colour, finish: m.finish, lines: LINES, lineAt: now };
+    /* the same page on a new connection: its old one is dead, and would stand about as a second player until it had been quiet long enough */ if (m.page) for (const q of [...this.players.values()]) if (q.page === m.page) { this.stale.push(q.id); this.leave(q.id); }
+    if (this.players.size >= MOST) return false; const p: Player = { id, name: m.name, ride: m.ride, at: null, w: 0, heard: now, news: false, colour: m.colour, finish: m.finish, lines: LINES, lineAt: now, ...(m.page && { page: m.page }) };
     this.players.set(p.id, p); this.say(p.id, { t: 'welcome', id: p.id, most: MOST, now }); const rest = [...this.players.values()].filter(q => q !== p); if (rest.length) this.say(p.id, { t: 'who', list: rest.map(card) }); this.tell(p); this.rooms.greet(p.id); return true;
   }
   private tell(p: Player) { for (const q of this.players.values()) if (q !== p) this.say(q.id, { t: 'who', list: [card(p)] }); }
@@ -37,6 +38,6 @@ export class World {
     for (const p of here) { const near: [number, number, ...State][] = [], dots: [number, number, number][] = [];
       for (const q of here) if (q !== p) { const d = Math.hypot(q.at![0] - p.at![0], q.at![2] - p.at![2]); if (d < NEAR) { if (q.news) near.push([q.id, q.w, ...q.at!]); } else if (far) dots.push([q.id, Math.round(q.at![0]), Math.round(q.at![2])]); }
       if (near.length) this.say(p.id, { t: 'near', list: near }); if (dots.length) this.say(p.id, { t: 'far', list: dots }); }
-    for (const p of here) p.news = false; this.rooms.tick(now); const quiet = all.filter(p => now - p.heard > QUIET).map(p => p.id); for (const id of quiet) this.leave(id); return quiet;
+    for (const p of here) p.news = false; this.rooms.tick(now); const quiet = all.filter(p => now - p.heard > QUIET).map(p => p.id); for (const id of quiet) this.leave(id); return [...this.stale.splice(0), ...quiet];
   }
 }
