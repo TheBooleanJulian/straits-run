@@ -35,6 +35,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - On a phone the first tap, on the start screen or the menu, goes full screen and hides the browser's bars, where the browser allows it. An iPhone does not; there, add the game to the Home Screen.
 - Fix: on a phone, the pause button, the map, the camera, the indicators and every other button work while a thumb holds the accelerator.
 - Fix: the green railings on street dividers stop a car from both sides. So do the walls of bridges, cuttings and tunnels on streets.
+- **Engine sound:** the engine or motor of the vehicle you drive is worked out live, so it sounds different from before. A device that cannot keep up plays the earlier sound. Passing traffic has new engine sounds too.
 
 ## 0.49.1
 

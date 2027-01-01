@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Tally } from './ui/stats.ts';
 import { CarSound, type At } from '@thebooleanjulian/world/audio/carsound.ts';
+import worklet from '@thebooleanjulian/world/audio/sim/worklet.ts?worker&url';
 import { hornFor, hornVoice } from '@thebooleanjulian/world/audio/horns.ts';
 import { ENGINES } from '@thebooleanjulian/world/audio/synth.ts';
 import { ChaseCamera } from '@thebooleanjulian/world/core/chase.ts';
@@ -712,7 +713,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   if (import.meta.env.DEV) Object.assign(window, { game: { get yard() { return yard; }, get inYard() { return inYard; }, depot, ignition, wreck, brakeTrail, boostLook, obu, get extra() { return extra; }, boost: (n = 100) => { gamify = { ...gamify, score: { ...gamify.score, nitro: gamify.score.nitro.add(n) } }; }, input, shell, mirror, doors, settings, sky, pace, solids, knockables, signs, town, parked, island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, peers, crowd, shared, garage, sparks, takeRide, rideOf, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, loose, fleet, get gone() { return gone; }, get body() { return body; }, world, net, renderer, scene, chase, get model() { return model; }, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
-  const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); extra ??= new ExtraSound(sound); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
+  const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine], worklet); extra ??= new ExtraSound(sound); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
   /** Fills the boost meter for the tutorial's boost step. */
   const fillNitro = () => { const n = gamify.score.nitro; if (n.level < NITRO_MAX) gamify = { ...gamify, score: { ...gamify.score, nitro: n.add(NITRO_MAX - n.level) } }; };
   /** The tutorial mission: where it is, its target on the road, how long the car has been off it, and where Skip goes. */
