@@ -65,8 +65,8 @@ export type ToServer = ({ t: 'join'; name: string; ride: string; v: string; page
   | { t: 'open'; course: string; skies?: Skies; private?: true } | { t: 'enter'; room: number } | { t: 'enter'; code: string } | { t: 'exit' } | { t: 'go' } | { t: 'done' } | { t: 'lock'; ride: string | null }
   /** The host's: who may enter, and putting someone out of a private room. */
   | ({ t: 'set' } & Setting) | { t: 'kick'; id: number };
-/** What the host may change about a room. */
-export interface Setting { private?: boolean; closed?: boolean }
+/** What the host may change about a room. course and skies: not while its race is on. */
+export interface Setting { private?: boolean; closed?: boolean; course?: string; skies?: Skies }
 export type ToClient = { t: 'welcome'; id: number; most: number; now: number } | { t: 'pong'; c: number; now: number } | { t: 'old' } | ({ t: 'cars'; from: number; w: number } & Goods) | { t: 'who'; list: [id: number, name: string, ride: string, colour: number, finish: number][] } | { t: 'gone'; id: number }
   /** near: vehicles close by, several times a second. far: everyone else's spot on the map, now and then. */
   | { t: 'near'; list: [id: number, w: number, ...State][] } | { t: 'far'; list: [id: number, x: number, z: number][] } | { t: 'full' }
@@ -94,7 +94,7 @@ export function parseGoods(m: Record<string, unknown>): Goods | null {
   const x = m.x === undefined ? undefined : Array.isArray(m.x) && m.x.length <= GOODS_MOST && m.x.every(n => whole(n, 1, NET)) ? m.x as number[] : null; if (c === null || k === null || g === null || x === null) return null; return { ...(c?.length && { c }), ...(k?.length && { k }), ...(g?.length && { g }), ...(x?.length && { x }) };
 }
 const skiesOf = (s: unknown): Skies | undefined => Array.isArray(s) && s.length === 3 && s.every(w => typeof w === 'string' && /^[a-z0-9-]{1,16}$/i.test(w)) ? s as Skies : undefined;
-const settingOf = (m: Record<string, unknown>): ToServer | null => { const out: Setting = {}; for (const k of ['private', 'closed'] as const) if (m[k] !== undefined) { if (typeof m[k] !== 'boolean') return null; out[k] = m[k] as boolean; } return Object.keys(out).length ? { t: 'set', ...out } : null; };
+const settingOf = (m: Record<string, unknown>): ToServer | null => { const out: Setting = {}; for (const k of ['private', 'closed'] as const) if (m[k] !== undefined) { if (typeof m[k] !== 'boolean') return null; out[k] = m[k] as boolean; } if (m.course !== undefined) { if (typeof m.course !== 'string' || !Object.hasOwn(LENGTHS, m.course)) return null; out.course = m.course; } if (m.skies !== undefined) { const s = skiesOf(m.skies); if (!s) return null; out.skies = s; } return Object.keys(out).length ? { t: 'set', ...out } : null; };
 export function parseClient(raw: unknown): ToServer | null {
   if (typeof raw !== 'string' || raw.length > LONGEST) return null; let m: Record<string, unknown>; try { m = JSON.parse(raw); } catch { return null; } if (!m || typeof m !== 'object' || (m.t !== 'at' && raw.length > 1000)) return null;
   if (m.t === 'at') { const s = parseState(m.s), goods = parseGoods(m); return s && goods && fine(m.w, 1e15) && (m.r === undefined || fine(m.r, 4)) ? { t: 'at', w: m.w, s, ...(m.r !== undefined && { r: m.r as number }), ...goods } : null; } if (m.t === 'ping') return fine(m.c, 1e15) ? { t: 'ping', c: m.c } : null;

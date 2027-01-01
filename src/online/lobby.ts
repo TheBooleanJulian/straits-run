@@ -2,17 +2,20 @@ import type { Link } from './link.ts';
 import { cleanRoomCode, ROOM_MOST, roomLink, type Room, type Skies } from '../../shared/online.ts';
 import { shownName } from './player.ts';
 import { COURSES } from '../game/routes.ts';
+import { BUSY_NAMES } from '../game/density.ts';
 import { clockText } from '../game/race.ts';
 import { rideOf } from '../vehicle/garage.ts';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T, nameOf = (id: string) => COURSES.find(c => c.id === id)?.name ?? id;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
 /** Versus: the public rooms, and the one the player is in, and its race. The list comes from the server; this only asks. */
 export class Lobby {
-  private link: Link; private dialog = $<HTMLDialogElement>('lobby'); private pick = $<HTMLSelectElement>('lobby-course');
+  private link: Link; private dialog = $<HTMLDialogElement>('lobby'); private pick = $<HTMLSelectElement>('lobby-course'); private route = $<HTMLSelectElement>('lobby-set-course'); private sets = ['time', 'weather', 'traffic'].map(k => $<HTMLSelectElement>(`lobby-set-${k}`));
   /** The invite code to enter by once connected, whether the server has been asked, and what it said if that failed. */ private want: string | null = null; private asked = false; private refused = '';
   constructor(link: Link, on: { stop(): void; back(): void; skies(): Skies; tell(s: Skies): string; vehicle(): string; /** Goes to the world that holds the room with this code. */ reach(code: string): void; /** The host has put the player out. */ out(): void }) {
     this.link = link; this.pick.append(...COURSES.map(c => new Option(c.name, c.id)));
     $('lobby-open').onclick = () => link.ask({ t: 'open', course: this.pick.value, skies: on.skies(), ...($<HTMLInputElement>('lobby-private-new').checked && { private: true }) }); $('lobby-go').onclick = () => link.ask({ t: 'go' }); $('lobby-exit').onclick = () => link.ask({ t: 'exit' }); $('lobby-close').onclick = () => this.dialog.close();
+    /* the host's choices for the room, each told to the server at once; it tells everyone */ const sets = this.sets, copy = (to: HTMLSelectElement, from: string) => to.append(...[...$<HTMLSelectElement>(from).options].map(o => new Option(o.text, o.value))); copy(sets[0], 'front-time'); copy(sets[1], 'front-weather'); sets[2].append(...Object.entries(BUSY_NAMES).map(([v, name]) => new Option(name, v)));
+    for (const s of sets) s.onchange = () => link.ask({ t: 'set', skies: sets.map(q => q.value) as Skies }); this.route.append(...COURSES.map(c => new Option(c.name, c.id))); this.route.onchange = () => link.ask({ t: 'set', course: this.route.value });
     for (const k of ['private', 'closed'] as const) { const box = $<HTMLInputElement>(`lobby-${k}`); box.onchange = () => link.ask({ t: 'set', [k]: box.checked }); }
     const typed = $<HTMLInputElement>('lobby-typed'), byCode = () => { const code = cleanRoomCode(typed.value); if (!code) { this.refused = 'A code is six letters and digits.'; return this.fill(); } typed.value = ''; on.reach(code); this.invite(code); }; $('lobby-enter').onclick = byCode; typed.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); byCode(); } };
     const lock = $<HTMLInputElement>('lobby-lock'); lock.onchange = () => link.ask({ t: 'lock', ride: lock.checked ? on.vehicle() : null });
@@ -44,6 +47,7 @@ export class Lobby {
     if (mine) { $('lobby-title2').textContent = `${nameOf(mine.course)}, ${mine.private ? 'private room' : `room ${mine.id}`}`; $('lobby-sky').textContent = mine.skies ? this.tell(mine.skies) : ''; $('lobby-state').textContent = mine.racing ? 'A race is on. You are in the next one.' : mine.in.length < 2 ? 'Waiting for someone to join.' : mine.host === this.link.me ? 'Ready when you are.' : `Waiting for ${this.who(mine.host)} to start.`;
       const code = mine.code; $('lobby-invite').hidden = !code; $('lobby-code').textContent = code || ''; $<HTMLInputElement>('lobby-link').value = code ? roomLink(code, location.origin, location.pathname) : '';
       const locked = mine.lock ? rideOf(mine.lock) : null, host = mine.host === this.link.me;
+      $('lobby-setup').hidden = !host; $('lobby-sky').hidden = host; for (const s of [this.route, ...this.sets]) s.disabled = mine.racing; this.route.value = mine.course; (mine.skies ?? ['day', 'clear', 'normal']).forEach((v, k) => { this.sets[k].value = v; });
       $('lobby-door').hidden = !host; $<HTMLInputElement>('lobby-private').checked = !!mine.private; $('lobby-closed-row').hidden = !mine.private; $<HTMLInputElement>('lobby-closed').checked = !!mine.closed;
       $('lobby-lock-row').hidden = !host; $<HTMLInputElement>('lobby-lock').checked = !!mine.lock; $('lobby-lock-note').hidden = !locked;
       $('lobby-mount').hidden = !!locked && !host;

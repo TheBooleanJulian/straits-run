@@ -105,6 +105,15 @@ test('the host\'s time, weather and traffic go with the room and the race', () =
   w.hear(1, { t: 'open', course: C, skies }, 0); const room = (box.get(2)!.pop() as { list: Room[] }).list[0]; assert.deepEqual(room.skies, skies); w.hear(2, { t: 'enter', room: room.id }, 1); w.hear(1, { t: 'go' }, 2); assert.deepEqual((box.get(2)!.find(m => m.t === 'grid') as { skies: unknown }).skies, skies);
 });
 
+test('the host can change the route, time, weather and traffic of an open room, and nobody else can, nor during a race', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), room = (id: number) => (box.get(id)!.filter(m => m.t === 'rooms').pop() as { list: Room[] }).list[0], tell = (id: number, m: object, now = 0) => { const p = parseClient(JSON.stringify(m)); if (p) w.hear(id, p, now); return p; };
+  for (const id of [1, 2]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id); tell(1, { t: 'open', course: C, skies: ['day', 'clear', 'normal'] }); tell(2, { t: 'enter', room: room(2).id });
+  tell(1, { t: 'set', course: 'coast' }); tell(1, { t: 'set', skies: ['night', 'storm', 'max'] }); for (const id of [1, 2]) assert.deepEqual([room(id).course, room(id).skies], ['coast', ['night', 'storm', 'max']]);
+  tell(2, { t: 'set', course: C, skies: ['day', 'clear', 'off'] }); assert.equal(room(1).course, 'coast', 'not a guest'); for (const odd of [{ course: 'moon' }, { course: 'toString' }, { skies: ['day'] }, { skies: ['day', 'clear', '<b>'] }, {}]) assert.equal(tell(1, { t: 'set', ...odd }), null, JSON.stringify(odd));
+  tell(1, { t: 'go' }, 1000); const grid = box.get(2)!.find(m => m.t === 'grid') as Extract<ToClient, { t: 'grid' }>; assert.deepEqual([grid.course, grid.skies], ['coast', ['night', 'storm', 'max']]);
+  tell(1, { t: 'set', course: C, skies: ['day', 'clear', 'off'] }, 2000); assert.deepEqual([room(1).course, room(1).skies], ['coast', ['night', 'storm', 'max']], 'the race under way keeps its own');
+});
+
 test('every versus room has an invite code and a link a friend can open', () => {
   const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), rooms = (id: number): Room[] => { const l = (box.get(id) ?? []).filter(m => m.t === 'rooms'); return (l[l.length - 1] as { list: Room[] })?.list ?? []; };
   for (const id of [1, 2, 3]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id);
