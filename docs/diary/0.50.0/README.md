@@ -67,6 +67,10 @@
 <a href="0101-2315-sort-narrow-type-130.jpg"><img src="0101-2315-sort-narrow-type-130.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 <a href="0101-2315-sort-narrow-type.jpg"><img src="0101-2315-sort-narrow-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:15"></a>
 
+### Gas, steering and boost held by three fingers at once
+
+<a href="0101-2316-multitouch.jpg"><img src="0101-2316-multitouch.jpg" width="270" alt="Gas, steering and boost held by three fingers at once" title="23:16"></a>
+
 ### A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed
 
 <a href="0101-2317-mission-auto-stuck.jpg"><img src="0101-2317-mission-auto-stuck.jpg" width="270" alt="A check of the tutorial mission that went wrong: the test script never let go of the brake, so the car reversed" title="23:17"></a>
@@ -102,6 +106,10 @@
 ### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
 
 <a href="0101-2318-sort-land-type.jpg"><img src="0101-2318-sort-land-type.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:18"></a>
+
+### The main menu in full screen after the first tap
+
+<a href="0101-2319-menu-full.jpg"><img src="0101-2319-menu-full.jpg" width="270" alt="The main menu in full screen after the first tap" title="23:19"></a>
 
 ### The pause menu with your name
 

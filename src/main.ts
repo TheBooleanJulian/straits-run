@@ -7,6 +7,7 @@ import './ui/garage.css';
 import './ui/tutorial.css';
 import { endDrift, GameClock, holdNitro, mayBoost, newGamify, openBox, scoreEvent, speedFactor, stopBoost, tick, type Gamify } from './game/gamify.ts';
 import { renderGamify } from './ui/gamify-hud.ts';
+import { tapsWhileHolding } from './ui/taps.ts';
 import { NITRO_MAX } from './game/score.ts';
 import { ExtraSound } from './audio/extra.ts';
 import { Ignition } from './game/ignition.ts';
@@ -266,7 +267,7 @@ function gamifyStep(t: number, dt: number): void {
 
 // Hold-to-boost: B on the keyboard, and the bottle button on touch screens (shown only in touch mode).
 let boostKey = false, boostTouch = false; const boostFingers = new Set<number>();
-const boostButton = $('nitro-touch');
+const boostButton = $('nitro-touch'); tapsWhileHolding($('play'));
 boostButton.addEventListener('pointerdown', e => { e.preventDefault(); boostFingers.add(e.pointerId); try { boostButton.setPointerCapture(e.pointerId); } catch { /* old browser */ } boostTouch = true; boostButton.classList.add('held'); });
 const releaseBoost = (e: PointerEvent) => { if (!boostFingers.delete(e.pointerId)) return; boostTouch = boostFingers.size > 0; boostButton.classList.toggle('held', boostTouch); };
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) boostButton.addEventListener(n, releaseBoost);
@@ -428,10 +429,10 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   const pickSky = (w: Weather) => { settings.weather = frontSky.value = w; saveSettings(settings); setTime(settings.time); apply(); }; frontSky.onchange = () => pickSky(frontSky.value as Weather);
   // Full screen: asked for on a tap that starts or resumes driving, because browsers only allow it then. Leaving it (the back
   // gesture, or Esc) pauses the game, and it comes back with Resume. Phones turn sideways where the browser allows it.
-  const page = document.documentElement, canFull = typeof page.requestFullscreen === 'function'; let ours = false;
+  const page = document.documentElement, canFull = typeof page.requestFullscreen === 'function'; let ours = !!document.fullscreenElement; /* the first tap may have gone full screen already: see index.html */
   const goFull = () => { if (!settings.full || !canFull || document.fullscreenElement) return; ours = true;
     page.requestFullscreen({ navigationUI: 'hide' }).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => {}); };
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ours) { ours = false; if (playing && !paused) pause(); } });
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) ours = true; else if (ours) { ours = false; if (playing && !paused) pause(); } });
   /* Tilt steering. iPhones, and Chrome from version 152, may ask for permission, and only inside a tap. So every tap asks until there is an answer: the first may come before the
      game has loaded, or be used up by something else, and an iPhone asks again each time the page is opened. */
   const wantsTilt = () => settings.tilt && page.classList.contains('touch'); let tiltSince = Infinity, tiltTold = false;
