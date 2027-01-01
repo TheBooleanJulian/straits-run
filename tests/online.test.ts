@@ -174,6 +174,15 @@ test('a versus room goes with its last player, also when their connection dies w
   w.hear(3, { t: 'ping', c: 1 }, 30_000); assert.deepEqual(w.tick(36_000), [2]); assert.deepEqual(rooms(3), [], 'and with nobody left there is no room'); assert.equal(w.hasRoom(code), false); w.leave(2); assert.equal(w.size, 1);
 });
 
+test('a page that loses its connection and comes back is one player, not a second one left standing on the map', () => {
+  const sent = new Map<number, ToClient[]>(), w = new World((id, m) => { if (!sent.has(id)) sent.set(id, []); sent.get(id)!.push(m); }), a = 'a'.repeat(32), b = 'b'.repeat(32), join = (id: number, page: string | undefined, now: number) => w.join({ t: 'join', name: 'Mei', ride: 'cyvic', v: '', colour: -1, finish: 0, ...(page && { page }) }, now, id);
+  join(1, a, 0); join(2, b, 0); for (const id of [1, 2]) w.hear(id, { t: 'at', w: 0, s: at(id) }, 0); w.tick(66);
+  join(3, b, 5000); assert.equal(w.size, 2, 'the old connection is gone at once, not after 20 s'); assert.ok(sent.get(1)!.some(m => m.t === 'gone' && m.id === 2)); assert.deepEqual(w.tick(5066), [2], 'and is cut off'); assert.deepEqual(w.tick(5132), [], 'once');
+  join(4, undefined, 6000); join(5, undefined, 6000); assert.equal(w.size, 4, 'pages that say nothing are left alone');
+  assert.ok(!JSON.stringify([...sent.values()]).includes(b), 'nobody is told the number, or they could throw others out');
+  const said = (page: unknown) => parseClient(JSON.stringify({ t: 'join', name: 'Mei', ride: 'cyvic', v: '', page })); assert.equal((said(b) as { page?: string }).page, b); for (const odd of [7, '', 'b'.repeat(31), 'B'.repeat(32), null]) assert.ok(said(odd) && !('page' in said(odd)!), `${odd}`);
+});
+
 test('the server knows every vehicle in the garage', () => { assert.deepEqual([...RIDE_IDS].sort(), RIDES.map(r => r.id).sort(), `shared/rides.ts should list: ${RIDES.map(r => r.id).join(' ')}`); });
 
 test('the server itself holds a locked race to its vehicle', () => {

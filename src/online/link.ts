@@ -36,6 +36,7 @@ export class Link {
   rooms: Room[] = []; onRooms: () => void = () => {}; onGrid: (g: Extract<ToClient, { t: 'grid' }>) => void = () => {}; /** An invite code that did not work. */ onShut: (m: Extract<ToClient, { t: 'shut' }>) => void = () => {}; /** The host has put this player out. */ onOut: () => void = () => {};
   /** Traffic run by other players, and that this connection has begun or ended. */
   onCars: (m: Extract<ToClient, { t: 'cars' }>) => void = () => {}; onStart: () => void = () => {};
+  /** This page, to the server alone: see ToServer. */ private page = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
   private version: string; constructor(version = '') { this.version = version; }
   /** The moment the page is working out, on its own clock (ms): the physics takes several steps in a frame. Null: now. */ moment: number | null = null;
   /** The server's time (ms), or this page's when not connected. */
@@ -51,7 +52,7 @@ export class Link {
   private retry(s: 'lost' | 'full' | 'joining') { this.set(s); this.onChange(); clearTimeout(this.again); this.again = setTimeout(() => this.open(), s === 'full' ? 60_000 : Math.min(60_000, 1000 * 2 ** this.tries++)); }
   private open() {
     if (this.state !== 'lost' && this.state !== 'full') this.set('joining'); const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/world${this.room ? `?room=${encodeURIComponent(this.room)}` : ''}`);
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: this.name, ride: this.ride, v: this.version, ...this.coat } satisfies ToServer));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: this.name, ride: this.ride, v: this.version, page: this.page, ...this.coat } satisfies ToServer));
     ws.onmessage = e => { if (ws === this.ws) this.hear(JSON.parse(e.data) as ToClient, performance.now()); };
     ws.onclose = e => { if (ws !== this.ws) return; this.ws = null; this.others.clear(); this.noRooms(); this.onChange(); if (this.state === 'old') return; if (this.state === 'full') return this.retry('full'); if (e.reason === 'quiet') /* the page was in the background */ return this.set('lost'); this.retry(this.tries >= 4 ? 'lost' : 'joining'); };
   }
