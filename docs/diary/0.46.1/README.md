@@ -48,3 +48,11 @@
 
 <a href="1229-2135-repro-spawn-overlap.jpg"><img src="1229-2135-repro-spawn-overlap.jpg" width="270" alt="Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix" title="21:35"></a>
 <a href="1230-0041-fixed-spawn-clear.jpg"><img src="1230-0041-fixed-spawn-clear.jpg" width="270" alt="Strait Run start at TPE Sengkang: live traffic passes through the spawned player while the tutorial is open (before), and the lane is clear after the spawn fix" title="00:41"></a>
+
+### Versus lobby: room code, invite link and Same vehicle for everyone lock (host)
+
+<a href="1230-1121-versus-lobby-lock-2026-12-30t03-21-18-891.jpg"><img src="1230-1121-versus-lobby-lock-2026-12-30t03-21-18-891.jpg" width="270" alt="Versus lobby: room code, invite link and Same vehicle for everyone lock (host)" title="11:21"></a>
+
+### Guest joined by invite link, locked to the host's vehicle
+
+<a href="1230-1122-versus-guest-joined-2026-12-30t03-22-07-448.jpg"><img src="1230-1122-versus-guest-joined-2026-12-30t03-22-07-448.jpg" width="270" alt="Guest joined by invite link, locked to the host's vehicle" title="11:22"></a>
