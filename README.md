@@ -26,7 +26,7 @@ being possible, not proven. The plan and its limits are in [docs/plans](docs/pla
 
 Players choose their name on the main menu, in the pause menu, in versus, under Leaderboards or from the list of who is online (`askName` in `src/ui/online.ts`). Until then they are a guest with a number.
 
-**Feedback.** The form for a bug report or a suggestion (`src/ui/feedback.ts`) opens from the main menu and the pause menu. It sends to `POST /api/feedback`, which checks the text (`shared/feedback.ts`), allows three a minute from one address and hands it to the channel in `server/feedback.ts`. It goes without the player's name or key; a bug report adds the release, vehicle, place and device, which the player can read first and leave out. No channel has been chosen yet, so nothing is kept or sent on, and only the development page shows the form. To open it, set `channel` and `FEEDBACK_OPEN` together.
+**Feedback.** The form for a bug report or a suggestion (`src/ui/feedback.ts`) opens from the main menu and the pause menu. It sends to `POST /api/feedback`, which checks the text (`shared/feedback.ts`), allows three a minute from one address and keeps it in the table `straits_run.feedback` ([how to read it](docs/feedback.md)). It goes without the player's name or key; a bug report adds the release, vehicle, place and device, which the player can read first and leave out. The app can add to that table but not read it.
 
 The start screen and the pause menu show the release number (`version` in `package.json`), the commit and when it was built, so you can tell whether the newest version is live.
 

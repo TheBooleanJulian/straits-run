@@ -289,6 +289,19 @@
 <a href="0102-0139-yard-phone-2027-01-01t17-39-59-939.jpg"><img src="0102-0139-yard-phone-2027-01-01t17-39-59-939.jpg" width="270" alt="The waiting yard out at sea for private versus rooms: first with grass round it, then with the sea, by night, on a narrow screen, on the grid of the race, and back at the garage afterwards" title="01:39"></a>
 <a href="0102-0140-yard-exit-2027-01-01t17-40-20-084.jpg"><img src="0102-0140-yard-exit-2027-01-01t17-40-20-084.jpg" width="270" alt="The waiting yard out at sea for private versus rooms: first with grass round it, then with the sea, by night, on a narrow screen, on the grid of the race, and back at the garage afterwards" title="01:40"></a>
 
+### Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept
+
+<a href="0102-0318-desktop-feedback-menu.jpg"><img src="0102-0318-desktop-feedback-menu.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:18"></a>
+<a href="0102-0318-desktop-feedback-pause.jpg"><img src="0102-0318-desktop-feedback-pause.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:18"></a>
+<a href="0102-0318-desktop-feedback-sent.jpg"><img src="0102-0318-desktop-feedback-sent.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:18"></a>
+<a href="0102-0319-upright-feedback-menu.jpg"><img src="0102-0319-upright-feedback-menu.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:19"></a>
+<a href="0102-0319-upright-feedback-sent.jpg"><img src="0102-0319-upright-feedback-sent.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:19"></a>
+<a href="0102-0320-upright-feedback-pause.jpg"><img src="0102-0320-upright-feedback-pause.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:20"></a>
+<a href="0102-0323-sideways-feedback-menu.jpg"><img src="0102-0323-sideways-feedback-menu.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:23"></a>
+<a href="0102-0323-sideways-feedback-sent.jpg"><img src="0102-0323-sideways-feedback-sent.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:23"></a>
+<a href="0102-0324-sideways-feedback-pause.jpg"><img src="0102-0324-sideways-feedback-pause.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:24"></a>
+<a href="0102-0326-sideways-feedback-no-table.jpg"><img src="0102-0326-sideways-feedback-no-table.jpg" width="270" alt="Feedback in the built game: the buttons, the form with its details, sent, and what is said when it cannot be kept" title="03:26"></a>
+
 ### The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room
 
 <a href="0102-0333-lobby-rejoined.jpg"><img src="0102-0333-lobby-rejoined.jpg" width="270" alt="The race card: place, time, earnings and speed camera photos, alone, in versus, at night and on a phone, and the way back to the room" title="03:33"></a>

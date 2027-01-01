@@ -1,5 +1,6 @@
-// Names and best times in Postgres (the shared Supabase project, schema `straits_run`; the tables are in db/). Every line of SQL is here.
+// Names, best times and feedback in Postgres (the shared Supabase project, schema `straits_run`; the tables are in db/). Every line of SQL is here.
 import postgres from 'postgres';
+import type { Feedback } from '../shared/feedback.ts';
 import { isSky, LENGTHS, quickest, type Class, type Board, type Entry, type Sky } from '../shared/online.ts';
 
 export type Sql = postgres.Sql;
@@ -20,6 +21,8 @@ export class Times {
   async name(player: string, name: string) { await this.sql`insert into straits_run.players (id, name) values (${player}, ${name}) on conflict (id) do update set name = excluded.name`; }
   /** Everything kept about a player goes: their times and any run go with the name. */
   async forget(player: string) { await this.sql`delete from straits_run.players where id = ${player}`; }
+  /** Keeps a bug report or a suggestion, with nothing about who sent it. The app may add these but not read them, so nothing comes back. */
+  async feedback(f: Feedback) { await this.sql`insert into straits_run.feedback (kind, message, about) values (${f.kind}, ${f.text}, ${f.about ?? null})`; }
   /** A race begins. One open run per player: a new one takes the place of the last. */
   async start(player: string, name: string, course: string): Promise<string | null> {
     if (!Object.hasOwn(LENGTHS, course)) return null; await this.name(player, name);
