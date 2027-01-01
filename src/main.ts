@@ -110,7 +110,7 @@ import { ParkedCars } from '@thebooleanjulian/world/traffic/parked.ts';
 import { Town } from '@thebooleanjulian/world/traffic/town.ts';
 import { bay as bayFor, baysFor, clearGarageCamera, covers, DEPOT, Depot, PLOT, roofed } from './game/depot.ts';
 import { Mount } from './ui/mount.ts';
-import { around, BUSY_NAMES, isBusy, trafficOf } from './game/density.ts';
+import { around, BUSY_NAMES, fills, isBusy, trafficOf } from './game/density.ts';
 import { Lobby } from './online/lobby.ts';
 import { easier, skyOf } from './online/sky.ts';
 import { GROUP } from '@thebooleanjulian/world/roads/collision.ts';
@@ -389,7 +389,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   const enter = (c: Course, versus: Versus | null = null) => {
     tutor?.cancel();
     if (!versus) fair();
-    clearGps(); leave(true); { const r = raceRide(mount.ride, versus?.lock), mine = parkedRide ?? ride; if (r.id !== ride.id) takeRide(r); parkedRide = r.id === mine.id ? null : mine; } repair(); const r = new Race(net, c, traffic, versus, paceFor(topSpeed(car.spec))), a = spotAt(r.route, Math.max(5, versus?.foes.length ?? 0) * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(); clearNear(traffic, now.p.x, now.p.z, 140); clearNear(town, now.p.x, now.p.z, 140);
+    clearGps(); leave(true); { const r = raceRide(mount.ride, versus?.lock), mine = parkedRide ?? ride; if (r.id !== ride.id) takeRide(r); parkedRide = r.id === mine.id ? null : mine; } repair(); const r = new Race(net, c, traffic, versus, paceFor(topSpeed(car.spec))), a = spotAt(r.route, Math.max(5, versus?.foes.length ?? 0) * 11 + 8), b = spotAt(r.route, r.route.length); race = r; putAt(r.grid, r.grid.lane); apply(fills(versus, paused)); clearNear(traffic, now.p.x, now.p.z, 140); clearNear(town, now.p.x, now.p.z, 140);
     if (versus) race.me = shownName(); raced = null; run = myName() ? startRun(c.id).catch((e: Error) => { closed = e.message.includes('not open'); return null; }) : null; gates = [gate(a.strip, a.s, 'START'), gate(b.strip, b.s, 'FINISH')]; scene.add(...gates); map.route = atlas.route = trace(r.route); raceHud.show(true); chimed = 0;
     const ink = getComputedStyle(document.documentElement); scene.add((guide = new Guidance(net, r.route, ink.getPropertyValue('--cyan').trim() || '#00e5ff', ink.getPropertyValue('--magenta').trim() || '#ff2bd6')).group);
     for (const d of [pick, result]) if (d.open) d.close(); if (!playing) begin(); input.clear();
@@ -402,14 +402,14 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
 
   /** The picture quality chosen, less what this device can't manage. */
   const look = () => { const q = QUALITY[settings.quality]; return pace.load ? { ...q, draw: Math.round(q.draw * pace.work.draw) } : q; };
-  const apply = () => {
+  const apply = (first = paused) => {
     const q = look(); renderer.setPixelRatio(sharpness(settings.quality, devicePixelRatio, innerWidth, innerHeight) * pace.now.scale); tooSlow = pace.level + pace.load > 0; slowChip = bySoftware; ground.plain = settings.quality === 'low'; renderer.shadowMap.enabled = sun.castShadow = q.shadows > 0;
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
     // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
     if (q.rich && RICH.on && pace.now.finish) finish ??= new Finish(lens); else { finish?.free(); finish = null; }
     const rain = WEATHER[settings.weather]; fog.near = q.draw * 0.3 * (1 - rain.murk); fog.far = q.draw * 0.98 * (1 - rain.murk * 0.85); fleet.close = q.close; input.sensitivity = settings.steer; resize();
     const density = thick(); traffic.pace = density.pace; traffic.space = density.space; traffic.tide(density.tide); traffic.wet = town.wet = Math.max(rain.wet, rain.snow); /* the car's own is set as it goes in and out of tunnels */ town.pace = density.pace;
-    traffic.target = Math.min(MOST_CARS, tutoring() ? 0 : Math.round(around(density, race).cars * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy)); crowdedness = traffic.target; share(); traffic.populate(player(), paused); if (island.squares.size) town.populate(player(), paused); parked.most = pace.load ? 25 : settings.quality === 'low' ? 50 : settings.quality === 'medium' ? 100 : 150; parked.reach = settings.quality === 'low' ? 130 : 210; parked.populate(player());
+    traffic.target = Math.min(MOST_CARS, tutoring() ? 0 : Math.round(around(density, race).cars * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy)); crowdedness = traffic.target; share(); traffic.populate(player(), first); if (island.squares.size) town.populate(player(), first); parked.most = pace.load ? 25 : settings.quality === 'low' ? 50 : settings.quality === 'medium' ? 100 : 150; parked.reach = settings.quality === 'low' ? 130 : 210; parked.populate(player());
   };
   /** Streets get their traffic when the player is on them, and the expressways then need less; the other way round on an expressway. Traffic density comes from the time of day; a lesson has none. */
   /* a versus race has all that a player driving alone would meet, or what its host asked for; a race against the game keeps its roads clearer */ const thick = () => trafficOf(settings.time, race?.versus && isBusy(settings.traffic) ? settings.traffic : 'normal'); let crowdedness = 0; const share = () => { const st = here?.strip.street ?? (inDepot() ? 1 : null), density = thick(); town.target = tutoring() ? 0 : Math.round(Math.min(MOST_TOWN, density.town) * (st ? 1 : 0.4) * around(density, race).town * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy); traffic.target = st && (!race || race.versus) ? Math.round(crowdedness * 0.6) : crowdedness; };

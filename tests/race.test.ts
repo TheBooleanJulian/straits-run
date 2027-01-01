@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { around, isBusy, trafficOf } from '../src/game/density.ts';
+import { around, fills, isBusy, trafficOf } from '../src/game/density.ts';
 import { densityOf, MOST_CARS, TIMES } from '@thebooleanjulian/world/core/quality.ts';
 import { plan } from '../src/game/route.ts';
 import { progress, spotAt } from '@thebooleanjulian/world/roads/route.ts';
@@ -40,3 +40,5 @@ test('a versus race has the traffic of driving alone, and as much more or less a
   }
   assert.ok(around(densityOf('sunset'), { versus: null }).cars <= 42, 'against the game the roads stay clearer'); assert.ok(isBusy('max') && !isBusy('toString') && !isBusy(3));
 });
+
+test('at the start of a versus race one page, and only one, fills the road for everyone', () => { for (const paused of [true, false]) { assert.deepEqual([0, 1, 2, 3].filter(slot => fills({ slot }, paused)), [0]); assert.equal(fills(null, paused), paused); } });
