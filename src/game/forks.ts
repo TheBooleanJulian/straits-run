@@ -1,11 +1,14 @@
-import type { Strip } from '@thebooleanjulian/world/roads/strip.ts';
+import { FLAG } from '@thebooleanjulian/world/game/netfile.ts';
+import { frameAt, type Hit, type Strip } from '@thebooleanjulian/world/roads/strip.ts';
 import { spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { NAMES, partAt, type Network, type Turnoff } from '@thebooleanjulian/world/game/network.ts';
 import type { Route } from './route.ts';
 
 /** A place where the road splits during a race. at: metres into the route where the two roads have come apart. take: the route leaves here.
- * wall: where the wrong road is closed off, to look at only: cars go straight through it. way: which side the right road is on. */
-export interface Fork { at: number; take: boolean; way: -1 | 1; exit: Turnoff; wall: { strip: Strip; s: number } | null }
+ * wall: where the wrong road is closed off; it stops a car (wall-blocks.ts). left, right: how far it reaches from the
+ * middle of that road (m), over anything open beside it, so there is no way round. way: which side the right road is on. */
+export interface Fork { at: number; take: boolean; way: -1 | 1; exit: Turnoff; wall: Wall | null }
+export interface Wall { strip: Strip; s: number; left: number; right: number }
 
 /** Follows a slip road until it no longer touches the road it leaves, and gives the place on both. */
 function apart(net: Network, main: Strip, slip: Strip): { main: number; slip: number } | null {
@@ -14,14 +17,27 @@ function apart(net: Network, main: Strip, slip: Strip): { main: number; slip: nu
   // A short slip road that runs beside the main road all the way: close it at its far end.
   return on === null ? null : { main: on, slip: Math.max(0, Math.min(1200, slip.s[slip.n - 1]) - 8) };
 }
+/** A wall reaches this far past a road's edge; over a street beside the road, whose width the network doesn't know, this far. */
+const PAST = 0.2, STREET = 7.2, WIDEST = 16;
+/** What lies beside a road at sample i, going out from its edge over whatever is open to it: how far that goes, and whether it comes to the route. */
+function beside(net: Network, r: Route, st: Strip, i: number, side: -1 | 1): { far: number; route: boolean } {
+  const half = st.half[i], mine = (h: Hit) => r.legs.some(l => l.strip === h.strip && h.s > l.a - 5 && h.s < l.b + 5); if (st.flags[i] & (side < 0 ? FLAG.wallL : FLAG.wallR)) return { far: half + PAST, route: false };
+  for (let x = half; x < half + WIDEST; x += 0.5) { const at = net.index.at(st.x[i] - st.tz[i] * (x + 0.5) * side, st.z[i] + st.tx[i] * (x + 0.5) * side).filter(h => h.strip !== st && Math.abs(h.y - st.y[i]) < 1.5); if (at.some(mine)) return { far: x, route: true }; if (!at.length) return { far: x === half ? half + STREET : x + PAST, route: false }; }
+  return { far: half + WIDEST, route: false };
+}
+/** Where to close a road that leaves the route: the first place from s on where neither it nor anything open beside it touches the route. */
+function clear(net: Network, r: Route, st: Strip, s: number, side: -1 | 1): number {
+  let free = 0; for (let i = Math.max(0, st.s.findIndex(v => v >= s)); i < st.n && st.s[i] < s + 200; i++) { free = beside(net, r, st, i, side).route ? 0 : free + 1; if (free === 5) return st.s[i - 4]; } return s;
+}
+const across = (net: Network, r: Route, strip: Strip, s: number): Wall => { const i = Math.max(0, strip.s.findIndex(v => v >= s)), half = frameAt(strip, s).half - strip.half[i]; return { strip, s, left: beside(net, r, strip, i, -1).far + half, right: beside(net, r, strip, i, 1).far + half }; };
 /** Every split along a race route, in order. */
 export function forks(net: Network, r: Route): Fork[] {
   const out: Fork[] = [];
   for (const l of r.legs) for (const e of net.exits) {
     if (e.strip !== l.strip || e.closed) continue; const take = l.exit === e; if (!take && (e.s < l.a || e.s > l.b)) continue;
     const gap = apart(net, l.strip, e.to), end = l.strip.s[l.strip.n - 1], main = gap?.main ?? e.s; if (!take && main > l.b) continue;
-    const wall = take ? (main + 12 < end ? { strip: l.strip, s: main + 6 } : null) : gap ? { strip: e.to, s: gap.slip + 2 } : null;
-    out.push({ at: l.at + Math.max(0, main - l.a), take, way: take ? e.side : e.side < 0 ? 1 : -1, exit: e, wall });
+    const way = take ? e.side : e.side < 0 ? 1 : -1, wall = take ? (main + 12 < end ? across(net, r, l.strip, main + 6) : null) : gap ? across(net, r, e.to, clear(net, r, e.to, gap.slip, way) + 2) : null;
+    out.push({ at: l.at + Math.max(0, main - l.a), take, way, exit: e, wall });
   }
   return out.sort((a, b) => a.at - b.at);
 }
