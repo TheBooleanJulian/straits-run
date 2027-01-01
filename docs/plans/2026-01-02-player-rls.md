@@ -80,6 +80,8 @@ Seven tests, so:
 
 ## Two-account check (Julian, after the migration)
 
+The full list, with sign-in, is in [two-account-check.md](../two-account-check.md).
+
 1. Open the game in a normal window and in a private one, and name them A and B.
 2. Finish the same race in both. Both times appear on both boards, and "you" is a different row in each.
 3. Rename A. Only A's name changes, in both windows.

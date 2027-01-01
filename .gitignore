@@ -3,6 +3,7 @@ dist/
 data/source/
 .env
 .env.*
+.dev.vars*
 !.env.example
 desktop.ini
 *.log

@@ -4,7 +4,7 @@ import { COURSES } from '../game/routes.ts';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T, KEY = 'straits-run.stats.v1', SAVE_EVERY = 10_000;
 const el = (tag: string, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
 
-/** Keeps the stats in this browser, shows them in the Stats dialog, and announces each new achievement. Saving is batched while driving. */
+/** Keeps the stats in this browser (and online/account.ts in the player's account), shows them in the Stats dialog, and announces each new achievement. Saving is batched while driving. */
 export class Tally {
   private s: Stats; private saved = performance.now(); private toastTimer = 0;
   constructor(closed?: () => void) {
@@ -15,6 +15,8 @@ export class Tally {
     addEventListener('pagehide', () => this.write());
   }
   get stats(): Stats { return this.s; }
+  /** Goes on from other stats: those of the account of whoever has signed in. */
+  put(s: Stats) { this.s = s; this.write(); if ($<HTMLDialogElement>('stats').open) this.render(); }
   open() { this.calm(); this.render(); $<HTMLDialogElement>('stats').showModal(); }
   /** Each physics step while driving. Saved every few seconds, not every step. */
   drive(metres: number, seconds: number, kmh: number) { this.keep(drive(this.s, metres, seconds, kmh)); if (performance.now() - this.saved > SAVE_EVERY) this.write(); }
