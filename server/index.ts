@@ -32,7 +32,7 @@ export class WorldObject extends DurableObject<Env> {
   override async fetch(): Promise<Response> {
     const { 0: client, 1: ws } = new WebSocketPair(); ws.accept(); let id: number | null = null, second = 0, count = 0;
     const late = setTimeout(() => { if (id === null) ws.close(1008, 'join first'); }, 10_000);
-    const gone = () => { clearTimeout(late); if (id === null) return; const was = id; id = null; this.sockets.delete(was); this.world.leave(was); if (!this.sockets.size && this.beating) { clearInterval(this.beating); this.beating = null; } };
+    const gone = () => { clearTimeout(late); if (id === null) return; const was = id; id = null; this.sockets.delete(was); this.world.leave(was); this.rest(); };
     ws.addEventListener('message', e => {
       const now = Date.now(), s = Math.floor(now / 1000); if (s !== second) [second, count] = [s, 0]; if (++count > CHATTY) { ws.close(1008, 'too many messages'); return gone(); }
       const m = parseClient(e.data); if (!m || (m.t === 'join') !== (id === null)) { ws.close(1008, 'not understood'); return gone(); }
@@ -40,11 +40,13 @@ export class WorldObject extends DurableObject<Env> {
       if (m.v !== game.version) { this.say(ws, { t: 'old' }); ws.close(1000, 'old'); return; }
       if (!this.room()) { this.say(ws, { t: 'full' }); ws.close(1000, 'full'); return; }
       // The socket has to be known before join() greets it; ids count up from 1 and are never used twice.
-      id = this.next++; this.sockets.set(id, ws); this.world.join(m, now, id); this.beating ??= setInterval(() => { for (const q of this.world.tick(Date.now())) this.sockets.get(q)?.close(1000, 'quiet'); }, BEAT);
+      id = this.next++; this.sockets.set(id, ws); this.world.join(m, now, id); this.beating ??= setInterval(() => { for (const q of this.world.tick(Date.now())) { /* A connection that died never says it has closed, so it is forgotten here. */ const s = this.sockets.get(q); this.sockets.delete(q); try { s?.close(1000, 'quiet'); } catch { /* already gone */ } } this.rest(); }, BEAT);
     });
     ws.addEventListener('close', gone); ws.addEventListener('error', gone); return new Response(null, { status: 101, webSocket: client });
   }
   private next = 1;
+  /** Nobody left: the world stops. */
+  private rest() { if (!this.sockets.size && this.beating) { clearInterval(this.beating); this.beating = null; } }
 }
 
 /** Counts one visitor address's requests this minute. In memory only: nothing about an address is stored. */

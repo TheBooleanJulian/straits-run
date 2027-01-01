@@ -167,6 +167,13 @@ test('a private room is known only to those in it, opens only to its code, and i
   w.leave(1); w.hear(3, { t: 'open', course: C, private: true }, 18); assert.equal(rooms(5).length, 1);
 });
 
+test('a versus room goes with its last player, also when their connection dies without a word', () => {
+  const box = new Map<number, ToClient[]>(), w = new World((id, m) => { box.set(id, [...(box.get(id) ?? []), m]); }), rooms = (id: number) => (box.get(id)!.filter(m => m.t === 'rooms').pop() as { list: Room[] }).list;
+  for (const id of [1, 2, 3]) w.join({ t: 'join', name: `P${id}`, ride: 'cyvic', v: '', colour: -1, finish: 0 }, 0, id); w.hear(1, { t: 'open', course: C }, 0); w.hear(2, { t: 'enter', room: rooms(2)[0].id }, 0); const code = rooms(1)[0].code!;
+  w.hear(2, { t: 'ping', c: 1 }, 15_000); w.hear(3, { t: 'ping', c: 1 }, 15_000); assert.deepEqual(w.tick(20_001), [1]); assert.deepEqual([rooms(3)[0].in, rooms(3)[0].host], [[2], 2], 'the one who died is out of it'); assert.ok(box.get(3)!.some(m => m.t === 'gone' && m.id === 1)); assert.equal(w.size, 2); assert.deepEqual(w.tick(20_002), [], 'once');
+  w.hear(3, { t: 'ping', c: 1 }, 30_000); assert.deepEqual(w.tick(36_000), [2]); assert.deepEqual(rooms(3), [], 'and with nobody left there is no room'); assert.equal(w.hasRoom(code), false); w.leave(2); assert.equal(w.size, 1);
+});
+
 test('the server knows every vehicle in the garage', () => { assert.deepEqual([...RIDE_IDS].sort(), RIDES.map(r => r.id).sort(), `shared/rides.ts should list: ${RIDES.map(r => r.id).join(' ')}`); });
 
 test('the server itself holds a locked race to its vehicle', () => {

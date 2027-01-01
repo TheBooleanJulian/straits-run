@@ -25,6 +25,7 @@ export class Clock {
   guess(server: number, now: number) { this.tries = []; this.off = server - now; }
 }
 /** Ten reports a second while anyone is within COMPANY metres, and one a second otherwise. */
+/** In a room, a word to the server this often even while the page is hidden and draws nothing (ms), or a host who goes off to send the invite link comes back to a closed room. */ const STAY = 8000;
 const EVERY = 95, ALONE = 1000, COMPANY = 1800, PING = 8000;
 export class Link {
   readonly others = new Map<number, Other>(); state: 'off' | 'joining' | 'on' | 'lost' | 'full' | 'old' = 'off'; onChange: () => void = () => {};
@@ -57,13 +58,15 @@ export class Link {
   hear(m: ToClient, now: number) {
     if (m.t === 'near') { for (const [id, w, ...s] of m.list) { const o = this.others.get(id); if (!o) continue; const last = o.trail[o.trail.length - 1]; if (last && w <= last.t) { if (w > last.t - 1000) continue; o.trail.length = 0; } o.trail.push({ t: w, s }); if (o.trail.length > 12) o.trail.shift(); o.x = s[0]; o.z = s[2]; o.seen = now; } return; }
     if (m.t === 'cars') return this.onCars(m); if (m.t === 'pong') return this.clock.heard(m.c, m.now, now);
-    if (m.t === 'welcome') { this.tries = 0; this.me = m.id; this.clock.guess(m.now, now); this.asks = this.asked = 0; this.onStart(); this.set('on'); return this.onChange(); } if (m.t === 'full') return this.set('full'); if (m.t === 'old') return this.set('old');
+    if (m.t === 'welcome') { this.tries = 0; this.me = m.id; this.clock.guess(m.now, now); this.asks = this.asked = 0; this.onStart(); this.set('on'); this.stay(); return this.onChange(); } if (m.t === 'full') return this.set('full'); if (m.t === 'old') return this.set('old');
     if (m.t === 'gone') { this.others.delete(m.id); return this.onChange(); }
     if (m.t === 'who') { for (const [id, name, ride, colour, finish] of m.list) { const o = this.others.get(id); if (o) Object.assign(o, { name, ride, colour, finish }); else this.others.set(id, { id, name, ride, colour, finish, trail: [], x: NaN, z: NaN, seen: now }); } return this.onChange(); }
     if (m.t === 'rooms') { this.rooms = m.list; return this.onRooms(); } if (m.t === 'grid') return this.onGrid(m); if (m.t === 'shut') return this.onShut(m); if (m.t === 'out') return this.onOut();
     if (m.t === 'said') { const o = this.others.get(m.id); if (o || m.id === this.me) this.onSaid(o ?? null, m.text); return; } if (m.t === 'unsaid') return this.onUnsaid(m.why);
     if (m.t === 'far') for (const [id, x, z] of m.list) { const o = this.others.get(id); if (o) { o.x = x; o.z = z; o.seen = now; o.trail.length = 0; } }
   }
+  private staying: ReturnType<typeof setInterval> | undefined;
+  private stay() { if (typeof document === 'undefined') return; clearInterval(this.staying); this.staying = setInterval(() => { if (this.state === 'on' && document.hidden && this.rooms.some(r => r.in.includes(this.me))) this.send({ t: 'ping', c: performance.now() }); }, STAY); }
   /** Says where the player is, as often as anyone needs to know. goods: what to say about the traffic, asked for only when a report goes. */
   tell(s: State, now: number, goods?: () => Goods) {
     if (this.state !== 'on') return; if (now - this.asked > (this.asks < 5 ? 300 : PING)) { this.asked = now; this.asks++; this.send({ t: 'ping', c: now }); }
