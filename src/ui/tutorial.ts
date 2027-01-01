@@ -47,7 +47,7 @@ export class TutorialCard {
   get state(): TutorialProgress { return this.progress; }
 
   private content(step: TutorialStep, seen: TutorialSeen): CardContent {
-    const touch = this.opts.touch(), k = this.opts.key, auto = this.opts.auto?.() ?? false;
+    const touch = this.opts.touch(), k = this.opts.key, auto = this.opts.auto?.() ?? false, tilt = touch && document.documentElement.classList.contains('tilting');
     if (step === 'go') return {
       title: 'Set off',
       body: auto ? 'Auto throttle is on, so the car sets off by itself. Drive through the gate.' : touch ? 'Hold the gas pedal on the right and drive through the gate.' : `Hold ${k('gas')} and drive through the gate.`,
@@ -55,8 +55,8 @@ export class TutorialCard {
     };
     if (step === 'lanes') return {
       title: seen.left ? 'Now the right lane' : 'Move to the left lane',
-      body: touch ? `Slide your left thumb to the ${seen.left ? 'right' : 'left'} and drive through the blue arch.` : `Steer with ${k('left')} and ${k('right')}. Drive through the blue arch.`,
-      checks: [{ label: 'Left', done: seen.left }, { label: 'Right', done: seen.right }], targets: touch ? ['#steer i'] : [],
+      body: tilt ? `Turn the phone like a steering wheel to the ${seen.left ? 'right' : 'left'} and drive through the blue arch.` : touch ? `Slide your left thumb to the ${seen.left ? 'right' : 'left'} and drive through the blue arch.` : `Steer with ${k('left')} and ${k('right')}. Drive through the blue arch.`,
+      checks: [{ label: 'Left', done: seen.left }, { label: 'Right', done: seen.right }], targets: touch && !tilt ? ['#steer i'] : [],
     };
     if (step === 'stop') return {
       title: 'Stop in the blue box',
