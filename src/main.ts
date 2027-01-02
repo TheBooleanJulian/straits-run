@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Tally } from './ui/stats.ts';
 import { CarSound, type At } from '@thebooleanjulian/world/audio/carsound.ts';
+import worklet from '@thebooleanjulian/world/audio/sim/worklet.ts?worker&url';
 import { hornFor, hornVoice } from '@thebooleanjulian/world/audio/horns.ts';
 import { ENGINES } from '@thebooleanjulian/world/audio/synth.ts';
 import { ChaseCamera } from '@thebooleanjulian/world/core/chase.ts';
@@ -56,13 +57,13 @@ import { distanceText, gpsCue, gpsFacing, gpsProgress, GpsGraph, loadGpsStreets,
 import { islandBox, roadsPath, routeLayout } from './game/layout.ts';
 import { spotAt } from '@thebooleanjulian/world/roads/route.ts';
 import { COURSES, type Course } from './game/routes.ts';
-import { listCourses, RaceHud, record } from './ui/racing.ts';
+import { bests, listCourses, putBests, RaceHud, record } from './ui/racing.ts';
 import { Ground } from '@thebooleanjulian/world/game/ground.ts';
 import { Signs } from '@thebooleanjulian/world/game/signs.ts';
 import { describe, find, loadNetwork, wayBack } from '@thebooleanjulian/world/game/network.ts';
 import { Scenery } from '@thebooleanjulian/world/game/scenery.ts';
 import { addedGantries, charge, CLOCK, dollars, placeGantries, Toll } from './game/erp.ts';
-import { bottles, bottlesText, earn, payout } from './game/bottles.ts';
+import { bottles, bottlesText, earn, payout, putBottles } from './game/bottles.ts';
 import { sourced } from './game/erp-rates.ts';
 import { ErpGantries, gantryPosts } from './game/gantries.ts';
 import { Furniture, lightAt } from '@thebooleanjulian/world/game/furniture.ts';
@@ -99,12 +100,15 @@ import { Sparks } from '@thebooleanjulian/world/vehicle/sparks.ts';
 import { cabinOf, classOf, kindOf, raceRide, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
 import { TutorialCard } from './ui/tutorial.ts';
-import { along, isFresh, keepTutorialFlag, TUTORIAL, tutorialFlag } from './game/tutorial.ts';
+import { along, isFresh, keepTutorialFlag, putTaught, TUTORIAL, tutorialFlag } from './game/tutorial.ts';
 import { laneSide, marksFor } from './game/tutorial-marks.ts';
 import { Visit } from './vehicle/selector.ts';
+import { AccountScreen } from './ui/account.ts';
 import { Boards, askName, showName } from './ui/online.ts';
 import { FeedbackForm } from './ui/feedback.ts';
-import { myName, postTime, shownName, startRun } from './online/player.ts';
+import { cleanSave } from '../shared/save.ts';
+import { Account } from './online/account.ts';
+import { adopt, call, myName, postTime, shownName, startRun } from './online/player.ts';
 import { Link as Peers, type Other } from './online/link.ts';
 import { Crowd, Names } from './online/crowd.ts';
 import { Shared } from './online/share.ts';
@@ -172,7 +176,7 @@ async function boot() {
   // The splash, menus, settings, news and pause menu come from the shell every TheBooleanJulian game shares: docs/shell.md.
   const best = () => shell.settings.quality === 'auto' ? recommended() : shell.settings.quality; settings.quality = best();
   shell.progress(0.25); const net = await loadNetwork('/roads/network.bin'); shell.progress(0.5); const island = await Island.load(net), city = new Buildings(island.ground); shell.progress(0.7);
-  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [report(), para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/thebooleanjulian-world/tree/main/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Roadside parking contains information from URA Parking Lot, accessed on 25 December 2026 from ', link('https://data.gov.sg/datasets/d_d959102fa76d58f2de276bfbb7e8f68e/view', 'data.gov.sg'), ', made available under the terms of the ', link('https://data.gov.sg/open-data-licence', 'Open Data Licence version 1.0'), '. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser. While you drive, you are online: other players see your name or guest number, your vehicle, where you are and anything you write in the chat. None of that is saved. If you choose a name, the server keeps that name and your best time on each race. Speed camera places come from the map data and may be out of date. Leaderboards has a button that deletes it all. A bug report or a suggestion is kept too, without your name, until it has been dealt with; as it does not say whose it is, that button does not delete it.')];
+  const map0 = () => ['Road map data © ', link(net.source.attributionUrl, net.source.provider)]; hooks.credits = () => [report(), para('Built by ', link('https://thebooleanjulian.dev', 'TheBooleanJulian'), '.'), para('Drive all ten of Singapore\'s expressways and the streets between them, or race five rivals from A to B.'), para(...map0(), ', available under the ', link(net.source.licenceUrl, net.source.licence), '. ', link('https://github.com/TheBooleanJulian/thebooleanjulian-world/tree/main/data/roads', 'Get the map data'), '. The lie of the land comes from Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Roadside parking contains information from URA Parking Lot, accessed on 25 December 2026 from ', link('https://data.gov.sg/datasets/d_d959102fa76d58f2de276bfbb7e8f68e/view', 'data.gov.sg'), ', made available under the terms of the ', link('https://data.gov.sg/open-data-licence', 'Open Data Licence version 1.0'), '. Trees, traffic, the exact heights of bridges and tunnels and many building heights are invented. A game, not a guide to real driving.'), para(SAFETY), para('Your best race times are kept in this browser. While you drive, you are online: other players see your name or guest number, your vehicle, where you are and anything you write in the chat. None of that is saved. If you choose a name, the server keeps that name and your best time on each race. If you sign in with Google, your account also keeps your progress, filed under a code made from your Google account number, and a cookie keeps you signed in; your email, real name and picture are not kept. Speed camera places come from the map data and may be out of date. Leaderboards has a button that deletes your name and times, and Account one that deletes everything. A bug report or a suggestion is kept too, without your name, until it has been dealt with; as it does not say whose it is, neither button deletes it.')];
   /** What to send when something looks wrong on a device: its graphics chip, screen and how the game is coping. Nothing leaves the page unless the player copies it or sends it with a bug report. */
   const device = () => { const mid = [...frames].sort((a, c) => a - c)[frames.length >> 1] ?? 0; return [`Straits Run ${__BUILD__.release} (${__BUILD__.commit})`, navigator.userAgent, `Graphics: ${chip}`, `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}, drawn ${canvas.width}x${canvas.height}`, `Quality: ${settings.quality}, given up ${pace.level}/${pace.load}, land ${landIs}`, `Frame: ${mid.toFixed(1)} ms, script ${script.toFixed(1)} ms, ${counts.calls} calls, ${counts.triangles} triangles`, `Processor cores: ${navigator.hardwareConcurrency}`].join('\n'); };
   const report = () => { const b = document.createElement('button'); b.className = 'tbj-button tbj-small'; b.textContent = 'Copy a report about this device'; b.onclick = () => { const text = device(); void navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied. Paste it to whoever is helping you'; }, () => { b.replaceWith(Object.assign(document.createElement('pre'), { textContent: text })); }); }; return b; };
@@ -436,7 +440,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
     if (q.shadows && sun.shadow.mapSize.x !== q.shadows) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.set(q.shadows, q.shadows); }
     // Going down from High takes the finishing passes off at once; the surfaces themselves change on the next load.
     if (q.rich && RICH.on && pace.now.finish) finish ??= new Finish(lens); else { finish?.free(); finish = null; }
-    const rain = WEATHER[settings.weather]; fog.near = q.draw * 0.3 * (1 - rain.murk); fog.far = q.draw * 0.98 * (1 - rain.murk * 0.85); fleet.close = q.close; input.sensitivity = settings.steer; resize();
+    const rain = WEATHER[settings.weather]; fog.near = q.draw * 0.3 * (1 - rain.murk); fog.far = q.draw * 0.98 * (1 - rain.murk * 0.85); fleet.close = q.close; traffic.draw = town.draw = parked.draw = q.draw; /* wrecks and stopped traffic stay as far as the game draws */ input.sensitivity = settings.steer; resize();
     const density = thick(); traffic.pace = density.pace; traffic.space = density.space; traffic.tide(density.tide); traffic.wet = town.wet = Math.max(rain.wet, rain.snow); /* the car's own is set as it goes in and out of tunnels */ town.pace = density.pace;
     traffic.target = Math.min(MOST_CARS, tutoring() || inYard ? 0 : Math.round(around(density, race).cars * (settings.quality === 'low' ? 0.6 : 1) * pace.work.busy)); crowdedness = traffic.target; share(); traffic.populate(player(), first); if (island.squares.size) town.populate(player(), first); parked.most = pace.load ? 25 : settings.quality === 'low' ? 50 : settings.quality === 'medium' ? 100 : 150; parked.reach = settings.quality === 'low' ? 130 : 210; parked.populate(player());
   };
@@ -534,6 +538,16 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   const tally = new Tally(() => { if (!playing && !result.open && !pick.open) shell.menu(); });
   const boards = new Boards(() => { if (!playing && !result.open && !pick.open) shell.menu(); }); $('result-board').onclick = () => boards.open(race?.course.id);
 
+  /** For whoever has signed in: this browser's progress, and their account's. */
+  const account = new Account({
+    read: () => cleanSave({ stats: tally.stats, best: bests(), bottles: bottles(), taught: tutorialFlag() === 'done', ride: settings.ride, coats: settings.coats }),
+    write: s => { tally.put(s.stats); putBests(s.best); putBottles(s.bottles); putTaught(s.taught); settings.coats = { ...s.coats }; settings.ride = s.ride; saveSettings(settings); /* not under someone who is driving, or looking round the garage */ if (!playing && !garage.isOpen && !params.has('ride')) { const r = rideOf(s.ride); if (r !== ride) takeRide(r); else wear(coatOf(r)); if (!driven) { putAt(spawn); settle(); } } },
+    adopt, call, store: localStorage, changed: () => accountScreen?.show(),
+  });
+  let accountScreen: AccountScreen | null = null; accountScreen = new AccountScreen(account, () => { if (!playing && !result.open && !pick.open) shell.menu(); });
+  document.addEventListener('named', () => { account.renamed(myName()); accountScreen?.show(); });
+  setInterval(() => void account.sync(), 60_000); document.addEventListener('visibilitychange', () => { if (document.hidden) void account.sync(true); });
+
   /** Saving the battery: the browser says how full it is, where it can. */ const beat = new Beat(); let cell: { level: number; charging: boolean } | null = null; void (navigator as { getBattery?: () => Promise<{ level: number; charging: boolean }> }).getBattery?.().then(b => { cell = b; }, () => {}); const lowBattery = () => !!cell && !cell.charging && cell.level <= 0.25;
   /** The revs shown and heard while the engine is being started; null once it runs. */ let turning: number | null = null;
   let script = 0, counts = { calls: 0, triangles: 0 };
@@ -572,7 +586,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
         physics.step(); traffic.after(); town.after(); parked.after(); crowd.after(); const is = car.body.linvel(); hit = Math.max(hit, Math.hypot(is.x - was.x, is.z - was.z)); { const i = car.collide(was); if (i) { dented = true; struck(i, was, is); } if (!gone && totalled(car.damage.zones)) breakUp(); } knockables.update(STEP); read(); if (playing && !auto && !inYard) { const d = now.p.distanceTo(old.p); if (d < 2) tally.drive(d, STEP, Math.hypot(is.x, is.z) * 3.6); } acc -= STEP;
         if (race) { const look = !(++ticks % 4); if (look) under = net.index.at(now.p.x, now.p.z, 0.5).filter(h => Math.abs(h.y + car.spec.cgHeight - now.p.y) < 1.5); race.step(STEP, under); if (race.started && race.finish === null) { raced = easier(raced, skyOf(settings.weather)); log.step(STEP, Math.hypot(is.x, is.z), car.grass); } if (race.versus && look) /* at the same moment as the player's own place: seen later than that, each of two side by side would be ahead on their own page */ for (const f of race.foes) { const o = crowd.vehicle(f.id) ?? peers.others.get(f.id); if (o && Number.isFinite(o.x)) race.see(f.id, net.index.at(o.x, o.z, 1).filter(h => !('y' in o) || Math.abs(h.y - o.y) < 3 /* not a road above or below */)); } }
       } peers.moment = null;
-      if (race?.finish != null && !result.open) { gamify = scoreEvent(gamify, { kind: 'race-finish', clean: car.damage.total < 0.05 }); raceHud.update(race); raceHud.results(race, log, gamify.score.score, ride.name, record(race.course.id, race.finish)); tally.finished(race.position, race.course.id, !!race.versus); { const pay = payout(race.position, race.standings.length); $('result-bottles').textContent = `+${bottlesText(pay.bottles)} (${dollars(pay.dollars)}) from ${pay.parts.map(([label, n]) => `${label.toLowerCase()} ${n}`).join(', ')}. Balance ${bottlesText(earn(pay.bottles))}.`; } post(race.finish); if (race.versus) peers.ask({ t: 'done' }); $('result-again').textContent = race.versus ? 'Rejoin lobby' : 'Race again'; paused = true; input.clear(); result.showModal(); $('result-again').focus({ preventScroll: true }); result.scrollTop = 0; }
+      if (race?.finish != null && !result.open) { gamify = scoreEvent(gamify, { kind: 'race-finish', clean: car.damage.total < 0.05 }); raceHud.update(race); raceHud.results(race, log, gamify.score.score, ride.name, record(race.course.id, race.finish)); tally.finished(race.position, race.course.id, !!race.versus); { const pay = payout(race.position, race.standings.length); $('result-bottles').textContent = `+${bottlesText(pay.bottles)} (${dollars(pay.dollars)}) from ${pay.parts.map(([label, n]) => `${label.toLowerCase()} ${n}`).join(', ')}. Balance ${bottlesText(earn(pay.bottles))}.`; } post(race.finish); if (race.versus) peers.ask({ t: 'done' }); void account.sync(); $('result-again').textContent = race.versus ? 'Rejoin lobby' : 'Race again'; paused = true; input.clear(); result.showModal(); $('result-again').focus({ preventScroll: true }); result.scrollTop = 0; }
       gamifyStep(t, dt);
       work = performance.now() - t0;
       scrape = false; grind = 0; const shell = car.body.collider(0), going = car.body.linvel(); physics.contactPairsWith(shell, o => physics.contactPair(shell, o, m => { if (!m.numContacts()) return; scrape = true;
@@ -699,7 +713,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   if (import.meta.env.DEV) Object.assign(window, { game: { get yard() { return yard; }, get inYard() { return inYard; }, depot, ignition, wreck, brakeTrail, boostLook, obu, get extra() { return extra; }, boost: (n = 100) => { gamify = { ...gamify, score: { ...gamify.score, nitro: gamify.score.nitro.add(n) } }; }, input, shell, mirror, doors, settings, sky, pace, solids, knockables, signs, town, parked, island, streets, city, scenery, furniture, ground, settle, jump: async (x: number, z: number, name?: string) => { await island.arrive(x, z, 700); const h = island.all.at(x, z, 60).filter(o => !name || o.strip.street?.name === name || o.strip.id === name).sort((a, b) => Math.abs(a.lateral) - Math.abs(b.lateral))[0]; if (h) { putAt({ strip: h.strip, s: h.s }); settle(); } return h?.strip.id; },  find: (id: string, s: number) => find(net, id, s), enter: (k: number) => enter(COURSES[k]), get race() { return race; }, car, peers, crowd, shared, garage, sparks, takeRide, rideOf, get ride() { return ride; }, hazards: () => input.press.hazard(), openGarage: (id?: string) => { hooks.pause!.quit(); openGarage(id); }, touchUp: () => { dented = true; }, loose, fleet, get gone() { return gone; }, get body() { return body; }, world, net, renderer, scene, chase, get model() { return model; }, frames, traffic, get sound() { return sound; }, putAt, get here() { return here; } } });
 
   // Browsers only allow sound after a click, tap or key press.
-  const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine]); extra ??= new ExtraSound(sound); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
+  const startSound = () => { try { sound ??= new CarSound(shell.level('sfx'), ENGINES[TUNER.engine], worklet); extra ??= new ExtraSound(sound); voice(); if (sound.ctx.state === 'suspended') void sound.ctx.resume(); } catch (e) { console.warn('Sound is not available', e); } };
   /** Fills the boost meter for the tutorial's boost step. */
   const fillNitro = () => { const n = gamify.score.nitro; if (n.level < NITRO_MAX) gamify = { ...gamify, score: { ...gamify.score, nitro: n.add(NITRO_MAX - n.level) } }; };
   /** The tutorial mission: where it is, its target on the road, how long the car has been off it, and where Skip goes. */
@@ -759,6 +773,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   const dock = document.createElement('div'), dockName = document.createElement('h2'), notes = document.createElement('div'); dock.id = 'quick-dock'; notes.id = 'menu-notes'; dockName.textContent = 'Quick Drive'; dock.append(dockName, setup, quick); notes.append(para('For entertainment purposes only. Drive with care on real roads.'), para(...map0()));
   hooks.aside = () => [me, dock, notes];
   { const r = rideOf(params.get('ride') ?? settings.ride); if (r !== ride) { takeRide(r); putAt(spawn); settle(); } }
+  void account.start();
   await shell.start(); if (params.has('garage')) openGarage(params.get('garage') || undefined); if (auto) begin(); else if (invite) void goVersus(invite);
 }
 boot().catch(e => { console.error(e); shell.fail(); $('cover').hidden = false; $('status').textContent = 'This browser could not start the 3D view. Try a current version of Chrome, Edge, Safari or Firefox with hardware acceleration turned on.'; });

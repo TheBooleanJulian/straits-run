@@ -27,7 +27,13 @@ being possible, not proven. Each request is one transaction that tells the datab
 
 Players choose their name on the main menu, in the pause menu, in versus, under Leaderboards or from the list of who is online (`askName` in `src/ui/online.ts`). Until then they are a guest with a number.
 
-**Feedback.** The form for a bug report or a suggestion (`src/ui/feedback.ts`) opens from the main menu and the pause menu. It sends to `POST /api/feedback`, which checks the text (`shared/feedback.ts`), allows three a minute from one address and keeps it in the table `straits_run.feedback` ([how to read it](docs/feedback.md)). It goes without the player's name or key; a bug report adds the release, vehicle, place and device, which the player can read first and leave out. The app can add to that table but not read it.
+**Accounts.** Sign in with Google on the main menu and your progress follows you: distance and other stats, best times, water bottles, vehicle and paint, and whether you did the tutorial
+(`shared/save.ts`). Without signing in nothing changes. Google's ID token is checked in the Worker (`server/google.ts`), which then sets a signed cookie the page cannot read (`server/session.ts`).
+The account is filed under a hash of the Google account number; no email, real name or picture is kept. Two devices that both went on from the same save are added up, not overwritten
+(`src/online/account.ts`). No request ever says whose data it wants: that comes from the cookie, or a guest's key, and the database's row-level security holds the same line by itself (`db/`).
+Signing in stays hidden until the Worker has both `GOOGLE_CLIENT_ID` and `SESSION_SECRET`. How it works and how to switch it on: [docs/plans](docs/plans/2027-01-02-google-signin.md).
+
+**Feedback.** The form for a bug report or a suggestion (`src/ui/feedback.ts`) opens from the main menu and the pause menu. It sends to `POST /api/feedback`, which checks the text (`shared/feedback.ts`), allows three a minute from one address and keeps it in the table `straits_run.feedback` ([how to read it](docs/feedback.md)). It goes without the player's name, key or cookie; a bug report adds the release, vehicle, place and device, which the player can read first and leave out. The app can add to that table but not read it.
 
 The start screen and the pause menu show the release number (`version` in `package.json`), the commit and when it was built, so you can tell whether the newest version is live.
 
@@ -254,6 +260,8 @@ what to look at); delete the line once the spot is fine.
 
 ![The garage sorted by type: saloons, SUVs, emergency and army, buses, taxis and the rest, each with a side view](docs/screenshots/garage-types.jpg)
 
+![Your account, opened from the main menu: the name you play as, and buttons to sign out, sign out everywhere or delete the account](docs/screenshots/account.jpg)
+
 ### Taking new ones
 
 `tools/press/` takes the pictures and clips for sharing, with the car driving itself. The list is in `shots.mjs`; `capture.mjs` takes them from a local game into `press/` (not kept in the repo): pictures as JPEG, clips as MP4 and GIF. It steps the game's clock one frame at a time, so clips are smooth on any computer, but slow to make: about four minutes for six seconds without a graphics card. Don't change files while it runs, as the page would reload.
@@ -291,7 +299,9 @@ routes, in separate files.**
 
 ## Dependencies
 
-All models, textures and sounds are made in code, so there are no asset files to load or license. Engine sound is built from the
+All models, textures and sounds are made in code, so there are no asset files to load or license. The sound of the
+vehicle you drive is worked out live on the browser's audio thread; `src/main.ts` tells `CarSound` where the build puts that file (the `?worker&url` import), and
+without it, or on a device that cannot keep up, loops play instead and the console says why. Engine sound is built from the
 engine's layout: cylinder count, firing order, exhausts, size and turbo (`ENGINES` in `@thebooleanjulian/world/audio/synth.ts`, chosen per car in
 `@thebooleanjulian/world/vehicle/spec.ts`). The player's car is the Doyoda Aldis in pearl white with STR 4175 R plates, sized and shaped like a Corolla Altis, with no maker's badge;
 `npm run render:car` draws it from four sides without a browser ([before and after the reshape](docs/aldis-reshape.png)).

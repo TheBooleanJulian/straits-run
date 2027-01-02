@@ -4,6 +4,10 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## Unreleased
 
+## 0.50.0
+
+- Wrecks and traffic stuck in a jam stay while any player could see them, and are cleared once they are beyond the draw distance: 700 m on Low, 1100 m on Medium, 1800 m on High and 2800 m on Ultra, less when the game has cut its draw distance to keep up.
+- **Sign in with Google** on the main menu, if you like, and your progress follows you to other devices: stats, best times, water bottles, vehicle and paint. What you did before signing in comes along, and so do a guest's name and leaderboard times. Your email, real name and picture are not kept. Account has buttons to sign out everywhere and to delete it all.
 - The database itself now checks that a player can change only their own name, times and run. Names and best times stay public, as the leaderboards show them.
 - **The race card:** the end of a race shows your place and time, points, top speed, longest clean run, hits, bottles earned, and everyone's place with the gap to the winner. Speed cameras you passed add their photo of you, as a polaroid you can save. After a versus race, Rejoin lobby takes you back to your room. Every race now passes a speed camera: where the map has none in the open, two stand there during the race.
 - **The tutorial is a mini mission** on the ECP: set off through a gate, change lanes through two arches, stop in a box, open the map and the on-board unit, and boost to the finish. It starts when a new player first presses Drive, can be skipped at any time, and can be driven again from the main menu and now the pause menu too. A missed target appears again further on, and leaving the road puts you back on it.
@@ -34,6 +38,7 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 - On a phone the first tap, on the start screen or the menu, goes full screen and hides the browser's bars, where the browser allows it. An iPhone does not; there, add the game to the Home Screen.
 - Fix: on a phone, the pause button, the map, the camera, the indicators and every other button work while a thumb holds the accelerator.
 - Fix: the green railings on street dividers stop a car from both sides. So do the walls of bridges, cuttings and tunnels on streets.
+- **Engine sound:** the engine or motor of the vehicle you drive is worked out live, so it sounds different from before. A device that cannot keep up plays the earlier sound. Passing traffic has new engine sounds too.
 
 ## 0.49.1
 
