@@ -166,15 +166,22 @@ pop-up lying over the game, or the Windows taskbar (`--bottom 48` cuts that).
 
 ## Silhouette check
 
-`tools/silhouette_check.py` compares a Blender render with a reference picture using OpenCV. It scales and moves the render's silhouette to fit the reference's bounding box, prints the overlap (IoU) as JSON, and with `--diff` writes a picture: grey where both are solid, red only in the reference, blue only in the render. Crops select one view from a picture: `--ref-crop x,y,w,h` and `--render-crop x,y,w,h`.
+Checks how far a wired body's side outline matches its reference sheet. Dev-only: the game and `npm test` don't need Python or OpenCV.
+
+- `models/render_side.py` renders a `.glb` from the side, orthographic and fitted to the body, on a transparent background (Blender).
+- `tools/check_body.py` renders a body, cuts its side view from the reference sheet, tries both facings and keeps the better one. It prints the overlap (IoU). `--diff` writes a picture: grey where both are solid, red only in the reference, blue only in the render.
+- `tools/silhouette_crops.json` holds, for each of the 41 wired bodies, the GLB, the sheet, the side-view crop, the colour tolerance and the last score.
+- `tools/silhouette_check.py` is the comparison itself (OpenCV).
+- `models/render.py` draws the twelve-angle contact sheet for looking at a body. It is not used for scoring.
 
 ```
 pip install -r tools/requirements-silhouette.txt
-python tools/silhouette_check.py reference.png render.png --ref-crop 660,290,390,165 --diff diff.png
+BLENDER=/path/to/blender python tools/check_body.py wysh --diff
+BLENDER=/path/to/blender python tools/check_body.py --all --save
 python -m unittest discover -s tests -p "test_silhouette_check.py"
 ```
 
-Dev-only: the game and `npm test` don't need Python or OpenCV. Both pictures must be on a plain background, and the reference sheets in `vehicle-sheets/` are not committed.
+Both need the vehicle sheets in `vehicle-sheets/`, which are not committed, and the world package's models (`npm install`, then `npm run world:assets`).
 
 ## Weather and traffic
 

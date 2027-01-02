@@ -69,5 +69,29 @@ class DiffPicture(unittest.TestCase):
         self.assertEqual(out[0, 3].tolist(), [255, 255, 255])  # neither
 
 
+class CropTable(unittest.TestCase):
+    """The table says where each body's side view sits on its reference sheet. The sheets themselves are not in git."""
+
+    def setUp(self):
+        import check_body  # noqa: E402
+        self.table = check_body.load_table()
+
+    def test_every_wired_body_has_a_side_view_box(self):
+        self.assertEqual(len(self.table), 41)
+        for body, entry in self.table.items():
+            with self.subTest(body=body):
+                x, y, w, h = entry["crop"]
+                self.assertTrue(x >= 0 and y >= 0 and w > 0 and h > 0)
+                self.assertTrue(entry["sheet"].endswith(".png"))
+                self.assertTrue(entry["glb"])
+
+    def test_tolerances_are_whole_numbers_when_set(self):
+        for body, entry in self.table.items():
+            if "tolerance" in entry:
+                with self.subTest(body=body):
+                    self.assertIsInstance(entry["tolerance"], int)
+                    self.assertTrue(0 < entry["tolerance"] <= 64)
+
+
 if __name__ == "__main__":
     unittest.main()

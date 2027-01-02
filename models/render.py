@@ -19,7 +19,9 @@ NAME, OUT = ARGS[0], os.path.abspath(ARGS[1])
 W, H = 800, 480
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, NAME, f'{NAME}.glb'))
+GLB = NAME if NAME.endswith('.glb') else os.path.join(HERE, NAME, f'{NAME}.glb')  # a folder name, or the path to any .glb
+BASE = os.path.splitext(os.path.basename(NAME))[0]
+bpy.ops.import_scene.gltf(filepath=GLB)
 scene = bpy.context.scene
 scene.render.engine = 'BLENDER_EEVEE'
 scene.render.resolution_x, scene.render.resolution_y = W, H
@@ -42,7 +44,7 @@ def shot(pos, at=(0, 0, .68), ortho=None, lens=68, turn=0):
     cam.data.type = 'ORTHO' if ortho else 'PERSP'
     if ortho: cam.data.ortho_scale = ortho
     cam.data.lens = lens
-    path = os.path.join(tempfile.gettempdir(), f'{NAME}_shot.png')
+    path = os.path.join(tempfile.gettempdir(), f'{BASE}_shot.png')
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(path, check_existing=False)

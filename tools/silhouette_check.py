@@ -115,11 +115,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("render")
     parser.add_argument("--ref-crop", type=parse_crop, help="x,y,w,h of the reference to use")
     parser.add_argument("--render-crop", type=parse_crop, help="x,y,w,h of the render to use")
+    parser.add_argument("--ref-flip", action="store_true", help="mirror the reference left to right (when its car faces the other way)")
     parser.add_argument("--tolerance", type=int, default=24, help="colour difference that counts as solid")
     parser.add_argument("--diff", help="where to write the diff picture")
     args = parser.parse_args(argv)
 
     reference = silhouette(load(args.reference, args.ref_crop), args.tolerance)
+    if args.ref_flip:
+        reference = np.ascontiguousarray(reference[:, ::-1])
     render = silhouette(load(args.render, args.render_crop), args.tolerance)
     moved, scale = align(reference, render)
     result = overlap(reference, moved)

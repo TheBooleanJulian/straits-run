@@ -1,0 +1,544 @@
+{
+  "aldis": {
+    "glb": "aldis",
+    "sheet": "toyota/Toyota Corolla Altis E210 Reference Sheet.png",
+    "crop": [
+      658,
+      314,
+      371,
+      118
+    ],
+    "flip": false,
+    "iou": 0.897,
+    "note": "RIGHT SIDE orthographic view, nose right; first attempt"
+  },
+  "kross": {
+    "glb": "kross",
+    "sheet": "toyota/Toyota Corolla Cross Low-Poly Reference Board.png",
+    "crop": [
+      668,
+      298,
+      358,
+      135
+    ],
+    "flip": false,
+    "iou": 0.754,
+    "note": "RIGHT SIDE orthographic view, nose right; render fills wheel arches and sits lower than reference cladding/ground clearance, so render has extra silhouette below body"
+  },
+  "cyvic": {
+    "glb": "cyvic",
+    "sheet": "honda/Honda Civic FB Facelift Reference Sheet.png",
+    "crop": [
+      617,
+      289,
+      364,
+      117
+    ],
+    "flip": false,
+    "iou": 0.9017,
+    "note": "Orthographic RIGHT SIDE view, nose points right."
+  },
+  "jass": {
+    "glb": "jass",
+    "sheet": "honda/Honda Fit GK Facelift Reference Sheet.png",
+    "crop": [
+      637,
+      281,
+      332,
+      129
+    ],
+    "flip": false,
+    "iou": 0.9071,
+    "note": "Orthographic RIGHT SIDE view, nose points right."
+  },
+  "fread": {
+    "glb": "fread",
+    "sheet": "honda/Honda Freed GB Facelift Reference Sheet.png",
+    "crop": [
+      633,
+      280,
+      325,
+      131
+    ],
+    "flip": false,
+    "iou": 0.906,
+    "note": "Orthographic RIGHT SIDE view, nose points right."
+  },
+  "vesel": {
+    "glb": "vesel",
+    "sheet": "honda/Honda Vezel RV Facelift Reference Sheet.png",
+    "crop": [
+      614,
+      277,
+      362,
+      134
+    ],
+    "flip": false,
+    "iou": 0.8129,
+    "note": "Orthographic RIGHT SIDE view, nose points right; main mismatches are wheel arches and lower sill."
+  },
+  "kamry": {
+    "glb": "kamry",
+    "sheet": "toyota/Toyota Camry Low-Poly Reference Sheet.png",
+    "crop": [
+      650,
+      310,
+      398,
+      122
+    ],
+    "flip": false,
+    "iou": 0.8698,
+    "note": "RIGHT SIDE orthographic view, nose right; first attempt"
+  },
+  "harryer": {
+    "glb": "harryer",
+    "sheet": "toyota/Toyota Harrier XU80 3D Reference Sheet.png",
+    "crop": [
+      662,
+      297,
+      373,
+      137
+    ],
+    "flip": false,
+    "iou": 0.8288,
+    "note": "RIGHT SIDE orthographic view, nose right; overlapping silhouettes, render has slightly taller lower body"
+  },
+  "pryus": {
+    "glb": "pryus",
+    "sheet": "toyota/Toyota Prius 3D Reference Sheet.png",
+    "crop": [
+      662,
+      300,
+      371,
+      128
+    ],
+    "flip": false,
+    "iou": 0.8323,
+    "note": "RIGHT SIDE orthographic view, nose right; first attempt"
+  },
+  "sienda": {
+    "glb": "sienda",
+    "sheet": "toyota/Toyota Sienta 3D Reference Sheet.png",
+    "crop": [
+      675,
+      293,
+      348,
+      147
+    ],
+    "flip": false,
+    "iou": 0.859,
+    "note": "RIGHT SIDE orthographic view, nose right; first attempt"
+  },
+  "vyos": {
+    "glb": "vyos",
+    "sheet": "toyota/Toyota Vios Low-Poly Reference Sheet.png",
+    "crop": [
+      654,
+      303,
+      379,
+      131
+    ],
+    "flip": false,
+    "iou": 0.884,
+    "note": "RIGHT SIDE orthographic view, nose right; first attempt"
+  },
+  "wysh": {
+    "glb": "wysh",
+    "sheet": "toyota/Toyota Wish Low-Poly Reference Sheet.png",
+    "crop": [
+      671,
+      299,
+      361,
+      136
+    ],
+    "flip": false,
+    "iou": 0.8735,
+    "note": "RIGHT SIDE orthographic view, nose right; first attempt"
+  },
+  "konna": {
+    "glb": "konna",
+    "sheet": "hyundai/Hyundai Kona Hybrid Low-Poly Reference Sheet.png",
+    "crop": [
+      627,
+      317,
+      382,
+      142
+    ],
+    "flip": false,
+    "iou": 0.8795,
+    "note": "Right side orthographic view, nose right. Crop is correct; the dark grey cladding and tyres on the dark background fall under the default tolerance, so the reference silhouette loses both wheel arches (only_render 10379 px). Left side view flipped scored 0.6519. At --tolerance 6 the same crop scores 0.8838.",
+    "tolerance": 6
+  },
+  "konna_ev": {
+    "glb": "konna_ev",
+    "sheet": "hyundai/Hyundai Kona Electric Model Reference.png",
+    "crop": [
+      626,
+      310,
+      385,
+      148
+    ],
+    "flip": false,
+    "iou": 0.8421,
+    "note": "Right side orthographic view, nose right. Same dark-cladding issue as konna: the lower body/tyres drop out of the reference silhouette at default tolerance, shrinking its bbox height (116 px vs 139 px). Left side view flipped scored 0.6585. At --tolerance 6 the same crop scores 0.846.",
+    "tolerance": 6
+  },
+  "pryus50": {
+    "glb": "pryus50",
+    "sheet": "toyota/Toyota Prius XW50 Reference Sheet.png",
+    "crop": [
+      647,
+      296,
+      402,
+      141
+    ],
+    "flip": false,
+    "iou": 0.8623,
+    "note": "Right side orthographic view, nose right. Clean match."
+  },
+  "ioneq": {
+    "glb": "ioneq",
+    "sheet": "hyundai/Hyundai Ioniq Hybrid Low-Poly Reference Sheet.png",
+    "crop": [
+      621,
+      313,
+      390,
+      138
+    ],
+    "flip": false,
+    "iou": 0.8718,
+    "note": "Right side orthographic view, nose right. Clean match."
+  },
+  "esix": {
+    "glb": "esix",
+    "sheet": "byd/BYD e6 Low-Poly Vehicle Reference Sheet.png",
+    "crop": [
+      617,
+      306,
+      390,
+      152
+    ],
+    "flip": false,
+    "iou": 0.8333,
+    "note": "Right side orthographic view, nose right. Dark tyres/arches partially missing from the reference silhouette at default tolerance; at --tolerance 6 the same crop scores 0.8629.",
+    "tolerance": 6
+  },
+  "eklass": {
+    "glb": "eklass",
+    "sheet": "mercedes/Mercedes-Benz E-Class Low-Poly Reference Sheet.png",
+    "crop": [
+      611,
+      319,
+      411,
+      129
+    ],
+    "flip": false,
+    "iou": 0.8848,
+    "note": "Orthographic RIGHT SIDE view, nose points right."
+  },
+  "ng5": {
+    "glb": "ng5",
+    "sheet": "MG/MG5 EV Low-Poly Reference Board.png",
+    "crop": [
+      607,
+      307,
+      410,
+      146
+    ],
+    "flip": false,
+    "iou": 0.8742,
+    "note": "Right side orthographic view, nose right. Clean match."
+  },
+  "nowa": {
+    "glb": "nowa",
+    "sheet": "toyota/Toyota Noah R80 Low-Poly Reference Sheet.png",
+    "crop": [
+      665,
+      293,
+      376,
+      149
+    ],
+    "flip": false,
+    "iou": 0.9091,
+    "note": "RIGHT SIDE orthographic view, nose right; first attempt"
+  },
+  "vellfyre": {
+    "glb": "vellfyre",
+    "sheet": "toyota/Toyota Vellfire Hybrid Reference Sheet.png",
+    "crop": [
+      663,
+      291,
+      376,
+      146
+    ],
+    "flip": false,
+    "iou": 0.8863,
+    "note": "RIGHT SIDE orthographic view, nose right; first attempt"
+  },
+  "vyano": {
+    "glb": "vyano",
+    "sheet": "mercedes/Mercedes Viano W639 Low-Poly Reference Sheet.png",
+    "crop": [
+      610,
+      311,
+      395,
+      143
+    ],
+    "flip": false,
+    "iou": 0.9035,
+    "note": "Orthographic RIGHT SIDE view, nose points right."
+  },
+  "aldis170": {
+    "glb": "aldis170",
+    "sheet": "toyota/Toyota Corolla Altis E170 Reference Sheet.png",
+    "crop": [
+      646,
+      305,
+      396,
+      134
+    ],
+    "flip": false,
+    "iou": 0.9077,
+    "note": "Right side orthographic view, nose right. Clean match."
+  },
+  "hyace": {
+    "glb": "hyace",
+    "sheet": "toyota/Toyota Hiace H200 Reference Sheet.png",
+    "crop": [
+      668,
+      297,
+      368,
+      153
+    ],
+    "flip": false,
+    "iou": 0.9235,
+    "note": "Right side orthographic view, nose right. Label starts 2 px below crop."
+  },
+  "hyace300": {
+    "glb": "hyace300",
+    "sheet": "toyota/Toyota Hiace H300 Modeling Reference Sheet.png",
+    "crop": [
+      655,
+      296,
+      388,
+      150
+    ],
+    "flip": false,
+    "iou": 0.9336,
+    "note": "Right side orthographic view, nose right. Label starts 1 px below crop."
+  },
+  "hylux": {
+    "glb": "hylux",
+    "sheet": "toyota/Toyota Hilux AN120 Reference Sheet.png",
+    "crop": [
+      649,
+      291,
+      393,
+      146
+    ],
+    "flip": false,
+    "iou": 0.8092,
+    "note": "Right side orthographic view, nose right. Dark tyres blend into dark sheet background at default tolerance, so wheels are partly missing from the reference silhouette; at --tolerance 6 the same crop scores 0.8243.",
+    "tolerance": 6
+  },
+  "cyvicfe": {
+    "glb": "cyvicfe",
+    "sheet": "honda/Honda Civic FE Facelift Reference Sheet.png",
+    "crop": [
+      611,
+      285,
+      370,
+      122
+    ],
+    "flip": false,
+    "iou": 0.8549,
+    "note": "Orthographic RIGHT SIDE view, nose points right."
+  },
+  "cyvicfc": {
+    "glb": "cyvicfc",
+    "sheet": "honda/Honda Civic FC Low-Poly Reference Sheet.png",
+    "crop": [
+      606,
+      283,
+      370,
+      125
+    ],
+    "flip": false,
+    "iou": 0.8767,
+    "note": "Orthographic RIGHT SIDE view, nose points right."
+  },
+  "vesel2": {
+    "glb": "vesel2",
+    "sheet": "honda/Honda Vezel RU Low-Poly Reference Sheet.png",
+    "crop": [
+      627,
+      280,
+      338,
+      129
+    ],
+    "flip": false,
+    "iou": 0.8208,
+    "note": "Orthographic RIGHT SIDE view, nose points right; main mismatches are wheel arches."
+  },
+  "krv": {
+    "glb": "krv",
+    "sheet": "honda/Honda CR-V RW Low-Poly Reference Sheet.png",
+    "crop": [
+      612,
+      278,
+      366,
+      134
+    ],
+    "flip": false,
+    "iou": 0.8195,
+    "note": "Orthographic RIGHT SIDE view, nose points right; separator line at y=414-415 excluded."
+  },
+  "latytude": {
+    "glb": "latytude",
+    "sheet": "renault/Renault Latitude Low-Poly Reference Sheet.png",
+    "crop": [
+      613,
+      315,
+      412,
+      133
+    ],
+    "flip": false,
+    "iou": 0.8456,
+    "note": "Orthographic RIGHT SIDE view, nose points right."
+  },
+  "ambul": {
+    "glb": "sprynter_ambulance",
+    "sheet": "emergency/SCDF Ambulance Reference Sheet.png",
+    "crop": [
+      440,
+      371,
+      339,
+      165
+    ],
+    "flip": false,
+    "iou": 0.8594,
+    "note": "SCDF Ambulance sheet RIGHT SIDE (nose right); render tile clipped at left/top, render nose slope longer. IoU 0.78."
+  },
+  "redscorpyon": {
+    "glb": "redscorpyon",
+    "sheet": "emergency/SCDF Red Scorpion Vehicle Reference Sheet.png",
+    "crop": [
+      528,
+      387,
+      260,
+      169
+    ],
+    "flip": false,
+    "iou": 0.4731,
+    "note": "RIGHT SIDE (nose right); render tile unclipped but render shape differs (taller windscreen, smaller box, bulkier underbody)."
+  },
+  "redrhyno": {
+    "glb": "redrhyno",
+    "sheet": "emergency/SCDF Red Rhino LFAV Reference Sheet.png",
+    "crop": [
+      443,
+      355,
+      356,
+      171
+    ],
+    "flip": false,
+    "iou": 0.788,
+    "note": "RIGHT SIDE (nose right); render tile clipped top/sides; sheet's dark crew-cab interior reads as background at default tolerance (tolerance 10 gives 0.776); flip gives 0.338.",
+    "tolerance": 10
+  },
+  "fireeng": {
+    "glb": "fireeng",
+    "sheet": "emergency/SCDF Pump Ladder Vehicle Reference Sheet.png",
+    "crop": [
+      453,
+      375,
+      334,
+      159
+    ],
+    "flip": false,
+    "iou": 0.6957,
+    "note": "Candidate SCDF Pump Ladder sheet matches render (Gen E single rear axle pump ladder); Scania Pump Ladder side view is near-identical (0.4237 on same render). Render tile clipped left/right/top."
+  },
+  "cpl60": {
+    "glb": "cpl60",
+    "sheet": "emergency/SCDF CPL60 Vehicle Reference Sheet.png",
+    "crop": [
+      415,
+      367,
+      350,
+      164
+    ],
+    "flip": false,
+    "iou": 0.6806,
+    "note": "CPL60 sheet RIGHT SIDE (nose right); render tile clipped on all sides (zoomed mid-body), full-vehicle crop kept."
+  },
+  "fivetonner": {
+    "glb": "fivetonner",
+    "sheet": "emergency/MINDEF 5-Tonner Vehicle Reference Sheet.png",
+    "crop": [
+      443,
+      366,
+      337,
+      163
+    ],
+    "flip": false,
+    "iou": 0.7115,
+    "note": "MINDEF 5-Tonner sheet RIGHT SIDE (nose right); render tile clipped on all four edges and tool picks olive body as render background; full-vehicle crop kept."
+  },
+  "b12": {
+    "glb": "byt_bc12",
+    "sheet": "bus/BYD BC12A04 Singapore Bus Reference Sheet.png",
+    "crop": [
+      458,
+      301,
+      497,
+      143
+    ],
+    "flip": false,
+    "iou": 0.8623,
+    "note": "BYD BC12A04 RIGHT/OFFSIDE view (nose right, roof pods included); render tile is a clipped mid-body slice (roof, nose, tail, wheels cut) and tool picks green body as render background; full-bus crop kept.",
+    "tolerance": 6
+  },
+  "c6": {
+    "glb": "byt_c6",
+    "sheet": "bus/BYD C6 Singapore Bus Reference Sheet.png",
+    "crop": [
+      476,
+      294,
+      470,
+      157
+    ],
+    "flip": true,
+    "iou": 0.7952,
+    "note": "BYD C6 RIGHT/OFFSIDE view (nose right, roof pods included); render tile is a clipped mid-body slice and tool picks green body as render background; full-bus crop kept.",
+    "tolerance": 6
+  },
+  "lm312": {
+    "glb": "lynkker_lm312",
+    "sheet": "bus/Linkker LM312 Electric Bus Reference Sheet.png",
+    "crop": [
+      455,
+      295,
+      531,
+      156
+    ],
+    "flip": false,
+    "iou": 0.8979,
+    "note": "Linkker LM312 RIGHT/OFFSIDE view (nose right, roof pods and mirror tip included); render tile is a clipped mid-body slice and tool picks green body as render background; full-bus crop kept.",
+    "tolerance": 6
+  },
+  "k9": {
+    "glb": "byt_k9",
+    "sheet": "bus/Singapore BYD K9 Bus Reference Sheet.png",
+    "crop": [
+      447,
+      292,
+      540,
+      159
+    ],
+    "flip": false,
+    "iou": 0.8293,
+    "note": "BYD K9 RIGHT/OFFSIDE view (nose right, roof pods and mirror tip included); render tile is a clipped mid-body slice and tool picks green body as render background; full-bus crop kept.",
+    "tolerance": 6
+  }
+}
