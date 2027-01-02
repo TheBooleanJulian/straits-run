@@ -4,6 +4,10 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## Unreleased
 
+## 0.51.0
+
+- **Cutscenes at the garage by the road:** driving in through its doors, the car brakes to a stop inside while the camera swings round it. Driving out, the car rolls on through the doors while the camera pulls back into the street. Any key or tap skips either. Neither plays when reduced motion is on.
+
 ## 0.50.0
 
 - Wrecks and traffic stuck in a jam stay while any player could see them, and are cleared once they are beyond the draw distance: 700 m on Low, 1100 m on Medium, 1800 m on High and 2800 m on Ultra, less when the game has cut its draw distance to keep up.
