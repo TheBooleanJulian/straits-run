@@ -1,6 +1,14 @@
-# 0.50.0
+# 0.50.0: The race card, a mini tutorial and garage sorting
 
-[All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
+[All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md) · [After: 0.51.0](../0.51.0/README.md)
+
+- Sign in with Google on the main menu, and your progress follows you to other devices: stats, best times, water bottles, vehicle and paint. A guest's name and leaderboard times come along. Account has buttons to sign out everywhere and to delete it all.
+- The end of a race shows the race card: your place and time, points, top speed, longest clean run, hits, bottles earned, and everyone's place with the gap to the winner. Speed cameras you passed add a polaroid of you that you can save.
+- A tutorial mini mission on the ECP: set off through a gate, change lanes, stop in a box, open the map and the on-board unit, and boost to the finish. Skip it at any time, or drive it again from the main menu or the pause menu.
+- Send a bug report or a suggestion from the main menu or the pause menu. It goes without your name.
+- The garage can be sorted by make or by type, and it remembers your choice.
+- Choose or change your name on the main menu, in the pause menu and in versus. Versus shows it instead of "You".
+- The engine or motor of the vehicle you drive is worked out live, so it sounds different from before. A device that cannot keep up plays the earlier sound.
 
 ### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
 
@@ -326,20 +334,6 @@
 <a href="0102-0412-delete.jpg"><img src="0102-0412-delete.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:12"></a>
 <a href="0102-0414-phone-side-menu.jpg"><img src="0102-0414-phone-side-menu.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
 <a href="0102-0414-phone-side-sign-in.jpg"><img src="0102-0414-phone-side-sign-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
-
-### The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors
-
-<a href="0102-0920-in-00.jpg"><img src="0102-0920-in-00.jpg" width="270" alt="The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors" title="09:20"></a>
-<a href="0102-0921-in-03.jpg"><img src="0102-0921-in-03.jpg" width="270" alt="The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors" title="09:21"></a>
-<a href="0102-0921-in-05.jpg"><img src="0102-0921-in-05.jpg" width="270" alt="The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors" title="09:21"></a>
-<a href="0102-0921-in-08.jpg"><img src="0102-0921-in-08.jpg" width="270" alt="The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors" title="09:21"></a>
-
-### The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street
-
-<a href="0102-0922-out-00.jpg"><img src="0102-0922-out-00.jpg" width="270" alt="The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street" title="09:22"></a>
-<a href="0102-0923-out-04.jpg"><img src="0102-0923-out-04.jpg" width="270" alt="The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street" title="09:23"></a>
-<a href="0102-0923-out-06.jpg"><img src="0102-0923-out-06.jpg" width="270" alt="The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street" title="09:23"></a>
-<a href="0102-0924-out-09.jpg"><img src="0102-0924-out-09.jpg" width="270" alt="The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street" title="09:24"></a>
 
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 

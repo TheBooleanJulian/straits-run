@@ -242,6 +242,8 @@ what to look at); delete the line once the spot is fine.
 
 ![Shenton Way between its towers, with trees, lamps and the pavement](docs/screenshots/city.jpg)
 
+![Driving into the garage by the road: the car has stopped inside, and the camera has swung round it, with the letterbox bars and caption](docs/screenshots/cutscene.jpg)
+
 ![The full map, opened with M: the island's coast, reservoirs, woods and main streets, with the expressways on top](docs/screenshots/map-island.jpg)
 
 ![Changi's control tower and Jewel, seen from above](docs/screenshots/jewel.jpg)
