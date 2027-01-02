@@ -1,6 +1,7 @@
 { "schema": 1, "game": "straits-run", "entries": [
   { "id": "0.51.0", "type": "release", "version": "0.51.0", "date": "2027-01-02", "title": { "en": "Cutscenes at the garage by the road" }, "changes": [
-    { "kind": "new", "text": { "en": "Driving into the garage by the road, the car brakes to a stop inside while the camera swings round it. Driving out, the car rolls on through the doors while the camera pulls back into the street. Any key or tap skips either. Neither plays when reduced motion is on." } }
+    { "kind": "new", "text": { "en": "Driving into the garage by the road, the car brakes to a stop inside while the camera swings round it. Driving out, the car rolls on through the doors while the camera pulls back into the street. Any key or tap skips either. Neither plays when reduced motion is on." } },
+    { "kind": "new", "text": { "en": "Number plates: type your own in the garage (up to eight letters and digits, STR 4175 R if none). It shows on your car, and on the lorries and motorcycles you drive. Service vehicles keep their prefix: DEF, BUS, POL, MED or FIR." } }
   ] },
   { "id": "0.50.0", "type": "release", "version": "0.50.0", "date": "2027-01-02", "title": { "en": "The race card, a mini tutorial and garage sorting" }, "changes": [
     { "kind": "new", "text": { "en": "Sign in with Google on the main menu, and your progress follows you to other devices: stats, best times, water bottles, vehicle and paint. A guest's name and leaderboard times come along. Account has buttons to sign out everywhere and to delete it all." } },

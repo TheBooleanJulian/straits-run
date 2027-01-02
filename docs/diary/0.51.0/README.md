@@ -3,6 +3,7 @@
 [All releases](../README.md) · [Before: 0.50.0](../0.50.0/README.md)
 
 - Driving into the garage by the road, the car brakes to a stop inside while the camera swings round it. Driving out, the car rolls on through the doors while the camera pulls back into the street. Any key or tap skips either. Neither plays when reduced motion is on.
+- Number plates: type your own in the garage (up to eight letters and digits, STR 4175 R if none). It shows on your car, and on the lorries and motorcycles you drive. Service vehicles keep their prefix: DEF, BUS, POL, MED or FIR.
 
 ### The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors
 
