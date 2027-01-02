@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_PLATE } from '@thebooleanjulian/world/traffic/plates.ts';
-import { PLATE_LIMIT, playerPlate, tidyPlate } from '../src/vehicle/plate.ts';
+import { builtPlate, PLATE_LIMIT, playerPlate, tidyPlate } from '../src/vehicle/plate.ts';
 
 test('the plate holds eight letters and digits, and spaces do not count towards them', () => {
   assert.equal(PLATE_LIMIT, 8);
@@ -37,4 +37,22 @@ test('a space at the end stays while typing, and is trimmed when the plate is sa
 
 test('empty input, blank input, or input with no letter or digit reads the default', () => {
   for (const input of ['', '   ', '-- ', '#!', null, undefined]) assert.equal(playerPlate(input), DEFAULT_PLATE, JSON.stringify(input));
+});
+
+test('a car built for a service reads its prefix with made-up digits and a letter, never the player\'s plate', () => {
+  const services: [design: { id: string; group: string }, prefix: string][] = [
+    [{ id: 'everust-ouv', group: 'van' }, 'DEF'], [{ id: 'rav-police', group: 'saloon' }, 'POL'], [{ id: 'ambul', group: 'van' }, 'MED'],
+    [{ id: 'fireeng', group: 'lorry' }, 'FIR'], [{ id: 'b12', group: 'bus' }, 'BUS'],
+  ];
+  for (const [design, prefix] of services) {
+    assert.equal(builtPlate(design, 'ABC 1', () => 0), `${prefix} 0000 A`, design.id);
+    for (let i = 0; i < 100; i++) assert.match(builtPlate(design, 'ABC 1'), new RegExp(`^${prefix} \\d{4} [A-Z]$`), design.id);
+  }
+});
+
+test('the player\'s plate goes on a car with no service, and the default when none is saved', () => {
+  const aldis = { id: 'aldis', group: 'saloon' };
+  assert.equal(builtPlate(aldis, 'sgx 1'), 'SGX 1');
+  assert.equal(builtPlate(aldis, ''), DEFAULT_PLATE);
+  assert.equal(builtPlate(aldis, undefined), DEFAULT_PLATE);
 });

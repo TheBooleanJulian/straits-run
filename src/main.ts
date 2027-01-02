@@ -96,8 +96,8 @@ import { PLACES, placeOf } from './game/places.ts';
 import { clearNear, clearOverlapping, spawnLat } from './game/spawn.ts';
 import { DoorMirrors, plan as mirrorPlan, RearMirror } from './ui/mirror.ts';
 import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
-import { PREFIX, plateText, serviceOf } from '@thebooleanjulian/world/traffic/plates.ts';
-import { playerPlate, tidyPlate } from './vehicle/plate.ts';
+import { serviceOf } from '@thebooleanjulian/world/traffic/plates.ts';
+import { builtPlate, playerPlate, tidyPlate } from './vehicle/plate.ts';
 import { Sparks } from '@thebooleanjulian/world/vehicle/sparks.ts';
 import { cabinOf, classOf, kindOf, raceRide, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
@@ -202,7 +202,6 @@ async function boot() {
   const shaded = (m: CarModel) => m.group.traverse(o => { if (o instanceof THREE.Mesh && o.castShadow) for (const k of [o.material].flat()) k.shadowSide = THREE.DoubleSide; }); shaded(aldis);
   // The plates: a service's cars read their service's plate (made up for each car); the cars the player drives read the player's own.
   const playerPlates = new Set<CarModel>([aldis]);
-  const numberOf = (d: { id: string; group: string }): string => { const kind = serviceOf(d); return kind ? plateText(PREFIX[kind]) : playerPlate(settings.plate); };
   /** The player's plate: read as it is saved, or with text, saved as it is typed and put on the cars the player drives. */
   const plateSetting = (text?: string): string => { if (text === undefined) return settings.plate ?? ''; settings.plate = tidyPlate(text); saveSettings(settings); for (const m of playerPlates) m.setNumber(playerPlate(settings.plate)); return settings.plate; };
   // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
@@ -210,7 +209,7 @@ async function boot() {
   /** The other cars with a Blender body, by design: fetched when first chosen, and drawn as traffic is until then. */
   const built = new Map<string, CarModel | null>(), ownOf = (r: Ride): CarModel | null => {
     const d = r.design; if (!d) return aldis; if (!SHELLS[d.id]) return null; if (built.has(d.id)) return built.get(d.id)!; built.set(d.id, null);
-    void Promise.all([loadShell(d.id), loadSign().catch(() => null)]).then(([s, sign]) => { const m = new CarModel(specOf(r), undefined, numberOf(d)); if (!serviceOf(d)) playerPlates.add(m); m.wear(s, SHELLS[d.id]); if (sign) m.fitSign(sign); /* shown while it is a taxi */ shaded(m); m.group.visible = false; m.night(dusk); scene.add(m.group); built.set(d.id, m); if (ride.design === d && !car.damage.total) takeRide(ride); }).catch(e => { built.delete(d.id); console.warn(`${r.name} is drawn as traffic is`, e); });
+    void Promise.all([loadShell(d.id), loadSign().catch(() => null)]).then(([s, sign]) => { const m = new CarModel(specOf(r), undefined, builtPlate(d, settings.plate)); if (!serviceOf(d)) playerPlates.add(m); m.wear(s, SHELLS[d.id]); if (sign) m.fitSign(sign); /* shown while it is a taxi */ shaded(m); m.group.visible = false; m.night(dusk); scene.add(m.group); built.set(d.id, m); if (ride.design === d && !car.damage.total) takeRide(ride); }).catch(e => { built.delete(d.id); console.warn(`${r.name} is drawn as traffic is`, e); });
     return null; };
   let dusk = 0;
   const debris = new Debris(physics); scene.add(debris.group);
