@@ -1403,5 +1403,6 @@
  "0.51.0/0103-0009-elv-default-crop.jpg": "A lorry with no plate chosen: the default, STR 4175 R",
  "0.51.0/0103-0010-cbfour-crop.jpg": "Failed: this crop missed the plate",
  "0.51.0/0103-0012-cbfour-rear.jpg": "The garage: the lorry and the motorcycle with the player's own plates",
- "0.51.0/0103-0013-cbfour-rear-crop.jpg": "The player's plate, MOTO 77, on the rear of a motorcycle the player drives"
+ "0.51.0/0103-0013-cbfour-rear-crop.jpg": "The player's plate, MOTO 77, on the rear of a motorcycle the player drives",
+ "0.51.0/0103-0020-readme-plates.jpg": "The garage: an Izuzu Elv lorry with the player's own plate, KAB 1234, on its front (the README picture)"
 }
