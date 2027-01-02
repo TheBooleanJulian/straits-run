@@ -327,6 +327,34 @@
 <a href="0102-0414-phone-side-menu.jpg"><img src="0102-0414-phone-side-menu.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
 <a href="0102-0414-phone-side-sign-in.jpg"><img src="0102-0414-phone-side-sign-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
 
+### Your car's number plate from behind: STR 4175 R, the default
+
+<a href="0102-0906-plate-player.jpg"><img src="0102-0906-plate-player.jpg" width="270" alt="Your car's number plate from behind: STR 4175 R, the default" title="09:06"></a>
+
+### An ambulance's plate from behind: MED, four digits and a letter
+
+<a href="0102-0907-plate-ambulance.jpg"><img src="0102-0907-plate-ambulance.jpg" width="270" alt="An ambulance's plate from behind: MED, four digits and a letter" title="09:07"></a>
+
+### A police car's plate from behind: POL, four digits and a letter
+
+<a href="0102-0907-plate-police.jpg"><img src="0102-0907-plate-police.jpg" width="270" alt="A police car's plate from behind: POL, four digits and a letter" title="09:07"></a>
+
+### An army vehicle's plate from behind: DEF, four digits and a letter
+
+<a href="0102-0908-plate-army.jpg"><img src="0102-0908-plate-army.jpg" width="270" alt="An army vehicle's plate from behind: DEF, four digits and a letter" title="09:08"></a>
+
+### A bus from behind: the route sign shows, but the plate is out of frame (a failed check, kept)
+
+<a href="0102-0908-plate-bus.jpg"><img src="0102-0908-plate-bus.jpg" width="270" alt="A bus from behind: the route sign shows, but the plate is out of frame (a failed check, kept)" title="09:08"></a>
+
+### A bus's plate from the front: BUS, four digits and a letter
+
+<a href="0102-0910-plate-bus-front.jpg"><img src="0102-0910-plate-bus-front.jpg" width="270" alt="A bus's plate from the front: BUS, four digits and a letter" title="09:10"></a>
+
+### A fire engine's plate from behind: FIR, four digits and a letter
+
+<a href="0102-0911-plate-fire.jpg"><img src="0102-0911-plate-fire.jpg" width="270" alt="A fire engine's plate from behind: FIR, four digits and a letter" title="09:11"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>
