@@ -258,6 +258,8 @@ what to look at); delete the line once the spot is fine.
 
 ![The garage: the Doyoda Kross in the middle of the workshop, under the glass office, with its powertrains, class and figures, and buttons for colour, lights and driving it](docs/screenshots/garage.jpg)
 
+![The garage: an Izuzu Elv lorry turned to its front, with the player's own number plate, KAB 1234, on the bumper](docs/screenshots/plates.jpg)
+
 ![The garage's makers, each with its emblem and how many models it has](docs/screenshots/garage-makers.jpg)
 
 ![The garage sorted by type: saloons, SUVs, emergency and army, buses, taxis and the rest, each with a side view](docs/screenshots/garage-types.jpg)

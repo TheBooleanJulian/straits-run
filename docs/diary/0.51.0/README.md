@@ -41,3 +41,7 @@
 ### The player's plate, MOTO 77, on the rear of a motorcycle the player drives
 
 <a href="0103-0013-cbfour-rear-crop.jpg"><img src="0103-0013-cbfour-rear-crop.jpg" width="270" alt="The player's plate, MOTO 77, on the rear of a motorcycle the player drives" title="00:13"></a>
+
+### The garage: an Izuzu Elv lorry with the player's own plate, KAB 1234, on its front (the README picture)
+
+<a href="0103-0020-readme-plates.jpg"><img src="0103-0020-readme-plates.jpg" width="270" alt="The garage: an Izuzu Elv lorry with the player's own plate, KAB 1234, on its front (the README picture)" title="00:20"></a>
