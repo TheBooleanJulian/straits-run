@@ -540,5 +540,187 @@
     "iou": 0.8293,
     "note": "BYD K9 RIGHT/OFFSIDE view (nose right, roof pods and mirror tip included); render tile is a clipped mid-body slice and tool picks green body as render background; full-bus crop kept.",
     "tolerance": 6
+  },
+  "rav_police": {
+    "glb": "rav_police",
+    "sheet": "toyota/Singapore Police RAV4 Reference Sheet.png",
+    "crop": [
+      650,
+      296,
+      392,
+      160
+    ],
+    "flip": false,
+    "iou": 0.7965,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "kruze_police": {
+    "glb": "kruze_police",
+    "sheet": "emergency/Singapore Police Cruze Reference Sheet.png",
+    "crop": [
+      452,
+      366,
+      352,
+      158
+    ],
+    "flip": false,
+    "iou": 0.7643,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "imprezza_police": {
+    "glb": "imprezza_police",
+    "sheet": "emergency/Singapore Police Subaru Impreza Reference Sheet.png",
+    "crop": [
+      448,
+      366,
+      356,
+      156
+    ],
+    "flip": false,
+    "iou": 0.7804,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "tukson_police": {
+    "glb": "tukson_police",
+    "sheet": "emergency/Singapore Police Hyundai Tucson Reference Sheet.png",
+    "crop": [
+      462,
+      366,
+      342,
+      162
+    ],
+    "flip": false,
+    "iou": 0.8175,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "pajyro_police": {
+    "glb": "pajyro_police",
+    "sheet": "emergency/Singapore Police Pajero Reference Sheet.png",
+    "crop": [
+      428,
+      366,
+      374,
+      164
+    ],
+    "flip": false,
+    "iou": 0.8346,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "kruzer_police": {
+    "glb": "kruzer_police",
+    "sheet": "toyota/Singapore Police Land Cruiser Reference Sheet.png",
+    "crop": [
+      652,
+      290,
+      392,
+      162
+    ],
+    "flip": false,
+    "iou": 0.627,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "hylux_police": {
+    "glb": "hylux_police",
+    "sheet": "toyota/Toyota Hilux SPF FRV Reference Sheet.png",
+    "crop": [
+      648,
+      294,
+      394,
+      156
+    ],
+    "flip": false,
+    "iou": 0.7931,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "sprynter_police": {
+    "glb": "sprynter_police",
+    "sheet": "emergency/Singapore Police Van Reference Sheet.png",
+    "crop": [
+      438,
+      370,
+      354,
+      170
+    ],
+    "flip": false,
+    "iou": 0.8997,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "gurka_police": {
+    "glb": "gurka_police",
+    "sheet": "emergency/Terradyne Gurkha MPV Reference Sheet.png",
+    "crop": [
+      438,
+      362,
+      346,
+      170
+    ],
+    "flip": false,
+    "iou": 0.8143,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "everust_ouv": {
+    "glb": "everust_ouv",
+    "sheet": "emergency/Ford Everest OUV Reference Sheet.png",
+    "crop": [
+      448,
+      358,
+      350,
+      160
+    ],
+    "flip": false,
+    "iou": 0.7321,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "r1250_police": {
+    "glb": "r1250_police",
+    "sheet": "emergency/BMW R 1250 RT‑P Reference Sheet.png",
+    "crop": [
+      452,
+      368,
+      302,
+      174
+    ],
+    "flip": false,
+    "iou": 0.6474,
+    "note": "added: police, fire and army body wired on world dev. Scored with a PIL fallback: OpenCV cannot open this sheet name (U+2011 hyphen) on Windows; the fallback lives outside the repo."
+  },
+  "f800_police": {
+    "glb": "f800_police",
+    "sheet": "emergency/BMW F 800 GS Police Reference Sheet.png",
+    "crop": [
+      468,
+      360,
+      310,
+      182
+    ],
+    "flip": false,
+    "iou": 0.6828,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "pump_ladder": {
+    "glb": "pump_ladder",
+    "sheet": "emergency/SCDF Pump Ladder Vehicle Reference Sheet.png",
+    "crop": [
+      452,
+      372,
+      342,
+      166
+    ],
+    "flip": false,
+    "iou": 0.6378,
+    "note": "added: police, fire and army body wired on world dev"
+  },
+  "f55_ambulance": {
+    "glb": "f55_ambulance",
+    "sheet": "emergency/Ford F-550 Combat Ambulance Reference Sheet.png",
+    "crop": [
+      442,
+      368,
+      362,
+      164
+    ],
+    "flip": false,
+    "iou": 0.8105,
+    "note": "added: police, fire and army body wired on world dev"
   }
 }

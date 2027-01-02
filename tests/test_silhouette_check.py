@@ -77,7 +77,7 @@ class CropTable(unittest.TestCase):
         self.table = check_body.load_table()
 
     def test_every_wired_body_has_a_side_view_box(self):
-        self.assertEqual(len(self.table), 41)
+        self.assertEqual(len(self.table), 55)  # the 55 bodies the pinned world wires (dev loader, 6f5ccebc)
         for body, entry in self.table.items():
             with self.subTest(body=body):
                 x, y, w, h = entry["crop"]
