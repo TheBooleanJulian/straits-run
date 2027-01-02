@@ -1,0 +1,14 @@
+/* The cinematic moments at the garage by the road: letterbox bars and a caption over the game. While one plays the driving
+   screen is set back, so only the picture and the caption show. */
+body.cutscene #play, body.cutscene #touch, body.cutscene #tools, body.cutscene #swap, body.cutscene #menu-me { visibility: hidden; }
+
+#cutscene { position: absolute; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+#cutscene .bar { position: absolute; left: 0; right: 0; height: 12%; background: var(--surface); transition: transform 0.7s ease; }
+#cutscene .top { top: 0; transform: translateY(-100%); }
+#cutscene .bottom { bottom: 0; transform: translateY(100%); display: flex; align-items: center; justify-content: flex-end; padding: 0 var(--space-4); }
+#cutscene[data-on] .bar { transform: none; }
+#cutscene .bottom small { font: 500 12px/1.2 var(--font-mono); color: var(--ink-muted); }
+#cutscene .caption { position: absolute; left: var(--space-4); right: var(--space-4); bottom: 16%; opacity: 0; transition: opacity 0.4s ease; }
+#cutscene[data-on] .caption { opacity: 1; transition-delay: 0.6s; }
+#cutscene .cut-title { margin: 0; font: 700 clamp(26px, 4vw, 44px)/1.1 var(--font-display); color: var(--ink); }
+#cutscene .cut-sub { margin: 4px 0 0; font: 600 16px/1.2 var(--font-display); color: var(--cyan-ink); }

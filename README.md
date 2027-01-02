@@ -65,7 +65,7 @@ Cabins are in `@thebooleanjulian/world/vehicle/interior.ts` (`LOOKS`), chosen by
 ## The garage by the road, and versus
 
 Drives begin in a garage on the grass beside northbound Sengkang East Road, past the footbridge and before the TPE (`src/game/depot.ts`, invented). The building is a Blender model ([models/garage](models/garage/README.md)), with a plainer version of the garage screen's room inside. Its place is kept as numbers, and `tests/depot.test.ts` checks them against the map: run it after rebuilding the map. It also drives a car, a lorry and both double-deckers out of every starting place.
-Stop inside and press **G** to change vehicle.
+Stop inside and press **G** to change vehicle. Driving in or out through its doors plays a short cutscene (`src/game/cutscene.ts`, `src/ui/cutscene.ts`): the camera path is written relative to the car in the garage's own measure, and `tests/cutscene.test.ts` checks its hand-over to the drive view.
 
 Versus rooms are in `server/rooms.ts`, in memory only: open one, enter one, and its host starts the race. Each room has a six-character code shown in its lobby; its invite link (`?room=CODE`) opens the game and joins that room directly. A room is public unless the host makes it private: anyone in the same world can join a public one by its number in the list. A private one is listed for nobody else and opens only to its code, which is told only to those in the room; its host can also remove someone, which renews the code, and close it to newcomers. When the host leaves, the guest who has been there longest takes over and the room gets a new code, so old links stop working. The host may lock everyone to the same vehicle (their own, which they can change while locked), and the room list names that vehicle next to a locked room. The server checks each entry, and puts everyone in a locked room into its vehicle itself, against the list in `shared/rides.ts`: add a new vehicle's id there. Everyone starts at the same moment and the server's own clock times the finish. The race ends two minutes after the first is home.
 
@@ -242,6 +242,8 @@ what to look at); delete the line once the spot is fine.
 
 ![Shenton Way between its towers, with trees, lamps and the pavement](docs/screenshots/city.jpg)
 
+![Driving into the garage by the road: the car has stopped inside, and the camera has swung round it, with the letterbox bars and caption](docs/screenshots/cutscene.jpg)
+
 ![The full map, opened with M: the island's coast, reservoirs, woods and main streets, with the expressways on top](docs/screenshots/map-island.jpg)
 
 ![Changi's control tower and Jewel, seen from above](docs/screenshots/jewel.jpg)
@@ -255,6 +257,8 @@ what to look at); delete the line once the spot is fine.
 ![A race on the ECP: position, time and the gap to each rival](docs/screenshots/race.jpg)
 
 ![The garage: the Doyoda Kross in the middle of the workshop, under the glass office, with its powertrains, class and figures, and buttons for colour, lights and driving it](docs/screenshots/garage.jpg)
+
+![The garage: an Izuzu Elv lorry turned to its front, with the player's own number plate, KAB 1234, on the bumper](docs/screenshots/plates.jpg)
 
 ![The garage's makers, each with its emblem and how many models it has](docs/screenshots/garage-makers.jpg)
 
