@@ -1,6 +1,14 @@
-# 0.50.0
+# 0.50.0: The race card, a mini tutorial and garage sorting
 
 [All releases](../README.md) · [Before: 0.49.1](../0.49.1/README.md)
+
+- Sign in with Google on the main menu, and your progress follows you to other devices: stats, best times, water bottles, vehicle and paint. A guest's name and leaderboard times come along. Account has buttons to sign out everywhere and to delete it all.
+- The end of a race shows the race card: your place and time, points, top speed, longest clean run, hits, bottles earned, and everyone's place with the gap to the winner. Speed cameras you passed add a polaroid of you that you can save.
+- A tutorial mini mission on the ECP: set off through a gate, change lanes, stop in a box, open the map and the on-board unit, and boost to the finish. Skip it at any time, or drive it again from the main menu or the pause menu.
+- Send a bug report or a suggestion from the main menu or the pause menu. It goes without your name.
+- The garage can be sorted by make or by type, and it remembers your choice.
+- Choose or change your name on the main menu, in the pause menu and in versus. Versus shows it instead of "You".
+- The engine or motor of the vehicle you drive is worked out live, so it sounds different from before. A device that cannot keep up plays the earlier sound.
 
 ### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
 
@@ -342,10 +350,6 @@
 ### An army vehicle's plate from behind: DEF, four digits and a letter
 
 <a href="0102-0908-plate-army.jpg"><img src="0102-0908-plate-army.jpg" width="270" alt="An army vehicle's plate from behind: DEF, four digits and a letter" title="09:08"></a>
-
-### A bus from behind: the route sign shows, but the plate is out of frame (a failed check, kept)
-
-<a href="0102-0908-plate-bus.jpg"><img src="0102-0908-plate-bus.jpg" width="270" alt="A bus from behind: the route sign shows, but the plate is out of frame (a failed check, kept)" title="09:08"></a>
 
 ### A bus's plate from the front: BUS, four digits and a letter
 
