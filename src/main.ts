@@ -96,6 +96,8 @@ import { PLACES, placeOf } from './game/places.ts';
 import { clearNear, clearOverlapping, spawnLat } from './game/spawn.ts';
 import { DoorMirrors, plan as mirrorPlan, RearMirror } from './ui/mirror.ts';
 import { TUNER } from '@thebooleanjulian/world/vehicle/spec.ts';
+import { PREFIX, plateText, serviceOf } from '@thebooleanjulian/world/traffic/plates.ts';
+import { playerPlate, tidyPlate } from './vehicle/plate.ts';
 import { Sparks } from '@thebooleanjulian/world/vehicle/sparks.ts';
 import { cabinOf, classOf, kindOf, raceRide, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
@@ -193,17 +195,22 @@ async function boot() {
   const depot = new Depot(physics, RAPIER, GROUP.floor, GROUP.wall, island.ground); scene.add(depot.group); void depot.load().catch(e => console.warn('The garage stays unseen', e));
   const gantries = [...placeGantries(net), ...addedGantries(net)], erp = new ErpGantries(gantries), toll = new Toll(gantries); scene.add(erp.group); /* whatever stands by the road is solid near the car */ const solids = new Solids(RAPIER, physics); solids.set(gantries, gantryPosts(gantries)); for (const o of [scenery, furniture, signs, posts]) o.solids = solids;
   const knockables = new Knockables(); knockables.solids = solids; for (const o of [scenery, furniture, signs]) o.knockables = knockables;
-  const car = new Car(physics, TUNER), aldis = new CarModel(TUNER); let model = aldis; /* the car being driven, if it has a Blender body; otherwise the Aldis, for its lights and dashboard */ car.puddle = (x, z) => car.grass || inYard || inDepot() ? 0 : puddle(x, z, car.wet); let wading = 0;
+  const car = new Car(physics, TUNER), aldis = new CarModel(TUNER, undefined, playerPlate(settings.plate)); let model = aldis; /* the car being driven, if it has a Blender body; otherwise the Aldis, for its lights and dashboard */ car.puddle = (x, z) => car.grass || inYard || inDepot() ? 0 : puddle(x, z, car.wet); let wading = 0;
   /** What the player drives. body: how it is drawn when it has no model of its own (one built in Blender): as traffic is. */
   let ride: Ride = rideOf(''), body: Vehicle | null = null;
   // The body has no floor, so its tops must cast the shadow as well; otherwise the sun shines through onto the road below.
   const shaded = (m: CarModel) => m.group.traverse(o => { if (o instanceof THREE.Mesh && o.castShadow) for (const k of [o.material].flat()) k.shadowSide = THREE.DoubleSide; }); shaded(aldis);
+  // The plates: a service's cars read their service's plate (made up for each car); the cars the player drives read the player's own.
+  const playerPlates = new Set<CarModel>([aldis]);
+  const numberOf = (d: { id: string; group: string }): string => { const kind = serviceOf(d); return kind ? plateText(PREFIX[kind]) : playerPlate(settings.plate); };
+  /** The player's plate: read as it is saved, or with text, saved as it is typed and put on the cars the player drives. */
+  const plateSetting = (text?: string): string => { if (text === undefined) return settings.plate ?? ''; settings.plate = tidyPlate(text); saveSettings(settings); for (const m of playerPlates) m.setNumber(playerPlate(settings.plate)); return settings.plate; };
   // Damage: each knock dents the body where it landed, and a badly hit end loses its lamps. Repair puts the car back as new.
   void loadShell().then(s => aldis.wear(s)).catch(e => console.warn('The Aldis keeps its plain body', e)); // the same car, built in Blender, with a bonnet and a boot that open
   /** The other cars with a Blender body, by design: fetched when first chosen, and drawn as traffic is until then. */
   const built = new Map<string, CarModel | null>(), ownOf = (r: Ride): CarModel | null => {
     const d = r.design; if (!d) return aldis; if (!SHELLS[d.id]) return null; if (built.has(d.id)) return built.get(d.id)!; built.set(d.id, null);
-    void Promise.all([loadShell(d.id), loadSign().catch(() => null)]).then(([s, sign]) => { const m = new CarModel(specOf(r)); m.wear(s, SHELLS[d.id]); if (sign) m.fitSign(sign); /* shown while it is a taxi */ shaded(m); m.group.visible = false; m.night(dusk); scene.add(m.group); built.set(d.id, m); if (ride.design === d && !car.damage.total) takeRide(ride); }).catch(e => { built.delete(d.id); console.warn(`${r.name} is drawn as traffic is`, e); });
+    void Promise.all([loadShell(d.id), loadSign().catch(() => null)]).then(([s, sign]) => { const m = new CarModel(specOf(r), undefined, numberOf(d)); if (!serviceOf(d)) playerPlates.add(m); m.wear(s, SHELLS[d.id]); if (sign) m.fitSign(sign); /* shown while it is a taxi */ shaded(m); m.group.visible = false; m.night(dusk); scene.add(m.group); built.set(d.id, m); if (ride.design === d && !car.damage.total) takeRide(ride); }).catch(e => { built.delete(d.id); console.warn(`${r.name} is drawn as traffic is`, e); });
     return null; };
   let dusk = 0;
   const debris = new Debris(physics); scene.add(debris.group);
@@ -506,7 +513,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
 
   // The garage: the vehicle standing in a room of its own, reached from the main menu. It keeps still; the player turns the view round it.
   const room = new Showroom(renderer), turnOf = new THREE.Euler(), seatEye = new THREE.Vector3(); scene.add(room.group); let wasInGarage = false;
-  const garage = new GarageScreen({ show: r => { takeRide(r); return car.spec; }, coat: r => coatOf(r), paint: (r, c) => { delete settings.coats[coatBefore(r)]; if (c.colour < 0 && !c.finish) delete settings.coats[r.id]; else settings.coats[r.id] = c; saveSettings(settings); wear(c); }, horn: on => { startSound(); sound?.hold(on); }, rev: () => startSound(),
+  const garage = new GarageScreen({ show: r => { takeRide(r); return car.spec; }, plate: plateSetting, coat: r => coatOf(r), paint: (r, c) => { delete settings.coats[coatBefore(r)]; if (c.colour < 0 && !c.finish) delete settings.coats[r.id]; else settings.coats[r.id] = c; saveSettings(settings); wear(c); }, horn: on => { startSound(); sound?.hold(on); }, rev: () => startSound(),
     drive: r => { shutGarage(r); putAt(driven ? last : spawn); settle(); atRoad = false; void drive(); toLobby(r); }, close: () => { const back = atRoad; atRoad = false; shutGarage(); putAt(driven ? last : spawn); settle(); if (back) void drive(); else shell.menu(); toLobby(); } });
   /** The garage was opened from a versus room: back there, with the vehicle chosen if there is one. */ let fromLobby = false; const toLobby = (r?: Ride) => { if (!fromLobby) return; fromLobby = false; if (r) { mount.set(r.id); settings.racer = r.id; saveSettings(settings); lobby.vehicleChanged(r.id); } lobby.open(); };
   const stay = new Visit({ on: () => ride, take: r => takeRide(r), save: r => { settings.ride = r.id; saveSettings(settings); } }), shutGarage = (driven?: Ride) => { sound?.hold(false); garage.close(); stay.end(driven); if (driven && parkedRide) parkedRide = driven; roomRide(); hazard = false; blinker = 0; }, openGarage = (id?: string, straight = !!id) => { tutor?.cancel(); fleet.close = Math.max(1, fleet.close); shell.hideMenu(); void room.load(); stay.start(); garage.open(rideOf(id ?? ride.id), straight); };
