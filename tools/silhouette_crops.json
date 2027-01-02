@@ -616,8 +616,9 @@
       162
     ],
     "flip": false,
-    "iou": 0.627,
-    "note": "added: police, fire and army body wired on world dev"
+    "iou": 0.8896,
+    "note": "added: police, fire and army body wired on world dev. Tolerance 6: the black body sits on the sheet's dark background; checked by eye on the diff (only edge fringes left).",
+    "tolerance": 6
   },
   "hylux_police": {
     "glb": "hylux_police",
