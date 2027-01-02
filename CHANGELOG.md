@@ -4,10 +4,13 @@ Straits Run follows [semantic versioning](https://semver.org/). Each promotion f
 
 ## Unreleased
 
+## 0.52.0
+
+- **Number plates:** the player's own car reads the plate typed in the garage (up to eight letters and digits; STR 4175 R if none is set), and so do the lorries and motorcycles the player drives. Service vehicles keep their prefix: army DEF, bus BUS, police POL, ambulance MED and fire FIR, with made-up digits and a letter. Traffic keeps its own plates.
+
 ## 0.51.0
 
 - **Cutscenes at the garage by the road:** driving in through its doors, the car brakes to a stop inside while the camera swings round it. Driving out, the car rolls on through the doors while the camera pulls back into the street. Any key or tap skips either. Neither plays when reduced motion is on.
-- **Number plates:** the player's own car reads the plate typed in the garage (up to eight letters and digits; STR 4175 R if none is set), and so do the lorries and motorcycles the player drives. Service vehicles keep their prefix: army DEF, bus BUS, police POL, ambulance MED and fire FIR, with made-up digits and a letter. Traffic keeps its own plates.
 
 ## 0.50.0
 
