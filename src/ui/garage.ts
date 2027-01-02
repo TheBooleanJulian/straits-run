@@ -5,6 +5,8 @@ import { UPGRADES } from '../game/upgrades.ts';
 import { bottles, bottlesText } from '../game/bottles.ts';
 import { CLASSES, FINISHES, type Coat } from '../../shared/online.ts';
 import { painted } from '@thebooleanjulian/world/vehicle/shell.ts';
+import { DEFAULT_PLATE, serviceOf } from '@thebooleanjulian/world/traffic/plates.ts';
+import { tidyPlate } from '../vehicle/plate.ts';
 import { RATINGS } from '@thebooleanjulian/world/vehicle/ratings.ts';
 import type { VehicleSpec } from '@thebooleanjulian/world/vehicle/spec.ts';
 /** What the garage's switches have turned on. */
@@ -42,12 +44,15 @@ export class GarageScreen {
   /** How far the player has turned the view round the vehicle (radians) and moved in or out. Only the player moves it. */
   turn = 0; zoom = 1; /** True while the engine is being revved. */ revving = false; /** The part of the picture left over for the vehicle. */ free: Free = { left: 0, right: 1, top: 0, bottom: 1 };
   private coat: Coat = { colour: -1, finish: 0 };
-  private on: { show(r: Ride): VehicleSpec; drive(r: Ride): void; close(): void; horn(down: boolean): void; rev(): void; coat(r: Ride): Coat; paint(r: Ride, c: Coat): void };
+  private on: { show(r: Ride): VehicleSpec; drive(r: Ride): void; close(): void; horn(down: boolean): void; rev(): void; coat(r: Ride): Coat; paint(r: Ride, c: Coat): void; plate(text?: string): string };
 
   constructor(on: GarageScreen['on']) {
     this.on = on;
     const paint = (c: Partial<Coat>) => { Object.assign(this.coat, c); on.paint(this.at, { ...this.coat }); this.shade(); }, finish = $<HTMLSelectElement>('paint-finish'), any = $<HTMLInputElement>('paint-any');
     finish.append(...FINISHES.map((f, k) => new Option(f, String(k)))); finish.onchange = () => paint({ finish: Number(finish.value) }); any.oninput = () => paint({ colour: parseInt(any.value.slice(1), 16) });
+    // The player's plate: typed up to eight letters and digits, and saved when the box is left.
+    const plate = $<HTMLInputElement>('plate-input'); plate.placeholder = DEFAULT_PLATE; plate.value = on.plate();
+    plate.oninput = () => { const v = tidyPlate(plate.value); if (v !== plate.value) plate.value = v; }; plate.onchange = () => on.plate(plate.value);
     $('paint-colours').append(...PAINTS.map(([name, colour]) => { const b = make('button', colour < 0 ? name : ''); b.title = name; b.setAttribute('aria-label', name); b.dataset.colour = String(colour); if (colour >= 0) b.style.setProperty('--swatch', hex(colour)); b.onclick = () => paint({ colour }); return b; }));
     $('garage-bars').append(...RATINGS.map(n => { const d = make('div'), v = make('dd'); v.append(make('span'), make('i')); d.append(make('dt', n), v); return d; }));
     $('garage-upgrades').append(...UPGRADES.map(u => { const d = make('div'); d.append(make('strong', u.name), make('p', u.about), make('small', `${u.max} levels: ${u.prices.map(p => p.toLocaleString('en-SG')).join(', ')} bottles`)); return d; }));
@@ -90,7 +95,7 @@ export class GarageScreen {
   private reach(tile: HTMLElement, focus = true) { for (const b of this.tiles) b.tabIndex = b === tile ? 0 : -1; if (focus) tile.focus({ preventScroll: true }); tile.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 
   private sync() { for (const [id, key] of SWITCHES) $(id).setAttribute('aria-pressed', String(this.lights[key])); }
-  private shade() { const own = !!this.at.design && painted(this.at.design.id); $('paint-colours').hidden = $('paint-any').parentElement!.hidden = own; $('paint-own').hidden = !own; for (const b of $('paint-colours').querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.colour) === this.coat.colour)); $<HTMLSelectElement>('paint-finish').value = String(this.coat.finish); if (this.coat.colour >= 0) $<HTMLInputElement>('paint-any').value = hex(this.coat.colour); }
+  private shade() { const own = !!this.at.design && painted(this.at.design.id); $('paint-colours').hidden = $('paint-any').parentElement!.hidden = own; $('paint-own').hidden = !own; $('plate-input').parentElement!.hidden = !!this.at.design && !!serviceOf(this.at.design); /* a service's plates are its own */ for (const b of $('paint-colours').querySelectorAll<HTMLElement>('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.colour) === this.coat.colour)); $<HTMLSelectElement>('paint-finish').value = String(this.coat.finish); if (this.coat.colour >= 0) $<HTMLInputElement>('paint-any').value = hex(this.coat.colour); }
 
   /** Closes the panel, then goes back to the grid, then leaves. */
   private back() { if (this.panel) { const was = this.panel; this.go('model'); $(`open-${was}`).focus(); } else if (this.step === 'model') this.go('make'); else this.on.close(); }

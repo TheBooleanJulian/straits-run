@@ -10,6 +10,14 @@
 - Choose or change your name on the main menu, in the pause menu and in versus. Versus shows it instead of "You".
 - The engine or motor of the vehicle you drive is worked out live, so it sounds different from before. A device that cannot keep up plays the earlier sound.
 
+- Sign in with Google on the main menu, and your progress follows you to other devices: stats, best times, water bottles, vehicle and paint. A guest's name and leaderboard times come along. Account has buttons to sign out everywhere and to delete it all.
+- The end of a race shows the race card: your place and time, points, top speed, longest clean run, hits, bottles earned, and everyone's place with the gap to the winner. Speed cameras you passed add a polaroid of you that you can save.
+- A tutorial mini mission on the ECP: set off through a gate, change lanes, stop in a box, open the map and the on-board unit, and boost to the finish. Skip it at any time, or drive it again from the main menu or the pause menu.
+- Send a bug report or a suggestion from the main menu or the pause menu. It goes without your name.
+- The garage can be sorted by make or by type, and it remembers your choice.
+- Choose or change your name on the main menu, in the pause menu and in versus. Versus shows it instead of "You".
+- The engine or motor of the vehicle you drive is worked out live, so it sounds different from before. A device that cannot keep up plays the earlier sound.
+
 ### The garage sorted by make or by type, from small phones to desktop, at normal and larger text
 
 <a href="0101-2307-sort-desk-emergency.jpg"><img src="0101-2307-sort-desk-emergency.jpg" width="270" alt="The garage sorted by make or by type, from small phones to desktop, at normal and larger text" title="23:07"></a>
@@ -334,6 +342,30 @@
 <a href="0102-0412-delete.jpg"><img src="0102-0412-delete.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:12"></a>
 <a href="0102-0414-phone-side-menu.jpg"><img src="0102-0414-phone-side-menu.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
 <a href="0102-0414-phone-side-sign-in.jpg"><img src="0102-0414-phone-side-sign-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
+
+### Your car's number plate from behind: STR 4175 R, the default
+
+<a href="0102-0906-plate-player.jpg"><img src="0102-0906-plate-player.jpg" width="270" alt="Your car's number plate from behind: STR 4175 R, the default" title="09:06"></a>
+
+### An ambulance's plate from behind: MED, four digits and a letter
+
+<a href="0102-0907-plate-ambulance.jpg"><img src="0102-0907-plate-ambulance.jpg" width="270" alt="An ambulance's plate from behind: MED, four digits and a letter" title="09:07"></a>
+
+### A police car's plate from behind: POL, four digits and a letter
+
+<a href="0102-0907-plate-police.jpg"><img src="0102-0907-plate-police.jpg" width="270" alt="A police car's plate from behind: POL, four digits and a letter" title="09:07"></a>
+
+### An army vehicle's plate from behind: DEF, four digits and a letter
+
+<a href="0102-0908-plate-army.jpg"><img src="0102-0908-plate-army.jpg" width="270" alt="An army vehicle's plate from behind: DEF, four digits and a letter" title="09:08"></a>
+
+### A bus's plate from the front: BUS, four digits and a letter
+
+<a href="0102-0910-plate-bus-front.jpg"><img src="0102-0910-plate-bus-front.jpg" width="270" alt="A bus's plate from the front: BUS, four digits and a letter" title="09:10"></a>
+
+### A fire engine's plate from behind: FIR, four digits and a letter
+
+<a href="0102-0911-plate-fire.jpg"><img src="0102-0911-plate-fire.jpg" width="270" alt="A fire engine's plate from behind: FIR, four digits and a letter" title="09:11"></a>
 
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
