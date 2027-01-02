@@ -327,6 +327,20 @@
 <a href="0102-0414-phone-side-menu.jpg"><img src="0102-0414-phone-side-menu.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
 <a href="0102-0414-phone-side-sign-in.jpg"><img src="0102-0414-phone-side-sign-in.jpg" width="270" alt="Sign in with Google: the menu button and the dialogs on a computer and a phone. The Google button is a stand-in, as the real one only works on the live site." title="04:14"></a>
 
+### The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors
+
+<a href="0102-0920-in-00.jpg"><img src="0102-0920-in-00.jpg" width="270" alt="The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors" title="09:20"></a>
+<a href="0102-0921-in-03.jpg"><img src="0102-0921-in-03.jpg" width="270" alt="The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors" title="09:21"></a>
+<a href="0102-0921-in-05.jpg"><img src="0102-0921-in-05.jpg" width="270" alt="The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors" title="09:21"></a>
+<a href="0102-0921-in-08.jpg"><img src="0102-0921-in-08.jpg" width="270" alt="The drive into the garage by the road: the car brakes to a stop inside, and the camera swings round it from the road, through the doors" title="09:21"></a>
+
+### The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street
+
+<a href="0102-0922-out-00.jpg"><img src="0102-0922-out-00.jpg" width="270" alt="The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street" title="09:22"></a>
+<a href="0102-0923-out-04.jpg"><img src="0102-0923-out-04.jpg" width="270" alt="The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street" title="09:23"></a>
+<a href="0102-0923-out-06.jpg"><img src="0102-0923-out-06.jpg" width="270" alt="The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street" title="09:23"></a>
+<a href="0102-0924-out-09.jpg"><img src="0102-0924-out-09.jpg" width="270" alt="The drive out of the garage by the road: the car rolls through the doors while the camera pulls back into the street" title="09:24"></a>
+
 ### Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting
 
 <a href="1230-0149-01-lamp-before.jpg"><img src="1230-0149-01-lamp-before.jpg" width="270" alt="Destructible street furniture: a lamppost uprooted and resting, a reset, an overhead sign and a traffic signal falling, and the signal resting" title="01:49"></a>

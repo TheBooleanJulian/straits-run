@@ -5,6 +5,7 @@ import './ui/menu.css';
 import './ui/gamify.css';
 import './ui/garage.css';
 import './ui/tutorial.css';
+import './ui/cutscene.css';
 import { endDrift, GameClock, holdNitro, mayBoost, newGamify, openBox, scoreEvent, speedFactor, stopBoost, tick, type Gamify } from './game/gamify.ts';
 import { renderGamify } from './ui/gamify-hud.ts';
 import { tapsWhileHolding } from './ui/taps.ts';
@@ -100,6 +101,8 @@ import { Sparks } from '@thebooleanjulian/world/vehicle/sparks.ts';
 import { cabinOf, classOf, kindOf, raceRide, rideOf, specOf, standIn, twoWheeled, type Ride, coatBefore, voiceOf } from './vehicle/garage.ts';
 import { GarageScreen } from './ui/garage.ts';
 import { TutorialCard } from './ui/tutorial.ts';
+import { Cutscene, crossing } from './game/cutscene.ts';
+import { CutsceneCard } from './ui/cutscene.ts';
 import { along, isFresh, keepTutorialFlag, putTaught, TUTORIAL, tutorialFlag } from './game/tutorial.ts';
 import { laneSide, marksFor } from './game/tutorial-marks.ts';
 import { Visit } from './vehicle/selector.ts';
@@ -355,6 +358,8 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
   /** The tutorial mission's card, while it runs; null before one is made. */
   let tutor: TutorialCard | null = null;
   const tutoring = () => !!tutor?.active;
+  /** The cinematic moments as the car drives in through the garage by the road's doors, and out again. */
+  const cut = new Cutscene(), cutCard = new CutsceneCard(() => { if (cut.skip()) cutCard.hide(); }); let hallIn = false, hallX = 0, hallZ = 0;
   const sheet = $<HTMLDialogElement>('atlas'), atlas = new Atlas($<HTMLCanvasElement>('atlas-view'), net, island);
   map.pois = atlas.pois = [{ x: PLOT.x, z: PLOT.z, kind: 'garage' }];
   // GPS to a place picked on the big map: the fastest way there, turn by turn, and a new way if the car leaves it. The island's streets are 8 MB, so they load when the map is first opened.
@@ -564,6 +569,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
     if (!paused) {
       if (aside) { aside = false; clearNear(traffic, now.p.x, now.p.z, 45); clearNear(town, now.p.x, now.p.z, 45); crowd.unsettle(); }
       input.update(dt); acc += dt; driveTime += dt;
+      if (cut.step(dt)) cutCard.hide();
       const key = ignition.step(dt, ride.power, car.engine.cranking), idle = ignition.starting; if (key.chime) extra?.chime(); if (key.caught) sound?.engineNote(true); extra?.crank(key.cranking, ride.power === 'diesel'); if (idle) turning = key.cranking ? 230 : 0; else turning = null;
       const v = car.body.linvel(); island.update(now.p.x, now.p.z, Math.max(STREETS + 300, q.draw + 200)); world.update(now.p.x, now.p.z, v.x, v.z, q.draw, 3); streets.update(now.p.x, now.p.z, Math.min(q.draw, STREETS), 1);
       const t0 = performance.now();
@@ -574,7 +580,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
       while (acc >= STEP) {
         peers.moment = t - (acc - STEP) * 1000;
         old.p.copy(now.p); old.q.copy(now.q);
-        const controls = auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : idle ? { ...input.controls, throttle: 0 } : autoThrottle(input.controls, byItself);
+        const controls = cut.on ? cut.controls(input.controls, car.telemetry.speed, car.telemetry.gear > 0) : auto && here ? follow(car, here.strip, island.all, Math.min(here.strip.kind === 'carriageway' ? 36 : here.strip.kind === 'ramp' ? 24 : 9, lead ? Math.max(0, lead.speed + (lead.gap - 14) * 0.25) : 99)) : race && !race.started ? { ...input.controls, steer: 0, throttle: 0, brake: 0, handbrake: true } : idle ? { ...input.controls, throttle: 0 } : autoThrottle(input.controls, byItself);
         if (gone) slide(car, STEP); else car.update(STEP, controls);
         { const did = gone || ride.design?.power === 'none' ? null : car.engine.step(STEP, car.damage.total, lift ? 0 : auto || car.engine.stalled ? 1 : controls.throttle); lift = did === 'stall'; /* a stalled engine restarts by itself: the pedal is let go and pressed for the player */ if (did) { dented = true; sound?.engineNote(did === 'start'); } }
         const boostFactor = playing && !paused && !gone ? speedFactor(gamify, played.now) : 1;
@@ -610,6 +616,8 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
     if (onMenu) { const step = shell.motion() || document.hidden || inGarage ? 0 : dt; cruise.step(step); pos.copy(cruise.at); pos.y += car.spec.cgHeight; rot.copy(stand); menuWorld.update(pos.x, pos.z, 0, -cruise.speed, q.draw, 3); menuTrees.update(pos.x, pos.z, q.draw, q.scenery); menuGround.update(pos.x, pos.z); }
     model.group.position.copy(pos); model.group.quaternion.copy(rot);
     const tel = car.telemetry, fwd = rotate(rot, { x: 0, y: 0, z: -1 }), yaw = Math.atan2(-fwd.x, -fwd.z);
+    // The garage by the road: a cutscene as the car drives in through its doors, and another as it drives out. Not when it is put down there, nor in a race, a photo or the tutorial.
+    { const hall = playing && roofed(PLOT, now.p.x, now.p.z) && now.p.y > PLOT.y - 1 && now.p.y < PLOT.y + 4, kind = crossing(hallIn, hall, Math.hypot(now.p.x - hallX, now.p.z - hallZ), tel.speed); hallIn = hall; hallX = now.p.x; hallZ = now.p.z; if (kind && !paused && !race && !gone && !photo.on && !tutoring() && !shell.motion()) { cut.start(kind); cutCard.show(kind); } }
     if (!paused || sheet.open) followTutorial(dt);
     // The body on its springs: from how the car's speed is changing along and across, smoothed so a single step doesn't shake it.
     if (!paused && dt > 0.001) { const v = car.body.linvel(), ax = (v.x - wasV.x) / dt, az = (v.z - wasV.z) / dt, k = 1 - Math.exp(-dt * 14), sum = tel.compression.reduce((a, b) => a + b, 0) / 4, cap = (n: number) => Math.max(-14, Math.min(14, n)); pulls = [pulls[0] + (cap(ax * fwd.x + az * fwd.z) - pulls[0]) * k, pulls[1] + (cap(ax * -fwd.z + az * fwd.x) - pulls[1]) * k]; model.settle(dt, pulls[0], pulls[1], Math.max(-0.1, Math.min(0.1, sum - springs))); springs = sum; wasV = { x: v.x, z: v.z }; } else model.settle(0, 0, 0, 0);
@@ -630,7 +638,7 @@ addEventListener('keyup', e => { if (e.code === 'KeyB') boostKey = false; });
     } else if (onMenu && (brakeTrail.live || boostLook.strength)) { brakeTrail.clear(); boostLook.clear(); } if (!paused && input.horn && !honking) { traffic.nudge(player(), fwd.x, fwd.z); } honking = input.horn;
     if (!paused) backing = tel.gear < 0 && tel.forward < 0.3 ? backing + dt : 0;
     const covered = !onMenu && !!here && !!(here.strip.flags[here.i] & FLAG.roof);
-    model.cockpit(playing && !photo.on && chase.view === 'driver'); if (inGarage) room.aim(chase.camera, { ...car.spec.body, height: ride.design ? car.spec.body.height : 1.45 }, garage.turn, garage.zoom, garage.free); else if (photo.on) photo.aim(chase.camera, pos, pos.y - car.spec.cgHeight, ride.design ? car.spec.body.height : 1.45); else if (!playing) chase.pose(pos, yaw, shell.motion() ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: seatEye.copy(model.interior.eye).add(model.interior.group.position) });
+    model.cockpit(playing && !photo.on && !cut.on && chase.view === 'driver'); if (inGarage) room.aim(chase.camera, { ...car.spec.body, height: ride.design ? car.spec.body.height : 1.45 }, garage.turn, garage.zoom, garage.free); else if (photo.on) photo.aim(chase.camera, pos, pos.y - car.spec.cgHeight, ride.design ? car.spec.body.height : 1.45); else if (!playing) chase.pose(pos, yaw, shell.motion() ? 0 : t / 1000, covered ? 0.7 : 0.85); else chase.update(dt, pos, yaw, tel.speed, input.look, covered ? 1.8 : 3, backing > 0.25, { frame: model.group, eye: seatEye.copy(model.interior.eye).add(model.interior.group.position) }); if (cut.on) cut.aim(chase.camera, pos, pos.y - car.spec.cgHeight);
     light.now += ((covered ? 0.55 : 1) - light.now) * (1 - Math.exp(-dt * 3)); 
     const storm = WEATHER[settings.weather], indoors = inGarage || (!onMenu && inDepot() && roofed(PLOT, now.p.x, now.p.z)), open = covered || indoors ? 0 : 1; /* no weather in the workshop, nor under the roof of the garage by the road */ car.wet = storm.wet * open; car.snow = storm.snow * open; const wetFor = paused && playing ? 0 : dt, bolt = lightning.step(wetFor, storm.thunder && playing); if (bolt) sound?.thunder(bolt.delay, bolt.level); sky.flash = shell.motion() ? 0 : lightning.flash; LIGHT.rain.value = inGarage ? 0 : storm.rain; LIGHT.wet.value = inGarage ? 0 : storm.wet; SNOW.value = inGarage ? 0 : storm.snow;
     const bright = (1 - sky.look.night * 0.8) * (0.4 + 0.6 * light.now) + sky.flash * 0.5; sky.update(light.now, t / 1000); if (inGarage) room.light(sky, scene); ground.update(pos.x, pos.z); signs.update(pos.x, pos.z, Math.min(1500, q.draw)); erp.update(pos.x, pos.z, Math.min(1200, q.draw));
